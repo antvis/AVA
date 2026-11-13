@@ -118,6 +118,7 @@ export type SnowflakeSourceOptions = DataSourceOptions<'snowflake'>;
 export type FeishuBitableSourceOptions = DataSourceOptions<'feishu-bitable'>;
 export type TencentSmartsheetSourceOptions = DataSourceOptions<'tencent-smartsheet'>;
 export type GitHubSourceOptions = DataSourceOptions<'github'>;
+export type NotionSourceOptions = DataSourceOptions<'notion'>;
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 

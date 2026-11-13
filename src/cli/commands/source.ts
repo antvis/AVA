@@ -56,6 +56,10 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
 
   const config = sourceInputSchema.parse(input);
 
+  if (config.type === 'notion' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Notion sources require the duckdb engine.');
+  }
+
   if (
     'path' in config.options &&
     typeof config.options.path === 'string' &&
@@ -162,6 +166,7 @@ Snowflake:
   are passed through. queryTimeoutMs (default 30000) limits each statement.
 
 Environment:
+  NOTION_TOKEN       Notion integration token for notion sources.
   OPENAI_API_KEY     Required for text sources and subsequent AI commands.
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
@@ -179,6 +184,7 @@ Python requires python3 and pandas; local Python execution is not sandboxed.
 JavaScript accepts inline csv/json/text configs. Use ava schema to inspect the query language.
 
 Examples:
+  ava source @notion.json
   ava source sales.csv
   ava source sales.csv customers.json costs.xlsx
   ava source sales.csv --engine python
@@ -211,6 +217,13 @@ feishu.json:
     Provide url or appToken; with both, they must name the same base.
     Use one credential: appId with appSecret, or accessToken.
     Keep secrets out of version control and logs.
+
+Notion (Node.js / DuckDB):
+  notion.json:
+    { "type": "notion", "options": { "databaseId": "<database-id>" } }
+  Set NOTION_TOKEN before loading. Only supported scalar properties are exposed.
+  Reads a complete, bounded snapshot into data; _id preserves source identity.
+  Explicit database ids are required; sharing links are not auto-detected.
 
 Tencent Docs SmartSheet (Node.js / DuckDB):
   tencent-source.json:

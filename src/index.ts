@@ -62,6 +62,7 @@ export type {
   DataSourceConfig,
   TencentSmartsheetSourceOptions,
   GitHubSourceOptions,
+  NotionSourceOptions,
   LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,
