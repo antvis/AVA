@@ -32,7 +32,7 @@ export async function createDataset(
 ): Promise<void> {
   if (ava || disposal) throw new Error('Dataset process has already been initialized.');
 
-  const remote = sources.find(({ type }) => ['supabase', 'clickhouse', 'sqlserver', 'snowflake'].includes(type));
+  const remote = sources.find(({ type }) => ['supabase', 'clickhouse', 'sqlserver', 'snowflake', 'bigquery'].includes(type));
   ava = new AVA({ llm, engine: { type: engine ?? remote?.type ?? 'duckdb' } });
   const startup = ava.source(sources);
   loading = startup.catch(() => undefined);

@@ -119,6 +119,9 @@ export type FeishuBitableSourceOptions = DataSourceOptions<'feishu-bitable'>;
 export type TencentSmartsheetSourceOptions = DataSourceOptions<'tencent-smartsheet'>;
 export type GitHubSourceOptions = DataSourceOptions<'github'>;
 export type NotionSourceOptions = DataSourceOptions<'notion'>;
+export type BigQuerySourceOptions = DataSourceOptions<'bigquery'>;
+export type MockTableSeed = NonNullable<BigQuerySourceOptions['tables']>[number];
+export type MockTableColumn = MockTableSeed['columns'][number];
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 
@@ -216,6 +219,7 @@ export type EngineConfig =
   | { type: 'clickhouse' }
   | { type: 'sqlserver' }
   | { type: 'snowflake' }
+  | { type: 'bigquery' }
   | { type: string; [option: string]: unknown };
 
 /**
