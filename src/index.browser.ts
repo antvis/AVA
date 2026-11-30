@@ -46,8 +46,6 @@ export type {
   View,
   Cube,
   Measure,
-  CubeDimension,
-  TimeDimension,
   TableReference,
   PrimaryKey,
   Properties,

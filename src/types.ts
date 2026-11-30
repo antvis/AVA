@@ -57,6 +57,7 @@ export type ProfileOptions = z.input<typeof profileInputSchema>;
 export type Profile = z.output<typeof profileOutputSchema>;
 export type SemanticOptions = z.input<typeof semanticInputSchema>;
 export type Semantic = z.output<typeof semanticOutputSchema>;
+
 export type ExecutionOptions = NonNullable<z.input<typeof queryInputSchema>['options']>;
 export type QueryColumn = z.output<typeof queryOutputSchema>['schema'][number];
 export type ExecutionResult<T = Record<string, unknown>> = Omit<
@@ -95,8 +96,6 @@ export type JoinType = Relationship['joinType'];
 export type View = NonNullable<DataModel['views']>[number];
 export type Cube = NonNullable<DataModel['cubes']>[number];
 export type Measure = Cube['measures'][number];
-export type CubeDimension = Measure;
-export type TimeDimension = CubeDimension;
 
 export type DataSourceConfig = z.input<typeof sourceInputSchema>;
 export type ParsedDataSourceConfig = z.output<typeof sourceInputSchema> & { name: string };
