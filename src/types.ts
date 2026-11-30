@@ -18,11 +18,10 @@ import type {
   visualizeOutputSchema,
   vizInputSchema,
 } from './contracts';
+import type { dataModelStructure } from './contracts/shared/data-model';
 import type { csvReadOptionsSchema } from './contracts/source/csv';
 import type { jsonReadOptionsSchema } from './contracts/source/json';
 import type { excelSheetSchema } from './contracts/source/excel';
-import type { dataModelStructure } from './contracts/shared/data-model';
-import type { jsonValue } from './contracts/shared/json';
 
 /**
  * LLM configuration
@@ -53,10 +52,15 @@ export interface AVAConfig {
 // Data contracts keep input defaults optional and normalized outputs explicit.
 export type SchemaOptions = z.input<typeof schemaInputSchema>;
 export type Schema = z.output<typeof schemaOutputSchema>;
+
 export type ProfileOptions = z.input<typeof profileInputSchema>;
 export type Profile = z.output<typeof profileOutputSchema>;
+
 export type SemanticOptions = z.input<typeof semanticInputSchema>;
+
+/** Business definitions available to analysis, grouped by model. */
 export type Semantic = z.output<typeof semanticOutputSchema>;
+
 export type ExecutionOptions = NonNullable<z.input<typeof queryInputSchema>['options']>;
 export type QueryColumn = z.output<typeof queryOutputSchema>['schema'][number];
 export type ExecutionResult<T = Record<string, unknown>> = Omit<
@@ -83,20 +87,10 @@ export type MetricConfig = NonNullable<ProfileOptions['metrics']>[number];
 export type MetricId = Exclude<MetricConfig, string>['id'];
 export type ParsedProfileOptions = { metrics: Exclude<MetricConfig, string>[] };
 
-export type JsonValue = z.output<typeof jsonValue>;
-export type Properties = Record<string, JsonValue>;
+export type JsonValue = number | string | boolean | JsonValue[] | { [key: string]: JsonValue } | null;
+
+/** Source structure, profiling observations, and business definitions available to analysis. */
 export type DataModel = z.output<typeof dataModelStructure>;
-export type Model = NonNullable<DataModel['models']>[number];
-export type Column = NonNullable<Model['columns']>[number];
-export type TableReference = NonNullable<Model['tableReference']>;
-export type PrimaryKey = NonNullable<Model['primaryKey']>;
-export type Relationship = NonNullable<DataModel['relationships']>[number];
-export type JoinType = Relationship['joinType'];
-export type View = NonNullable<DataModel['views']>[number];
-export type Cube = NonNullable<DataModel['cubes']>[number];
-export type Measure = Cube['measures'][number];
-export type CubeDimension = Measure;
-export type TimeDimension = CubeDimension;
 
 export type DataSourceConfig = z.input<typeof sourceInputSchema>;
 export type ParsedDataSourceConfig = z.output<typeof sourceInputSchema> & { name: string };

@@ -41,57 +41,47 @@ import { Heading } from '../../../../mdx-components';
 ```javascript
 /** @satisfies {import('@antv/ava').Semantic} */
 const semantic = {
-  description: 'Sales reporting in USD. Revenue means net revenue from paid and refunded orders. Pending and cancelled orders do not count. A missing refund is zero. Dates are order dates, not refund dates.',
-  properties: { owner: 'Sales operations' },
   models: [{
-    name: 'data',
-    tableReference: { table: 'data' },
-    primaryKey: 'order_id',
-    properties: { description: 'One row per order; refunds are cumulative amounts on the original order.' },
-    columns: [
-      { name: 'amount', type: 'BIGINT', properties: { description: 'Order amount before refunds.', unit: 'USD' } },
-      { name: 'refund_amount', type: 'BIGINT', properties: { description: 'Cumulative refund, not a separate refund transaction. Null means zero.', unit: 'USD' } },
-      { name: 'status', type: 'VARCHAR', properties: { description: 'Only paid and refunded orders contribute to revenue.' } },
-      {
-        name: 'net_amount',
-        type: 'DOUBLE',
-        isCalculated: true,
-        expression: 'amount - COALESCE(refund_amount, 0)',
-        properties: { description: 'Per-order amount after refunds, before filtering by status.', unit: 'USD' },
-      },
-    ],
-  }],
-  cubes: [{
     name: 'sales',
-    baseObject: 'data',
-    measures: [{
-      name: 'net_revenue',
-      expression: "SUM(CASE WHEN status IN ('paid', 'refunded') THEN amount - COALESCE(refund_amount, 0) ELSE 0 END)",
-      type: 'DOUBLE',
-      description: 'Revenue after refunds, counting only paid and refunded orders.',
-      properties: { unit: 'USD', synonyms: ['revenue', 'net sales'] },
+    description: '收入以美元计，计入已付款和已退款的订单，并扣除累计退款。',
+    datasets: [{
+      name: 'orders',
+      source: 'data',
+      primary_key: ['order_id'],
+      fields: [
+        { name: 'order_id', expression: { sql: 'order_id' }, datatype: 'Integer' },
+        { name: 'region', expression: { sql: 'region' }, datatype: 'String' },
+        { name: 'status', expression: { sql: 'status' }, datatype: 'String' },
+        {
+          name: 'order_date',
+          expression: { sql: 'CAST(ordered_at AS DATE)' },
+          datatype: 'Date',
+          dimension: { is_time: true },
+        },
+        {
+          name: 'net_amount',
+          expression: { sql: 'amount - COALESCE(refund_amount, 0)' },
+          datatype: 'Decimal',
+        },
+      ],
+      metrics: [{
+        name: 'net_revenue',
+        expression: {
+          sql: "SUM(CASE WHEN status IN ('paid', 'refunded') THEN net_amount ELSE 0 END)",
+        },
+        datatype: 'Decimal',
+        ai_context: { synonyms: ['revenue', 'net sales'] },
+      }],
     }],
-    dimensions: [{ name: 'region', expression: 'region', type: 'VARCHAR' }],
-    timeDimensions: [{ name: 'order_date', expression: 'CAST(ordered_at AS DATE)', type: 'DATE' }],
   }],
 };
 ```
 
-<Callout>
-  **语义定义用于指导查询生成。** 它不会创建数据库对象，也不负责执行访问控制规则。
-</Callout>
+`orders` 数据集读取物理表 `data`。`fields` 定义可用于分组、筛选和指标计算的行级字段，主键引用其中声明的 `order_id`。
 
-可以从三个部分理解：
+`net_revenue` 指标同时应用订单状态规则和逐单退款计算，仍可按地区或下单日期分组。数据集指标可直接使用本数据集内声明的字段名。
 
-1. **`description` 和 `properties` 解释业务含义。** 共享描述定义收入口径；模型和列的属性说明行粒度、单位与空值含义。`unit`、`synonyms` 这样的键是注释信息，不是 SDK 的特殊选项。
-2. **`models` 将含义映射到数据。** `name: 'data'` 与自动发现的模型一致；计算列 `net_amount` 描述单笔订单的净额。未列出的物理列仍可通过 schema 使用。
-3. **`cubes` 定义可复用的分析口径。** `sales` 将指标与分组表达式组织在一起；`net_revenue` 同时包含状态过滤与退款计算；`dimensions` 提供地区分组，`timeDimensions` 提供下单日期分组。
-
-指标里包含了哪些记录可计入收入的规则，因此按地区或日期分组时，这些规则仍然生效。仅有计算列 `net_amount`，并不能决定哪些订单应计入收入。
-
-接入自己的数据源时，先查看 `await ava.schema()`。模型名和列名必须准确匹配，并保留物理数据源限定信息。每个语义模型必须且只能提供 `tableReference`、`refSql`、`baseObject` 之一；每列必须有 `name` 和 `type`。物理字段沿用发现的类型，计算字段则声明其结果类型。其他来源映射方式见[语义模型来源](/documentation/reference/api/#semantic-model-sources)。
-
-也可以从更简单的定义开始：`{ description: '这里填写业务规则。' }` 就是有效输入。随着问题深入，再用 models 说明字段含义、relationships 描述连接关系、cubes 定义可复用指标。
+使用 `await ava.schema()` 查找物理表及其列。具体格式见 [API 参考中的语义字段](/documentation/reference/api/#semantic-fields)。
 
 <Heading as="h2" id="save-the-definition-and-see-the-result">保存定义并查看结果</Heading>
 
@@ -146,7 +136,7 @@ ORDER BY region;
 
 这只是一个示例查询。模型生成的 SQL 写法和列别名可能不同。
 
-逻辑模型、cube、view 或计算列不会自动变成可直接查询的数据库对象。例如，SQL 使用 `net_amount` 时，需要展开其表达式，或在子查询、CTE 中定义它。上面的查询直接嵌入指标表达式，读取物理表 `data`。
+直接查询使用 `net_amount` 时，可以展开表达式，或在子查询或 CTE 中定义它。上面的查询直接读取物理表 `data`，并展开指标表达式。
 
 <Heading as="h2" id="check-and-maintain-your-definition">验证并维护定义</Heading>
 
@@ -162,4 +152,4 @@ ORDER BY region;
   **每次 setter 都会替换完整定义。** 加载新数据源或调用 `dispose()` 会清除语义，因此加载数据源后需要重新设置。更新 schema 或 profile 会保留语义。
 </Callout>
 
-准确的字段结构、来源映射、关系、视图、合并规则及验证错误见 [API 参考中的语义字段](/documentation/reference/api/#semantic-fields)。其他上下文输入见[了解数据结构](/documentation/data/schema/)，方法签名见 [AVA API](/documentation/reference/api/#semantic)。
+准确的字段结构、来源映射、关系、指标作用域和验证见 [API 参考中的语义字段](/documentation/reference/api/#semantic-fields)。其他上下文输入见[了解数据结构](/documentation/data/schema/)，方法签名见 [AVA API](/documentation/reference/api/#semantic)。

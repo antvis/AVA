@@ -127,7 +127,11 @@ Inspect the structure and data quality, then add [business definitions](https://
 const schema = await ava.schema();
 const profile = await ava.profile({ metrics: ['row_count', 'null_count'] });
 await ava.semantic(undefined, () => ({
-  description: 'Use the sales column for amounts after discounts and order_date for monthly comparisons.',
+  models: [{
+    name: 'sales',
+    description: 'Use sales for amounts after discounts and order_date for monthly comparisons.',
+    datasets: [{ name: 'orders', source: 'data' }],
+  }],
 }));
 ```
 

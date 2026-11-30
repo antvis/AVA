@@ -530,6 +530,10 @@ describe('AVA metadata setters', () => {
     ],
   };
 
+  function semanticDescription(description: string): Semantic {
+    return { models: [{ name: 'sales', description, datasets: [{ name: 'values', source: 'data' }] }] };
+  }
+
   afterEach(() => vi.restoreAllMocks());
 
   it.each(['duckdb', 'javascript'])(
@@ -540,26 +544,28 @@ describe('AVA metadata setters', () => {
         await ava.source(source);
         const discover = vi.spyOn(ava.engine!, 'schema');
         expect(await ava.semantic()).toEqual({});
-        const definitions: Semantic = {
-          description: 'Sales definitions',
-          properties: { currency: 'USD' },
+        const definitions = {
           models: [
             {
-              ...schema.models[0],
-              properties: { description: 'Values' },
-              columns: [{ name: 'value', type: 'number', properties: { unit: 'USD' } }],
+              name: 'sales',
+              description: 'Sales definitions',
+              datasets: [
+                {
+                  name: 'values',
+                  source: 'data',
+                  fields: [
+                    {
+                      name: 'value',
+                      expression: { sql: 'value' },
+                      description: 'Values in USD',
+                    },
+                  ],
+                  metrics: [{ name: 'total', expression: { sql: 'SUM(value)' } }],
+                },
+              ],
             },
           ],
-          relationships: [],
-          views: [{ name: 'positive_values', statement: 'SELECT * FROM data WHERE value > 0' }],
-          cubes: [
-            {
-              name: 'values',
-              baseObject: 'data',
-              measures: [{ name: 'total', expression: 'SUM(value)', type: 'DOUBLE' }],
-            },
-          ],
-        };
+        } satisfies Semantic;
         const expected = structuredClone(definitions);
         const options = {};
         const setter = vi.fn(() => definitions);
@@ -573,8 +579,8 @@ describe('AVA metadata setters', () => {
           { type: 'semanticstart', data: {} },
           { type: 'semanticend', data: {} },
         ]);
-        definitions.description = 'changed';
-        definitions.models[0].columns[0].properties.unit = 'changed';
+        definitions.models[0].description = 'changed';
+        definitions.models[0].datasets[0].fields[0].description = 'changed';
         expect(await ava.semantic()).toEqual(expected);
         expect(onSemantic).toHaveBeenCalledTimes(2);
 
@@ -589,11 +595,11 @@ describe('AVA metadata setters', () => {
         await ava.translate('Total');
         const context = getDSL.mock.calls[0][1];
         const snapshot = structuredClone(context);
-        expect(context).toMatchObject(expected);
+        expect(context.semantic).toEqual(expected);
         expect(context.models[0].metrics).toEqual({ row_count: 2 });
         expect(context.models[0].columns[0]).toMatchObject({
           metrics: { mean: 3 },
-          properties: { logicalType: 'numeric', unit: 'USD' },
+          logicalType: 'numeric',
         });
         expect(
           (await ava.analyze('Total', { includeSummary: false, strategy: { type: 'direct', maxRetries: 0 } })).data
@@ -608,7 +614,7 @@ describe('AVA metadata setters', () => {
 
         await ava.semantic(undefined, () => ({}));
         await ava.translate('Total');
-        expect(getDSL.mock.calls.at(-1)[1]).not.toHaveProperty('cubes');
+        expect(getDSL.mock.calls.at(-1)[1]).not.toHaveProperty('semantic');
         expect(getDSL.mock.calls[0][1]).toEqual(snapshot);
       } finally {
         await ava.dispose();
@@ -620,7 +626,7 @@ describe('AVA metadata setters', () => {
     const ava = new AVA({ llm, engine: { type: 'javascript' } });
     try {
       await ava.source(source);
-      const setter = vi.fn(() => ({ description: 'Original' }));
+      const setter = vi.fn(() => semanticDescription('Original'));
       await ava.semantic(undefined, setter);
       expect(setter).toHaveBeenCalledExactlyOnceWith({});
       const onEnd = vi.fn();
@@ -634,9 +640,44 @@ describe('AVA metadata setters', () => {
       await expect(
         ava.semantic(undefined, () => ({ cubes: [{ name: 'invalid', measures: [] }] } as never))
       ).rejects.toThrow();
+      await expect(
+        ava.semantic(undefined, () => ({
+          models: [
+            {
+              name: 'sales',
+              datasets: [
+                {
+                  name: 'orders',
+                  source: 'data',
+                  fields: [{ name: 'id', expression: { sql: 'id' } }],
+                  primary_key: ['unknown'],
+                  unique_keys: [['id', 'id']],
+                },
+              ],
+              relationships: [
+                {
+                  name: 'order_customer',
+                  from: 'orders',
+                  to: 'customers',
+                  from_columns: ['id', 'customer_id'],
+                  to_columns: ['id'],
+                },
+              ],
+            },
+          ],
+        }))
+      ).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: ['models', 0, 'datasets', 0, 'primary_key', 0] }),
+          expect.objectContaining({ path: ['models', 0, 'datasets', 0, 'unique_keys', 0, 1] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'to_columns'] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'from_columns', 1] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'to'] }),
+        ]),
+      });
       expect(onEnd.mock.calls[0][0].data.error.message).toBe(error.message);
       expect(onEnd.mock.calls[1][0].data.error.name).toBe('ZodError');
-      expect(await ava.semantic()).toEqual({ description: 'Original' });
+      expect(await ava.semantic()).toEqual(semanticDescription('Original'));
     } finally {
       await ava.dispose();
     }
@@ -805,7 +846,7 @@ describe('AVA metadata setters', () => {
       await ava.source(source);
       await ava.schema(undefined, () => schema);
       await ava.profile(undefined, () => profile);
-      await ava.semantic(undefined, () => ({ description: 'Previous source' }));
+      await ava.semantic(undefined, () => semanticDescription('Previous source'));
       await ava.source(source);
       expect(await ava.semantic()).toEqual({});
       const discover = vi.spyOn(ava.engine!, 'schema');
@@ -816,13 +857,13 @@ describe('AVA metadata setters', () => {
       expect(getDSL).toHaveBeenLastCalledWith('Rows', schema);
       await ava.schema(undefined, () => schema);
       await ava.profile(undefined, () => profile);
-      await ava.semantic(undefined, () => ({ description: 'Failed source' }));
+      await ava.semantic(undefined, () => semanticDescription('Failed source'));
       await expect(ava.source({ type: 'parquet', options: { path: 'unsupported.parquet' } })).rejects.toThrow();
       expect(ava.engine).toBeNull();
       await expect(ava.schema()).rejects.toThrow('No data loaded');
       await ava.source(source);
       expect(await ava.semantic()).toEqual({});
-      await ava.semantic(undefined, () => ({ description: 'Disposed source' }));
+      await ava.semantic(undefined, () => semanticDescription('Disposed source'));
     } finally {
       await ava.dispose();
     }

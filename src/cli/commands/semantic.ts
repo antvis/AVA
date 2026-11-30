@@ -28,7 +28,7 @@ Use the datasetId returned by ava source. No API key is required.
 Definitions guide analyze, translate and suggest; query executes DSL as written.
 
 Options:
-  --file <path|->  Replace the complete definition with a Semantic JSON file (or - for stdin).
+  --file <path|->  Load a Semantic JSON object with a models array, or {} to clear it. Use - for stdin.
                  Does not replace schema or profile. Use a file containing {} to clear.
   -h, --help     Show help.
 

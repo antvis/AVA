@@ -45,12 +45,9 @@ describe('PostgreSQL validation', () => {
     await expect(dialect.validateDSL(`;;${sql}; ; -- tail`)).resolves.toBe(sql);
   });
 
-  it.each(['SELECT (', 'SELECT 1\0; DELETE FROM orders'])(
-    'rejects invalid or truncated input: %s',
-    async (sql) => {
-      await expect(dialect.validateDSL(sql)).rejects.toThrow();
-    }
-  );
+  it.each(['SELECT (', 'SELECT 1\0; DELETE FROM orders'])('rejects invalid or truncated input: %s', async (sql) => {
+    await expect(dialect.validateDSL(sql)).rejects.toThrow();
+  });
 
   it.each([
     '',
@@ -69,9 +66,13 @@ describe('PostgreSQL generation', () => {
   it('extracts SQL and preserves usage and model context', async () => {
     const sql = "SELECT '```' AS value";
     const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
-    vi.mocked(generateText).mockResolvedValue({ text: `\`\`\`sql\n${sql}\n\`\`\``, usage, finishReason: 'stop' } as never);
+    vi.mocked(generateText).mockResolvedValue({
+      text: `\`\`\`sql\n${sql}\n\`\`\``,
+      usage,
+      finishReason: 'stop',
+    } as never);
     const result = await new PostgreSQLDialect({ model: 'test', maxRetries: 0 }).getDSL('count orders', {
-      models: [{ name: 'orders', columns: [], metrics: { row_count: 42 } }],
+      models: [{ name: 'orders', tableReference: { table: 'orders' }, columns: [], metrics: { row_count: 42 } }],
     });
     expect(result).toEqual({ dsl: sql, usage });
     expect(generateText).toHaveBeenCalledWith(

@@ -1,80 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`stringifyDataModel > describes cube members and drill-down paths without nesting their definitions in JSON 1`] = `
+exports[`stringifyDataModel > includes physical structure, profiling observations, and separately scoped semantic definitions 1`] = `
 "# Data Model
-
-## Cubes
-
-### Cube: revenue
-
-| Attribute | Value |
-| --- | --- |
-| baseObject | orders |
-
-Properties:
-
-| Attribute | Value |
-| --- | --- |
-| description | Sales reporting |
-
-#### Measures
-
-- total (DOUBLE)
-
-| Attribute | Value |
-| --- | --- |
-| expression | SUM(amount - refund) |
-| description | Net revenue |
-
-Properties:
-
-| Attribute | Value |
-| --- | --- |
-| unit | USD |
-
-#### Dimensions
-
-- region (VARCHAR)
-
-| Attribute | Value |
-| --- | --- |
-| expression | region |
-
-#### Time dimensions
-
-- month (DATE)
-
-| Attribute | Value |
-| --- | --- |
-| expression | DATE&#95;TRUNC('month', ordered&#95;at) |
-
-#### Hierarchies
-
-- calendar: year → month
-
-### Cube: counts
-
-| Attribute | Value |
-| --- | --- |
-| baseObject | orders |
-
-#### Measures
-
-- count (BIGINT)
-
-| Attribute | Value |
-| --- | --- |
-| expression | COUNT(&#42;) |"
-`;
-
-exports[`stringifyDataModel > renders model sources, constraints, columns and metadata as Markdown tables 1`] = `
-"# Data Model
-
-## Properties
-
-| Attribute | Value |
-| --- | --- |
-| description | Sales data |
 
 ## Models
 
@@ -82,70 +9,28 @@ exports[`stringifyDataModel > renders model sources, constraints, columns and me
 
 | Attribute | Value |
 | --- | --- |
-| tableReference | {"schema":"public","table":"raw&#95;orders"} |
-| primaryKey | &#91;"id","customer&#95;id"&#93; |
-| uniqueKeys | &#91;"id"&#93; |
-
-Properties:
-
-| Attribute | Value |
-| --- | --- |
-| description | Confirmed orders |
+| tableReference | {"catalog":"sales","schema":"public","table":"raw&#95;orders"} |
+| primaryKey | id |
 
 Metrics:
 
 | Attribute | Value |
 | --- | --- |
-| row&#95;count | 0 |
+| row&#95;count | 42 |
 
 #### Columns
 
-- id (INTEGER) NOT NULL
+- amount (DOUBLE) NOT NULL
 
 | Attribute | Value |
 | --- | --- |
-| notNull | true |
-
-- amount (DOUBLE) &#91;calculated: price &#42; quantity&#93;
-
-| Attribute | Value |
-| --- | --- |
-| notNull | false |
-| isCalculated | true |
-| expression | price &#42; quantity |
-
-Properties:
-
-| Attribute | Value |
-| --- | --- |
-| unit | USD |
+| logicalType | numeric |
 
 Metrics:
 
 | Attribute | Value |
 | --- | --- |
-| min | null |
-| max | 0 |
-| top&#95;values | &#91;&#93; |
-
-- customer (customers) &#91;relationship: order&#95;customer&#93;
-
-| Attribute | Value |
-| --- | --- |
-| relationship | order&#95;customer |
-| expression | null |
-
-### Model: customers
-
-| Attribute | Value |
-| --- | --- |
-| baseObject | raw&#95;customers |
-
-### Model: recent&#95;orders
-
-| Attribute | Value |
-| --- | --- |
-| refSql | SELECT &#42; FROM orders<br>WHERE id &#62; 0 |
+| min | 0 |
 
 ## Relationships
 
@@ -157,21 +42,29 @@ orders → customers (MANY&#95;TO&#95;ONE)
 | --- | --- |
 | models | &#91;"orders","customers"&#93; |
 | joinType | MANY&#95;TO&#95;ONE |
-| condition | orders.customer&#95;id = customers.id |
-| custom | false |
-
-Properties:
-
-| Attribute | Value |
-| --- | --- |
-| description | Buyer |
+| condition | orders.id = customers.id |
 
 ## Views
 
-### View: all&#95;orders
+### View: recent
 
 | Attribute | Value |
 | --- | --- |
-| statement | SELECT &#42; FROM orders |
-| custom | {"enabled":true} |"
+| statement | SELECT &#42; FROM orders WHERE id &#62; 0 |
+
+## Semantic Models
+
+### Semantic Model: sales
+
+| Attribute | Value |
+| --- | --- |
+| description | Sales definitions |
+| datasets | &#91;{"name":"orders","source":"sales.public.raw&#95;orders","fields":&#91;{"name":"amount","expression":{"sql":"amount"},"datatype":"Decimal"}&#93;,"metrics":&#91;{"name":"total","expression":{"sql":"SUM(amount)"}}&#93;}&#93; |
+| metrics | &#91;{"name":"gross","expression":{"sql":"AGG(orders.total)"}}&#93; |
+
+### Semantic Model: support
+
+| Attribute | Value |
+| --- | --- |
+| datasets | &#91;{"name":"orders","source":"SELECT order&#95;id FROM tickets"}&#93; |"
 `;

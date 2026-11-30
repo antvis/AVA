@@ -39,57 +39,47 @@ Load the table above as inline JSON, exposed by DuckDB as `data`. Its correspond
 ```javascript
 /** @satisfies {import('@antv/ava').Semantic} */
 const semantic = {
-  description: 'Sales reporting in USD. Revenue means net revenue from paid and refunded orders. Pending and cancelled orders do not count. A missing refund is zero. Dates are order dates, not refund dates.',
-  properties: { owner: 'Sales operations' },
   models: [{
-    name: 'data',
-    tableReference: { table: 'data' },
-    primaryKey: 'order_id',
-    properties: { description: 'One row per order; refunds are cumulative amounts on the original order.' },
-    columns: [
-      { name: 'amount', type: 'BIGINT', properties: { description: 'Order amount before refunds.', unit: 'USD' } },
-      { name: 'refund_amount', type: 'BIGINT', properties: { description: 'Cumulative refund, not a separate refund transaction. Null means zero.', unit: 'USD' } },
-      { name: 'status', type: 'VARCHAR', properties: { description: 'Only paid and refunded orders contribute to revenue.' } },
-      {
-        name: 'net_amount',
-        type: 'DOUBLE',
-        isCalculated: true,
-        expression: 'amount - COALESCE(refund_amount, 0)',
-        properties: { description: 'Per-order amount after refunds, before filtering by status.', unit: 'USD' },
-      },
-    ],
-  }],
-  cubes: [{
     name: 'sales',
-    baseObject: 'data',
-    measures: [{
-      name: 'net_revenue',
-      expression: "SUM(CASE WHEN status IN ('paid', 'refunded') THEN amount - COALESCE(refund_amount, 0) ELSE 0 END)",
-      type: 'DOUBLE',
-      description: 'Revenue after refunds, counting only paid and refunded orders.',
-      properties: { unit: 'USD', synonyms: ['revenue', 'net sales'] },
+    description: 'Revenue in USD from paid and refunded orders, after cumulative refunds.',
+    datasets: [{
+      name: 'orders',
+      source: 'data',
+      primary_key: ['order_id'],
+      fields: [
+        { name: 'order_id', expression: { sql: 'order_id' }, datatype: 'Integer' },
+        { name: 'region', expression: { sql: 'region' }, datatype: 'String' },
+        { name: 'status', expression: { sql: 'status' }, datatype: 'String' },
+        {
+          name: 'order_date',
+          expression: { sql: 'CAST(ordered_at AS DATE)' },
+          datatype: 'Date',
+          dimension: { is_time: true },
+        },
+        {
+          name: 'net_amount',
+          expression: { sql: 'amount - COALESCE(refund_amount, 0)' },
+          datatype: 'Decimal',
+        },
+      ],
+      metrics: [{
+        name: 'net_revenue',
+        expression: {
+          sql: "SUM(CASE WHEN status IN ('paid', 'refunded') THEN net_amount ELSE 0 END)",
+        },
+        datatype: 'Decimal',
+        ai_context: { synonyms: ['revenue', 'net sales'] },
+      }],
     }],
-    dimensions: [{ name: 'region', expression: 'region', type: 'VARCHAR' }],
-    timeDimensions: [{ name: 'order_date', expression: 'CAST(ordered_at AS DATE)', type: 'DATE' }],
   }],
 };
 ```
 
-<Callout>
-  **Definitions guide query generation.** They do not create database objects or enforce access rules.
-</Callout>
+The `orders` dataset reads the physical `data` table. Its fields define what can be grouped, filtered, or used in metrics. The primary key references the declared `order_id` field.
 
-Read it in three parts:
+The `net_revenue` metric combines the eligibility rule with the per-order refund calculation. Region and order date remain available for grouping. In a dataset metric, use unqualified names for its declared fields.
 
-1. **`description` and `properties` explain meaning.** The shared description defines revenue; model and column properties explain row grain, units, and nulls. Keys such as `unit` and `synonyms` are annotations, not special SDK options.
-2. **`models` connects meaning to data.** `name: 'data'` matches the discovered model. The calculated `net_amount` describes a per-order value. Unlisted physical columns remain available from the schema.
-3. **`cubes` defines reusable analysis.** `sales` groups a measure and its grouping expressions. `net_revenue` contains both the status filter and refund calculation. `dimensions` supplies region grouping; `timeDimensions` supplies order-date grouping.
-
-The measure includes its eligibility rule so that it still applies when grouping by region or date. The calculated `net_amount` alone does not decide which orders count toward revenue.
-
-For your own source, inspect `await ava.schema()` first. Match existing model and column names exactly and retain physical source qualifiers. Each semantic model requires exactly one of `tableReference`, `refSql`, or `baseObject`; each column requires `name` and `type`. Copy discovered types for physical fields and declare result types for calculations. See [model sources](/documentation/reference/api/#semantic-model-sources) for the alternatives.
-
-You can start smaller: `{ description: 'Your business rules here.' }` is valid. Add models for field-specific meaning, relationships for joins, and cubes for reusable measures as your questions require them.
+Use `await ava.schema()` to find the physical source and its columns. See [semantic fields](/documentation/reference/api/#semantic-fields) for the supported shapes.
 
 ## Save the definition and see the result
 
@@ -144,7 +134,7 @@ The result for the six orders above is:
 
 This is an example query; model-generated SQL and column aliases can vary.
 
-A logical model, cube, view, or calculated column does not automatically become a queryable database object. For example, SQL using `net_amount` must expand its expression or define it in a subquery or CTE. The query above embeds the measure expression and reads the physical `data` table.
+To use `net_amount` in a direct query, expand its expression or define it in a subquery or CTE. The query above reads the physical `data` table and expands the metric inline.
 
 ## Check and maintain your definition
 
@@ -160,4 +150,4 @@ Keep the complete definition in application code or a JSON file and version it w
   **Each setter replaces the complete definition.** Loading another source or calling `dispose()` clears it; reapply it after loading a source. Schema and profile updates retain it.
 </Callout>
 
-For exact field shapes, source mappings, relationships, views, merge rules, and validation errors, continue to the [semantic fields in the API reference](/documentation/reference/api/#semantic-fields). See [Inspect your data](/documentation/data/schema/) for the other inputs and [AVA API](/documentation/reference/api/#semantic) for the method signature.
+For exact field shapes, source mappings, relationships, metric scopes, and validation, continue to the [semantic fields in the API reference](/documentation/reference/api/#semantic-fields). See [Inspect your data](/documentation/data/schema/) for the other inputs and [AVA API](/documentation/reference/api/#semantic) for the method signature.

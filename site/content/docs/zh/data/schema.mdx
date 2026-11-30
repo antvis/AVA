@@ -92,20 +92,19 @@ const profile = await ava.profile({
 
 ```typescript
 await ava.semantic(undefined, () => ({
-  description: 'Amounts are USD. Revenue counts paid and refunded orders, subtracts refunds, and excludes pending and cancelled orders. A missing refund is zero.',
-  cubes: [{
+  models: [{
     name: 'sales',
-    baseObject: 'data',
-    measures: [{
-      name: 'net_revenue',
-      expression: "SUM(CASE WHEN status IN ('paid', 'refunded') THEN amount - COALESCE(refund_amount, 0) ELSE 0 END)",
-      type: 'DOUBLE',
+    description: '订单金额以美元计。',
+    datasets: [{
+      name: 'orders',
+      source: 'data',
+      fields: [{ name: 'amount', expression: { sql: 'amount' }, datatype: 'Decimal' }],
+      metrics: [{ name: 'total_amount', expression: { sql: 'SUM(amount)' }, datatype: 'Decimal' }],
     }],
-    dimensions: [{ name: 'region', expression: 'region', type: 'VARCHAR' }],
   }],
 }));
 ```
 
-`description` 说明业务口径；`sales` cube 指定来源（`data`）、收入计算（`measures`）和地区分组（`dimensions`）。自动发现的列无需重复声明，仍可使用。Cube 用于指导查询生成，不会创建数据库对象。
+`sales` 模型在 `data` 上定义 `orders` 数据集。`fields` 描述每行的值，`metrics` 为查询生成提供可复用的聚合口径。
 
 继续阅读[补充业务语义](/documentation/data/semantic/)，查看完整示例与 SQL 结果： **East 150 美元，West 60 美元** 。字段格式、手动覆盖与更新规则见 [API 参考](/documentation/reference/api/#schema)。

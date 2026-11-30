@@ -114,9 +114,13 @@ describe('DuckDB SQL generation', () => {
   it('extracts SQL and preserves usage and model context', async () => {
     const sql = "SELECT '```' AS value";
     const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
-    vi.mocked(generateText).mockResolvedValue({ text: `\`\`\`sql\n${sql}\n\`\`\``, usage, finishReason: 'stop' } as never);
+    vi.mocked(generateText).mockResolvedValue({
+      text: `\`\`\`sql\n${sql}\n\`\`\``,
+      usage,
+      finishReason: 'stop',
+    } as never);
     const result = await new DuckDBSQLDialect({ model: 'test', maxRetries: 0 }).getDSL('count orders', {
-      models: [{ name: 'orders', columns: [], metrics: { row_count: 42 } }],
+      models: [{ name: 'orders', tableReference: { table: 'orders' }, columns: [], metrics: { row_count: 42 } }],
     });
     expect(result).toEqual({ dsl: sql, usage });
     expect(generateText).toHaveBeenCalledWith(

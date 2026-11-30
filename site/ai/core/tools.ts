@@ -33,7 +33,7 @@ export function createTools({ ava, dataset }: { ava: AVA; dataset: AIDataset }) 
 
     semantic: tool({
       description:
-        'Read the user-provided metric definitions, field meanings and drill-down hierarchies. Returns an empty definition when no semantics are supplied. This tool cannot change the definitions.',
+        'Read the user-provided metric definitions, field meanings and dataset relationships. Returns an empty definition when no semantics are supplied. This tool cannot change the definitions.',
       inputSchema: z.object({}),
       execute: () => ava.semantic(),
     }),
