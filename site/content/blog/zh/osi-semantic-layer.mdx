@@ -108,18 +108,18 @@ GROUP BY c.channel_name;
 
 下面我们用 Apache Ossie 开发版 **`0.3.0.dev0`**（参考 [核心规范](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/spec.md) 与 [JSON Schema](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/ossie-schema.json)），把青焙咖啡的口径完整写成一份语义模型。
 
-不必死记规范，用我们手头的 3 张表就能快速对上 5 个核心构件：
+一份 Ossie YAML 描述一个语义模型，记录业务数据从哪里来、每行包含哪些信息、数据之间怎样关联，以及指标怎么算。[Apache Ossie 官网](https://ossie.apache.org/)
 
-* **模型根对象。** 在 `0.3.0.dev0` 中，模型直接写在 YAML 文档根部，声明 `version: "0.3.0.dev0"`、模型名称、业务说明及顶层的 `datasets`、`relationships`、`metrics`。
-* **数据集（`datasets`）与主键粒度。** 本例中每个数据集绑定一张物理表（`source`），通过 `primary_key` 声明粒度（`channel_id`、`order_id`、`refund_id`）。编写或审核查询时，可以据此判断哪些连接会出现一对多。
-* **字段（`fields`）与维度（`dimension`）。** 字段既可以映射物理列，也可以用 `expression.sql` 定义衍生列（如 `paid_goods_amount: gross_amount - discount_amount`）。`dimension` 可以标记时间角色，本文用 `is_time: true` 显式标记时间列。
-* **关系（`relationships`）。** 用 `from`/`to` 与关联列声明多对一的连接路径（`orders -> channels`、`refunds -> orders`），供查询生成和 SQL 审核参考。
-* **指标（`metrics`）的作用域分级与 `ai_context`。** 本例用 `expression.sql` 记录 `OSSIE_SQL_2026` 表达式，并按作用域分为两层。
-  * **数据集级指标（`dataset.metrics`）**：锚定单表粒度，如 `orders` 下的 `paid_order_count`、`paid_gmv`、`avg_order_value`，以及 `refunds` 下的 `completed_refund_amount`。
-  * **模型级指标（根级 `metrics`）。** 跨表组合计算，如 `net_revenue` 和 `refund_rate`。用 `AGG(dataset.metric)` 引用数据集级指标。查询分别汇总订单金额和退款金额后再运算，才能避免重复计算 `O001`。
-  * 指标、模型、数据集、维度和关系可附带 **`ai_context`**，用 `instructions`、`synonyms` 和 `examples` 帮助 Agent 理解业务问法、对应的字段和指标。
+* **语义模型（Semantic Model）。** 文档根部用 `version` 标明规范版本，用 `name` 标识模型，并包含至少一个数据集。本例的模型名是 `qingbei_coffee_sales`，关系和模型级指标也声明在根部。
+* **数据集（Datasets）。** 用 `datasets` 描述订单、退款和渠道等业务对象。每个数据集用 `source` 指向底层表、视图或查询。例如 `orders` 指向 `analytics.dwd_orders`，用 `primary_key: [order_id]` 声明每行对应一笔订单。
+* **字段（Fields）。** 用 `fields` 定义行级属性，供分组、筛选和指标计算使用。例如 `order_status` 直接读取源表列，`paid_goods_amount` 通过 `expression.sql` 计算单笔实付商品额。
+* **指标（Metrics）。** 用 `metrics` 定义求和、均值或比率。`paid_gmv` 定义在 `orders` 数据集内，汇总有效订单的实付商品额。`net_revenue` 定义在模型根部，用 `AGG(dataset.metric)` 引用订单和退款数据集中的指标。
+* **维度（Dimensions）。** 用于按渠道和时间等业务属性分组或筛选。`channels.channel_name` 可以用来按渠道分组，`orders.paid_at` 通过字段上的 `dimension.is_time: true` 标记为时间维度。
+* **关系（Relationships）。** 用 `relationships` 声明多对一的关联。`from` 是多端，`to` 是一端，两侧的字段通过 `from_columns` 和 `to_columns` 按顺序对应。例如多笔退款可以通过 `order_id` 关联同一笔订单。
 
-先看最关键的一段结构骨架（数据集级指标如何支撑模型级跨表指标）：
+`ai_context` 可以附在模型、数据集、字段、指标或关系上。`instructions` 写使用规则，`synonyms` 写业务同义词，`examples` 给出典型问法或取值，供 Agent 生成查询时参考。
+
+下面的 YAML 节选展示 `net_revenue` 如何引用订单实付成交额和已完成退款金额。
 
 ```yaml
 # 节选，仅展示数据集级与模型级指标的引用方式
