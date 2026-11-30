@@ -1,27 +1,43 @@
-月初复盘时，运营负责人打开看板，看到 4 月净成交额是 **5,000 元**，小程序商城的退款率最高，为 **20%**。业务同学把同一个问题交给 AI Agent，得到的却是 **6,700 元**，退款率最高的是天猫旗舰店，抖音小店的净成交额也超过了小程序商城。
+如果你给业务团队上线过数据分析 AI Agent，大概率遇到过这样的尴尬场面：
 
-两次查询读取的是同一份数据，Agent 写的 SQL 也能运行。差异来自几个具体的业务规则：月份按什么时间划分，什么订单可以计入成交，同一订单有两次退款时如何汇总。这些规则如果只存在于看板的配置里，Agent 就得重新猜一遍。
+月初经营复盘会上，运营负责人打开 BI 看板，看到上个月「净成交额 5,000 元，小程序退款率 20% 居各渠道之首」。旁边的业务同学随手问了新接入的 AI Agent 同一个问题，Agent 却笃定地回答「净成交额 6,700 元，天猫退款率 16.67% 最高，抖音净成交额已经反超小程序」。
 
-AntV AVA 是面向 JavaScript 应用和 AI Agent 的开源数据分析框架。应用可以用 `semantic()` 保存业务定义，为自然语言查询提供口径。AVA 的语义定义基于开放语义交换规范 OSI（Open Semantic Interchange）。这个项目以 **Apache Ossie（孵化中）** 的名称进入 Apache 孵化器。[项目公告](https://ossie.apache.org/updates/ossie-enters-apache-incubator/)
+两条结论不仅净成交额差了 34%，连**哪个渠道该优先排查、哪个渠道的净成交额排第二**都完全相反。
 
-下面用一组可以手算的订单和退款数据，看看如何把口径写成 Ossie 模型，并用实际执行的 SQL 对照看板与 Agent 的结果。
+问题往往不在大模型「不会写 SQL」——恰恰相反，Agent 写出来的 SQL 语法工整、也能跑出结果，只是它**不知道你的业务口径**。当看板把口径藏在 BI 工具的配置里，而 Agent 只能靠猜表名和零散的 Prompt 去拼 SQL 时，「同一份数据、两套结论」几乎是必然结果。
 
-## 同一份订单数据，两套结果
+在 **AntV AVA** 中，我们把这件事拆成了更底层的工程问题：**如何用一套开放、可校验、可执行、人机都能读懂的业务语义定义，让数据看板和 AI Agent 消费同一套口径？**
 
-假设「青焙咖啡」有小程序商城、天猫旗舰店和抖音小店三个渠道。数仓里有一张渠道维表、一张订单事实表和一张退款明细表。金额单位为人民币元。
+AVA 是 AntV 面向 JavaScript 应用和 AI Agent 的开源数据分析与可视化框架。它连接数据源，将数据结构、统计特征和业务语义提供给 Agent，并通过执行引擎运行查询。AVA 的语义定义采用基于 **OSI** 的结构，本文用 YAML 记录这份定义。[AVA 业务语义文档](https://ava.antv.vision/zh/documentation/data/semantic/)
 
-**渠道维表 `analytics.dim_channels`** 每行一个渠道。
+**OSI** 的全称是 **Open Semantic Interchange**，是一套开放的语义交换规范；该项目现已进入 Apache 孵化器并更名为 **Apache Ossie（孵化中）**（参见 [Apache Ossie 项目公告](https://ossie.apache.org/updates/ossie-enters-apache-incubator/)）。借助这套规范，我们把数据分析里常说但很虚的**「可信」**落到了三件具体的事上：
+
+1. **业务方能确认口径**：YAML 语义模型本身就是结构清晰的业务词典，指标定义、排除条件与时间归属一目了然，产品和运营可以直接评审签字。
+2. **程序能校验定义并执行查询。** JSON Schema 可以校验模型结构，AVA 保存时会检查定义的结构、重名、键和关系字段引用。执行引擎运行按口径写成的 SQL。
+3. **读者能核对查询结果。** 应用可以保留实际使用的口径和 SQL，读者就能沿着「指标定义 → 执行的 SQL → 底层明细」逐步追溯和复算。
+
+下面我们用一个完整、可手算复核的模拟案例，从业务分歧出发，一步步把它写成 Apache Ossie 语义模型，再看 AVA 如何让 Agent 与看板复用它，以及上线前该如何验证。
+
+---
+
+## 一、从一个真实高频的口径分歧说起
+
+假设我们服务于一家精品咖啡零售品牌「青焙咖啡」，线上有**小程序商城**、**天猫旗舰店**和**抖音小店**三个渠道。数仓里有 3 张核心表：渠道维表 `analytics.dim_channels`、订单事实表 `analytics.dwd_orders` 和退款明细表 `analytics.dwd_refunds`。
+
+为了让你能亲手核对文中的每一笔计算，我们准备了一组**浓缩的模拟数据**（3 个渠道、8 笔订单、4 条退款记录，金额单位均为人民币元），它浓缩了电商分析里最常踩坑的边界样本：
+
+**1. 渠道维表 `analytics.dim_channels`（1 行 = 1 个渠道）**
 
 | channel_id | channel_name | channel_group |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | ch_mini | 小程序商城 | 自营 |
 | ch_tmall | 天猫旗舰店 | 第三方平台 |
 | ch_douyin | 抖音小店 | 第三方平台 |
 
-**订单事实表 `analytics.dwd_orders`** 每行一笔订单。
+**2. 订单事实表 `analytics.dwd_orders`（1 行 = 1 笔订单）**
 
 | order_id | channel_id | created_at | paid_at | order_status | is_test_order | gross_amount | discount_amount | shipping_fee |
-| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: |
 | O001 | ch_mini | 2026-04-02 10:00 | 2026-04-02 10:05 | paid | false | 1000 | 100 | 20 |
 | O002 | ch_mini | 2026-03-31 23:55 | 2026-04-01 00:05 | paid | false | 600 | 0 | 0 |
 | O003 | ch_tmall | 2026-04-10 14:00 | 2026-04-10 14:02 | paid | false | 2000 | 200 | 0 |
@@ -31,18 +47,23 @@ AntV AVA 是面向 JavaScript 应用和 AI Agent 的开源数据分析框架。�
 | O007 | ch_douyin | 2026-04-20 11:00 | 2026-04-20 11:05 | paid | false | 1000 | 0 | 10 |
 | O008 | ch_douyin | 2026-04-30 23:50 | 2026-05-01 00:03 | paid | false | 500 | 0 | 0 |
 
-**退款明细表 `analytics.dwd_refunds`** 每行一条退款记录，一笔订单可以有多次部分退款。
+**3. 退款明细表 `analytics.dwd_refunds`（1 行 = 1 笔退款记录，同一订单可多次部分退款）**
 
 | refund_id | order_id | refunded_at | refund_status | refund_amount |
-| --- | --- | --- | --- | ---: |
+| :--- | :--- | :--- | :--- | ---: |
 | R001 | O001 | 2026-04-04 12:00 | completed | 100 |
 | R002 | O001 | 2026-04-06 15:30 | completed | 200 |
 | R003 | O003 | 2026-04-12 09:00 | pending | 300 |
 | R004 | O004 | 2026-05-02 10:00 | completed | 200 |
 
-业务方问「2026 年 4 月各渠道的实付商品成交额、净成交额和退款率是多少？」只有表结构时，Agent 可能会按下单时间筛选，再把订单明细和退款明细连起来直接求和。
+### 同一个问题，为什么得出两份相反的结论？
+
+现在业务方提问：**「2026 年 4 月各渠道的实付商品成交额、净成交额和退款率是多少？」**
+
+如果把这三张表的 DDL 直接丢给一个没有业务语义约束的 Text-to-SQL Agent，它通常会写出下面这样一条「看起来很合理」的 SQL：
 
 ```sql
+-- 缺乏业务语义约束时，Agent 常见的直觉 SQL（存在多处口径错误）
 SELECT
   c.channel_name,
   SUM(o.gross_amount - o.discount_amount) AS paid_gmv,
@@ -56,166 +77,450 @@ WHERE o.created_at >= '2026-04-01' AND o.created_at < '2026-05-01'
 GROUP BY c.channel_name;
 ```
 
-将这段 SQL 的结果和看板口径对照，净成交额高了 34%，退款率最高的渠道也变了。全渠道退款率用合计退款额除以合计实付商品成交额。
+把这条 SQL 的结果，与公司经营看板确认过的统一业务口径并排对比，差异触目惊心。表中的全渠道退款率均用合计退款金额除以合计实付成交额。
 
-| 渠道 | 看板实付商品成交额 | 示例查询实付商品成交额 | 看板净成交额 | 示例查询净成交额 | 看板退款率 | 示例查询退款率 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 天猫旗舰店 | 3,000 | 3,000 | 2,800 | 2,500 | 6.67% | 16.67% |
-| 小程序商城 | 1,500 | 2,300 | 1,200 | 2,000 | 20.00% | 13.04% |
-| 抖音小店 | 1,000 | 2,200 | 1,000 | 2,200 | 0.00% | 0.00% |
-| **全渠道合计** | **5,500** | **7,500** | **5,000** | **6,700** | **9.09%** | **10.67%** |
+| 渠道 | 看板：实付成交额 | Agent：实付成交额 | 看板：净成交额 | Agent：净成交额 | 看板：退款率 | Agent：退款率 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 天猫旗舰店 | 3,000.00 | 3,000.00 | **2,800.00** | 2,500.00 | **6.67%** | 16.67% |
+| 小程序商城 | 1,500.00 | 2,300.00 | **1,200.00** | 2,000.00 | **20.00%** | 13.04% |
+| 抖音小店 | 1,000.00 | 2,200.00 | **1,000.00** | 2,200.00 | **0.00%** | 0.00% |
+| **全渠道合计** | **5,500.00** | **7,500.00** | **5,000.00** | **6,700.00** | **9.09%** | **10.67%** |
 
-拆开看，有四条需要明确的规则。
+拆开看，这两套结果背后藏着 **4 类会实质扭曲结论的口径分歧**：
 
-1. **订单金额按订单粒度汇总。** `O001` 的实付商品额是 900 元。由于这笔订单有两条退款记录，直接连接明细会把 900 元算两次。
-2. **成交和退款各有有效范围。** 实付商品额是商品原价减优惠，不含运费。成交只统计已支付的非测试订单，退款只统计已完成的记录。示例查询多计了测试单 `O005`、取消单 `O006` 和审核中的退款 `R003`。
-3. **按支付时间划分月份。** `O002` 在 3 月下单、4 月支付，应归入 4 月。`O008` 在 4 月下单、5 月支付，应归入 5 月。`R004` 虽然在 5 月完成，退款仍计入原订单 `O004` 的 4 月净成交额和退款率。
-4. **没有退款时按零处理。** `O007` 没有退款记录，抖音小店的净成交额应为 1,000 元。计算退款率时，实付商品成交额为零的情况返回 `NULL`。
+1. **数据粒度与关联膨胀（Fan-out）。** `dwd_orders` 的粒度是「一笔订单一行」，`dwd_refunds` 的粒度是「一条退款记录一行」，两者是 **1 对多**关系。订单 `O001` 发生了两次部分退款（`R001` 退 100、`R002` 退 200），直接 `LEFT JOIN` 后，`O001` 的实付商品额 900 元被复制成了两行，凭空多算出 900 元 GMV。再加上测试单和时间筛选的差异，小程序的退款率从 20.00% 变成了 13.04%。
+2. **统计范围（过滤条件与金额组成）**：业务口径规定，有效成交必须满足 `order_status = 'paid'` 且 `is_test_order = false`；退款只统计已完成的 `refund_status = 'completed'`；商品成交额按 `gross_amount - discount_amount` 计算，不含运费 `shipping_fee`。直觉 SQL 把内部测试单 `O005`（500 元）、已取消订单 `O006`（700 元）和尚在审核中的退款 `R003`（300 元）全部混了进来。
+3. **时间口径（下单时间 vs 支付时间，以及退款归属）**：电商经营分析以**支付时间 `paid_at`** 为准。`O002` 在 3 月 31 日 23:55 下单、4 月 1 日 00:05 支付，理应归入 4 月；`O008` 在 4 月 30 日下单、5 月 1 日支付，理应归入 5 月。直觉 SQL 用了 `created_at`，刚好错漏一头一尾。此外，`O004` 在 4 月 28 日支付、5 月 2 日完成退款 `R004`（200 元），在评估「4 月支付订单的净成交与退款率」时，退款应按**原订单支付时间归属**（订单队列口径），才能保证分子与分母对齐。
+4. **关联路径与空值边界**：抖音渠道的有效订单 `O007` 没有任何退款记录。如果跨表指标在关联时没有妥善处理 `LEFT JOIN` 产生的 `NULL`，`paid_gmv - completed_refund_amount` 很容易整行变成 `NULL`。
 
-## 把口径写进 Ossie 模型
+很多团队第一反应是：「把这四条规则写进 System Prompt 不就行了吗？」
 
-Ossie 用 `datasets` 声明数据从哪张表来、每行代表什么，用 `relationships` 声明多对一的关联，用 `metrics` 表达指标公式。数据集级指标使用本数据集的字段，模型级指标可以通过 `AGG(dataset.metric)` 引用数据集级指标。`ai_context` 记录同义词和使用规则，例如如何将「各渠道」映射到 `channels.channel_name`，以及什么时候采用 `orders.paid_at`。[Ossie 核心规范](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/spec.md)
+短期内或许能修好这一个问题，但很快就会失控：Prompt 无法做结构化校验，新加一个「客单价」指标或修改退款状态枚举时，你不得不在 BI 看板 SQL、报表脚本和好几个 Agent 的 Prompt 里分别改一遍。要让看板和 Agent 真正用同一把尺子，业务规则必须沉淀成**独立于提示词、可被程序解析和校验的语义模型**。
 
-下面用 `0.3.0.dev0` 格式记录这六个指标。代码中的 `orders.is_valid_order` 标记有效订单。查询净成交额或退款率时，应把时间条件和有效订单条件应用于同一批订单，退款也只从这批订单汇总。
+---
+
+## 二、把业务口径写成完整的 Apache Ossie 语义模型
+
+接下来，我们用 Apache Ossie 开发版 **`0.3.0.dev0`** 规范（参考 [核心规范](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/spec.md) 与 [JSON Schema](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/ossie-schema.json)），把「青焙咖啡」的口径完整写进一份 YAML。
+
+在直接看整份 YAML 之前，先用我们手头的 3 张表，把规范里的 5 个核心构件对上号：
+
+* **模型根对象（Semantic Model）**：在 `0.3.0.dev0` 中，语义模型直接写在 YAML 文档根部（不再包一层列表），声明 `version: "0.3.0.dev0"`、模型名称、业务说明，以及顶层的 `datasets`、`relationships`、`metrics` 和 `ai_context`。
+* **数据集（`datasets`）与主键粒度。** 每个 `dataset` 映射一张物理表（`source`），通过 `primary_key` 显式声明数据粒度。`channels` 的主键是 `channel_id`，`orders` 的主键是 `order_id`，`refunds` 的主键是 `refund_id`。结合关系定义，就能看出哪些连接会出现一对多。
+* **字段（`fields`）与维度（`dimension`）。** 字段既可以直接映射物理列（如 `order_status`），也可以用 `expression.sql` 定义衍生列（如 `paid_goods_amount` = `gross_amount - discount_amount`）。`dimension.is_time: true` 标出时间维度，`description` 和 `ai_context` 则说明 `paid_at` 与 `created_at` 分别适用于哪些业务问题。
+* **关系（`relationships`）。** 用 `from`、`to` 和对应的关联键 `from_columns`、`to_columns` 串联多张数据集，例如 `orders.channel_id -> channels.channel_id` 和 `refunds.order_id -> orders.order_id`。关系从多端指向一端，可以帮助编写和审核 SQL 时确认连接路径和聚合粒度。
+* **指标（`metrics`）与作用域分级。** 在 Ossie `0.3.0.dev0` 中，指标按实际作用域分为两层。本文用 `expression.sql` 记录 `OSSIE_SQL_2026` 表达式。
+  * **数据集级指标（写在对应 `dataset.metrics` 下）。** 本例使用各数据集中的字段，例如挂在 `orders` 下的 `paid_order_count`（有效支付订单数）、`paid_gmv`（实付商品成交额）、`avg_order_value`（有效客单价），以及挂在 `refunds` 下的 `completed_refund_amount`（已完成退款金额）。
+  * **模型级指标（写在文档根部 `metrics` 下）。** 可以跨数据集组合计算。例如 `net_revenue`（净成交额）与 `refund_rate`（退款率），都通过 `AGG(dataset.metric)` 引用 `orders.paid_gmv` 和 `refunds.completed_refund_amount`。两个基础指标各自有明确的粒度，写查询时先分别汇总，再做减法和除法，就能避免重复计算 `O001` 的成交额。
+
+此外，模型、数据集、关键维度、关系以及每个指标都可以携带 **`ai_context`**（包含 `instructions` 使用指引、`synonyms` 业务同义词、`examples` 典型问法或取值示例）。这些信息为 Agent 提供从业务问法找到对应字段和指标的线索，业务公式仍由 `expression.sql` 记录。
+
+下面是完整、可直接复制使用的 Apache Ossie `0.3.0.dev0` 业务语义 YAML：
 
 ```yaml
 version: "0.3.0.dev0"
 name: qingbei_coffee_sales
-description: 青焙咖啡线上渠道的订单与退款口径，金额单位为人民币元。
+description: >
+  青焙咖啡线上全渠道销售与退款分析语义模型。
+  统一约束订单成交、有效客单价、已完成退款、净成交额及退款率的业务口径，
+  供经营看板与 AI Agent 共同消费。
 ai_context:
   instructions: >
-    经营指标默认按 orders.paid_at 筛选，并限定 orders.is_valid_order 为 true。
-    净成交额与退款率只使用这批订单关联的已完成退款，包含次月完成的退款。
-    订单金额与退款金额分别汇总后再合并，避免多笔退款使订单金额重复计入。
+    1. 所有经营成交与订单质量分析，时间筛选默认使用 orders.paid_at（支付时间），
+       除非用户明确指定“按下单时间”或“按退款发生时间”。
+    2. 净成交额与退款率采用订单支付时间归属口径：即统计指定支付时间段内有效支付订单，
+       及其关联的全部已完成退款（无论退款是否在次月完成）。
+    3. 所有订单侧指标均按已支付且非测试单定义有效订单。
+       生成 SQL 时应落实这一条件，关联退款前也须筛出同一批有效订单。
+  synonyms:
+    - 青焙咖啡销售模型
+    - 线上全渠道经营语义模型
+    - 销售与退款分析模型
   examples:
-    - 2026 年 4 月各渠道的实付成交额、净成交额、客单价和退款率是多少？
+    - 2026年4月各渠道的实付成交额、净成交额、客单价和退款率是多少？
+    - 对比自营和第三方平台 2026年4月的净成交额与已完成退款金额。
 
 datasets:
   - name: channels
     source: analytics.dim_channels
-    primary_key: [channel_id]
+    primary_key:
+      - channel_id
+    description: 线上销售渠道维表，每行对应一个唯一销售渠道及其渠道分组。
+    ai_context:
+      instructions: 按渠道或渠道分组汇总销售、退款指标时，通过 orders_to_channels 关系关联本数据集。
+      synonyms:
+        - 渠道维表
+        - 销售渠道表
+      examples:
+        - 按渠道拆解4月净成交额
+        - 按自营与第三方平台对比退款率
     fields:
       - name: channel_id
-        expression: { sql: channel_id }
+        expression:
+          sql: channel_id
         datatype: String
+        description: 渠道唯一编码（主键）。
+        dimension:
+          is_time: false
       - name: channel_name
-        expression: { sql: channel_name }
+        expression:
+          sql: channel_name
         datatype: String
+        description: 渠道中文名称，如小程序商城、天猫旗舰店、抖音小店。
+        dimension:
+          is_time: false
         ai_context:
-          synonyms: [渠道, 渠道名称, 店铺]
+          instructions: 用户提到“各渠道”“分渠道”或具体店铺名称时，默认按 channel_name 分组或筛选。
+          synonyms:
+            - 渠道
+            - 渠道名称
+            - 店铺渠道
+          examples:
+            - 小程序商城
+            - 天猫旗舰店
+            - 抖音小店
       - name: channel_group
-        expression: { sql: channel_group }
+        expression:
+          sql: channel_group
         datatype: String
+        description: 渠道一级分组，用于区分自营与第三方平台。
+        dimension:
+          is_time: false
+        ai_context:
+          instructions: 用户对比“自营”和“第三方平台”表现时，使用 channel_group 分组或筛选。
+          synonyms:
+            - 渠道分组
+            - 渠道类型
+            - 平台属性
+          examples:
+            - 自营
+            - 第三方平台
+
   - name: orders
     source: analytics.dwd_orders
-    primary_key: [order_id]
+    primary_key:
+      - order_id
+    description: 线上订单明细事实表，粒度为每笔订单一行，记录下单、支付时间、状态及金额明细。
+    ai_context:
+      instructions: >
+        本数据集为订单粒度（1行=1笔订单）。同一订单有多笔部分退款时，直接连接明细会重复计算订单金额。
+        计算跨表净额和退款率时，按模型级指标的定义，分别汇总订单金额与退款金额后再合并。
+      synonyms:
+        - 订单表
+        - 订单明细
+        - 销售订单事实表
+      examples:
+        - 统计 2026年4月有效支付订单数和实付成交额
+        - 查看各渠道客单价
     fields:
       - name: order_id
-        expression: { sql: order_id }
+        expression:
+          sql: order_id
         datatype: String
+        description: 订单唯一编号（主键）。
+        dimension:
+          is_time: false
       - name: channel_id
-        expression: { sql: channel_id }
+        expression:
+          sql: channel_id
         datatype: String
+        description: 订单所属销售渠道编号，关联 channels.channel_id。
+        dimension:
+          is_time: false
       - name: created_at
-        expression: { sql: created_at }
+        expression:
+          sql: created_at
         datatype: DateTime
-        description: 下单时间，用于明确要求按下单时间统计的查询。
+        description: 用户提交订单的时间。
+        dimension:
+          is_time: true
+        ai_context:
+          instructions: 仅在用户明确要求“按下单时间”统计时使用；常规成交、GMV 与净成交分析请勿使用本字段，应使用 paid_at。
+          synonyms:
+            - 下单时间
+            - 创建时间
+          examples:
+            - 按下单时间统计4月创建的订单
       - name: paid_at
-        expression: { sql: paid_at }
+        expression:
+          sql: paid_at
         datatype: DateTime
-        dimension: { is_time: true }
-        description: 支付时间，是经营指标默认使用的时间字段。
-      - name: is_valid_order
-        expression: { sql: "order_status = 'paid' AND NOT is_test_order" }
+        description: 订单完成支付的时间；未支付或已取消订单该字段为 NULL。
+        dimension:
+          is_time: true
+        ai_context:
+          instructions: 青焙咖啡所有经营成交、客单价、净成交额及退款率分析的默认时间口径。按月筛选时使用左闭右开区间，如 >= '2026-04-01 00:00:00' 且 < '2026-05-01 00:00:00'。
+          synonyms:
+            - 支付时间
+            - 成交时间
+            - 付款时间
+          examples:
+            - 2026年4月各渠道净成交额
+            - 2026年4月1日至4月30日实付成交额
+      - name: order_status
+        expression:
+          sql: order_status
+        datatype: String
+        description: 订单状态，枚举值为 paid（已支付）、unpaid（待支付）、cancelled（已取消）。
+        dimension:
+          is_time: false
+        ai_context:
+          instructions: 仅 order_status = 'paid' 属于有效支付订单。订单指标的表达式包含该条件，查询有效订单明细和对应退款时也应应用该条件。
+          synonyms:
+            - 订单状态
+            - 支付状态
+          examples:
+            - paid
+            - unpaid
+            - cancelled
+      - name: is_test_order
+        expression:
+          sql: is_test_order
         datatype: Boolean
-        description: 订单已支付且不是测试单时为真。
-      - name: paid_goods_amount
-        expression: { sql: gross_amount - discount_amount }
+        description: 是否为内部测试订单，true 表示测试单，false 表示真实客户订单。
+        dimension:
+          is_time: false
+        ai_context:
+          instructions: 所有正式经营口径必须排除 is_test_order = true 的记录。
+          synonyms:
+            - 测试单标识
+            - 是否测试订单
+          examples:
+            - "false"
+            - "true"
+      - name: gross_amount
+        expression:
+          sql: gross_amount
         datatype: Decimal
-        description: 单笔订单的商品原价减去优惠，不含运费。
+        description: 订单商品吊牌原价总额（元），未扣除优惠，不含运费。
+      - name: discount_amount
+        expression:
+          sql: discount_amount
+        datatype: Decimal
+        description: 订单使用的满减、优惠券等优惠抵扣总额（元）。
+      - name: shipping_fee
+        expression:
+          sql: shipping_fee
+        datatype: Decimal
+        description: 买家支付的运费金额（元），不计入商品成交额。
+      - name: paid_goods_amount
+        expression:
+          sql: gross_amount - discount_amount
+        datatype: Decimal
+        description: 单笔订单的实付商品净额（元），计算公式为商品原价减去优惠抵扣，不含运费。
     metrics:
       - name: paid_order_count
-        description: 有效支付订单数。
+        description: 有效支付订单数。仅统计状态为已支付（order_status = 'paid'）且非内部测试单（is_test_order = false）的去重订单数。
         datatype: Integer
         expression:
-          sql: COUNT(DISTINCT CASE WHEN is_valid_order THEN order_id END)
+          sql: COUNT(DISTINCT CASE WHEN order_status = 'paid' AND NOT is_test_order THEN order_id END)
+        ai_context:
+          instructions: 用于衡量有效成交单量，时间筛选默认作用于 orders.paid_at。不要与未剔除测试单或取消单的总订单行数混淆。
+          synonyms:
+            - 有效支付订单数
+            - 支付订单数
+            - 有效订单量
+            - 成交单数
+          examples:
+            - 2026年4月各渠道有效支付订单数是多少？
+            - 小程序商城4月成交了多少单？
       - name: paid_gmv
-        description: 有效订单的实付商品成交额，未扣除退款。
+        description: 实付商品成交额（元）。仅统计有效支付订单（已支付且非测试单）的商品原价减去优惠抵扣后的合计金额，不含运费，未扣除售后退款。
         datatype: Decimal
         expression:
-          sql: COALESCE(SUM(CASE WHEN is_valid_order THEN paid_goods_amount ELSE 0 END), 0)
+          sql: COALESCE(SUM(CASE WHEN order_status = 'paid' AND NOT is_test_order THEN paid_goods_amount ELSE 0 END), 0)
         ai_context:
-          synonyms: [实付成交额, 支付 GMV]
+          instructions: 对应业务口中的“实付成交额”或“成交额（未扣退款）”。时间维度默认筛选 orders.paid_at。若用户问“净成交额”或“扣完退款后的收入”，请改用模型级指标 net_revenue。
+          synonyms:
+            - 实付商品成交额
+            - 实付成交额
+            - 支付成交额
+            - 支付GMV
+          examples:
+            - 2026年4月各渠道的实付成交额是多少？
+            - 4月全渠道支付GMV合计多少？
       - name: avg_order_value
-        description: 实付商品成交额除以有效支付订单数，有效订单数为零时返回空值。
+        description: 有效客单价（元/单），等于实付商品成交额（paid_gmv）除以有效支付订单数（paid_order_count）；当有效订单数为 0 时返回 NULL。
         datatype: Decimal
         expression:
           sql: >
-            SUM(CASE WHEN is_valid_order THEN paid_goods_amount ELSE 0 END)
-            / NULLIF(COUNT(DISTINCT CASE WHEN is_valid_order THEN order_id END), 0)
+            COALESCE(SUM(CASE WHEN order_status = 'paid' AND NOT is_test_order THEN paid_goods_amount ELSE 0 END), 0)
+            / NULLIF(COUNT(DISTINCT CASE WHEN order_status = 'paid' AND NOT is_test_order THEN order_id END), 0)
         ai_context:
-          synonyms: [客单价, 笔单价]
+          instructions: 反映单笔有效支付订单的平均商品实付金额，公式沿用 paid_gmv 与 paid_order_count 的计算口径，并处理除零情况。
+          synonyms:
+            - 有效客单价
+            - 客单价
+            - 笔单价
+            - AOV
+          examples:
+            - 2026年4月哪个渠道的客单价最高？
+            - 查看各渠道4月平均每单实付金额。
+
   - name: refunds
     source: analytics.dwd_refunds
-    primary_key: [refund_id]
+    primary_key:
+      - refund_id
+    description: 售后退款明细事实表，粒度为每笔退款记录一行；同一订单允许存在多条部分退款记录。
+    ai_context:
+      instructions: >
+        本数据集与 orders 为多对一关系（refunds.order_id -> orders.order_id）。
+        仅 refund_status = 'completed' 计入正式退款金额，审核中（pending）与已驳回（rejected）不计入。
+      synonyms:
+        - 退款表
+        - 售后退款明细
+      examples:
+        - 2026年4月支付订单关联的已完成退款金额是多少？
     fields:
       - name: refund_id
-        expression: { sql: refund_id }
+        expression:
+          sql: refund_id
         datatype: String
+        description: 退款单唯一编号（主键）。
+        dimension:
+          is_time: false
       - name: order_id
-        expression: { sql: order_id }
+        expression:
+          sql: order_id
         datatype: String
+        description: 关联的原订单编号，外键指向 orders.order_id。
+        dimension:
+          is_time: false
       - name: refunded_at
-        expression: { sql: refunded_at }
+        expression:
+          sql: refunded_at
         datatype: DateTime
-        description: 退款处理时间，用于明确要求按退款发生时间统计的查询。
+        description: 退款单处理时间（已完成退款为打款完成时间）。
+        dimension:
+          is_time: true
+        ai_context:
+          instructions: 仅在用户明确要求“按退款发生时间”查看财务现金流时使用；计算某月订单的净成交额和退款率时，应筛选 orders.paid_at 而非本字段。
+          synonyms:
+            - 退款时间
+            - 退款完成时间
+          examples:
+            - 仅按退款发生时间看5月实际退了多少钱
       - name: refund_status
-        expression: { sql: refund_status }
+        expression:
+          sql: refund_status
         datatype: String
+        description: 退款状态，枚举值为 completed（已完成）、pending（审核中）、rejected（已驳回）。
+        dimension:
+          is_time: false
+        ai_context:
+          instructions: 正式退款指标仅统计 refund_status = 'completed'；pending 与 rejected 均不扣减净成交额。
+          synonyms:
+            - 退款状态
+            - 售后状态
+          examples:
+            - completed
+            - pending
+            - rejected
       - name: refund_amount
-        expression: { sql: refund_amount }
+        expression:
+          sql: refund_amount
         datatype: Decimal
+        description: 单笔退款记录对应的商品退款金额（元）。
     metrics:
       - name: completed_refund_amount
-        description: 已完成的商品退款金额，未完成的退款不计入。
+        description: 已完成退款金额（元）。仅汇总 refund_status = 'completed' 的退款商品金额，排除审核中及已驳回退款，无记录时返回 0。
         datatype: Decimal
         expression:
           sql: COALESCE(SUM(CASE WHEN refund_status = 'completed' THEN refund_amount ELSE 0 END), 0)
+        ai_context:
+          instructions: 当与订单渠道或 orders.paid_at 联合查询时，表示该订单集合关联的全部已完成退款额（含跨月完成的退款）；无退款记录的分组应视为 0 而非 NULL。
+          synonyms:
+            - 已完成退款金额
+            - 有效退款额
+            - 退款金额
+            - 实际退款额
+          examples:
+            - 2026年4月各渠道支付订单的已完成退款金额分别是多少？
+            - 小程序商城4月订单一共退了多少钱？
 
 relationships:
   - name: orders_to_channels
     from: orders
     to: channels
-    from_columns: [channel_id]
-    to_columns: [channel_id]
+    from_columns:
+      - channel_id
+    to_columns:
+      - channel_id
+    ai_context:
+      instructions: >
+        订单多对一关联销售渠道维表，用于按渠道名称或渠道分组聚合订单及跨表指标。
+        按渠道维度（channel_name / channel_group）查看成交或退款表现时，通过本关系关联 channels 数据集。
+      synonyms:
+        - 订单关联渠道
+      examples:
+        - 按渠道统计4月实付成交额与净成交额
+
   - name: refunds_to_orders
     from: refunds
     to: orders
-    from_columns: [order_id]
-    to_columns: [order_id]
+    from_columns:
+      - order_id
+    to_columns:
+      - order_id
+    ai_context:
+      instructions: >
+        退款明细多对一关联订单事实表，同一订单可能对应多条退款记录。
+        计算订单归属的退款额、净成交额和退款率时，通过本关系将退款绑定至对应有效支付订单。
+        由于 orders 与 refunds 是一对多关系，查询应分别汇总订单金额和退款金额后再合并，避免 orders.paid_gmv 被重复计算。
+      synonyms:
+        - 退款关联原订单
+      examples:
+        - 计算4月支付订单在各渠道的净成交额与退款率
 
 metrics:
   - name: net_revenue
-    description: 实付商品成交额减去同一批有效订单已完成的退款金额。
+    description: >
+      净成交额（元），等于实付商品成交额（orders.paid_gmv）减去对应有效订单的已完成退款金额（refunds.completed_refund_amount）。
+      按订单支付时间归属，无退款时视为退款 0 元。
     datatype: Decimal
     expression:
       sql: AGG(orders.paid_gmv) - COALESCE(AGG(refunds.completed_refund_amount), 0)
     ai_context:
-      synonyms: [净成交额, 扣退款后成交额, 净 GMV]
+      instructions: >
+        跨 orders 与 refunds 两个数据集的模型级核心经营指标。时间筛选默认作用于 orders.paid_at，
+        且退款汇总需限定在对应有效支付订单范围内（order_status = 'paid' 且 is_test_order = false），
+        通过分粒度预聚合避免多笔退款导致的订单金额膨胀。
+      synonyms:
+        - 净成交额
+        - 净营收
+        - 扣退款后成交额
+        - 净GMV
+      examples:
+        - 2026年4月各渠道的净成交额是多少？
+        - 哪个渠道4月净营收最高？
+
   - name: refund_rate
-    description: 已完成退款金额除以同一批有效订单的实付商品成交额，成交额为零时返回空值。
+    description: >
+      退款率，等于对应有效订单的已完成退款金额（refunds.completed_refund_amount）除以实付商品成交额（orders.paid_gmv）。
+      返回值用小数表示（如 0.2000 代表 20.00%），当实付商品成交额为 0 时返回 NULL。
     datatype: Float
     expression:
       sql: 1.0 * COALESCE(AGG(refunds.completed_refund_amount), 0) / NULLIF(AGG(orders.paid_gmv), 0)
     ai_context:
-      synonyms: [退款率, 金额退款率]
+      instructions: >
+        跨数据集模型级比率指标。时间筛选默认作用于 orders.paid_at，确保分子（对应有效订单的已完成退款）
+        与分母（同批订单的实付商品成交额）归属同一批支付订单。展示时可格式化为百分比。
+      synonyms:
+        - 退款率
+        - 售后退款率
+        - 金额退款率
+      examples:
+        - 2026年4月各渠道的退款率排名是怎样的？
+        - 哪个渠道的退款率最高？
 ```
 
-业务同学可以先核对指标描述与公式，尤其是退款归属和测试单规则。工程同学可以核对每张表的行粒度，以及订单到渠道、退款到订单的两组关联键。
+把这份 YAML 交给产品和运营评审时，看 `description`、`expression.sql` 和 `ai_context` 里的时间规则，就能确认运费不算 GMV、测试单和取消单不计入、审核中退款不扣减、跨月退款按原订单支付时间归属。**第一层「可信」——业务方能确认口径——就此落地。**
 
-## 在 AVA 中复用定义和查询
+---
 
-将 YAML 保存为 `qingbei-coffee-sales.yml`。应用通过 `source()` 加载数据源后，用 `yaml` 包解析文件，取出模型字段放入 AVA 的 `models` 数组。`version` 是 Ossie 文档格式的版本号。
+## 三、模型如何被使用：从自然语言到可复核的结果
+
+语义模型写好后，可以通过 `semantic()` 接入 AVA。应用先调用 `source()` 加载数据源，再用 `yaml` 包解析保存好的 `qingbei-coffee-sales.yml`。Ossie 文件的 `version` 用于标记文档格式，传给 AVA 时将其余字段放进 `models` 数组。
 
 ```javascript
 import { readFile } from 'node:fs/promises';
@@ -225,68 +530,187 @@ const { version, ...model } = parse(await readFile('qingbei-coffee-sales.yml', '
 await ava.semantic(undefined, () => ({ models: [model] }));
 ```
 
-`semantic()` 会检查并保存定义。Agent 调用 `translate()` 时，AVA 会把语义定义连同数据结构等上下文交给查询生成流程。应用可以记录生成的 SQL，核对其中的筛选和聚合，再通过 `query()` 执行。看板可以直接执行审核过的 SQL。需要两边固定使用同一段计算逻辑时，可以让看板和 Agent 调用应用提供的同一个查询函数。业务定义提供生成 SQL 所需的上下文，实际执行的过滤与聚合由 SQL 决定。[AVA 业务语义文档](/documentation/data/semantic/)
+**数据看板和 AI Agent 可以共用这份定义。**
 
-下面是一份可供两端使用的 DuckDB 查询。`valid_orders` 先限定 4 月有效支付订单，订单金额和退款金额随后各自按渠道聚合，最后才合并。这样 `O001` 的实付金额只计一次，两条已完成的退款都能计入。
+* **数据看板**可以通过 `ava.query()` 执行按这份定义编写和审核过的 SQL。若前端图表绑定了指标、维度和筛选条件，应用可以据此选择对应的查询。
+* **AI Agent** 可以通过 `ava.translate()` 把自然语言转成查询。AVA 将指标说明、维度定义、`ai_context` 和已有的数据源统计特征提供给查询生成流程。使用 DuckDB 时，`translate()` 返回 SQL 字符串，应用可以审阅后再交给 `ava.query()` 执行。
+
+我们追踪一次示例提问，看看怎样从业务问题走到可复核结果。
+
+### 1. Agent 如何把自然语言映射到模型对象
+
+业务同学在对话框里输入：
+
+> **「帮我看下 2026 年 4 月各渠道的实付成交额、净成交额、客单价和退款率」**
+
+这份 OSI YAML 为 Agent 提供了三类判断依据。
+
+* **找指标。** 通过 `synonyms` 与 `description`，将「实付成交额」映射到 `orders.paid_gmv`，「净成交额」映射到模型级指标 `net_revenue`，「客单价」映射到 `orders.avg_order_value`，「退款率」映射到模型级指标 `refund_rate`（依赖 `orders.paid_gmv` 与 `refunds.completed_refund_amount`）。
+* **定分组**：通过 `channels.channel_name` 的 `ai_context`，将「各渠道」映射为分组维度 `channels.channel_name`，并沿 `orders_to_channels` 关系确定关联路径。
+* **定过滤。** 根据模型级和 `orders.paid_at` 的 `ai_context.instructions`，把「2026 年 4 月」落实到 `orders.paid_at`，区间为左闭右开 `['2026-04-01 00:00:00', '2026-05-01 00:00:00')`。排除测试单、取消单和审核中退款的规则已记录在模型中，生成的 SQL 需要体现这些规则。
+
+如果希望 Agent 和经营看板走同一个结构化接口，可以在应用中定义下面这样的查询请求，再由应用将它映射到经过审核的 SQL。这里的 JSON 是应用接口的设计示例，AVA 的 `query()` 接收可执行的查询字符串。
+
+```json
+{
+  "model": "qingbei_coffee_sales",
+  "dimensions": ["channels.channel_name"],
+  "metrics": [
+    "orders.paid_order_count",
+    "orders.paid_gmv",
+    "orders.avg_order_value",
+    "refunds.completed_refund_amount",
+    "net_revenue",
+    "refund_rate"
+  ],
+  "filters": [
+    {
+      "field": "orders.paid_at",
+      "operator": ">=",
+      "value": "2026-04-01 00:00:00"
+    },
+    {
+      "field": "orders.paid_at",
+      "operator": "<",
+      "value": "2026-05-01 00:00:00"
+    },
+    {
+      "field": "orders.order_status",
+      "operator": "=",
+      "value": "paid"
+    },
+    {
+      "field": "orders.is_test_order",
+      "operator": "=",
+      "value": false
+    }
+  ],
+  "orderBy": [{ "metric": "net_revenue", "direction": "DESC" }]
+}
+```
+
+### 2. 如何写出防膨胀 SQL
+
+从模型的 `primary_key`、`relationships` 和指标作用域可以看出，这个查询涉及 `orders` 和 `refunds` 两个不同粒度的数据集（`refunds -> orders` 为多对一）。下面是一段可交给 `ava.query()` 执行的 DuckDB 示例 SQL。它用 CTE 先分别汇总订单和退款，再合并两份结果。
 
 ```sql
 WITH valid_orders AS (
   SELECT
-    order_id,
-    channel_id,
-    gross_amount - discount_amount AS paid_goods_amount
-  FROM analytics.dwd_orders
-  WHERE order_status = 'paid'
-    AND NOT is_test_order
-    AND paid_at >= TIMESTAMP '2026-04-01 00:00:00'
-    AND paid_at < TIMESTAMP '2026-05-01 00:00:00'
+    o.order_id,
+    o.channel_id,
+    (o.gross_amount - o.discount_amount) AS paid_goods_amount
+  FROM analytics.dwd_orders AS o
+  WHERE o.order_status = 'paid'
+    AND NOT o.is_test_order
+    AND o.paid_at >= TIMESTAMP '2026-04-01 00:00:00'
+    AND o.paid_at < TIMESTAMP '2026-05-01 00:00:00'
 ),
 orders_agg AS (
   SELECT
-    channel_id,
-    COUNT(DISTINCT order_id) AS paid_order_count,
-    SUM(paid_goods_amount) AS paid_gmv
-  FROM valid_orders
-  GROUP BY channel_id
+    vo.channel_id,
+    COUNT(DISTINCT vo.order_id) AS paid_order_count,
+    COALESCE(SUM(vo.paid_goods_amount), 0) AS paid_gmv
+  FROM valid_orders AS vo
+  GROUP BY vo.channel_id
 ),
 refunds_agg AS (
   SELECT
-    o.channel_id,
-    SUM(r.refund_amount) AS completed_refund_amount
-  FROM analytics.dwd_refunds r
-  JOIN valid_orders o ON r.order_id = o.order_id
-  WHERE r.refund_status = 'completed'
-  GROUP BY o.channel_id
+    vo.channel_id,
+    COALESCE(
+      SUM(CASE WHEN r.refund_status = 'completed' THEN r.refund_amount ELSE 0 END),
+      0
+    ) AS completed_refund_amount
+  FROM analytics.dwd_refunds AS r
+  INNER JOIN valid_orders AS vo
+    ON r.order_id = vo.order_id
+  GROUP BY vo.channel_id
 )
 SELECT
   c.channel_name,
-  o.paid_order_count,
-  o.paid_gmv,
-  ROUND(o.paid_gmv / NULLIF(o.paid_order_count, 0), 2) AS avg_order_value,
-  COALESCE(r.completed_refund_amount, 0) AS completed_refund_amount,
-  o.paid_gmv - COALESCE(r.completed_refund_amount, 0) AS net_revenue,
-  ROUND(COALESCE(r.completed_refund_amount, 0) / NULLIF(o.paid_gmv, 0), 4) AS refund_rate
-FROM orders_agg o
-JOIN analytics.dim_channels c ON o.channel_id = c.channel_id
-LEFT JOIN refunds_agg r ON o.channel_id = r.channel_id
+  oa.paid_order_count,
+  oa.paid_gmv,
+  ROUND(oa.paid_gmv / NULLIF(oa.paid_order_count, 0), 2) AS avg_order_value,
+  COALESCE(ra.completed_refund_amount, 0) AS completed_refund_amount,
+  oa.paid_gmv - COALESCE(ra.completed_refund_amount, 0) AS net_revenue,
+  ROUND(
+    CAST(COALESCE(ra.completed_refund_amount, 0) AS DOUBLE) / NULLIF(oa.paid_gmv, 0),
+    4
+  ) AS refund_rate
+FROM orders_agg AS oa
+INNER JOIN analytics.dim_channels AS c
+  ON oa.channel_id = c.channel_id
+LEFT JOIN refunds_agg AS ra
+  ON oa.channel_id = ra.channel_id
 ORDER BY net_revenue DESC;
 ```
 
-小程序商城的 **20.00%** 可以沿着查询逐笔核对：4 月有效订单是 `O001` 和 `O002`，商品实付 900 元和 600 元。两笔已完成退款都来自 `O001`，合计 300 元。净成交额是 `1,500 - 300 = 1,200` 元，退款率是 `300 / 1,500 = 20%`。
+`valid_orders` 先把 4 月有效支付订单筛出来。`orders_agg` 从订单明细按渠道汇总单量与实付商品额，`refunds_agg` 只汇总这批有效订单关联的已完成退款。最后按渠道合并，并用 `COALESCE` 与 `NULLIF` 处理无退款和除零的情况。
 
-## 用模拟数据验证业务口径
+### 3. 业务人员如何沿着结果逐步复核
 
-先用对应版本的 JSON Schema 校验 Ossie 文档结构，再通过 `ava.semantic()` 检查 AVA 对象结构、重名和关联字段引用。上线前还要执行查询，核对物理表和列，并确认关联所用的主键在数据中确实唯一。[Ossie JSON Schema](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/ossie-schema.json)
+如果只给用户吐一张图表和几句总结，哪怕结果是对的，业务方依然不敢直接写进周报。应用可以把模型定义和实际执行的 SQL 与结果一起展示。`analyze()` 的返回值包含 `sql` 时，应用可以读取执行语句。业务人员可以按三步复核。
 
-这 8 笔订单和 4 条退款可以作为回归测试的数据。执行上面的查询应返回前三行，全渠道指标按合计金额和单量重新计算。
+1. **先核对指标定义。** 应用可以在结果卡片的「口径说明」里显示 YAML 的 `description` 和公式。比如查看 `net_revenue` 的口径时，可以确认测试单被排除、运费未计入，月份按 `orders.paid_at` 划分。
+2. **再看执行 SQL。** 数据分析师可以核对实际执行的查询。以刚才的 SQL 为例，`orders_agg` 和 `refunds_agg` 分开聚合，`O001` 的成交额只计一次。
+3. **最后下钻核明细。** 当运营看到「小程序商城退款率高达 20.00%」感到意外时，可以用同一组时间和有效订单条件，加上 `channel_name = '小程序商城'`，再查底层明细。4 月小程序有效订单只有 `O001`（900 元）和 `O002`（600 元），共 1,500 元。`O001` 发生了 `R001`（100 元）和 `R002`（200 元）两笔已完成退款，合计 300 元，`300 / 1,500 = 20.00%`，一分不差。
 
-| 渠道 | 有效支付订单数 | 实付商品成交额 | 客单价 | 已完成退款金额 | 净成交额 | 退款率 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 天猫旗舰店 | 2 | 3,000 | 1,500 | 200 | 2,800 | 6.67% |
-| 小程序商城 | 2 | 1,500 | 750 | 300 | 1,200 | 20.00% |
-| 抖音小店 | 1 | 1,000 | 1,000 | 0 | 1,000 | 0.00% |
-| **全渠道合计** | **5** | **5,500** | **1,100** | **500** | **5,000** | **9.09%** |
+到这里，**第二层和第三层「可信」——程序能校验并执行、读者能核对结果——就形成了闭环。**
 
-只校验合计容易漏掉相互抵消的错误。测试里可以单独断言 `O001` 只有一次成交额、`O002` 纳入 4 月、`O008` 归入 5 月、`R003` 不计入退款，以及 `R004` 按原订单归入 4 月。用没有有效订单的时段测试时，按渠道查询应返回零行。若计算全渠道合计，客单价和退款率应返回 `NULL`。
+---
 
-以后口径调整时，例如运营决定把运费计入成交额，可以在同一个 PR 里评审模型、共享查询和预期结果。看板和 Agent 都使用这份定义时，业务同学也能从结果追溯到公式、SQL 和订单明细。
+## 四、上线前怎么验证这份语义模型真的靠谱？
+
+把业务口径写成 YAML 后，最怕的不是写错，而是「写错了却没人发现，直到上线后才在周报会上暴露」。模型可以按 Apache Ossie 规范校验，按口径写成的 SQL 也可以在引擎上执行。我们可以像测试后端代码一样，建立**两道自动化验证防线**。
+
+### 第一道防线：规范校验（静态结构与引用检查）
+
+在把 YAML 合并进仓库之前，先用 Apache Ossie `0.3.0.dev0` 的 JSON Schema 校验文档，再用 AVA 的 `semantic()` 校验要保存的对象。表达式和物理数据源也需要单独核对。[Ossie JSON Schema](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/ossie-schema.json)
+
+* **文档与结构合法性。** 用 JSON Schema 检查模型是否直接位于根部、`version` 是否合法，以及数据集的 `name`、`source` 和指标的 `name`、`expression` 等必填项是否齐全。填写 `datatype` 或 `ai_context` 中的 `instructions`、`synonyms`、`examples` 时，也会检查它们的类型。
+* **实体与字段引用完整性。** AVA 保存时检查重名、`relationships` 中声明的 `from` 和 `to` 数据集是否存在、`from_columns` 和 `to_columns` 是否已在对应的 `fields` 中定义，以及 `primary_key` 等键引用的字段是否存在。
+* **表达式语法与作用域约束。** 按 `OSSIE_SQL_2026` 规范单独检查 `expression.sql`，例如核对数据集级指标引用的字段作用域，以及模型级指标的 `AGG(dataset.metric)` 是否指向已定义的数据集级指标。这些检查适合放在模型评审或独立校验中。
+* **物理数据源对齐。** 通过 `ava.schema()` 查看目标数据源的表和列，核对 `source` 和表达式引用的物理列。用数据断言确认主键唯一，防止上游改名或粒度变化后语义模型失效。
+
+### 第二道防线：数据级验证（用模拟数据核对公式与边界条件）
+
+静态校验只能证明模型「写得合规范」，不能证明公式「算得合业务」。因此，推荐把本文开头那组 **3 渠道 + 8 订单 + 4 退款的浓缩模拟数据**直接做成 CI 里的语义回归测试夹具（例如加载到 DuckDB 或本地 SQL 执行引擎中），逐条验证公式、边界条件与汇总结果。
+
+我们的 8 笔订单和 4 条退款，其实是一套精心设计的**边界测试用例矩阵**：
+
+| 测试样本 | 验证的边界条件 | 预期行为 |
+| :--- | :--- | :--- |
+| `O001` + `R001` + `R002` | **1 对多部分退款防膨胀** | `O001` 实付额仅计一次 900 元（不膨胀为 1,800），退款额计 300 元 |
+| `O002`（3/31 下单，4/1 支付） | **月初跨月支付归属** | 按 `paid_at` 纳入 4 月统计（实付 600 元） |
+| `O008`（4/30 下单，5/1 支付） | **月末跨月支付归属** | 按 `paid_at` 排除出 4 月，归入 5 月 |
+| `O005`（`is_test_order = true`） | **测试单过滤** | 不计入订单数与任何金额指标 |
+| `O006`（`cancelled`，`paid_at IS NULL`） | **非支付状态过滤** | 不计入订单数与任何金额指标 |
+| `R003`（`refund_status = 'pending'`） | **未完成退款过滤** | 审核中退款 300 元不扣减天猫净成交额 |
+| `R004`（5/2 完成退款，原单 `O004` 4/28 支付） | **跨月退款归属口径** | 归属至 4 月支付订单 `O004`，扣减天猫净成交额 200 元 |
+| `O007`（无任何退款记录） | **零退款空值边界** | 抖音 `completed_refund_amount` 为 0.00，`net_revenue` 为 1,000.00 而非 `NULL` |
+| 全部金额字段含 `shipping_fee` | **运费剔除口径** | `O001`（20）、`O004`（15）、`O007`（10）的运费均不计入 `paid_gmv` |
+| 构造空时段（如 2026 年 6 月） | **除零保护** | 按渠道分组时返回零行，全渠道汇总中的 `avg_order_value` 与 `refund_rate` 返回 `NULL` |
+
+可以在 CI 中用 DuckDB 执行上面的 SQL，对照下表断言各渠道的 6 个指标。全渠道的客单价和退款率从合计金额与订单数重新计算。
+
+| 渠道名称 | 有效支付订单数 (`paid_order_count`) | 实付商品成交额 (`paid_gmv`) | 有效客单价 (`avg_order_value`) | 已完成退款金额 (`completed_refund_amount`) | 净成交额 (`net_revenue`) | 退款率 (`refund_rate`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 天猫旗舰店 | 2 | 3,000.00 | 1,500.00 | 200.00 | 2,800.00 | 0.0667 (6.67%) |
+| 小程序商城 | 2 | 1,500.00 | 750.00 | 300.00 | 1,200.00 | 0.2000 (20.00%) |
+| 抖音小店 | 1 | 1,000.00 | 1,000.00 | 0.00 | 1,000.00 | 0.0000 (0.00%) |
+| **全渠道合计** | **5** | **5,500.00** | **1,100.00** | **500.00** | **5,000.00** | **0.0909 (9.09%)** |
+
+以后只要有人提出口径调整（比如「下季度起满减补贴由平台承担，运费也要纳入 GMV」），可以一起修改 OSI YAML、共用 SQL 和预期结果，提交 Pull Request 供业务方 Review。CI 跑通 Schema 校验和模拟数据断言后，再让看板和 Agent 使用同一版本上线。
+
+---
+
+## 写在最后
+
+让 AI Agent 真正进入日常经营分析，卡脖子的问题往往不是模型够不够聪明，而是企业有没有一份**脱离某个单一工具、既能被人审阅又能被机器执行**的业务语义真相源。
+
+在 AntV AVA 中引入基于 **OSI（Apache Ossie）** 的业务语义 YAML，本质上是把长期散落在 BI 配置、分析师 SQL 笔记和 Agent Prompt 里的隐性规则，抽出来变成一份开放、可校验、可复用的工程资产：
+
+* 对**数据分析师和数据产品**而言，维护口径不再是到处同步文档，而是管理一份带自动化测试的语义模型；
+* 对 **Agent 开发者**而言，语义模型提供业务规则和关联路径，审核过的共享查询交给执行引擎运行。
+* 对**业务读者**而言，无论数字来自看板还是对话框，背后都是同一套可确认、可追溯、可复算的口径。
+
+如果你想在自己的项目里尝试这套实践，可以进一步查阅 [AVA 业务语义文档](https://ava.antv.vision/zh/documentation/data/semantic/)，以及 Apache Ossie 的 [核心规范](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/spec.md) 与 [JSON Schema](https://github.com/apache/ossie/blob/aedf08651451306896d98e17657c16c99848ef78/core-spec/ossie-schema.json)，试着先挑出团队里最容易吵架的 3 个核心指标，写进你的第一份 OSI 语义模型。
