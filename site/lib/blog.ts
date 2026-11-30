@@ -13,6 +13,24 @@ export type BlogPost = {
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
   {
+    slug: 'osi-semantic-layer',
+    title: {
+      zh: '看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层',
+      en: 'How AVA Uses OSI to Align Dashboard and AI Agent Metrics',
+    },
+    description: {
+      zh: '用咖啡零售的订单和退款案例，把成交额、客单价和退款率写成共享的业务定义，再用 SQL 复核结果。',
+      en: 'Use a coffee retailer’s orders and refunds to define shared business metrics and verify the results in SQL.',
+    },
+    category: { zh: '实践教程', en: 'Tutorial' },
+    cover: { src: '/blog/images/osi-semantic-layer.webp', width: 1200, height: 600 },
+    date: '2026-11-30',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
     slug: 'mini-data-agent',
     title: {
       zh: '用 AVA 构建 Mini Data Agent',
