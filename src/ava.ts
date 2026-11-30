@@ -3,7 +3,13 @@
  */
 import EventEmitter from '@antv/event-emitter';
 
-import { schemaOutputSchema, profileOutputSchema, semanticOutputSchema, vizInputSchema } from './contracts';
+import {
+  schemaOutputSchema,
+  profileOutputSchema,
+  semanticOutputSchema,
+  semanticQueryInputSchema,
+  vizInputSchema,
+} from './contracts';
 import { getEngineClass } from './engines';
 import { extractDataSchema } from './util/schema';
 import { buildDataModel, stringifyDataModel } from './util/data-model';
@@ -24,6 +30,7 @@ import type {
   SchemaOptions,
   SemanticOptions,
   Semantic,
+  SemanticQuery,
   Schema,
   AnalysisEngine,
   AnalysisResponse,
@@ -331,22 +338,39 @@ export class AVA extends EventEmitter {
 
   /**
    * Execute a read-only query against the data source.
-   * The DSL must match the current engine's query language.
+   * A structured semantic query is compiled by the current engine's dialect.
    */
-  async query(dsl: string, options?: ExecutionOptions, signal?: AbortSignal): Promise<ExecutionResult> {
-    if (!this.engine) {
+  async query(
+    query: string | SemanticQuery,
+    options?: ExecutionOptions,
+    signal?: AbortSignal
+  ): Promise<ExecutionResult> {
+    const engine = this.engine;
+    if (!engine) {
       throw new Error('No data loaded. Please call source() first.');
     }
 
     throwIfAborted(signal);
+    let dsl: string;
+    if (typeof query === 'string') {
+      dsl = query;
+    } else {
+      const { dialect } = engine;
+      if (!dialect.compileSemanticQuery) {
+        throw new Error(`Semantic queries are not supported by the "${dialect.id}" dialect.`);
+      }
+      const { model, ...selection } = semanticQueryInputSchema.parse(query);
+      const definition = this.dataSemantic.models?.find(({ name }) => name === model);
+      if (!definition) throw new Error(`Unknown semantic model "${model}". Register it with semantic() first.`);
+      dsl = await dialect.compileSemanticQuery(definition, selection);
+      throwIfAborted(signal);
+    }
     emit(this, new AnalysisEvent(AnalysisEventType.QUERY_START, { dsl }));
 
     let result: ExecutionResult;
     try {
       // Keep the two-argument call shape when no signal is supplied.
-      result = signal
-        ? await this.engine.execute(dsl, options, signal)
-        : await this.engine.execute(dsl, options);
+      result = signal ? await engine.execute(dsl, options, signal) : await engine.execute(dsl, options);
     } catch (error) {
       emit(this, new AnalysisEvent(AnalysisEventType.QUERY_END, { error: serializeError(error) }));
 

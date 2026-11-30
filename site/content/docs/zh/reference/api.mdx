@@ -301,16 +301,26 @@ Setter 接收选项并返回 `Semantic` 对象。AVA 校验并复制定义。输
 
 <Heading as="h3" id="query">query</Heading>
 
-`query(dsl: string, options?: ExecutionOptions): Promise<ExecutionResult>`
+`query(query: string | SemanticQuery, options?: ExecutionOptions, signal?: AbortSignal): Promise<ExecutionResult>`
 
 | 参数 | 类型 | 必填 | 默认值与行为 |
 | ------------------------ | ------------------ | -------- | ------------------------------------------------------- |
-| `dsl` | `string` | 是 | 使用所选引擎语言的可执行语句。 |
+| `query` | `string \| SemanticQuery` | 是 | 可执行语句，或针对已保存语义模型的结构化查询。 |
 | `options` | `ExecutionOptions` | 否 | 使用下方默认执行限制。 |
 | `options.maxRows` | `number` | 否 | `200`. |
 | `options.maxResultBytes` | `number` | 否 | 默认 `1048576` 字节。 |
 
-需要先加载数据源，不会调用模型生成查询或总结结果。
+查询前先加载数据源。在 Node.js 中，DuckDB 引擎可以使用 `semantic()` 保存的模型编译结构化查询。填写模型名、带数据集前缀的维度和指标，按需添加 `filters`、`order_by` 和 `limit`。
+
+```typescript
+const result = await ava.query({
+  model: 'sales',
+  dimensions: ['orders.region'],
+  metrics: ['orders.net_revenue'],
+});
+```
+
+SDK 导出 `semanticQueryInputSchema`，可用于校验工具参数。AVA 通过 LovSem 编译并执行 SQL，`querystart` 事件的 `data.dsl` 提供生成的 SQL。`AGG(dataset.metric)` 等暂不支持的表达式会在执行前返回编译错误。
 
 <h4 id="executionoptions">ExecutionOptions</h4>
 
@@ -405,7 +415,7 @@ API 类型统一通过 `z.input<typeof inputSchema>` 与 `z.output<typeof output
 | `schema` | `schemaInputSchema`：选项 `{}` | `schemaOutputSchema` |
 | `profile` | `profileInputSchema`：`{ metrics? }` | `profileOutputSchema` |
 | `semantic` | `semanticInputSchema`：选项 `{}` | `semanticOutputSchema` |
-| `query` | `queryInputSchema`：`{ dsl, options? }` | `queryOutputSchema` |
+| `query` | `queryInputSchema`：`{ dsl, options? }`，`dsl` 支持字符串或 `SemanticQuery` | `queryOutputSchema` |
 | `analyze` | `analyzeInputSchema`：`{ query, config? }` | `analyzeOutputSchema` |
 | `translate` | `translateInputSchema`：问题字符串 | `translateOutputSchema`：DSL 字符串 |
 | `suggest` | `suggestInputSchema`：数量 | `suggestOutputSchema`：建议数组 |

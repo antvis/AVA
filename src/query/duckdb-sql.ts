@@ -4,7 +4,7 @@ import { languageModel } from '../util/model';
 import { stringifyDataModel } from '../util/data-model';
 
 import type { DuckDBInstance } from '@duckdb/node-api';
-import type { TranslationResult, QueryDialect, LLMConfig, DataModel } from '../types';
+import type { TranslationResult, QueryDialect, LLMConfig, DataModel, SemanticModel, SemanticQuery } from '../types';
 
 const READ_ONLY_QUERY_NODES = new Set(['SELECT_NODE', 'SET_OPERATION_NODE', 'RECURSIVE_CTE_NODE', 'CTE_NODE']);
 
@@ -118,6 +118,11 @@ export class DuckDBSQLDialect implements QueryDialect {
     } finally {
       connection.closeSync();
     }
+  }
+
+  async compileSemanticQuery(model: SemanticModel, query: Omit<SemanticQuery, 'model'>): Promise<string> {
+    const { compileSemanticQuery } = await import('./lovsem.mjs');
+    return compileSemanticQuery(model, query);
   }
 
   async dispose(): Promise<void> {
