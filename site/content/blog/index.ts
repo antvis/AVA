@@ -10,6 +10,7 @@ export const content: Record<Locale, Record<string, ContentLoader | undefined>> 
     'ava-4-release': () => import('./zh/ava-4-release.mdx'),
   },
   en: {
+    'osi-semantic-layer': () => import('./en/osi-semantic-layer.mdx'),
     'mini-data-agent': () => import('./en/mini-data-agent.mdx'),
     'ava-4-release': () => import('./en/ava-4-release.mdx'),
   },
