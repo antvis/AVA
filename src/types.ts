@@ -12,7 +12,6 @@ import type {
   semanticOutputSchema,
   queryInputSchema,
   queryOutputSchema,
-  semanticQueryInputSchema,
   analyzeInputSchema,
   analyzeOutputSchema,
   suggestOutputSchema,
@@ -61,8 +60,6 @@ export type SemanticOptions = z.input<typeof semanticInputSchema>;
 
 /** Business definitions available to analysis, grouped by model. */
 export type Semantic = z.output<typeof semanticOutputSchema>;
-export type SemanticModel = NonNullable<Semantic['models']>[number];
-export type SemanticQuery = z.input<typeof semanticQueryInputSchema>;
 
 export type ExecutionOptions = NonNullable<z.input<typeof queryInputSchema>['options']>;
 export type QueryColumn = z.output<typeof queryOutputSchema>['schema'][number];
@@ -263,8 +260,6 @@ export interface QueryDialect {
   getDSL(query: string, dataModel: DataModel, signal?: AbortSignal): Promise<TranslationResult>;
   /** Validate the DSL without executing it, preserving its source semantics. */
   validateDSL(dsl: string, signal?: AbortSignal): Promise<string>;
-  /** Compile an explicitly selected semantic model into this dialect's DSL. */
-  compileSemanticQuery?(model: SemanticModel, query: Omit<SemanticQuery, 'model'>): Promise<string>;
 }
 
 /** Runtime dependencies available to an analysis strategy. */

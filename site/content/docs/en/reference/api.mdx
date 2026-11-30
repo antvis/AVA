@@ -299,26 +299,16 @@ Requires a loaded source. Returns generated DSL without executing it; use `query
 
 ### query
 
-`query(query: string | SemanticQuery, options?: ExecutionOptions, signal?: AbortSignal): Promise<ExecutionResult>`
+`query(dsl: string, options?: ExecutionOptions): Promise<ExecutionResult>`
 
 | Parameter                | Type               | Required | Default / behavior                                      |
 | ------------------------ | ------------------ | -------- | ------------------------------------------------------- |
-| `query`                  | `string \| SemanticQuery` | Yes | Executable statement or a structured query against a saved semantic model. |
+| `dsl`                    | `string`           | Yes      | Executable statement in the selected engine's language. |
 | `options`                | `ExecutionOptions` | No       | Default execution limits below.                         |
 | `options.maxRows`        | `number`           | No       | `200`.                                                  |
 | `options.maxResultBytes` | `number`           | No       | `1048576` bytes.                                        |
 
-Load a data source before querying. In Node.js, the DuckDB engine can compile a structured query using a model saved with `semantic()`. Use the model name, qualified dimensions and metrics, and optional `filters`, `order_by`, and `limit`.
-
-```typescript
-const result = await ava.query({
-  model: 'sales',
-  dimensions: ['orders.region'],
-  metrics: ['orders.net_revenue'],
-});
-```
-
-The SDK exports `semanticQueryInputSchema` for validating tool arguments. AVA compiles the query with LovSem and executes the resulting SQL. The `querystart` event exposes that SQL as `data.dsl`. The compiler reports unsupported expressions such as `AGG(dataset.metric)` before execution.
+Requires a loaded source. Does not generate or summarize a query with the model.
 
 #### ExecutionOptions
 
@@ -413,7 +403,7 @@ Public schemas follow API input/output names. Multi-argument methods use named a
 | `schema` | `schemaInputSchema`: options `{}` | `schemaOutputSchema` |
 | `profile` | `profileInputSchema`: `{ metrics? }` | `profileOutputSchema` |
 | `semantic` | `semanticInputSchema`: options `{}` | `semanticOutputSchema` |
-| `query` | `queryInputSchema`: `{ dsl, options? }`, with `dsl` accepting a string or `SemanticQuery` | `queryOutputSchema` |
+| `query` | `queryInputSchema`: `{ dsl, options? }` | `queryOutputSchema` |
 | `analyze` | `analyzeInputSchema`: `{ query, config? }` | `analyzeOutputSchema` |
 | `translate` | `translateInputSchema`: question string | `translateOutputSchema`: DSL string |
 | `suggest` | `suggestInputSchema`: count | `suggestOutputSchema`: suggestion array |

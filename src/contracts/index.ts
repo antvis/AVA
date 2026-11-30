@@ -5,7 +5,7 @@ export { sourceInputSchema } from './source';
 export { schemaInputSchema, schemaOutputSchema } from './schema';
 export { profileInputSchema, profileOutputSchema } from './profile';
 export { semanticInputSchema, semanticOutputSchema } from './semantic';
-export { queryInputSchema, queryOutputSchema, semanticQueryInputSchema } from './query';
+export { queryInputSchema, queryOutputSchema } from './query';
 export { analyzeInputSchema, analyzeOutputSchema } from './analyze';
 export { translateInputSchema, translateOutputSchema } from './translate';
 export { suggestInputSchema, suggestOutputSchema } from './suggest';
