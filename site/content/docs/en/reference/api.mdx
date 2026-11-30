@@ -445,4 +445,4 @@ Use `dimension.is_time` to set the time role explicitly. When omitted, temporal 
 
 Store the complete definition as an object in your application or a JSON file for `ava semantic --file`. For a standalone OSSIE file, validate it against its JSON Schema and put its model fields under `models` for AVA while omitting the file-format `version`.
 
-The setter checks the object shape. Context assembly checks for duplicate names within each model or dataset scope. Review keys and formulas against known results using `translate()` and `query()`.
+The setter and CLI check object shape, duplicate names, and key and relationship references before saving. Errors identify the affected fields. Verify key uniqueness in the source data and check formulas against known results using `translate()` and `query()`.

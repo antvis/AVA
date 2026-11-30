@@ -447,4 +447,4 @@ MCP 等 JSON Schema 工具对输入使用 `z.toJSONSchema(inputSchema, { io: 'in
 
 把完整定义保存为应用对象或供 `ava semantic --file` 使用的 JSON 文件。对于单个 OSSIE 文件，可先按其 JSON Schema 校验，再把模型字段放进 AVA 的 `models`，省略文件格式的 `version`。
 
-Setter 检查对象结构。组装上下文时检查各作用域内的重名。用 `translate()` 和 `query()` 对照已知结果，核验键和计算口径。
+Setter 和 CLI 在保存前检查对象结构、重名，以及键和关系中的引用。错误会指出具体字段。用 `translate()` 和 `query()` 对照已知结果，核验源数据中的键值唯一性和计算口径。

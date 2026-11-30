@@ -640,6 +640,41 @@ describe('AVA metadata setters', () => {
       await expect(
         ava.semantic(undefined, () => ({ cubes: [{ name: 'invalid', measures: [] }] } as never))
       ).rejects.toThrow();
+      await expect(
+        ava.semantic(undefined, () => ({
+          models: [
+            {
+              name: 'sales',
+              datasets: [
+                {
+                  name: 'orders',
+                  source: 'data',
+                  fields: [{ name: 'id', expression: { sql: 'id' } }],
+                  primary_key: ['unknown'],
+                  unique_keys: [['id', 'id']],
+                },
+              ],
+              relationships: [
+                {
+                  name: 'order_customer',
+                  from: 'orders',
+                  to: 'customers',
+                  from_columns: ['id', 'customer_id'],
+                  to_columns: ['id'],
+                },
+              ],
+            },
+          ],
+        }))
+      ).rejects.toMatchObject({
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: ['models', 0, 'datasets', 0, 'primary_key', 0] }),
+          expect.objectContaining({ path: ['models', 0, 'datasets', 0, 'unique_keys', 0, 1] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'to_columns'] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'from_columns', 1] }),
+          expect.objectContaining({ path: ['models', 0, 'relationships', 0, 'to'] }),
+        ]),
+      });
       expect(onEnd.mock.calls[0][0].data.error.message).toBe(error.message);
       expect(onEnd.mock.calls[1][0].data.error.name).toBe('ZodError');
       expect(await ava.semantic()).toEqual(semanticDescription('Original'));

@@ -69,14 +69,6 @@ export function buildDataModel(input: { schema: Schema; profile?: Profile; seman
     }
   }
 
-  for (const definition of indexByName(semantic?.models ?? [], 'semantic model').values()) {
-    for (const dataset of indexByName(definition.datasets, 'semantic dataset').values()) {
-      indexByName([...(dataset.fields ?? []), ...(dataset.metrics ?? [])], 'semantic field or metric');
-    }
-    indexByName(definition.metrics ?? [], 'semantic metric');
-    indexByName(definition.relationships ?? [], 'semantic relationship');
-  }
-
   return dataModelStructure.parse({
     ...schema,
     models: [...models.values()],

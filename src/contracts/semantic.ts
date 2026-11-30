@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { validateSemantic } from '../util/semantic';
+
 import { jsonValue } from './shared/json';
 
 const name = z.string().min(1);
@@ -136,12 +138,14 @@ const model = z.strictObject({
 
 export const semanticInputSchema = z.record(z.string(), z.never());
 
-export const semanticOutputSchema = z.strictObject({
-  models: z
-    .tuple([model])
-    .rest(model)
-    .optional()
-    .describe(
-      'One or more models with independent dataset, relationship, and metric scopes. An empty object clears the definitions.'
-    ),
-});
+export const semanticOutputSchema = z
+  .strictObject({
+    models: z
+      .tuple([model])
+      .rest(model)
+      .optional()
+      .describe(
+        'One or more models with independent dataset, relationship, and metric scopes. An empty object clears the definitions.'
+      ),
+  })
+  .superRefine(validateSemantic);
