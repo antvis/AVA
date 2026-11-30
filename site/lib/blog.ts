@@ -15,7 +15,7 @@ export const posts: readonly BlogPost[] = [
   {
     slug: 'osi-semantic-layer',
     title: {
-      zh: '告别看板与 AI Agent 各说各话：AVA 如何用 OSI 构建可信的业务语义层',
+      zh: '看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层',
       en: 'How AVA Uses OSI to Align Dashboard and AI Agent Metrics',
     },
     description: {
