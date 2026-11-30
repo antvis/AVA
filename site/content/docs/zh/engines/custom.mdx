@@ -48,11 +48,11 @@ AVA 管理 schema 与 profile 缓存。`load()` 准备资源，`schema()` 按需
 `DataModel` 组合结构元数据、可选统计信息和语义注释。分析、翻译或推荐问题需要它时，AVA 会从缓存的 `Schema`、`Profile`、`Semantic` 组装。引擎直接接收模型，不需要额外的上下文包装对象。
 
 | `DataModel` 字段 | 类型 | 必填 | 含义 |
-| ----------------- | ---------------- | -------- | -------------------------------------------------------------- |
-| `models` | `Model[]` | 否 | 模型与列，可包含指标和属性。 |
-| `relationships` | `Relationship[]` | 否 | 模型间的连接关系。 |
-| `views` | `View[]` | 否 | 命名查询。 |
-| `properties` | `Properties` | 否 | 数据集注释。 |
+| --- | --- | --- | --- |
+| `models` | `DataModel['models']` | 是 | 物理表、列和已有的剖析结果。 |
+| `relationships` | `Schema['relationships']` | 否 | 数据源 schema 返回的连接关系。 |
+| `views` | `Schema['views']` | 否 | 数据源 schema 返回的 SQL 视图。 |
+| `semantic` | `DataModel['semantic']` | 否 | 按语义模型组织的业务定义。 |
 
 <Heading as="h2" id="example-a-sales-metrics-engine">示例：销售指标引擎</Heading>
 

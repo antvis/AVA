@@ -179,7 +179,8 @@ describe('source-to-chart contract flow', () => {
     }
     expect(contracts.schemaOutputSchema.parse({ models: [] })).toEqual({ models: [] });
     expect(contracts.profileOutputSchema.parse({ models: [] })).toEqual({ models: [] });
-    expect(contracts.semanticOutputSchema.parse({ description: 'Sales' })).toEqual({ description: 'Sales' });
+    const semantic = { models: [{ name: 'sales', datasets: [{ name: 'orders', source: 'data' }] }] };
+    expect(contracts.semanticOutputSchema.parse(semantic)).toEqual(semantic);
   });
 
   it('loads, queries and renders real SQL results through the public contracts', async () => {

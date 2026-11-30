@@ -9,7 +9,7 @@ import { buildDataModel } from '../src/util/data-model';
 import { startupSchema, requestSchema } from '../src/cli/session/protocol';
 import { sessionDirectory } from '../src/cli/session/transport';
 
-import type { DataSourceConfig, EngineConfig, Schema } from '../src/types';
+import type { DataSourceConfig, EngineConfig, Schema, Semantic } from '../src/types';
 
 vi.mock('child_process', async (importOriginal) => ({
   ...(await importOriginal<typeof import('child_process')>()),
@@ -265,7 +265,9 @@ describe('dataset engine and language', () => {
       ],
     };
     await datasets.createDataset([source], llm, 'javascript');
-    const semantic = { description: 'Sales are in USD.', properties: { confirmedBy: 'user' } };
+    const semantic = {
+      models: [{ name: 'sales', description: 'Sales are in USD.', datasets: [{ name: 'orders', source: 'data' }] }],
+    } satisfies Semantic;
     expect(await datasets.withDataset((ava) => ava.semantic())).toEqual({});
     await datasets.withDataset((ava) => ava.semantic(undefined, () => semantic));
     expect(await datasets.describeDataset(schema)).toMatchObject(schema);

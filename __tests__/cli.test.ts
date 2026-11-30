@@ -93,6 +93,12 @@ describe('help and validation', () => {
 });
 
 describe('metadata input', () => {
+  const semantic = {
+    models: [
+      { name: 'sales', description: 'Revenue excludes refunds.', datasets: [{ name: 'orders', source: 'data' }] },
+    ],
+  };
+
   describe.each(['schema', 'profile', 'semantic'])('%s from stdin', (kind) => {
     const args = [kind, datasetId, '--file', '-'];
 
@@ -102,7 +108,7 @@ describe('metadata input', () => {
     }
 
     it('imports valid metadata', async () => {
-      const value = kind === 'semantic' ? { description: 'Revenue excludes refunds.' } : { models: [] };
+      const value = kind === 'semantic' ? semantic : { models: [] };
       mockStdin(JSON.stringify(value));
 
       const output = await execute(args);
@@ -138,7 +144,7 @@ describe('metadata input', () => {
   it.each(['schema', 'profile', 'semantic'])('sets %s from a plain file path', async (kind) => {
     const directory = await mkdtemp(join(tmpdir(), 'ava-cli-test-'));
     try {
-      const value = kind === 'semantic' ? { description: 'Revenue excludes refunds.' } : { models: [] };
+      const value = kind === 'semantic' ? semantic : { models: [] };
       const file = join(directory, 'metadata.json');
       await writeFile(file, JSON.stringify(value));
       await execute([kind, datasetId, '--file', file]);

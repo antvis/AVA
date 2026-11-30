@@ -127,7 +127,11 @@ await ava.source({ type: 'csv-file', options: { path: './sales.csv' } });
 const schema = await ava.schema();
 const profile = await ava.profile({ metrics: ['row_count', 'null_count'] });
 await ava.semantic(undefined, () => ({
-  description: 'sales 字段表示折后销售额，月度比较使用 order_date 字段。',
+  models: [{
+    name: 'sales',
+    description: 'sales 表示折后销售额，按月比较时使用 order_date。',
+    datasets: [{ name: 'orders', source: 'data' }],
+  }],
 }));
 ```
 

@@ -5,7 +5,9 @@ import { dataModelStructure } from '../contracts/shared/data-model';
 
 import { escapeMarkdown, markdownTable } from './markdown';
 
-import type { DataModel, Model, Semantic, Profile, Properties, Schema } from '../types';
+import type { DataModel, Semantic, Profile, Schema } from '../types';
+
+type PhysicalTable = DataModel['models'][number];
 
 const modelSchema = profileOutputSchema.shape.models.element;
 const columnSchema = modelSchema.shape.columns.element;
@@ -47,9 +49,9 @@ function indexByName<T extends { name: string }>(values: T[], label: string): Ma
 export function buildDataModel(input: { schema: Schema; profile?: Profile; semantic?: Semantic }): DataModel {
   const { schema, profile, semantic } = dataModelInputSchema.parse(input);
 
-  const models = indexByName<Model>(schema.models, 'schema model');
+  const models = indexByName<PhysicalTable>(schema.models, 'schema model');
   const columns = new Map(
-    [...models].map(([name, model]) => [name, indexByName(model.columns ?? [], `schema column in model "${name}"`)])
+    [...models].map(([name, model]) => [name, indexByName(model.columns, `schema column in model "${name}"`)])
   );
 
   for (const observation of indexByName(profile?.models ?? [], 'profile model').values()) {
@@ -63,121 +65,70 @@ export function buildDataModel(input: { schema: Schema; profile?: Profile; seman
       if (!column) throw new Error(`Unknown profile column: ${model.name}.${field.name}`);
 
       column.metrics = field.metrics;
-      column.properties = field.properties;
+      column.logicalType = field.properties.logicalType;
     }
   }
 
   for (const definition of indexByName(semantic?.models ?? [], 'semantic model').values()) {
-    const current = models.get(definition.name);
-    const model = { ...current, ...definition } as Model;
-    if (definition.refSql !== undefined || definition.baseObject !== undefined) delete model.tableReference;
-    if (current?.properties || definition.properties) {
-      model.properties = { ...current?.properties, ...definition.properties };
+    for (const dataset of indexByName(definition.datasets, 'semantic dataset').values()) {
+      indexByName([...(dataset.fields ?? []), ...(dataset.metrics ?? [])], 'semantic field or metric');
     }
-
-    if (definition.columns) {
-      const fields = indexByName(current?.columns ?? [], `schema column in model "${definition.name}"`);
-      for (const field of indexByName(definition.columns, `semantic column in model "${definition.name}"`).values()) {
-        const original = fields.get(field.name);
-        const column = { ...original, ...field };
-        if (original?.properties || field.properties) {
-          column.properties = { ...original?.properties, ...field.properties };
-        }
-        fields.set(field.name, column);
-      }
-      model.columns = [...fields.values()];
-    }
-
-    models.set(definition.name, model);
+    indexByName(definition.metrics ?? [], 'semantic metric');
+    indexByName(definition.relationships ?? [], 'semantic relationship');
   }
 
-  return dataModelStructure.parse({ ...schema, ...semantic, models: [...models.values()] });
+  return dataModelStructure.parse({
+    ...schema,
+    models: [...models.values()],
+    ...(semantic?.models && { semantic }),
+  });
 }
 
-/** Describe each semantic object separately, retaining source mappings, properties and observations. */
-export function stringifyDataModel({ description, ...dataModel }: DataModel): string {
+/** Format physical structure, observations, and scoped business definitions for analysis. */
+export function stringifyDataModel({ models, relationships, views, semantic }: DataModel): string {
   const attributes = (value: object): string =>
     markdownTable(Object.entries(value).map(([key, value]) => ({ Attribute: key, Value: value })));
-  const metadata = ({ properties, metrics, ...value }: { properties?: Properties; metrics?: Properties }): string =>
-    [
-      attributes(value),
-      properties && Object.keys(properties).length ? `Properties:\n\n${attributes(properties)}` : '',
-      metrics && Object.keys(metrics).length ? `Metrics:\n\n${attributes(metrics)}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n');
   const sections = ['# Data Model'];
 
-  if (description !== undefined) sections.push(attributes({ description }));
-
-  if (dataModel.properties && Object.keys(dataModel.properties).length) {
-    sections.push('## Properties', attributes(dataModel.properties));
-  }
-
-  if (dataModel.models?.length) {
+  if (models.length) {
     sections.push('## Models');
-    for (const { name, columns, ...model } of dataModel.models) {
-      sections.push(`### Model: ${escapeMarkdown(name)}`, metadata(model));
-      if (columns?.length) {
+    for (const { name, columns, metrics, ...model } of models) {
+      sections.push(`### Model: ${escapeMarkdown(name)}`, attributes(model));
+      if (metrics && Object.keys(metrics).length) sections.push(`Metrics:\n\n${attributes(metrics)}`);
+      if (columns.length) {
         sections.push('#### Columns');
-        for (const { name, type, ...column } of columns) {
-          const summary = [
-            `${name} (${type})`,
-            column.isCalculated && column.expression ? `[calculated: ${column.expression}]` : '',
-            column.relationship ? `[relationship: ${column.relationship}]` : '',
-            column.notNull ? 'NOT NULL' : '',
-            column.isPrimaryKey ? 'PRIMARY KEY' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          sections.push(`- ${escapeMarkdown(summary)}`, metadata(column));
+        for (const { name, type, notNull, metrics, ...column } of columns) {
+          const summary = `${name} (${type})${notNull ? ' NOT NULL' : ''}`;
+          sections.push(`- ${escapeMarkdown(summary)}`, attributes(column));
+          if (metrics && Object.keys(metrics).length) sections.push(`Metrics:\n\n${attributes(metrics)}`);
         }
       }
     }
   }
 
-  if (dataModel.relationships?.length) {
+  if (relationships?.length) {
     sections.push('## Relationships');
-    for (const { name, ...relationship } of dataModel.relationships) {
+    for (const { name, ...relationship } of relationships) {
       const [from, to] = relationship.models;
       sections.push(
         `### Relationship: ${escapeMarkdown(name)}`,
         escapeMarkdown(`${from} → ${to} (${relationship.joinType})`),
-        metadata(relationship)
+        attributes(relationship)
       );
     }
   }
 
-  if (dataModel.views?.length) {
+  if (views?.length) {
     sections.push('## Views');
-    for (const { name, ...view } of dataModel.views) {
-      sections.push(`### View: ${escapeMarkdown(name)}`, metadata(view));
+    for (const { name, ...view } of views) {
+      sections.push(`### View: ${escapeMarkdown(name)}`, attributes(view));
     }
   }
 
-  if (dataModel.cubes?.length) {
-    sections.push('## Cubes');
-    for (const { name, measures, dimensions, timeDimensions, hierarchies, ...cube } of dataModel.cubes) {
-      sections.push(`### Cube: ${escapeMarkdown(name)}`, metadata(cube));
-      for (const [label, fields] of [
-        ['Measures', measures],
-        ['Dimensions', dimensions],
-        ['Time dimensions', timeDimensions],
-      ] as const) {
-        if (!fields?.length) continue;
-        sections.push(`#### ${label}`);
-        for (const { name, type, ...field } of fields) {
-          sections.push(`- ${escapeMarkdown(`${name} (${type})`)}`, metadata(field));
-        }
-      }
-      if (hierarchies && Object.keys(hierarchies).length) {
-        sections.push(
-          '#### Hierarchies',
-          ...Object.entries(hierarchies).map(
-            ([name, levels]) => `- ${escapeMarkdown(`${name}: ${levels.join(' → ')}`)}`
-          )
-        );
-      }
+  if (semantic?.models) {
+    sections.push('## Semantic Models');
+    for (const { name, ...definition } of semantic.models) {
+      sections.push(`### Semantic Model: ${escapeMarkdown(name)}`, attributes(definition));
     }
   }
 

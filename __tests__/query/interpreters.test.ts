@@ -16,10 +16,7 @@ describe.each([
     create: () => new JavaScriptDialect({ model: 'test', maxRetries: 0 }),
     fence: 'js',
     code: "const result = '```';",
-    sources: [
-      '// 中文😀\nconst result = `value: ${data[0]?.value ?? 0}`;',
-      'const result =',
-    ],
+    sources: ['// 中文😀\nconst result = `value: ${data[0]?.value ?? 0}`;', 'const result ='],
     invalid: ['', ' \n\t'],
     notExecuted: "throw new Error('must not execute');",
   },
@@ -49,9 +46,13 @@ describe.each([
 
   it('extracts code and preserves rules, context and usage', async () => {
     const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
-    vi.mocked(generateText).mockResolvedValue({ text: `\`\`\`${fence}\n${code}\n\`\`\``, finishReason: 'stop', usage } as never);
+    vi.mocked(generateText).mockResolvedValue({
+      text: `\`\`\`${fence}\n${code}\n\`\`\``,
+      finishReason: 'stop',
+      usage,
+    } as never);
     const result = await dialect.getDSL('count orders', {
-      models: [{ name: 'orders', columns: [], metrics: { row_count: 42 } }],
+      models: [{ name: 'orders', tableReference: { table: 'orders' }, columns: [], metrics: { row_count: 42 } }],
     });
     expect(result).toEqual({ dsl: code, usage });
     expect(generateText).toHaveBeenCalledWith(expect.objectContaining({ maxRetries: 0 }));
@@ -63,7 +64,10 @@ describe.each([
     { finishReason: 'length', empty: false, error: 'did not complete' },
     { finishReason: 'stop', empty: true, error: 'empty code' },
   ])('rejects unusable generation: $error', async ({ finishReason, empty, error }) => {
-    vi.mocked(generateText).mockResolvedValue({ text: empty ? `\`\`\`${fence}\n\n\`\`\`` : code, finishReason } as never);
+    vi.mocked(generateText).mockResolvedValue({
+      text: empty ? `\`\`\`${fence}\n\n\`\`\`` : code,
+      finishReason,
+    } as never);
     await expect(dialect.getDSL('one', { models: [] })).rejects.toThrow(error);
   });
 
@@ -93,7 +97,8 @@ describe.skipIf(process.env.AVA_PYTHON_LOCAL_TEST !== '1')('Python official comp
   const dialect = new PythonDialect({ model: 'unused' });
 
   it('preserves source without executing code or resolving data bindings', async () => {
-    const code = "# 中文😀\ndef total(frame):\n    return frame['value'].sum()\nresult = total(df)\nraise RuntimeError('must not execute')\n";
+    const code =
+      "# 中文😀\ndef total(frame):\n    return frame['value'].sum()\nresult = total(df)\nraise RuntimeError('must not execute')\n";
     await expect(dialect.validateDSL(code)).resolves.toBe(code);
   });
 

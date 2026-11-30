@@ -1,6 +1,6 @@
 # Semantic 对照测试
 
-同一份 [CSV](sales.csv)，配两份内部报表口径：
+同一份 [CSV](sales.csv) 按两种内部报表口径计算，得到不同的结果。
 
 | 语义契约 | 核心定义 | 核验后的正确结果 |
 | --- | --- | --- |
@@ -16,14 +16,13 @@
 
 固定模型、引擎、schema/profile、工具权限和预算，使用新会话，每组至少运行3次。唯一有意改变的输入是是否提供语义。
 
-`semantic-trading.json` 作为附加测试，检查模型能否遵循另一份业务定义。与主测试分开运行、分开报告。
+`semantic-trading.json` 可用于单独测试交易口径。
 
 ## 文件
 
 - [sales.csv](sales.csv)：18,971条明细，15,510笔订单，合成数据，快照截至2026-10-05。
 - [question.txt](question.txt)：可直接在Playground使用的主问题，不要求下钻。
-- [semantic-finance.json](semantic-finance.json)、[semantic-trading.json](semantic-trading.json)：两份口径的完整语义定义。
-- [README.md](README.md)：使用说明和两份口径的参考标答，仅供评测者查看。
+- [semantic-finance.json](semantic-finance.json)、[semantic-trading.json](semantic-trading.json)：使用 `models[].datasets` 格式的两套语义定义。
 
 ## 主问题
 

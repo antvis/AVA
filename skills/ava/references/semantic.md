@@ -32,127 +32,59 @@ Read request + schema + saved/session Semantic
 - Partial confirmation resolves only the agreed parts. Without a clear answer, continue independent data checks but wait on dependent analysis. Pending rules stay in the conversation, never in session Semantic, saved files, or candidate JSON.
 - Temporary filters, task-only definitions, and authorized provisional assumptions stay in task context, labeled in results. Do not load or save them as Semantic; honor requests not to save.
 
-## JSON Type Contract
+## JSON Contract
 
-```ts
-type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
-type Properties = Record<string, JsonValue>;
-type Key = string | [string, ...string[]];
-type JoinType = 'ONE_TO_ONE' | 'ONE_TO_MANY' | 'MANY_TO_ONE' | 'MANY_TO_MANY';
+Use a complete object with a non-empty `models` array. Each model requires `name` and a non-empty `datasets` array. A dataset requires `name` and `source`, which can name the source table or view or contain its defining SQL. Each declared field and metric needs `name` and `expression`. Use `{ "sql": "..." }` for OSSIE SQL or a non-empty `dialects` array with `dialect` and `expression` entries.
 
-interface Semantic {
-  description?: string;
-  properties?: Properties;
-  models?: Model[];
-  relationships?: Relationship[];
-  views?: View[];
-  cubes?: Cube[];
-}
-```
+Dataset fields reference source columns. Dataset metrics can use the dataset's own fields by name. Model metrics use `dataset.field` and can evaluate dataset metrics with `AGG(dataset.metric)`. Keys and relationship column lists reference declared logical fields. Relationships run from the many-side dataset to the one-side dataset.
 
-| Type | Required fields | Optional fields |
-| --- | --- | --- |
-| `Model` | `name: string`; exactly one of `tableReference: TableReference`, `refSql: string`, `baseObject: string` | `columns: Column[]`, `primaryKey: Key`, `uniqueKeys: Key[]`, `dialect: string`, `properties: Properties` |
-| `TableReference` | `table: string` | `catalog: string`, `schema: string`; source-specific JSON fields |
-| `Column` | `name: string`, `type: string` | `relationship: string`, `isCalculated: boolean`, `isPrimaryKey: boolean`, `notNull: boolean`, `expression: string \| null`, `properties: Properties` |
-| `Relationship` | `name: string`, `models: [string, string]`, `joinType: JoinType`, `condition: string` | `properties: Properties`; additional JSON fields |
-| `View` | `name: string`, `statement: string` | `dialect: string`, `properties: Properties`; additional JSON fields |
-| `Cube` | `name: string`, `baseObject: string`, `measures: [Measure, ...Measure[]]` | `dimensions: Measure[]`, `timeDimensions: Measure[]`, `hierarchies: Record<string, [string, ...string[]]>`, `properties: Properties` |
-| `Measure` / dimension / time dimension | `name: string`, `expression: string`, `type: string` | `description: string`, `properties: Properties` |
-
-Names, type labels, and SQL definitions must be nonempty; column `expression` may also be empty or null. Custom annotations belong in `properties`; unknown fields are rejected except the JSON extensions listed above. Profiling `metrics` do not belong in Semantic.
-
-`tableReference` identifies a physical source; `refSql` defines source rows with SQL; `baseObject` refers to another model or view. Reuse a schema model's name to enrich it. `Column.relationship` names a relationship, not a foreign-key column; a relationship column's `type` names its target model. `joinType` describes the first model relative to the second, not `LEFT` versus `INNER JOIN`. Hierarchies list dimension names from coarse to fine.
+Record scope, units, and business rules in `description` and `ai_context` where they apply. Use `dimension.is_time` to mark a time grouping field.
 
 ## Example: Paid-Order Sales
 
-Example assumptions (DuckDB): one row per order/customer; non-null CNY payments; null refunds mean zero; `paid_at` is already business-local time. Cumulative refunds are attributed to the original payment period, not their refund date.
-
 ```json
 {
-  "description": "Net revenue and order value for paid orders, by payment time and customer geography.",
-  "properties": {
-    "source": "sales warehouse: orders and customers",
-    "scope": "Paid-order reporting",
-    "definitionSource": "Project sales definitions (example)",
-    "currency": "CNY",
-    "timezone": "Asia/Shanghai"
-  },
-  "models": [
-    {
-      "name": "orders",
-      "tableReference": { "table": "orders" },
-      "primaryKey": "order_id",
-      "properties": { "grain": "One row per order" },
-      "columns": [
-        { "name": "order_id", "type": "BIGINT", "isPrimaryKey": true, "notNull": true },
-        { "name": "customer_id", "type": "BIGINT" },
-        { "name": "status", "type": "VARCHAR" },
-        { "name": "paid_at", "type": "TIMESTAMP", "properties": { "timezone": "Asia/Shanghai" } },
-        { "name": "paid_amount", "type": "DECIMAL(18,2)", "notNull": true, "properties": { "unit": "CNY" } },
-        { "name": "refund_amount", "type": "DECIMAL(18,2)", "properties": { "nullMeaning": "No refund" } },
-        {
-          "name": "net_revenue",
-          "type": "DECIMAL(18,2)",
-          "isCalculated": true,
-          "expression": "paid_amount - COALESCE(refund_amount, 0)",
-          "properties": { "unit": "CNY" }
-        }
+  "models": [{
+    "name": "sales",
+    "description": "Revenue in USD for paid orders after refunds.",
+    "datasets": [{
+      "name": "eligible_orders",
+      "source": "SELECT * FROM orders WHERE status = 'paid'",
+      "primary_key": ["order_id"],
+      "fields": [
+        { "name": "order_id", "expression": { "sql": "order_id" } },
+        { "name": "paid_at", "expression": { "sql": "paid_at" }, "dimension": { "is_time": true } },
+        { "name": "customer_id", "expression": { "sql": "customer_id" } },
+        { "name": "net_revenue", "expression": { "sql": "paid_amount - COALESCE(refund_amount, 0)" } }
+      ],
+      "metrics": [
+        { "name": "revenue", "expression": { "sql": "SUM(net_revenue)" }, "datatype": "Decimal" },
+        { "name": "paid_orders", "expression": { "sql": "COUNT(DISTINCT order_id)" }, "datatype": "Integer" }
       ]
-    },
-    {
+    }, {
       "name": "customers",
-      "tableReference": { "table": "customers" },
-      "primaryKey": "customer_id",
-      "columns": [
-        { "name": "customer_id", "type": "BIGINT", "isPrimaryKey": true, "notNull": true },
-        { "name": "country", "type": "VARCHAR" },
-        { "name": "region", "type": "VARCHAR" }
+      "source": "customers",
+      "primary_key": ["customer_id"],
+      "fields": [
+        { "name": "customer_id", "expression": { "sql": "customer_id" } },
+        { "name": "country", "expression": { "sql": "country" } },
+        { "name": "region", "expression": { "sql": "region" } }
       ]
-    }
-  ],
-  "relationships": [{
-    "name": "order_customer",
-    "models": ["orders", "customers"],
-    "joinType": "MANY_TO_ONE",
-    "condition": "orders.customer_id = customers.customer_id",
-    "properties": { "joinPolicy": "LEFT JOIN; retain orders without a matching customer" }
-  }],
-  "views": [{
-    "name": "eligible_orders",
-    "dialect": "duckdb",
-    "statement": "SELECT o.order_id, o.paid_at, o.paid_amount - COALESCE(o.refund_amount, 0) AS net_revenue, COALESCE(c.country, 'Unknown') AS country, COALESCE(c.region, 'Unknown') AS region FROM orders o LEFT JOIN customers c ON o.customer_id = c.customer_id WHERE o.status = 'paid'",
-    "properties": { "eligibility": "status = 'paid'", "grain": "One row per paid order" }
-  }],
-  "cubes": [{
-    "name": "paid_order_sales",
-    "baseObject": "eligible_orders",
-    "measures": [
-      { "name": "net_revenue", "expression": "SUM(net_revenue)", "type": "DECIMAL(38,2)", "properties": { "unit": "CNY" } },
-      { "name": "paid_orders", "expression": "COUNT(DISTINCT order_id)", "type": "BIGINT" },
-      {
-        "name": "average_order_value",
-        "expression": "SUM(net_revenue) / NULLIF(COUNT(DISTINCT order_id), 0)",
-        "type": "DOUBLE",
-        "description": "Net revenue per paid order; undefined when there are no paid orders.",
-        "properties": { "unit": "CNY/order" }
-      }
-    ],
-    "dimensions": [
-      { "name": "country", "expression": "country", "type": "VARCHAR" },
-      { "name": "region", "expression": "region", "type": "VARCHAR" }
-    ],
-    "timeDimensions": [{ "name": "paid_month", "expression": "DATE_TRUNC('month', paid_at)", "type": "TIMESTAMP" }],
-    "hierarchies": { "geography": ["country", "region"] }
+    }],
+    "relationships": [{
+      "name": "order_customer",
+      "from": "eligible_orders",
+      "to": "customers",
+      "from_columns": ["customer_id"],
+      "to_columns": ["customer_id"]
+    }]
   }]
 }
 ```
 
-The example's `properties` keys are conventions, not executable CLI settings.
-
 ## Apply Definitions in SQL
 
-Semantic does not create database views, calculated columns, or cubes. Expand their SQL/CTEs explicitly in `query`; a relationship declaration does not perform the join. For the example:
+For a direct `query`, expand logical fields and expressions in SQL and write the join explicitly.
 
 ```sql
 WITH eligible_orders AS (
@@ -179,7 +111,7 @@ Check customer-key uniqueness and reconcile counts/amounts before and after join
 
 Save established reusable definitions in the user's/project's location, otherwise `.ava/semantics/<source-key>.json`, keyed by stable source and scope. Keep definitions and provenance outside disposable outputs and the installed skill; exclude pending assumptions, results, temporary filters, credentials, and personal records.
 
-After confirmation, re-read saved files and `ava semantic "$DATASET_ID"`. Merge agreed changes by object/member name, preserving unrelated definitions and provenance. Record source, scope, and any confirmed effective period in `properties`. Resolve new conflicts before writing; skip unchanged files.
+After confirmation, re-read saved files and `ava semantic "$DATASET_ID"`. Merge agreed changes by object/member name, preserving unrelated definitions and provenance. Record source, scope, and any confirmed effective period in the model or dataset description. Resolve new conflicts before writing; skip unchanged files.
 
 Keep different source/reporting scopes distinct. Save a complete merged candidate containing only established definitions, then load it with a plain path (no `@`):
 

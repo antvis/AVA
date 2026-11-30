@@ -37,7 +37,7 @@ export function createSession(
     - Use source → schema → profile → analyze, then visualize when helpful. Read semantic after profiling when semantic definitions are supplied.
     - Each displayed step is a tool; call dependent tools separately and inspect results.
     - Use conversation context to send complete natural-language queries to analyze; AVA generates and executes code.
-    - When semantics are supplied, use their metric definitions and drill-down hierarchies to guide analysis.
+    - When semantics are supplied, use their metrics, grouping fields, and relationships to guide analysis.
     - For visualize, pass chart-ready user data directly or omit data to reuse the latest analysis, including chart-only changes.
     - If analyze fails, refine the query using the error before retrying.
 

@@ -45,12 +45,12 @@ Every engine, including custom engines, exposes a required `dialect` implementin
 
 `DataModel` combines structural metadata, optional statistics, and semantic annotations. AVA assembles it from cached `Schema`, `Profile`, and `Semantic` metadata when analysis, translation, or suggestions need it. Engines receive the model directly, without a context wrapper.
 
-| `DataModel` field | Type             | Required | Meaning                                                        |
-| ----------------- | ---------------- | -------- | -------------------------------------------------------------- |
-| `models`          | `Model[]`        | No       | Models and columns, including optional metrics and properties. |
-| `relationships`   | `Relationship[]` | No       | Joins between models.                                          |
-| `views`           | `View[]`         | No       | Named queries.                                                 |
-| `properties`      | `Properties`     | No       | Dataset annotations.                                           |
+| `DataModel` field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `models` | `DataModel['models']` | Yes | Physical tables, columns, and applicable profiling observations. |
+| `relationships` | `Schema['relationships']` | No | Joins reported by the source schema. |
+| `views` | `Schema['views']` | No | Named SQL views reported by the source schema. |
+| `semantic` | `DataModel['semantic']` | No | Business definitions organized by semantic model. |
 
 ## Example: a sales metrics engine
 
