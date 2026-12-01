@@ -1,0 +1,887 @@
+{
+  "models": [
+    {
+      "name": "corrections",
+      "tableReference": {
+        "table": "corrections"
+      },
+      "columns": [
+        {
+          "name": "event_order",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "forecast_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "original_status",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "effective_status",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "original_state_hit",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "effective_state_hit",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "supersedes_prior",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "event_order"
+    },
+    {
+      "name": "forecast_revisions",
+      "tableReference": {
+        "table": "forecast_revisions"
+      },
+      "columns": [
+        {
+          "name": "revision_row",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "revision_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "canonical_object_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "old_forecast_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "new_forecast_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "old_source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "new_source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "distance_km",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "metric_label",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "not_cross_track_error",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "revision_row"
+    },
+    {
+      "name": "forecast_state_corrections",
+      "tableReference": {
+        "table": "forecast_state_corrections"
+      },
+      "columns": [
+        {
+          "name": "forecast_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "original_state",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "effective_state",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "classification",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "forecast_id"
+    },
+    {
+      "name": "forecasts",
+      "tableReference": {
+        "table": "forecasts"
+      },
+      "columns": [
+        {
+          "name": "forecast_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "canonical_object_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "official_discrete_label",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "requested_window_hours",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "recorded_actual_lead_hours",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "legacy_lead_time_hours",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "computed_elapsed_hours",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "issued_time_quality",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "forecast_state_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "historical_status_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "forecast_lat",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "forecast_lon",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "forecast_wind_kt",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "forecast_wind_period",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "forecast_id"
+    },
+    {
+      "name": "historical_sources",
+      "tableReference": {
+        "table": "historical_sources"
+      },
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "agency_label",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "product_name",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "source_url",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "source_role",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_time_quality",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "access_start_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "access_end_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "quality_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "freshness_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "archived_occurrences",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "distinct_record_versions",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "source_id"
+    },
+    {
+      "name": "objects",
+      "tableReference": {
+        "table": "objects"
+      },
+      "columns": [
+        {
+          "name": "canonical_object_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "basin",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "canonical_name",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "cyclone_lifecycle",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "hazard_lifecycle",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "identity_confidence",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "canonical_object_id"
+    },
+    {
+      "name": "snapshot_daily",
+      "tableReference": {
+        "table": "snapshot_daily"
+      },
+      "columns": [
+        {
+          "name": "logical_date",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "cutoff_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "forecast_objects",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "source_rows_as_archived",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "source_scope",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "verification_rows_as_archived",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "has_due_results_array",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "due_by_time",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "raw_verified",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "raw_partial",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "raw_not_verified",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "raw_not_yet_due",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "effective_verified",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "effective_partial",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "effective_not_verified",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "effective_not_yet_due",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "correction_event_count",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "snapshot_name",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "logical_date"
+    },
+    {
+      "name": "source_locator_corrections",
+      "tableReference": {
+        "table": "source_locator_corrections"
+      },
+      "columns": [
+        {
+          "name": "event_order",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "original_dynamic_url",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "verified_historical_url",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "event_order"
+    },
+    {
+      "name": "source_timestamp_audit",
+      "tableReference": {
+        "table": "source_timestamp_audit"
+      },
+      "columns": [
+        {
+          "name": "event_order",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "field",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "old_raw_value",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "effective_value_type",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "bulletin_header_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "displayed_issue_label",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "displayed_label_converted_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "event_order"
+    },
+    {
+      "name": "sources",
+      "tableReference": {
+        "table": "sources"
+      },
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "agency_label",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "product_name",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "source_url",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "source_role",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "issued_time_quality",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "access_start_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "access_end_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "quality_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "freshness_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "archived_occurrences",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "distinct_record_versions",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "source_id"
+    },
+    {
+      "name": "verifications",
+      "tableReference": {
+        "table": "verifications"
+      },
+      "columns": [
+        {
+          "name": "forecast_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "verification_status_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "forecast_valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "analysis_source_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "analysis_layer",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "analysis_issued_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "analysis_valid_utc",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "state_verification_raw",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "forecast_lat",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "forecast_lon",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "analysis_lat",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "analysis_lon",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "position_error_km",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "intensity_error_kt",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "intensity_error_status",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "analysis_wind_period",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "landfall_time_error_hours",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "record_index",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "record_snapshot_sha256",
+          "type": "TEXT",
+          "notNull": false
+        }
+      ],
+      "primaryKey": "forecast_id"
+    }
+  ],
+  "relationships": [],
+  "views": [],
+  "language": "duckdb-sql",
+  "instructions": "Use read-only SELECT queries (WITH is allowed).\n  Use the exact table references and column names from the data model, joining tables when needed. Use double quotes for identifier components that need quoting and single quotes for strings.\n  Use DuckDB 2.0 SQL syntax and functions appropriate to the column types. Write lambdas as lambda x : expression.\n  UNION removes duplicates and UNION ALL preserves them; align columns by position, or explicitly choose UNION BY NAME to align them by name."
+}

@@ -1,0 +1,157 @@
+{
+  "status": "PASS",
+  "targetVersion": "4.0.5",
+  "actualVersion": "4.0.5",
+  "commands": [
+    {
+      "args": [
+        "source",
+        "D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\data\\gtcs_october.sqlite"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "schema",
+        "ds_407772f614eb824317097af4"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "semantic",
+        "ds_407772f614eb824317097af4",
+        "--file",
+        "D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\data\\semantic.json"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\01-verification-coverage.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\02-source-integrity.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\03-temporal-semantics.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\04-correction-replay.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\05-position-evidence.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\06-daily-coverage.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "query",
+        "ds_407772f614eb824317097af4",
+        "--dsl",
+        "@D:\\Cache\\tmp\\ava-gtcs\\examples\\industry-cases\\tropical-cyclone-verification\\queries\\07-source-recovery-detail.sql",
+        "--max-rows",
+        "1000"
+      ],
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "args": [
+        "dispose",
+        "ds_407772f614eb824317097af4"
+      ],
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "queries": {
+    "01-verification-coverage": {
+      "status": "PASS",
+      "rowCount": 1
+    },
+    "02-source-integrity": {
+      "status": "PASS",
+      "rowCount": 2
+    },
+    "03-temporal-semantics": {
+      "status": "PASS",
+      "rowCount": 1
+    },
+    "04-correction-replay": {
+      "status": "PASS",
+      "rowCount": 2
+    },
+    "05-position-evidence": {
+      "status": "PASS",
+      "rowCount": 10
+    },
+    "06-daily-coverage": {
+      "status": "PASS",
+      "rowCount": 18
+    },
+    "07-source-recovery-detail": {
+      "status": "PASS",
+      "rowCount": 10
+    }
+  },
+  "startedAt": "2026-12-01T09:50:56.200Z",
+  "endedAt": "2026-12-01T09:51:01.904Z"
+}

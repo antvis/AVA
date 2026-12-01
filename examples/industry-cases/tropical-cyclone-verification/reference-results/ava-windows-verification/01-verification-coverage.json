@@ -1,0 +1,59 @@
+{
+  "data": [
+    {
+      "forecasts": 253,
+      "due_by_time": 248,
+      "not_yet_due": 5,
+      "registered_verifications": 248,
+      "raw_verified": 34,
+      "raw_partial": 67,
+      "raw_not_verified": 147,
+      "effective_verified": 33,
+      "effective_partial": 68,
+      "effective_not_verified": 147
+    }
+  ],
+  "schema": [
+    {
+      "name": "forecasts",
+      "type": "BIGINT"
+    },
+    {
+      "name": "due_by_time",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "not_yet_due",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "registered_verifications",
+      "type": "BIGINT"
+    },
+    {
+      "name": "raw_verified",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "raw_partial",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "raw_not_verified",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "effective_verified",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "effective_partial",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "effective_not_verified",
+      "type": "HUGEINT"
+    }
+  ],
+  "rowCount": 1
+}
