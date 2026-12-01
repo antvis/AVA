@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "name": "forecasts",
+      "refSql": "SELECT * FROM forecasts"
+    },
+    {
+      "name": "verifications",
+      "refSql": "SELECT * FROM verifications"
+    },
+    {
+      "name": "corrections",
+      "refSql": "SELECT * FROM corrections"
+    },
+    {
+      "name": "sources",
+      "refSql": "SELECT * FROM sources"
+    },
+    {
+      "name": "historical_sources",
+      "refSql": "SELECT * FROM historical_sources"
+    },
+    {
+      "name": "snapshot_daily",
+      "refSql": "SELECT * FROM snapshot_daily"
+    }
+  ]
+}

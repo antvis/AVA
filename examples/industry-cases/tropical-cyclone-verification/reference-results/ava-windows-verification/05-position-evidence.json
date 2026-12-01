@@ -1,0 +1,83 @@
+{
+  "data": [
+    {
+      "analysis_layer": "CONTEMPORANEOUS_OPERATIONAL",
+      "registered_rows": 45,
+      "numeric_position_errors": 45,
+      "independently_recomputable_rows": 45
+    },
+    {
+      "analysis_layer": "CONTEMPORANEOUS_OPERATIONAL_CROSS_AGENCY",
+      "registered_rows": 1,
+      "numeric_position_errors": 1,
+      "independently_recomputable_rows": 1
+    },
+    {
+      "analysis_layer": "NONE",
+      "registered_rows": 29,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "NOT_AVAILABLE",
+      "registered_rows": 93,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "NOT_AVAILABLE_EXACT_VALID_TIME",
+      "registered_rows": 20,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "NOT_AVAILABLE_JMA_ORIGINAL_06Z",
+      "registered_rows": 1,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "NOT_AVAILABLE_JMA_ORIGINAL_12Z",
+      "registered_rows": 1,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "NOT_VERIFIED",
+      "registered_rows": 4,
+      "numeric_position_errors": 0,
+      "independently_recomputable_rows": 0
+    },
+    {
+      "analysis_layer": "RETROSPECTIVE_OPERATIONAL",
+      "registered_rows": 32,
+      "numeric_position_errors": 30,
+      "independently_recomputable_rows": 30
+    },
+    {
+      "analysis_layer": "RETROSPECTIVE_OPERATIONAL_POSITION",
+      "registered_rows": 22,
+      "numeric_position_errors": 22,
+      "independently_recomputable_rows": 22
+    }
+  ],
+  "schema": [
+    {
+      "name": "analysis_layer",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "registered_rows",
+      "type": "BIGINT"
+    },
+    {
+      "name": "numeric_position_errors",
+      "type": "BIGINT"
+    },
+    {
+      "name": "independently_recomputable_rows",
+      "type": "HUGEINT"
+    }
+  ],
+  "rowCount": 10
+}

@@ -1,0 +1,18 @@
+node_modules/
+run-output/
+__pycache__/
+*.pyc
+*.tmp.sqlite
+docs/PR_DRAFT.md
+node_modules/
+run-output/
+__pycache__/
+*.pyc
+*.tmp.sqlite
+docs/PR_DRAFT.md
+
+# upstream root ignores these globally; this case ships them
+docs/
+!docs/
+!docs/source-domain-review.csv
+!package-lock.json

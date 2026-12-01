@@ -1,0 +1,47 @@
+{
+  "data": [
+    {
+      "reference_kind": "analysis_source",
+      "nonnull_references": 101,
+      "frozen_match": 94,
+      "historical_match": 7,
+      "unresolved": 0,
+      "missing_frozen_ids": 5
+    },
+    {
+      "reference_kind": "forecast_source",
+      "nonnull_references": 253,
+      "frozen_match": 217,
+      "historical_match": 36,
+      "unresolved": 0,
+      "missing_frozen_ids": 9
+    }
+  ],
+  "schema": [
+    {
+      "name": "reference_kind",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "nonnull_references",
+      "type": "BIGINT"
+    },
+    {
+      "name": "frozen_match",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "historical_match",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "unresolved",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "missing_frozen_ids",
+      "type": "BIGINT"
+    }
+  ],
+  "rowCount": 2
+}

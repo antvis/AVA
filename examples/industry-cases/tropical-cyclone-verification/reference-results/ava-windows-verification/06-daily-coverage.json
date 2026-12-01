@@ -1,0 +1,219 @@
+{
+  "data": [
+    {
+      "logical_date": "2026-10-14",
+      "forecast_objects": 12,
+      "due_by_time": 0,
+      "verification_rows_as_archived": 0,
+      "effective_verified": 0,
+      "effective_partial": 0,
+      "effective_not_verified": 0,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-15",
+      "forecast_objects": 26,
+      "due_by_time": 3,
+      "verification_rows_as_archived": 12,
+      "effective_verified": 1,
+      "effective_partial": 2,
+      "effective_not_verified": 0,
+      "effective_not_yet_due": 9
+    },
+    {
+      "logical_date": "2026-10-16",
+      "forecast_objects": 36,
+      "due_by_time": 9,
+      "verification_rows_as_archived": 9,
+      "effective_verified": 1,
+      "effective_partial": 6,
+      "effective_not_verified": 2,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-17",
+      "forecast_objects": 53,
+      "due_by_time": 19,
+      "verification_rows_as_archived": 19,
+      "effective_verified": 1,
+      "effective_partial": 12,
+      "effective_not_verified": 6,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-18",
+      "forecast_objects": 75,
+      "due_by_time": 30,
+      "verification_rows_as_archived": 30,
+      "effective_verified": 4,
+      "effective_partial": 17,
+      "effective_not_verified": 9,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-19",
+      "forecast_objects": 87,
+      "due_by_time": 50,
+      "verification_rows_as_archived": 50,
+      "effective_verified": 14,
+      "effective_partial": 20,
+      "effective_not_verified": 16,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-20",
+      "forecast_objects": 93,
+      "due_by_time": 67,
+      "verification_rows_as_archived": 67,
+      "effective_verified": 18,
+      "effective_partial": 20,
+      "effective_not_verified": 29,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-21",
+      "forecast_objects": 101,
+      "due_by_time": 77,
+      "verification_rows_as_archived": 77,
+      "effective_verified": 22,
+      "effective_partial": 21,
+      "effective_not_verified": 34,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-22",
+      "forecast_objects": 147,
+      "due_by_time": 94,
+      "verification_rows_as_archived": 94,
+      "effective_verified": 27,
+      "effective_partial": 24,
+      "effective_not_verified": 43,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-23",
+      "forecast_objects": 173,
+      "due_by_time": 115,
+      "verification_rows_as_archived": 115,
+      "effective_verified": 33,
+      "effective_partial": 29,
+      "effective_not_verified": 53,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-24",
+      "forecast_objects": 183,
+      "due_by_time": 141,
+      "verification_rows_as_archived": 141,
+      "effective_verified": 33,
+      "effective_partial": 39,
+      "effective_not_verified": 69,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-25",
+      "forecast_objects": 192,
+      "due_by_time": 161,
+      "verification_rows_as_archived": 161,
+      "effective_verified": 33,
+      "effective_partial": 39,
+      "effective_not_verified": 89,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-26",
+      "forecast_objects": 216,
+      "due_by_time": 178,
+      "verification_rows_as_archived": 178,
+      "effective_verified": 33,
+      "effective_partial": 42,
+      "effective_not_verified": 103,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-27",
+      "forecast_objects": 224,
+      "due_by_time": 194,
+      "verification_rows_as_archived": 194,
+      "effective_verified": 33,
+      "effective_partial": 51,
+      "effective_not_verified": 110,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-28",
+      "forecast_objects": 235,
+      "due_by_time": 208,
+      "verification_rows_as_archived": 208,
+      "effective_verified": 33,
+      "effective_partial": 57,
+      "effective_not_verified": 118,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-29",
+      "forecast_objects": 246,
+      "due_by_time": 224,
+      "verification_rows_as_archived": 224,
+      "effective_verified": 33,
+      "effective_partial": 68,
+      "effective_not_verified": 123,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-30",
+      "forecast_objects": 247,
+      "due_by_time": 241,
+      "verification_rows_as_archived": 241,
+      "effective_verified": 33,
+      "effective_partial": 68,
+      "effective_not_verified": 140,
+      "effective_not_yet_due": 0
+    },
+    {
+      "logical_date": "2026-10-31",
+      "forecast_objects": 253,
+      "due_by_time": 248,
+      "verification_rows_as_archived": 248,
+      "effective_verified": 33,
+      "effective_partial": 68,
+      "effective_not_verified": 147,
+      "effective_not_yet_due": 0
+    }
+  ],
+  "schema": [
+    {
+      "name": "logical_date",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "forecast_objects",
+      "type": "BIGINT"
+    },
+    {
+      "name": "due_by_time",
+      "type": "BIGINT"
+    },
+    {
+      "name": "verification_rows_as_archived",
+      "type": "BIGINT"
+    },
+    {
+      "name": "effective_verified",
+      "type": "BIGINT"
+    },
+    {
+      "name": "effective_partial",
+      "type": "BIGINT"
+    },
+    {
+      "name": "effective_not_verified",
+      "type": "BIGINT"
+    },
+    {
+      "name": "effective_not_yet_due",
+      "type": "BIGINT"
+    }
+  ],
+  "rowCount": 18
+}

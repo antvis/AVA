@@ -1,0 +1,9 @@
+{
+  "name": "gtcs-october-verification-case",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": { "verify": "python3 verification/verify.py", "analyze": "node run-ava.mjs" },
+  "dependencies": { "@antv/ava": "4.0.5" }
+}
