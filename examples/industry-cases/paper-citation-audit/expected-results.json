@@ -1,0 +1,98 @@
+{
+  "01-doi-coverage": [
+    {
+      "reference_rows": 11,
+      "usable_doi_rows": 9,
+      "unique_dois": 7,
+      "duplicate_rows": 2,
+      "missing_doi_rows": 1,
+      "invalid_doi_rows": 1
+    }
+  ],
+  "02-review-timeline": [
+    {
+      "doi": "10.1063/5.0008120",
+      "citation_rows": 1,
+      "before_date": "2020-08-31",
+      "before_status": "no_notice_in_snapshot",
+      "before_record_ids": null,
+      "after_date": "2020-12-31",
+      "after_status": "check_correction",
+      "after_record_ids": "41075",
+      "status_changed": true,
+      "notice_target_dois": null
+    },
+    {
+      "doi": "10.1159/000443123",
+      "citation_rows": 2,
+      "before_date": "2020-08-31",
+      "before_status": "retracted",
+      "before_record_ids": "24073",
+      "after_date": "2020-12-31",
+      "after_status": "check_reinstatement",
+      "after_record_ids": "24073,38190",
+      "status_changed": true,
+      "notice_target_dois": null
+    },
+    {
+      "doi": "10.1371/journal.pone.0233206",
+      "citation_rows": 1,
+      "before_date": "2020-08-31",
+      "before_status": "no_notice_in_snapshot",
+      "before_record_ids": null,
+      "after_date": "2020-12-31",
+      "after_status": "check_concern",
+      "after_record_ids": "24184",
+      "status_changed": true,
+      "notice_target_dois": null
+    },
+    {
+      "doi": "10.1371/journal.pone.0235755",
+      "citation_rows": 2,
+      "before_date": "2020-08-31",
+      "before_status": "no_notice_in_snapshot",
+      "before_record_ids": null,
+      "after_date": "2020-12-31",
+      "after_status": "retracted",
+      "after_record_ids": "24390",
+      "status_changed": true,
+      "notice_target_dois": null
+    },
+    {
+      "doi": "10.18653/v1/n19-1423",
+      "citation_rows": 1,
+      "before_date": "2020-08-31",
+      "before_status": "no_notice_in_snapshot",
+      "before_record_ids": null,
+      "after_date": "2020-12-31",
+      "after_status": "no_notice_in_snapshot",
+      "after_record_ids": null,
+      "status_changed": false,
+      "notice_target_dois": null
+    },
+    {
+      "doi": "10.33594/000000268",
+      "citation_rows": 1,
+      "before_date": "2020-08-31",
+      "before_status": "check_notice_citation",
+      "before_record_ids": "24073",
+      "after_date": "2020-12-31",
+      "after_status": "check_notice_citation",
+      "after_record_ids": "24073",
+      "status_changed": false,
+      "notice_target_dois": "10.1159/000443123"
+    },
+    {
+      "doi": "10.3390/app10175872",
+      "citation_rows": 1,
+      "before_date": "2020-08-31",
+      "before_status": "no_notice_in_snapshot",
+      "before_record_ids": null,
+      "after_date": "2020-12-31",
+      "after_status": "no_notice_in_snapshot",
+      "after_record_ids": null,
+      "status_changed": false,
+      "notice_target_dois": null
+    }
+  ]
+}
