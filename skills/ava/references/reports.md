@@ -19,6 +19,17 @@ node /absolute/path/to/ava/scripts/report.mjs index --evidence evidence
 
 Evidence survives session expiry/disposal. Keep it with deliverables, separate from reusable business definitions.
 
+## Record local model queries
+
+Use the same report evidence directory for SQL and local model results. Choose the Python environment described in [Local Model Queries](queries.md#local-model-queries).
+
+```sh
+node /absolute/path/to/ava/scripts/report.mjs model /absolute/path/to/input.csv \
+  --dsl model.sql --source "Scored Jan experiment assignments" --evidence evidence
+```
+
+Use `--python /absolute/path/to/python` to select a virtual environment. The recorder runs the model SQL once and returns a `queryId` for metrics, tables, or chart bindings. The evidence includes the exact SQL with feature expressions, SHA-256 of the fitted input CSV, input row count and columns, model calls and parameters, and dependency versions. In the report, expand the model run information in the SQL tab. Record sampling or filtering scope in the source label and keep the input snapshot when it is needed for a rerun.
+
 ## Assemble a report
 
 Reference recorded IDs. The total metric and monthly section below use separate queries:

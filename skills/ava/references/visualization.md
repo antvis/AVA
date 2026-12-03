@@ -19,7 +19,7 @@ AVA can recommend the 19 chart types below and `summary`, which uses `{ "chartTy
 | `boxplot`, `violin` | `category`, `value`, optional `group`; multiple observations per category |
 | `radar` | `name`, `value`, optional `group`; `align: true` uses a shared scale |
 | `funnel` | `category`, `value`, ordered by stage |
-| `waterfall` | `category`, `value`; a total has `"isTotal": true` and no `value` |
+| `waterfall` | `category`, `value`; mark a total with `"isTotal": true`. Supply the numeric total when binding `value` from query evidence. |
 | `liquid` | Top-level `percent`, from 0 to 1; no `data` array |
 | `word-cloud` | Nonempty `text`, positive `value`; up to the 50 highest-weight words |
 | `venn` | `sets`, `value`, optional `label`; use arrays such as `["A", "B"]` for report compatibility |
@@ -29,6 +29,8 @@ AVA can recommend the 19 chart types below and `summary`, which uses `{ "chartTy
 | `dual-axes` | Top-level `categories` and `series` arrays; each series has `type` (`column` or `line`), `axisYTitle`, and numeric `data` aligned with `categories` |
 
 For grouped columns/bars, every row needs `group` and the config needs `group: true`; use `stack: true` for stacking. Do not enable both. Row `group` alone does not select a layout. `label: false` hides column/bar value labels.
+
+When binding SQL evidence, select text labels for categories and groups, and numeric values for coordinates or measures. For example, the clustering templates expose `cluster_label` for `group` and keep numeric `cluster` for analysis.
 
 Sankey flows must be acyclic. `config.type` is filled from `chartType`. Put units in titles/axis labels. `width`, `height`, and `wrapper` are SDK constructor options, not chart config; AVA supplies the container.
 

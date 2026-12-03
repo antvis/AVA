@@ -65,12 +65,9 @@ async function windowsAvaEntry() {
   throw new Error('Could not find the @antv/ava npm CLI on PATH. Install it with npm install -g @antv/ava.');
 }
 
-// Keep argv and stdin separate even on Windows, where npm's launcher is a .cmd file.
-export async function runAVA(args, input) {
-  const windows = process.platform === 'win32';
-  const argv = windows ? [await windowsAvaEntry(), ...args] : args;
+function runJSON(executable, args, input, label) {
   return new Promise((resolveResult, reject) => {
-    const child = spawn(windows ? process.execPath : 'ava', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(executable, args, { stdio: ['pipe', 'pipe', 'pipe'] });
     const output = [];
     const errors = [];
     child.stdout.on('data', (chunk) => output.push(chunk));
@@ -78,13 +75,13 @@ export async function runAVA(args, input) {
     child.on('error', reject);
     child.on('close', (code) => {
       if (code !== 0) {
-        reject(new Error(Buffer.concat(errors).toString('utf8').trim() || `AVA exited with code ${code}.`));
+        reject(new Error(Buffer.concat(errors).toString('utf8').trim() || `${label} exited with code ${code}.`));
         return;
       }
       try {
         resolveResult(JSON.parse(Buffer.concat(output).toString('utf8')));
       } catch {
-        reject(new Error('AVA returned invalid JSON; the operation outcome is uncertain. Do not retry automatically.'));
+        reject(new Error(`${label} returned invalid JSON; the operation outcome is uncertain. Do not retry automatically.`));
       }
     });
     child.stdin.on('error', () => {});
@@ -92,14 +89,41 @@ export async function runAVA(args, input) {
   });
 }
 
+// Keep argv and stdin separate even on Windows, where npm's launcher is a .cmd file.
+export async function runAVA(args, input) {
+  const windows = process.platform === 'win32';
+  const argv = windows ? [await windowsAvaEntry(), ...args] : args;
+  return runJSON(windows ? process.execPath : 'ava', argv, input, 'AVA');
+}
+
+async function readSql(dsl) {
+  check(extname(dsl) === '.sql', 'Save the SQL query as a .sql file.');
+  const sql = await readFile(dsl, 'utf8');
+  check(sql.trim() && Buffer.byteLength(sql) <= 512 * 1024, 'DSL must be nonempty and at most 512 KiB.');
+  return sql;
+}
+
+async function evidenceDirectory(evidence) {
+  const directory = resolve(evidence);
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  return directory;
+}
+
+async function saveEvidence(directory, { datasetId, source, sql, result }) {
+  validateResult(result);
+  const body = { datasetId, source, language: 'sql', sql, executedAt: new Date().toISOString(), result };
+  const queryId = `q_${digest(body)}`;
+  const evidenceOutput = join(directory, `${queryId}.json`);
+  await writeNew(evidenceOutput, JSON.stringify({ queryId, ...body }, null, 2));
+  return { ...result, queryId, evidenceOutput };
+}
+
 export async function recordQuery({ evidence, datasetId, dsl, source, maxRows, maxResultBytes }, invoke = runAVA) {
   check(
     text(evidence) && text(datasetId) && text(dsl) && text(source),
     'query requires --evidence, datasetId, --dsl and --source.'
   );
-  check(extname(dsl) === '.sql', 'Save the SQL query as a .sql file.');
-  const sql = await readFile(dsl, 'utf8');
-  check(sql.trim() && Buffer.byteLength(sql) <= 512 * 1024, 'DSL must be nonempty and at most 512 KiB.');
+  const sql = await readSql(dsl);
   const args = ['query', datasetId, '--dsl', '-'];
   for (const [flag, value, limit] of [
     ['--max-rows', maxRows, 10000],
@@ -110,15 +134,24 @@ export async function recordQuery({ evidence, datasetId, dsl, source, maxRows, m
       args.push(flag, String(value));
     }
   }
-  const directory = resolve(evidence);
-  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const directory = await evidenceDirectory(evidence);
   const result = await invoke(args, sql);
-  validateResult(result);
-  const body = { datasetId, source, language: 'sql', sql, executedAt: new Date().toISOString(), result };
-  const queryId = `q_${digest(body)}`;
-  const evidenceOutput = join(directory, `${queryId}.json`);
-  await writeNew(evidenceOutput, JSON.stringify({ queryId, ...body }, null, 2));
-  return { ...result, queryId, evidenceOutput };
+  return saveEvidence(directory, { datasetId, source, sql, result });
+}
+
+async function recordModelQuery({ evidence, csv, dsl, source, python = process.platform === 'win32' ? 'python' : 'python3' }) {
+  check(
+    text(evidence) && text(csv) && text(dsl) && text(source) && text(python),
+    'model requires a CSV path, --dsl, --source, and --evidence.'
+  );
+  const sql = await readSql(dsl);
+  const directory = await evidenceDirectory(evidence);
+  const runner = fileURLToPath(new URL('./model-query.py', import.meta.url));
+  const result = await runJSON(python, [runner, resolve(csv), '-'], sql, 'AVA model runner');
+  const metadata = result?.model;
+  check(text(metadata?.inputSha256) && /^[a-f0-9]{64}$/.test(metadata.inputSha256), 'Invalid model input digest.');
+  const datasetId = `model-input:${metadata.inputSha256}`;
+  return saveEvidence(directory, { datasetId, source, sql, result });
 }
 
 // Immutable files form the durable index; concurrent queries cannot overwrite each other.
@@ -332,11 +365,13 @@ const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
 
   node report.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence /task/evidence
       [--max-rows 10000] [--max-result-bytes 1048576]
+  node report.mjs model <input.csv> --dsl query.sql --source "Input scope" --evidence /task/evidence
+      [--python /path/to/python]
   node report.mjs index --evidence /task/evidence
   node report.mjs render --evidence /task/evidence --spec report-spec.json --output /task/report-v1.html
       [--previous /task/report-v0.json] [--template /task/report-template.html]
 
-query executes SQL once and saves content-addressed evidence; index lists its metadata.
+query and model execute SQL once and save content-addressed evidence. index lists its metadata.
 render consumes saved results and optionally merges sections by stable id with a previous report.
 It uses the bundled default layout unless --template selects a task-local customized template.
 It does not rerun queries. Existing output files are never overwritten.
@@ -349,7 +384,7 @@ async function main() {
     args,
     allowPositionals: true,
     options: Object.fromEntries(
-      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'template', 'max-rows', 'max-result-bytes'].map(
+      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'template', 'max-rows', 'max-result-bytes', 'python'].map(
         (key) => [key, { type: 'string' }]
       )
     ),
@@ -363,6 +398,10 @@ async function main() {
       maxRows: values['max-rows'],
       maxResultBytes: values['max-result-bytes'],
     });
+  } else if (command === 'model') {
+    check(positionals.length === 1, 'model requires one input CSV.');
+    check(values['max-rows'] === undefined && values['max-result-bytes'] === undefined, 'Aggregate model output in SQL.');
+    result = await recordModelQuery({ ...values, csv: positionals[0] });
   } else if (command === 'index') {
     check(text(values.evidence), 'index requires --evidence.');
     result = (await queryIndex(values.evidence)).map(
@@ -375,6 +414,7 @@ async function main() {
         columns: result.schema.map((column) => column.name),
         returnedRows: result.data.length,
         truncated: result.truncated === true,
+        ...(result.model && { model: result.model }),
       })
     );
   } else if (command === 'render') result = await renderReport(values);

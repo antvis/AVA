@@ -40,6 +40,12 @@ Dataset fields reference source columns. Dataset metrics can use the dataset's o
 
 Record scope, units, and business rules in `description` and `ai_context` where they apply. Use `dimension.is_time` to mark a time grouping field.
 
+## Trace Metric Definitions
+
+- For reusable metrics, record the authoritative table, view, dashboard, or maintained definition in `ai_context.provenance`. Include a stable reference, applicable population and effective period when known, and a read-only reconciliation query or reference to one.
+- When reusing a definition, verify its scope against the requested metric, source, and window. Compare the headline result with the authoritative source on aligned grain, filters, and time coverage. If sources disagree, quantify the difference, check freshness and filters, and resolve the controlling source through the confirmation flow.
+- Store a confirmed definition and reproducible check with Semantic. Keep measured check results in the task's evidence.
+
 ## Example: Paid-Order Sales
 
 ```json
@@ -58,7 +64,18 @@ Record scope, units, and business rules in `description` and `ai_context` where 
         { "name": "net_revenue", "expression": { "sql": "paid_amount - COALESCE(refund_amount, 0)" } }
       ],
       "metrics": [
-        { "name": "revenue", "expression": { "sql": "SUM(net_revenue)" }, "datatype": "Decimal" },
+        {
+          "name": "revenue",
+          "expression": { "sql": "SUM(net_revenue)" },
+          "datatype": "Decimal",
+          "ai_context": {
+            "provenance": {
+              "authority": "orders",
+              "scope": "Paid orders in USD",
+              "reconciliation_sql": "SELECT SUM(paid_amount - COALESCE(refund_amount, 0)) AS revenue FROM orders WHERE status = 'paid'"
+            }
+          }
+        },
         { "name": "paid_orders", "expression": { "sql": "COUNT(DISTINCT order_id)" }, "datatype": "Integer" }
       ]
     }, {
