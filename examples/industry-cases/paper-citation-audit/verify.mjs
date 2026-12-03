@@ -7,14 +7,18 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
 
-const { values } = parseArgs({ options: { 'ava-cli': { type: 'string' } } });
+const { values } = parseArgs({
+  options: { 'ava-cli': { type: 'string' }, 'benchmark-full': { type: 'string' } },
+});
+if (values['benchmark-full'] && !values['ava-cli']) throw new Error('--benchmark-full requires --ava-cli');
 const asOf = '2026-12-02';
 const emptyStatus = 'no_notice_in_snapshot';
 const coverageQuery = '01-doi-coverage';
 const noticeQuery = '02-review-timeline';
 const gapsQuery = '03-missing-identifiers';
+const benchmarkQuery = '04-retraction-chronology';
 const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
-  'check_correction', 'check_notice_citation'];
+  'check_correction', 'check_notice_citation', emptyStatus];
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 function read(path) {
@@ -35,8 +39,9 @@ function summarize(listId, rows) {
   };
 }
 
-function statusAt(doi, day, notices) {
-  const published = notices.filter((notice) => notice.notice_date <= day);
+function statusAt(doi, day, snapshot, notices) {
+  const published = notices.filter((notice) =>
+    (notice.snapshot ?? 'current') === snapshot && notice.notice_date <= day);
   const paper = published.filter((notice) => notice.doi === doi);
   const links = published.filter((notice) => notice.notice_doi === doi);
   let state = emptyStatus;
@@ -65,6 +70,9 @@ function statusAt(doi, day, notices) {
   return {
     state, ids: records.map((notice) => notice.record_id).join(',') || null,
     targets: targets.join(',') || null,
+    firstRetraction: paper.find((notice) => notice.notice_type === 'Retraction')?.notice_date ?? null,
+    evidence: JSON.stringify([paper, links].map((matches) => matches.map((notice) =>
+      [notice.record_id, notice.notice_date, notice.notice_type, notice.doi, notice.notice_doi]))),
   };
 }
 
@@ -96,10 +104,12 @@ function independentResults(rows) {
       grouped.get(ref.doi).push(ref);
     }
     for (const [doi, refsForDoi] of grouped) {
-      const [{ before_date: beforeDate, after_date: afterDate }] = refsForDoi;
-      const before = statusAt(doi, beforeDate, notices);
-      const after = statusAt(doi, afterDate, notices);
-      if (after.state === emptyStatus) continue;
+      const [{ before_date: beforeDate, after_date: afterDate, snapshot = 'current' }] = refsForDoi;
+      const before = statusAt(doi, beforeDate, snapshot, notices);
+      const after = statusAt(doi, afterDate, 'current', notices);
+      if (after.state === emptyStatus && before.state === emptyStatus) continue;
+      const firstRetraction = after.firstRetraction;
+      const order = firstRetraction && ['before', 'same_day', 'after'][compare(beforeDate, firstRetraction) + 1];
 
       affected.set(doi, (affected.get(doi) ?? 0) + 1);
       const availableCounts = refsForDoi.map((ref) => ref.body_xref_count).filter((count) => count != null);
@@ -109,9 +119,11 @@ function independentResults(rows) {
         body_xref_count: availableCounts.length === refsForDoi.length
           ? availableCounts.reduce((total, count) => total + count, 0) : null,
         body_locations: [...citationLocations].sort(compare).join(' | ') || null,
-        before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
+        before_snapshot: snapshot, before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
         after_date: afterDate, after_status: after.state, after_record_ids: after.ids,
-        status_changed: before.state !== after.state, evidence_changed: before.ids !== after.ids,
+        before_first_retraction: before.firstRetraction, after_first_retraction: firstRetraction,
+        baseline_order: order, status_changed: before.state !== after.state,
+        evidence_changed: before.evidence !== after.evidence,
         notice_target_dois: after.targets,
       });
     }
@@ -155,6 +167,28 @@ assert.equal(pastedResult[noticeQuery][0].after_status, 'retracted');
 assert.equal(pastedResult[noticeQuery][0].body_xref_count, null);
 assert.equal(pastedResult[noticeQuery][0].body_locations, null);
 
+const [noticeHeader, concern, retraction] = notices.trimEnd().split(/\r?\n/);
+const datedEarlier = [noticeHeader, concern, retraction.replace(/2018-09-19|9\/19\/2018/, '2018-09-18')].join('\n');
+assert.notEqual(datedEarlier.split('\n')[2], retraction);
+const snapshotOptions = { before: '2018-09-19', after: asOf };
+const drift = prepareDataset(pastedLink, notices, { ...snapshotOptions, previousNoticeText: datedEarlier });
+const driftResult = independentResults(drift);
+const [revised] = driftResult[noticeQuery];
+assert.equal(revised.before_snapshot, 'previous');
+assert.equal(revised.before_record_ids, revised.after_record_ids);
+assert.equal(revised.before_first_retraction, '2018-09-18');
+assert.equal(revised.after_first_retraction, '2018-09-19');
+assert.equal(revised.baseline_order, 'same_day');
+assert.equal(revised.status_changed, false);
+assert.equal(revised.evidence_changed, true);
+
+const removed = prepareDataset(pastedLink, noticeHeader, { ...snapshotOptions, previousNoticeText: notices });
+const removedResult = independentResults(removed);
+const [previousOnly] = removedResult[noticeQuery];
+assert.equal(previousOnly.before_status, 'retracted');
+assert.equal(previousOnly.after_status, emptyStatus);
+assert.equal(previousOnly.evidence_changed, true);
+
 const fixture = [...readTable(read('fixtures/notice-lifecycle.csv')).records()].map((row) => ({
   ...row, list_id: row.kind === 'reference' ? 'fixture' : undefined,
   raw_doi: row.doi, doi: canonicalDoi(row.doi), notice_doi: canonicalDoi(row.notice_doi),
@@ -176,9 +210,8 @@ if (values['ava-cli']) {
   const dir = mkdtempSync(join(tmpdir(), 'ava-citation-audit-'));
   const file = join(dir, 'review.csv');
   const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8' }));
-  function verifyInAva(label, rows, results) {
-    writeFileSync(file, toCsv(rows));
-    const { datasetId } = run('source', file, '--engine', 'duckdb');
+  function verifyCsvInAva(label, csvPath, results) {
+    const { datasetId } = run('source', csvPath, '--engine', 'duckdb');
     assert.ok(datasetId);
     try {
       for (const [name, reference] of Object.entries(results)) {
@@ -191,12 +224,24 @@ if (values['ava-cli']) {
     }
     console.log('AVA verified ' + label);
   }
+  function verifyInAva(label, rows, results) {
+    writeFileSync(file, toCsv(rows));
+    verifyCsvInAva(label, file, results);
+  }
 
   try {
     verifyInAva('published reading lists', reality, expected.published_lists);
     verifyInAva('notice replay', replay, { [noticeQuery]: expected.notice_replay });
     verifyInAva('copied DOI link without body context', pasted, pastedResult);
+    verifyInAva('same-day baseline and revised notice metadata', drift, driftResult);
+    verifyInAva('notice present only in the earlier snapshot', removed, removedResult);
     verifyInAva('notice lifecycle fixture', fixture, fixtureResult);
+    const benchmark = JSON.parse(read('benchmark/expected.json'));
+    verifyCsvInAva('chronology benchmark sample', fileURLToPath(new URL('benchmark/sample.csv', import.meta.url)),
+      { [benchmarkQuery]: benchmark.sample });
+    if (values['benchmark-full']) {
+      verifyCsvInAva('full chronology benchmark', resolve(values['benchmark-full']), { [benchmarkQuery]: benchmark.full });
+    }
   } finally {
     unlinkSync(file);
     rmdirSync(dir);

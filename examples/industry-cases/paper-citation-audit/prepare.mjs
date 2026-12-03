@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 
 const outputFields = [
   'kind', 'list_id', 'record_id', 'raw_doi', 'doi', 'notice_doi', 'notice_type',
-  'notice_date', 'before_date', 'after_date', 'body_xref_count', 'body_locations',
+  'notice_date', 'before_date', 'after_date', 'body_xref_count', 'body_locations', 'snapshot',
 ];
 
 const noticeFields = [
@@ -104,16 +104,13 @@ function noticeDate(raw, id) {
   return isoDate(iso, 'Date of notice ' + id);
 }
 
-export function prepareDataset(referenceText, noticeText, { before, after }) {
+export function prepareDataset(referenceText, noticeText, { before, after, previousNoticeText }) {
   const afterDate = isoDate(after, '--as-of');
   const beforeOverride = before === undefined ? undefined : isoDate(before, '--before');
 
   const references = readTable(referenceText);
-  const notices = readTable(noticeText);
   if (!references.fields.includes('doi')) throw new Error('References CSV requires a DOI column');
-  if (!noticeFields.every((name) => notices.fields.includes(name))) {
-    throw new Error('Notices CSV requires the five Retraction Watch columns listed in the README');
-  }
+  const previousSnapshot = previousNoticeText === undefined ? 'current' : 'previous';
 
   const output = [];
   const datesByList = new Map();
@@ -144,25 +141,33 @@ export function prepareDataset(referenceText, noticeText, { before, after }) {
       kind: 'reference', list_id: listId, record_id: id, raw_doi: reference.doi.trim(),
       doi, before_date: beforeDate, after_date: afterDate,
       body_xref_count: markerCount, body_locations: reference.body_locations?.trim() || null,
+      snapshot: previousSnapshot,
     });
   }
   if (!output.length) throw new Error('The reference CSV has no entries');
 
-  const noticeIds = new Set();
-  for (const notice of notices.records()) {
-    const doi = canonicalDoi(notice.originalpaperdoi);
-    const noticeDoi = canonicalDoi(notice.retractiondoi);
-    if (!wanted.has(doi) && !wanted.has(noticeDoi)) continue;
+  for (const [snapshot, input] of [['current', noticeText], ['previous', previousNoticeText]]) {
+    if (input === undefined) continue;
+    const notices = readTable(input);
+    if (!noticeFields.every((name) => notices.fields.includes(name))) {
+      throw new Error('Notices CSV requires the five Retraction Watch columns listed in the README');
+    }
+    const noticeIds = new Set();
+    for (const notice of notices.records()) {
+      const doi = canonicalDoi(notice.originalpaperdoi);
+      const noticeDoi = canonicalDoi(notice.retractiondoi);
+      if (!wanted.has(doi) && !wanted.has(noticeDoi)) continue;
 
-    const id = notice['record id'].trim();
-    const type = notice.retractionnature.trim();
-    if (!id || noticeIds.has(id)) throw new Error('Missing or duplicate notice ID ' + id);
-    if (!noticeTypes.has(type)) throw new Error('Unknown notice category for ' + id);
-    noticeIds.add(id);
-    output.push({
-      kind: 'notice', record_id: id, doi, notice_doi: noticeDoi, notice_type: type,
-      notice_date: noticeDate(notice.retractiondate, id),
-    });
+      const id = notice['record id'].trim();
+      const type = notice.retractionnature.trim();
+      if (!id || noticeIds.has(id)) throw new Error('Missing or duplicate notice ID ' + id + ' in ' + snapshot);
+      if (!noticeTypes.has(type)) throw new Error('Unknown notice category for ' + id);
+      noticeIds.add(id);
+      output.push({
+        kind: 'notice', record_id: id, doi, notice_doi: noticeDoi, notice_type: type,
+        notice_date: noticeDate(notice.retractiondate, id), snapshot,
+      });
+    }
   }
   return output;
 }
@@ -182,19 +187,22 @@ export function toCsv(rows) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { before: { type: 'string' }, 'as-of': { type: 'string' } },
+    options: { before: { type: 'string' }, 'as-of': { type: 'string' }, 'previous-notices': { type: 'string' } },
   });
   if (positionals.length !== 3 || !values['as-of']) {
-    throw new Error('Usage: node prepare.mjs REFERENCES.csv NOTICES.csv OUTPUT.csv --as-of YYYY-MM-DD [--before YYYY-MM-DD]');
+    throw new Error('Usage: node prepare.mjs REFERENCES.csv NOTICES.csv OUTPUT.csv --as-of YYYY-MM-DD [--before YYYY-MM-DD] [--previous-notices PREVIOUS.csv]');
   }
 
   const [references, notices, output] = positionals;
-  if ([references, notices].some((path) => resolve(path) === resolve(output))) {
+  const previous = values['previous-notices'];
+  const inputs = previous === undefined ? [references, notices] : [references, notices, previous];
+  if (inputs.some((path) => resolve(path) === resolve(output))) {
     throw new Error('Output must be different from the input files');
   }
   const rows = prepareDataset(readFileSync(references, 'utf8'), readFileSync(notices, 'utf8'), {
     before: values.before,
     after: values['as-of'],
+    previousNoticeText: previous === undefined ? undefined : readFileSync(previous, 'utf8'),
   });
   writeFileSync(output, toCsv(rows));
   console.log('Prepared ' + rows.length + ' rows in ' + output);

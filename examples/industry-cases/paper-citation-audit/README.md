@@ -2,6 +2,8 @@
 
 论文交稿前，参考文献表里出现了一篇已撤稿的研究，作者需要回到正文看用法。在引言里把它作为需要复查的前人研究，和在讨论里用它支持自己的结论，需要不同的处理。这份 AVA 案例用真实论文演示怎样找到引用编号、正文位置和期刊公告，再由作者或审稿人判断。
 
+把这套方法放到 **120 万条真实引用记录**上复跑。只按旧版名单查 DOI，会将 597,979 对明确发表于撤稿前的引用和 57,798 对顺序未定的引用混在一起。两版公告数据核对还发现了一篇原刊确认撤稿、12 月快照却未按 DOI 命中的论文。 [全量结果与复现](benchmark/README.md) · [期刊原文](https://link.springer.com/article/10.1007/s00500-023-08332-4)
+
 ## 三个问题
 
 | 问题 | 方法和结果 |
@@ -27,7 +29,7 @@
 [data/notices.csv](data/notices.csv)是从 2026-12-02 下载的 **74,233 行** Crossref Retraction Watch 档案扫描所得。按原文 DOI 或公告 DOI 筛出本样本的全部命中，共 2 条。源 CSV 的 SHA-256 为 `137ec7f38f1a484bfb774b245987a71d4541037a9845df7e10b6a39308cf8cdc`。数据按 CC0 公开。 [源档案](https://gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv) · [字段说明](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) · [许可](https://www.crossref.org/documentation/retrieve-metadata/)
 
 - DOI 是论文的固定编号。程序去掉 DOI 链接的追踪参数和页内定位，保留裸 DOI 里的合法标点，并按规则折叠 ASCII 大小写。 [DOI 规则](https://www-old.doi.org/doi_handbook/2_Numbering.html#2.4)
-- 每个截点只纳入当日及以前的公告。撤稿和恢复按公告日期比较，更正、关切、同日冲突和直接引用公告都保留为待核查项。
+- 每个截点保留截至当日的公告。`baseline_order` 对照指定截点和当前快照里首条撤稿公告的日期。同日保留 `same_day`，先后顺序留待核对。更正、关切、撤稿后恢复和直接引用公告分别保留证据。
 - 根据引用编号和正文小节回查上下文。清单反映所用快照中的公告，引用的学术用途由作者或审稿人核定。
 
 ## 在 AVA 中复跑
@@ -54,6 +56,12 @@ npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 node prepare.mjs data/references.csv data/notices.csv replay.csv --before 2018-05-01 --as-of 2026-12-02
 ```
 
+如果之前的审稿回合保存了公告 CSV，可用 `--previous-notices` 将旧公告和当前快照一起载入。公告编号不变但日期或类型有变，`evidence_changed` 也会标出。仅在旧快照命中的文献仍出现在清单上。要专门检查数据版本变化，可以把两个截点设为同一天。
+
+```sh
+node prepare.mjs my-references.csv current-notices.csv review.csv --previous-notices previous-notices.csv --before 2026-12-02 --as-of 2026-12-02
+```
+
 使用自己的论文时，可以准备带 `DOI` 列的参考文献 CSV，或用可选的 Python 3 标准库脚本从本地 JATS 生成书目和正文位置。用自己下载的完整 Retraction Watch CSV 核查。仅提供 DOI 时，正文位置保持未知。日期可按稿件的核查时间替换。
 
 ```sh
@@ -65,8 +73,8 @@ node prepare.mjs my-references.csv retraction_watch.csv review.csv --before 2026
 
 1. 打开示范论文的引言，定位第 10 条引用所在段落。再打开参考文献第 10 条，确认 DOI 为 `10.1001/archpedi.162.10.994`。样本 JATS 书目写作 2012，JAMA 原刊记录为 2008。按 DOI 对照能定位公告，交稿时仍值得人工核对书目年份。 [示范论文](https://link.springer.com/article/10.1186/s12966-019-0826-1#Par8) · [JAMA 原刊](https://jamanetwork.com/journals/jamapediatrics/article-abstract/717915)
 2. 对照公告 `17994` 与 `19228`。原刊于 2018-04-13 发出关切声明，2018-09-19 撤稿。审稿人可以把两个公告日期与上述截点直接比较。 [关切声明](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2678473) · [撤稿公告](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2703492)
-3. `node verify.mjs` 从 CSV 独立重算覆盖、状态和正文位置。追加 `--ava-cli /path/to/ava/lib/cli/index.js` 可在 AVA 里执行同一批断言。短 [回归数据](fixtures/notice-lifecycle.csv)覆盖恢复、未来公告和带追踪参数的 DOI 链接。
+3. `node verify.mjs` 从 CSV 独立重算覆盖、状态和正文位置。追加 `--ava-cli /path/to/ava/lib/cli/index.js` 可在 AVA 里核对稿件和真实引用样本。[回归测试](verify.mjs)覆盖撤稿后恢复、同日公告、日期订正和仅旧快照命中。
 
 ## AI 使用
 
-Codex 协助提取公开 JATS 书目、编写数据准备和查询、整理复核文档。逐篇对照源 XML 的引用计数及正文位置，对照期刊原文与公告，用 AVA 4.0.2 和独立 JavaScript 交叉核验输出。
+Codex 协助提取公开 JATS 书目、编写数据准备和查询、整理复核文档。逐篇对照源 XML 的引用计数及正文位置，并对照期刊原文与公告。稿件案例用独立 JavaScript 与 AVA 4.0.2 对账，全量引用数据用 Python 与 AVA 的 SQL 双算，并复现 Dataverse 发布的基线。
