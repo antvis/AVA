@@ -4,7 +4,9 @@ WITH bibliography AS (
     doi,
     CAST(before_date AS DATE) AS before_date,
     CAST(after_date AS DATE) AS after_date,
-    string_agg(CAST(record_id AS VARCHAR), ',' ORDER BY CAST(record_id AS VARCHAR)) AS reference_ids
+    string_agg(CAST(record_id AS VARCHAR), ',' ORDER BY CAST(record_id AS VARCHAR)) AS reference_ids,
+    CASE WHEN count(body_xref_count) = count(*) THEN sum(CAST(body_xref_count AS BIGINT)) END AS body_xref_count,
+    string_agg(DISTINCT body_locations, ' | ' ORDER BY body_locations) AS body_locations
   FROM data
   WHERE kind = 'reference' AND doi IS NOT NULL
   GROUP BY list_id, doi, before_date, after_date
@@ -67,6 +69,8 @@ SELECT
   x.list_id,
   x.doi,
   x.reference_ids,
+  x.body_xref_count,
+  x.body_locations,
   count(*) OVER (PARTITION BY x.doi) AS affected_lists,
   CAST(b.audit_date AS VARCHAR) AS before_date,
   b.status AS before_status,

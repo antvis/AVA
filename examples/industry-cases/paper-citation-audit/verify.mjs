@@ -29,6 +29,9 @@ function summarize(listId, rows) {
     unique_dois: unique, duplicate_rows: keys.length - unique,
     missing_doi_rows: rows.filter((row) => !row.raw_doi).length,
     invalid_doi_rows: rows.filter((row) => row.raw_doi && !row.doi).length,
+    body_located_rows: rows.filter((row) => row.body_xref_count > 0).length,
+    body_unlinked_rows: rows.filter((row) => row.body_xref_count === 0).length,
+    body_context_missing_rows: rows.filter((row) => row.body_xref_count == null).length,
   };
 }
 
@@ -75,6 +78,7 @@ function independentResults(rows) {
     if (!ref.doi) {
       gaps.push({
         list_id: ref.list_id, reference_id: ref.record_id, raw_doi: ref.raw_doi || null,
+        body_locations: ref.body_locations || null,
         reason: ref.raw_doi ? 'invalid_doi' : 'missing_doi',
       });
     }
@@ -98,8 +102,13 @@ function independentResults(rows) {
       if (after.state === emptyStatus) continue;
 
       affected.set(doi, (affected.get(doi) ?? 0) + 1);
+      const availableCounts = refsForDoi.map((ref) => ref.body_xref_count).filter((count) => count != null);
+      const citationLocations = new Set(refsForDoi.map((ref) => ref.body_locations).filter(Boolean));
       flags.push({
         list_id: list, doi, reference_ids: refsForDoi.map((r) => r.record_id).sort(compare).join(','),
+        body_xref_count: availableCounts.length === refsForDoi.length
+          ? availableCounts.reduce((total, count) => total + count, 0) : null,
+        body_locations: [...citationLocations].sort(compare).join(' | ') || null,
         before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
         after_date: afterDate, after_status: after.state, after_record_ids: after.ids,
         status_changed: before.state !== after.state, evidence_changed: before.ids !== after.ids,
@@ -141,7 +150,10 @@ assert.deepEqual(replayResult[noticeQuery], expected.notice_replay);
 
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
-assert.equal(independentResults(pasted)[noticeQuery][0].after_status, 'retracted');
+const pastedResult = independentResults(pasted);
+assert.equal(pastedResult[noticeQuery][0].after_status, 'retracted');
+assert.equal(pastedResult[noticeQuery][0].body_xref_count, null);
+assert.equal(pastedResult[noticeQuery][0].body_locations, null);
 
 const fixture = [...readTable(read('fixtures/notice-lifecycle.csv')).records()].map((row) => ({
   ...row, list_id: row.kind === 'reference' ? 'fixture' : undefined,
@@ -183,7 +195,7 @@ if (values['ava-cli']) {
   try {
     verifyInAva('published reading lists', reality, expected.published_lists);
     verifyInAva('notice replay', replay, { [noticeQuery]: expected.notice_replay });
-    verifyInAva('copied DOI link', pasted, { [noticeQuery]: independentResults(pasted)[noticeQuery] });
+    verifyInAva('copied DOI link without body context', pasted, pastedResult);
     verifyInAva('notice lifecycle fixture', fixture, fixtureResult);
   } finally {
     unlinkSync(file);

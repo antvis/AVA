@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 
 const outputFields = [
   'kind', 'list_id', 'record_id', 'raw_doi', 'doi', 'notice_doi', 'notice_type',
-  'notice_date', 'before_date', 'after_date',
+  'notice_date', 'before_date', 'after_date', 'body_xref_count', 'body_locations',
 ];
 
 const noticeFields = [
@@ -135,9 +135,15 @@ export function prepareDataset(referenceText, noticeText, { before, after }) {
     referenceKeys.add(key);
     const doi = canonicalDoi(reference.doi);
     if (doi) wanted.add(doi);
+    const markerText = reference.body_xref_count?.trim() || '';
+    const markerCount = markerText ? Number(markerText) : null;
+    if (markerText && (!/^\d+$/.test(markerText) || !Number.isSafeInteger(markerCount))) {
+      throw new Error('Invalid body citation count for ' + key);
+    }
     output.push({
       kind: 'reference', list_id: listId, record_id: id, raw_doi: reference.doi.trim(),
       doi, before_date: beforeDate, after_date: afterDate,
+      body_xref_count: markerCount, body_locations: reference.body_locations?.trim() || null,
     });
   }
   if (!output.length) throw new Error('The reference CSV has no entries');

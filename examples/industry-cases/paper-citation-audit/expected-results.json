@@ -8,7 +8,10 @@
         "unique_dois": 74,
         "duplicate_rows": 2,
         "missing_doi_rows": 58,
-        "invalid_doi_rows": 0
+        "invalid_doi_rows": 0,
+        "body_located_rows": 121,
+        "body_unlinked_rows": 13,
+        "body_context_missing_rows": 0
       },
       {
         "list_id": "bowls-2013",
@@ -17,7 +20,10 @@
         "unique_dois": 0,
         "duplicate_rows": 0,
         "missing_doi_rows": 25,
-        "invalid_doi_rows": 0
+        "invalid_doi_rows": 0,
+        "body_located_rows": 21,
+        "body_unlinked_rows": 4,
+        "body_context_missing_rows": 0
       },
       {
         "list_id": "plates-2019",
@@ -26,7 +32,10 @@
         "unique_dois": 35,
         "duplicate_rows": 0,
         "missing_doi_rows": 5,
-        "invalid_doi_rows": 0
+        "invalid_doi_rows": 0,
+        "body_located_rows": 37,
+        "body_unlinked_rows": 3,
+        "body_context_missing_rows": 0
       },
       {
         "list_id": "serving-dishes-2023",
@@ -35,7 +44,10 @@
         "unique_dois": 41,
         "duplicate_rows": 0,
         "missing_doi_rows": 28,
-        "invalid_doi_rows": 0
+        "invalid_doi_rows": 0,
+        "body_located_rows": 63,
+        "body_unlinked_rows": 6,
+        "body_context_missing_rows": 0
       }
     ],
     "02-review-timeline": [
@@ -52,7 +64,9 @@
         "after_record_ids": "17994,19228",
         "status_changed": false,
         "evidence_changed": false,
-        "notice_target_dois": null
+        "notice_target_dois": null,
+        "body_xref_count": 1,
+        "body_locations": "Introduction [Par8]"
       }
     ],
     "03-missing-identifiers": [
@@ -60,349 +74,407 @@
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Craeynest1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Cuperman1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction | Methods"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Doucet1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Eysenck1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Eysenck2",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-FRustin1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Faith1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Ferguson1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Golan1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Grant1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Graydon1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Gudjonsson1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Methods"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Hallstrom1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Harringron1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Herman1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction | General Discussion"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Kakizaki1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Martsh1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Pierobon1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Selby1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-VanIttersum1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-VanIttersum2",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Wansink1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Wansink2",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Wansink3",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "bowls-2013",
         "reference_id": "pone.0078224-Young1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction"
       },
       {
         "list_id": "plates-2019",
         "reference_id": "CR1",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction [Par6]"
       },
       {
         "list_id": "plates-2019",
         "reference_id": "CR19",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Methods / Measures / Effect modifiers (assessed pre-intervention) [Par24]"
       },
       {
         "list_id": "plates-2019",
         "reference_id": "CR2",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Introduction [Par6]"
       },
       {
         "list_id": "plates-2019",
         "reference_id": "CR22",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Methods / Data analysis [Par31]"
       },
       {
         "list_id": "plates-2019",
         "reference_id": "CR33",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "Discussion [Par40]"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref008",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction | 1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion | 3. General discussion / 3.1 Theoretical implications"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref009",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation | 3. General discussion / 3.1 Theoretical implications"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref010",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion / 3.1 Theoretical implications"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref012",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction | 1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion / 3.1 Theoretical implications"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref015",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.1 Effects of environment on eating"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref017",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.1 Effects of environment on eating"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref019",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref021",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.1 Effects of environment on eating"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref026",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.1 Effects of environment on eating | 3. General discussion"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref029",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.1 Effects of environment on eating"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref030",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref032",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref036",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref037",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref038",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref039",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref041",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref042",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref043",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref044",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref045",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref048",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref049",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref051",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": null
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref053",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref054",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation | 2. Materials and methods / 2.1 Study 1: Heavier trays lead to increased food serving / 2.1.1 Methods | 3. General discussion / 3.1 Theoretical implications"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref057",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "2. Materials and methods / 2.2 Study 2: Replication, moderating condition, and underlying process"
       },
       {
         "list_id": "serving-dishes-2023",
         "reference_id": "pone.0288956.ref062",
         "raw_doi": null,
-        "reason": "missing_doi"
+        "reason": "missing_doi",
+        "body_locations": "3. General discussion / 3.2 Policy and practical implications"
       }
     ]
   },
@@ -420,7 +492,9 @@
       "after_record_ids": "17994,19228",
       "status_changed": true,
       "evidence_changed": true,
-      "notice_target_dois": null
+      "notice_target_dois": null,
+      "body_xref_count": 1,
+      "body_locations": "Introduction [Par8]"
     }
   ]
 }
