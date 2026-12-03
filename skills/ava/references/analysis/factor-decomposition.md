@@ -16,6 +16,10 @@ Let baseline factors be `Q0, P0` and current factors `Q1, P1`:
 - Confirm compatible positive total quantities in both periods. Do not combine incompatible units across products. Returns, discounts, and cancellations must follow the confirmed revenue/quantity definitions.
 - `P = SUM(revenue) / SUM(units)` is realized unit value. Its effect includes price, discount, and product-mix changes; it is not a pure price effect. This template does not isolate product-level price-volume-mix effects.
 
+## Analysis Logic
+
+Compute quantities and realized unit values in both periods, allocate the two-factor interaction symmetrically, and reconcile both effects to the observed revenue change. Leave undefined quantities unfilled.
+
 ## DuckDB SQL
 
 ```sql

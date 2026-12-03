@@ -10,6 +10,10 @@ Refine a material segment into a disjoint child partition. This is repeated cond
 - The example investigates region `East` by product; replace it with a parent selected from evidence. Keep all previous parent filters in subsequent queries.
 - An absent child means zero only after coverage is established. Null dimension values remain a group. Do not filter out small or declining children before reconciliation.
 
+## Analysis Logic
+
+Fix the selected parent filters, partition that population by one remaining dimension, and compute child deltas. Reconcile to the parent before selecting a child or another drill-down level.
+
 ## DuckDB SQL
 
 ```sql

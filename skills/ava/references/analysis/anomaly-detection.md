@@ -10,6 +10,10 @@ Identify daily values that depart from comparable historical weekdays. Use a pre
 - Verify uniqueness, full-day completeness, timezone, and consistent metric definitions. Missing days are unknown; do not fill them with zero. An eight-week same-weekday baseline is illustrative and may be unsuitable around holidays, trend shifts, or seasonal regime changes.
 - The example requires all eight historical weekdays and uses a three-standard-deviation screening threshold. These are configurable screening choices, not a calibrated false-positive rate. Do not infer “99.7% confidence” from this rule.
 
+## Analysis Logic
+
+Compare each target day with eight preceding matching weekdays, standardize the gap when historical variance is positive, and retain support/degenerate-baseline status. The target never contributes to its own baseline.
+
 ## DuckDB SQL
 
 ```sql

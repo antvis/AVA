@@ -10,6 +10,10 @@ Prioritize a potential improvement by its affected volume, not only by its rate 
 - The target must come from an authorized business target or a justified comparable benchmark. Do not silently choose the best segment as an attainable target for everyone.
 - Require non-null inputs, `eligible > 0`, `0 <= successes <= eligible`, and `0 <= target_rate <= 1`. The query preserves unsupported rows with a status rather than hiding them.
 
+## Analysis Logic
+
+Compute the observed success rate, subtract it from the supplied target, and apply a positive gap to the eligible volume. Retain the original signed rate gap and invalid-input status alongside the conditional volume estimate.
+
 ## DuckDB SQL
 
 ```sql

@@ -1,4 +1,4 @@
-# Trend Analysis / 趋势与变化时间定位
+# Sustained Trend / 持续趋势
 
 ## Purpose
 
@@ -10,11 +10,16 @@ Locate when a metric changed and whether the change is sustained. Calendar align
 - The example displays November and includes seven days of warm-up history. Change both display and warm-up ranges together.
 - Missing calendar days remain null. Confirm true zero activity before replacing them with zero. This trailing seven-day mean is a descriptive reference; for weekday seasonality use the anomaly method's comparable-weekday baseline.
 
+## Analysis Logic
+
+Align the calendar, compute daily differences and a past-only rolling reference, then count consecutive strictly increasing or decreasing changes. A flat, missing, or reversed observation breaks a run. A supplied run-length cutoff screens persistence without a formal trend test.
+
 ## DuckDB SQL
 
 ```sql
 WITH params AS (
-  SELECT DATE '2026-11-01' AS display_start, DATE '2026-12-01' AS display_end
+  SELECT DATE '2026-11-01' AS display_start, DATE '2026-12-01' AS display_end,
+         CAST($minimum_run AS INTEGER) AS minimum_run
 ), calendar AS (
   SELECT CAST(day AS DATE) AS day
   FROM params,
@@ -34,12 +39,26 @@ WITH params AS (
          AVG(value) OVER w AS preceding_7_day_mean
   FROM aligned
   WINDOW w AS (ORDER BY day ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING)
+), directions AS (
+  SELECT *, CASE WHEN value > previous_day_value THEN 1
+                 WHEN value < previous_day_value THEN -1 ELSE 0 END AS direction
+  FROM rolling
+), boundaries AS (
+  SELECT *, CASE WHEN direction = LAG(direction) OVER (ORDER BY day) THEN 0 ELSE 1 END AS new_run
+  FROM directions
+), runs AS (
+  SELECT *, SUM(new_run) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING) AS run_id FROM boundaries
+), persistence AS (
+  SELECT *, CASE WHEN direction <> 0
+                 THEN ROW_NUMBER() OVER (PARTITION BY run_id ORDER BY day) ELSE 0 END AS directional_changes
+  FROM runs
 )
 SELECT day, value, fact_rows, previous_day_value,
        value - previous_day_value AS day_change, baseline_days,
        CASE WHEN baseline_days = 7 THEN preceding_7_day_mean END AS baseline_value,
-       CASE WHEN baseline_days = 7 THEN value - preceding_7_day_mean END AS baseline_gap
-FROM rolling, params
+       CASE WHEN baseline_days = 7 THEN value - preceding_7_day_mean END AS baseline_gap,
+       direction, directional_changes, directional_changes >= minimum_run AS sustained_flag
+FROM persistence, params
 WHERE day >= display_start AND day < display_end
 ORDER BY day;
 ```
@@ -47,6 +66,8 @@ ORDER BY day;
 ## Interpretation and Checks
 
 Reconcile displayed daily sums to the same period total. Keep the baseline past-only; never include the current day in its own reference. A run of nulls is a coverage problem, not a decline. Check weekday patterns, holidays, partial periods, promotions, and changes in collection before describing a structural shift.
+
+Bind a positive `minimum_run`; K consecutive daily changes span K+1 observations. Warm-up history can truncate a run starting earlier, so the reported length may be a lower bound. Consecutive direction is descriptive persistence and can be driven by seasonality; it does not establish a statistically significant trend.
 
 ## Recommended Charts
 

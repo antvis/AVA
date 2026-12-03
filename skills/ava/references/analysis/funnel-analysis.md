@@ -11,6 +11,10 @@ Locate where an eligible population stops progressing through a confirmed ordere
 - Progress must be strictly later than the preceding stage and within the entry follow-up window. The query selects the earliest qualifying event at each stage. Equal timestamps do not count as ordered; use a reliable event ordering key if the business requires tie resolution.
 - This is a user-level, cross-session funnel. Confirm the population, stage order, allowed delay, and whether cross-session progress is intended before adapting it.
 
+## Analysis Logic
+
+Build a mature entrant cohort, find its earliest qualifying ordered signup and purchase within each entrant's follow-up, then calculate nested user counts, stage losses, and step/overall rates.
+
 ## DuckDB SQL
 
 ```sql

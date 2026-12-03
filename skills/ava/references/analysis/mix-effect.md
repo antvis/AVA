@@ -15,6 +15,10 @@ For group `i`, let `r` be its rate and `w` its share of the total denominator. A
 - `rate_facts(period VARCHAR, segment VARCHAR, successes DOUBLE, eligible DOUBLE)`, with non-null counts, `eligible >= successes >= 0`, additive disjoint denominators, and comparable `baseline`/`current` populations.
 - Each segment must have a positive denominator in both periods. For new/disappearing groups the counterperiod rate is undefined. The query flags these and suppresses all decomposition effects rather than silently omitting their contribution. Report overall rates separately, or explicitly redefine a common-support analysis with its coverage.
 
+## Analysis Logic
+
+Recompute group rates and denominator shares from summed counts, allocate rate and weight changes symmetrically, and reconcile to the aggregate rate difference. Suppress every effect if any required counterperiod rate lacks support.
+
 ## DuckDB SQL
 
 ```sql

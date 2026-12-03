@@ -54,16 +54,51 @@ Close task-created sessions when no longer needed with `ava dispose "$DATASET_ID
 
 Start with the decision the user wants to make. Identify the metric, population, time range, comparison, and available dimensions using confirmed definitions. Choose a route below, then read only the method files needed for the next step. Simple lookup and aggregation questions do not require the full workflow.
 
-The six routes describe analysis strategies within this skill; individual methods are shared Markdown references containing their explanation, DuckDB SQL, and chart mappings.
+The P0 library contains **6 analysis strategies and 30 professional methods**. Strategies combine methods to answer a business question; each method has one Markdown file with its purpose, input contract, analytical logic, DuckDB SQL, chart mappings, checks, and next step. Method IDs resolve directly to the catalog below; read only the references needed for the current question.
 
 | Route | Question and method sequence | Decision and stopping point |
 | --- | --- | --- |
-| Insight discovery / 主动洞察 | “What deserves attention?” Use [period comparison](references/analysis/period-comparison.md) and [trend analysis](references/analysis/trend-analysis.md), then [Pareto analysis](references/analysis/pareto-analysis.md) or [group comparison](references/analysis/group-comparison.md). Follow material changes with [contribution analysis](references/analysis/change-contribution.md). | Rank a few findings by absolute business impact, population covered, and evidence strength. Avoid exhaustive charts or ranking only by percentage change. Stop when further slices add no actionable evidence. |
-| Change attribution / 变化归因 | “Where did the change come from?” Establish comparable periods, locate the change in the [trend](references/analysis/trend-analysis.md), rank [contributions](references/analysis/change-contribution.md), and [drill down](references/analysis/drill-down.md). For a metric identity use [factor decomposition](references/analysis/factor-decomposition.md); for an aggregate rate use [mix effects](references/analysis/mix-effect.md). | Explain the amount accounted for and the residual. Contributions across alternative dimensions are separate explanations of the same change; never add them together. Stop when support is too small, dimensions run out, or the decision is already supported. |
-| Anomaly diagnosis / 异常诊断 | “Is this unusual, and where is it concentrated?” Inspect coverage and [trend](references/analysis/trend-analysis.md), apply a past-only [seasonal baseline](references/analysis/anomaly-detection.md), then compare the flagged interval with an appropriate reference and inspect [contributions](references/analysis/change-contribution.md) and [groups](references/analysis/group-comparison.md). | Separate unusual observations, business materiality, and hypotheses about causes. A threshold flag is a screening result. Stop if missing data, a changed definition, or an unsuitable baseline explains the flag. |
-| Opportunity discovery / 机会发现 | “Where could improvement matter most?” Use a confirmed target in [benchmark gaps](references/analysis/benchmark-gap.md), prioritize scale with [Pareto analysis](references/analysis/pareto-analysis.md), then locate losses with [funnel analysis](references/analysis/funnel-analysis.md) or [group comparison](references/analysis/group-comparison.md). | Present recoverable-volume scenarios with assumptions, cost/feasibility unknowns, and a validation step. A target gap is not a forecast or proven attainable gain. Stop if targets or comparable populations are unavailable. |
-| Segment discovery / 群体发现 | “Which groups behave differently?” Start with [group comparison](references/analysis/group-comparison.md). Use [cohorts](references/analysis/cohort-analysis.md) for lifecycle questions or [RFM segmentation](references/analysis/rfm-segmentation.md) for purchase behavior. Recheck important differences across periods or strata. | Name groups by observable behavior, show their size and distributions, and propose a group-specific action. Exclude immature cohorts from the denominator; do not describe rule-based groups as learned clusters. |
-| Driver analysis / 驱动因素 | “What is associated with the outcome?” For a known identity, use [factor decomposition](references/analysis/factor-decomposition.md). Otherwise screen paired observations with [correlation](references/analysis/correlation-analysis.md) and recheck with [group comparison](references/analysis/group-comparison.md) and [mix effects](references/analysis/mix-effect.md). | Separate arithmetic factors from statistical associations. Report support, confounders, and the next validation design. These templates do not establish causal effects or recommend interventions from correlation alone. |
+| Insight discovery / 主动洞察 | “What deserves attention?” Screen material changes and sustained/diverging trends (M01–M04), inspect concentration and distributions (M11–M14), then explain a material finding with M05. | Rank a few findings by absolute business impact, population covered, and evidence strength. Avoid ranking only by percentage change or calling a screened pattern statistically significant. Stop when further slices add no actionable evidence. |
+| Change attribution / 变化归因 | “Where did the change come from?” Establish M01/M02, inspect single/multiple dimensions (M05/M06), recurse with M07, then choose an arithmetic identity (M08), weighted-rate mix (M09), or entering/exiting/existing populations (M10). | Explain the amount accounted for and the residual. Alternative partitions explain the same total and must not be added. Stop when support is inadequate, dimensions run out, or the action is clear. |
+| Anomaly diagnosis / 异常诊断 | “Is this unusual, persistent, and material?” Check coverage and M02, screen a past-only dynamic baseline (M15), identify runs (M16), locate cells (M17), and quantify the baseline-relative impact (M18). | Separate observation, materiality, and causal hypotheses. Stop if missing data, changed definitions, or an unsuitable baseline explains the flag. Never add overlapping episodes or treat screening thresholds as calibrated confidence. |
+| Opportunity discovery / 机会发现 | “Where could improvement matter most?” Triage scale and performance (M19), establish a justified target (M20), inspect economics (M21) or ordered-stage losses (M22), and model an explicit action scenario (M30). Use M11/M13 to assess head and tail value. | Present the affected population, target gap, adoption and cost assumptions, and validation step. Stop if comparable targets, economics, or eligible populations are unavailable. Scenario gains are conditional and require feasibility checks. |
+| Segment discovery / 群体发现 | “Which groups behave differently?” Describe distributions (M14), screen predefined subgroup predicates (M23), compare with a reference using lift (M24), and check membership stability (M25). | Name groups by observable behavior, show support and complementary populations, and validate on separate data. Stop when support or repeatability is inadequate. Overlapping candidate groups cannot be added; rules are not learned clusters. |
+| Driver analysis / 驱动因素 | “What is associated with the outcome?” For a confirmed identity use M08. Otherwise screen multiple numeric features (M26), inspect nonlinear profiles (M27), recheck within strata (M28), and inspect aggregate/stratum reversals (M29), using M09 to quantify composition when applicable. | Separate arithmetic allocation, descriptive association, and causal effects. Report missing pairs, support, confounders, and validation design. Stop before recommending an intervention from correlation alone. |
+
+### Method Catalog — 30 Methods
+
+| ID | Family | Method | Default chart |
+| --- | --- | --- | --- |
+| M01 | Change and trend | [Material change / 显著变化](references/analysis/period-comparison.md) | Paired columns |
+| M02 | Change and trend | [Sustained trend / 持续趋势](references/analysis/trend-analysis.md) | Line |
+| M03 | Change and trend | [Trend divergence / 趋势分化](references/analysis/trend-divergence.md) | Grouped lines |
+| M04 | Change and trend | [Change-point candidates / 变化点](references/analysis/change-point.md) | Line and table |
+| M05 | Contribution and factors | [Change contribution / 变动贡献](references/analysis/change-contribution.md) | Diverging bars |
+| M06 | Contribution and factors | [Multidimensional contribution / 多维贡献](references/analysis/multidimensional-contribution.md) | Bars per partition |
+| M07 | Contribution and factors | [Recursive drill-down / 递归下钻](references/analysis/drill-down.md) | Bars |
+| M08 | Contribution and factors | [Factor decomposition / 指标因素拆解](references/analysis/factor-decomposition.md) | Waterfall |
+| M09 | Contribution and factors | [Mix effects / 结构效应](references/analysis/mix-effect.md) | Waterfall |
+| M10 | Contribution and factors | [Entering, exiting, and existing populations / 新增流失存量分解](references/analysis/population-change.md) | Waterfall |
+| M11 | Distribution and structure | [Pareto analysis / 帕累托](references/analysis/pareto-analysis.md) | Ranked bars |
+| M12 | Distribution and structure | [Concentration / 集中度](references/analysis/concentration.md) | Ranked bars and table |
+| M13 | Distribution and structure | [Long-tail value / 长尾价值](references/analysis/long-tail-value.md) | Bars |
+| M14 | Distribution and structure | [Distribution shape / 特殊分布](references/analysis/distribution-shape.md) | Histogram or boxplot |
+| M15 | Anomaly and deviation | [Dynamic baseline anomalies / 动态基线异常](references/analysis/anomaly-detection.md) | Observed/baseline lines |
+| M16 | Anomaly and deviation | [Persistent anomalies / 持续异常](references/analysis/persistent-anomaly.md) | Line and episode table |
+| M17 | Anomaly and deviation | [Multidimensional anomaly localization / 多维异常定位](references/analysis/multidimensional-anomaly.md) | Signed gap bars |
+| M18 | Anomaly and deviation | [Anomaly impact / 异常影响量](references/analysis/anomaly-impact.md) | Signed gap bars |
+| M19 | Gap and efficiency | [Quadrant opportunities / 四象限机会](references/analysis/quadrant-opportunity.md) | Scatter |
+| M20 | Gap and efficiency | [Benchmark gap / 基准差距](references/analysis/benchmark-gap.md) | Gap bars |
+| M21 | Gap and efficiency | [Input/output efficiency / 投入产出效率](references/analysis/input-output-efficiency.md) | Bars and economics table |
+| M22 | Gap and efficiency | [Funnel bottlenecks / 漏斗瓶颈](references/analysis/funnel-analysis.md) | Funnel |
+| M23 | Groups and behavior | [Subgroup discovery / 特殊子群体发现](references/analysis/subgroup-discovery.md) | Rate bars |
+| M24 | Groups and behavior | [Segment lift / 群体 Lift](references/analysis/segment-lift.md) | Lift bars |
+| M25 | Groups and behavior | [Segment stability / 群体稳定性](references/analysis/segment-stability.md) | Transition table |
+| M26 | Association and drivers | [Multivariate correlation screening / 多变量相关](references/analysis/multivariate-correlation.md) | Pairwise scatter and table |
+| M27 | Association and drivers | [Nonlinear association / 非线性关联](references/analysis/nonlinear-association.md) | Scatter and binned profile |
+| M28 | Association and drivers | [Stratified association / 分层关联](references/analysis/stratified-association.md) | Grouped scatter |
+| M29 | Association and drivers | [Simpson reversal check / 辛普森悖论检查](references/analysis/simpson-paradox.md) | Grouped rate columns |
+| M30 | Scenario and impact | [Opportunity impact scenarios / 机会影响量估算](references/analysis/opportunity-impact.md) | Scenario bars and table |
 
 ### Method Contracts
 
@@ -72,6 +107,7 @@ The six routes describe analysis strategies within this skill; individual method
 - Establish complete source coverage, compatible time windows, row grain, join cardinality, and units. Treat a missing measurement as unknown; replace an absent category with zero only where the method explicitly requires complete coverage and confirmed zero semantics.
 - Additive contributions require mutually exclusive, exhaustive groups. Recompute ratios from summed numerators and denominators. Distinct users across overlapping groups are not additive. Never sum group rates or average them without their weights.
 - Keep count, absolute change, relative change, percentage-point change, signed net contribution, and absolute movement share distinct. Surface zero/negative baselines, sparse groups, offsetting changes, and undefined calculations. Read a method's reconciliation checks before interpreting output.
+- Treat materiality cutoffs, minimum-support rules, run lengths, and scenario parameters as explicit task choices. Resolve missing business choices using Semantic above; never persist example thresholds as confirmed definitions. Descriptive screening across many candidates requires separate validation and does not establish statistical significance.
 - Choose the simplest chart that answers the analytical question. Use the mappings in each method and the supported contracts in [Visualization](references/visualization.md). Keep negative contributions in bars or waterfalls. Retain tables for denominators, coverage, and reconciliation; do not invent unsupported chart types.
 
 ### Deliver Findings

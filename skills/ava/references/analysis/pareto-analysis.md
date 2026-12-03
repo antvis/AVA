@@ -10,6 +10,10 @@ Measure how much of a nonnegative additive total is concentrated in a small numb
 - Keep zero-value segments when they belong to the population. Null segment labels remain a group. If amounts include negative net values, use signed change contributions instead of concentration shares.
 - This template ranks observed segments; a separate segment universe is required to include groups with no fact rows.
 
+## Analysis Logic
+
+Rank grouped nonnegative amounts and accumulate value and segment shares in deterministic order. Read the observed concentration from this curve instead of imposing an 80/20 relationship.
+
 ## DuckDB SQL
 
 ```sql

@@ -10,6 +10,10 @@ Find which segments account for an additive metric's observed change. Rank absol
 - Groups must be mutually exclusive and exhaustive. Amounts are non-null and additive. A null segment is retained as its own group.
 - Both periods must have verified complete coverage. Only then can absence of a segment in one period mean zero, as assumed by the conditional sums below. Do not use this template for overlapping distinct-user counts or rates.
 
+## Analysis Logic
+
+Aggregate each exhaustive segment in both periods, subtract baseline from current, and reconcile the signed deltas to the global change. Compute signed net shares separately from absolute movement and decline-only shares.
+
 ## DuckDB SQL
 
 ```sql
