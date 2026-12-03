@@ -1,97 +1,425 @@
 {
-  "01-doi-coverage": [
+  "published_lists": {
+    "01-doi-coverage": [
+      {
+        "list_id": null,
+        "reference_rows": 134,
+        "usable_doi_rows": 76,
+        "unique_dois": 74,
+        "duplicate_rows": 2,
+        "missing_doi_rows": 58,
+        "invalid_doi_rows": 0
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_rows": 25,
+        "usable_doi_rows": 0,
+        "unique_dois": 0,
+        "duplicate_rows": 0,
+        "missing_doi_rows": 25,
+        "invalid_doi_rows": 0
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_rows": 40,
+        "usable_doi_rows": 35,
+        "unique_dois": 35,
+        "duplicate_rows": 0,
+        "missing_doi_rows": 5,
+        "invalid_doi_rows": 0
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_rows": 69,
+        "usable_doi_rows": 41,
+        "unique_dois": 41,
+        "duplicate_rows": 0,
+        "missing_doi_rows": 28,
+        "invalid_doi_rows": 0
+      }
+    ],
+    "02-review-timeline": [
+      {
+        "list_id": "plates-2019",
+        "doi": "10.1001/archpedi.162.10.994",
+        "reference_ids": "CR10",
+        "affected_lists": 1,
+        "before_date": "2019-08-28",
+        "before_status": "retracted",
+        "before_record_ids": "17994,19228",
+        "after_date": "2026-12-02",
+        "after_status": "retracted",
+        "after_record_ids": "17994,19228",
+        "status_changed": false,
+        "evidence_changed": false,
+        "notice_target_dois": null
+      }
+    ],
+    "03-missing-identifiers": [
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Craeynest1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Cuperman1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Doucet1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Eysenck1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Eysenck2",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-FRustin1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Faith1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Ferguson1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Golan1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Grant1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Graydon1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Gudjonsson1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Hallstrom1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Harringron1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Herman1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Kakizaki1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Martsh1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Pierobon1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Selby1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-VanIttersum1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-VanIttersum2",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Wansink1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Wansink2",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Wansink3",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "bowls-2013",
+        "reference_id": "pone.0078224-Young1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_id": "CR1",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_id": "CR19",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_id": "CR2",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_id": "CR22",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "plates-2019",
+        "reference_id": "CR33",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref008",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref009",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref010",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref012",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref015",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref017",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref019",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref021",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref026",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref029",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref030",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref032",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref036",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref037",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref038",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref039",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref041",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref042",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref043",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref044",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref045",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref048",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref049",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref051",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref053",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref054",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref057",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      },
+      {
+        "list_id": "serving-dishes-2023",
+        "reference_id": "pone.0288956.ref062",
+        "raw_doi": null,
+        "reason": "missing_doi"
+      }
+    ]
+  },
+  "notice_replay": [
     {
-      "reference_rows": 11,
-      "usable_doi_rows": 9,
-      "unique_dois": 7,
-      "duplicate_rows": 2,
-      "missing_doi_rows": 1,
-      "invalid_doi_rows": 1
-    }
-  ],
-  "02-review-timeline": [
-    {
-      "doi": "10.1063/5.0008120",
-      "citation_rows": 1,
-      "before_date": "2020-08-31",
-      "before_status": "no_notice_in_snapshot",
-      "before_record_ids": null,
-      "after_date": "2020-12-31",
-      "after_status": "check_correction",
-      "after_record_ids": "41075",
-      "status_changed": true,
-      "notice_target_dois": null
-    },
-    {
-      "doi": "10.1159/000443123",
-      "citation_rows": 2,
-      "before_date": "2020-08-31",
-      "before_status": "retracted",
-      "before_record_ids": "24073",
-      "after_date": "2020-12-31",
-      "after_status": "check_reinstatement",
-      "after_record_ids": "24073,38190",
-      "status_changed": true,
-      "notice_target_dois": null
-    },
-    {
-      "doi": "10.1371/journal.pone.0233206",
-      "citation_rows": 1,
-      "before_date": "2020-08-31",
-      "before_status": "no_notice_in_snapshot",
-      "before_record_ids": null,
-      "after_date": "2020-12-31",
-      "after_status": "check_concern",
-      "after_record_ids": "24184",
-      "status_changed": true,
-      "notice_target_dois": null
-    },
-    {
-      "doi": "10.1371/journal.pone.0235755",
-      "citation_rows": 2,
-      "before_date": "2020-08-31",
-      "before_status": "no_notice_in_snapshot",
-      "before_record_ids": null,
-      "after_date": "2020-12-31",
+      "list_id": "plates-2019",
+      "doi": "10.1001/archpedi.162.10.994",
+      "reference_ids": "CR10",
+      "affected_lists": 1,
+      "before_date": "2018-05-01",
+      "before_status": "check_concern",
+      "before_record_ids": "17994",
+      "after_date": "2026-12-02",
       "after_status": "retracted",
-      "after_record_ids": "24390",
+      "after_record_ids": "17994,19228",
       "status_changed": true,
-      "notice_target_dois": null
-    },
-    {
-      "doi": "10.18653/v1/n19-1423",
-      "citation_rows": 1,
-      "before_date": "2020-08-31",
-      "before_status": "no_notice_in_snapshot",
-      "before_record_ids": null,
-      "after_date": "2020-12-31",
-      "after_status": "no_notice_in_snapshot",
-      "after_record_ids": null,
-      "status_changed": false,
-      "notice_target_dois": null
-    },
-    {
-      "doi": "10.33594/000000268",
-      "citation_rows": 1,
-      "before_date": "2020-08-31",
-      "before_status": "check_notice_citation",
-      "before_record_ids": "24073",
-      "after_date": "2020-12-31",
-      "after_status": "check_notice_citation",
-      "after_record_ids": "24073",
-      "status_changed": false,
-      "notice_target_dois": "10.1159/000443123"
-    },
-    {
-      "doi": "10.3390/app10175872",
-      "citation_rows": 1,
-      "before_date": "2020-08-31",
-      "before_status": "no_notice_in_snapshot",
-      "before_record_ids": null,
-      "after_date": "2020-12-31",
-      "after_status": "no_notice_in_snapshot",
-      "after_record_ids": null,
-      "status_changed": false,
+      "evidence_changed": true,
       "notice_target_dois": null
     }
   ]

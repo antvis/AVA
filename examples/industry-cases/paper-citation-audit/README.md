@@ -1,58 +1,68 @@
-# 论文投稿前的引用状态复核
+# 发科普前，哪些参考资料要再查一次？
 
-把参考文献录入文献库和投稿往往相隔数月。这个案例用 AVA 把同一份 DOI 清单与公开公告对照两次，找出投稿前需要优先核对的引用，并保留对应的公告编号。
+看到「换个小盘子就会少吃」，你准备写篇科普或转给朋友。先把找到的研究列成清单，看看期刊后来有没有更正、表示关切，或者撤回其中一篇。AVA 会标出该回去看哪一条公告，以及还有哪些资料暂时查不了。2019 年已有一篇公开科普围绕同一个问题翻查了研究和综述。 [PLOS 科普文章](https://absolutelymaybe.plos.org/2019/09/30/am-i-going-to-need-a-smaller-plate-in-which-i-juggle-a-new-weight-loss-trial-old-systematic-reviews/)
 
-## 问题与参考答案
+## 三个问题
 
-| 问题 | 查询 | 结果 |
-| --- | --- | --- |
-| 到 2020-12-31，哪些引用需要优先检查？ | [引用状态对照](queries/02-review-timeline.sql) | 1 个原文 DOI 有撤稿记录。另有恢复、关切声明、更正、引用指向公告各 1 个 DOI，需要回到公告核对使用语境。 |
-| 导出的 11 行引用里，有多少个可以精确匹配的 DOI？ | [DOI 覆盖检查](queries/01-doi-coverage.sql) | 9 行符合样例接受的 DOI 格式，归并为 7 个 DOI。缺失和格式不符各 1 行，另有 2 行是重复引用。 |
-| 同一份清单从 2020-08-31 到 2020-12-31，哪些状态发生了变化？ | [引用状态对照](queries/02-review-timeline.sql)的 `status_changed` | 4 个 DOI 的状态改变。一个从撤稿转为恢复待核对，另外三项分别出现撤稿、关切声明和更正。 |
-
-[完整预期结果](expected-results.json)中的 `before_record_ids`、`after_record_ids` 可回查快照。处理缺失或格式不符的行时，先补正 DOI，再核对公告。
-
-## 数据与匹配口径
-
-[snapshot.csv](snapshot.csv)含 11 行演示引用和 6 行真实公告。演示清单由公开 DOI 组成，其中刻意保留不同写法的重复项、缺失项、格式不符项，以及一条直接引用公告的记录。样例基于公开记录回放两个历史截点。
-
-公告数据选自 2026-12-02 下载的 Crossref Retraction Watch CSV。保留 `Record ID`、`OriginalPaperDOI`、`RetractionDOI`、`RetractionNature` 和 `RetractionDate`，将日期转成 ISO 格式，并对 DOI 做 ASCII 小写化。源 CSV 的 SHA-256 为 `137ec7f38f1a484bfb774b245987a71d4541037a9845df7e10b6a39308cf8cdc`。数据按 CC0 发布。 [源档案](https://gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv) · [字段说明](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) · [许可说明](https://www.crossref.org/documentation/retrieve-metadata/)
-
-| 字段 | 含义 |
+| 问题 | 方法和结果 |
 | --- | --- |
-| `kind` | `reference` 为演示引用，`notice` 为公告。 |
-| `record_id` | 演示引用的行号，或 Retraction Watch 的原始记录编号。 |
-| `doi` | 引用中的 DOI 写法，或公告关联的原文 DOI。 |
-| `notice_doi` | 公告自身的 DOI。 |
-| `notice_type`、`notice_date` | 公告类别与源数据记录的公告日期。引用行留空。 |
+| 准备发布时，哪条引用应优先回查？ | [公告清单](queries/02-review-timeline.sql)在截至 2026-12-02 的样本中找到 1 个已撤稿的文献编号（DOI），对应 `plates-2019` 的第 10 条引用。先打开期刊的撤稿说明，再查看原文引用它的位置。 |
+| 还有哪些资料没有查到这一步？ | [覆盖统计](queries/01-doi-coverage.sql)显示 134 行里有 76 行提供了可匹配的 DOI，去重后是 74 个。[待补清单](queries/03-missing-identifiers.sql)给出缺 DOI 的 58 行及其原始引用编号。2013 年的书目有 25 行，源 XML 的这 25 行均未提供 DOI。 |
+| 这篇研究从什么时候开始需要回查？ | 用公告清单回放 2018-05-01。该 DOI 当时已有一则关切声明，同年 9 月 19 日又出现正式撤稿。按时间区分这两步，可以判断当时有哪一份公告可供读者核对。 |
 
-查询去掉外层空格和单层 DOI 前缀，折叠 ASCII 大小写，再按原文 DOI 精确匹配。样例支持裸 DOI、`doi:` 和带 `doi.org` 或 `dx.doi.org` 的常见链接。直接命中公告 DOI 的引用会单列为 `check_notice_citation`，便于判断是否有意引用公告。 [DOI Handbook](https://www-old.doi.org/doi_handbook/2_Numbering.html#2.4)
+主结果以各书目的上线日为起点、以 2026-12-02 为复查日。另一个场景固定现有书目，把历史截点设为 2018-05-01，查看被引研究当时有哪些公告。 [预期结果](expected-results.json)
 
-同一 DOI 可以有多条公告。每个截点只纳入该日及以前的公告。撤稿与恢复按日期决定先后，同日出现互相冲突的公告时进入人工复核。已有撤稿时，关切声明和更正不会改变撤稿状态。恢复也会保留在待核对清单。 `no_notice_in_snapshot` 表示截点前未匹配到这个样例快照中的公告。样例覆盖所选原文，使用自己的文献库时需要一份适用的公告数据。
+## 数据与口径
+
+[data/references.csv](data/references.csv)保留三篇开放文章的完整参考文献行。每行保留文章编号 `list_id`、XML 中的引用编号 `reference_id`、上线日 `list_date` 和原始 `doi`。优先提取原文 JATS XML 参考文献里的 DOI 字段，其次取该条目明确列出的 DOI 链接，空缺随原样保留。
+
+| 书目 | 引用行 | 提供可用 DOI | 原文及许可 |
+| --- | ---: | ---: | --- |
+| `bowls-2013` | 25 | 0 | PLOS 开放文章，CC BY。[原文](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078224) |
+| `plates-2019` | 40 | 35 | BMC 开放文章，CC BY 4.0。[原文](https://doi.org/10.1186/s12966-019-0826-1) |
+| `serving-dishes-2023` | 69 | 41 | PLOS 开放文章，CC BY 4.0。[原文](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0288956) |
+
+[data/notices.csv](data/notices.csv)是从 2026-12-02 下载的 **74,233 行** Crossref Retraction Watch 档案完整扫描所得。按原文 DOI 或公告 DOI 筛出本样本的全部命中，保留 2 条公告的记录编号、原文 DOI、公告 DOI、类别和日期。源 CSV 的 SHA-256 为 `137ec7f38f1a484bfb774b245987a71d4541037a9845df7e10b6a39308cf8cdc`。公告数据按 CC0 公开。 [源档案](https://gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv) · [字段说明](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) · [许可](https://www.crossref.org/documentation/retrieve-metadata/)
+
+- **链接和标识符。** DOI 类似论文的固定编号。复制 DOI 链接时可能带有追踪参数或页内定位，提取路径后再匹配。裸 DOI 存在合法的标点后缀，保留原值中的标点，并按 DOI 规则折叠 ASCII 大小写。[DOI 规则](https://www-old.doi.org/doi_handbook/2_Numbering.html#2.4)
+- **时间和证据。** 公告按源档案的公告日期纳入，截点当天有效。撤稿与恢复按日期比较，同日有冲突、恢复、更正、关切或直接引用公告都列入对应待核查项。每条命中回传原始公告编号和引用编号。没有公告命中的 DOI 不进入清单，缺失或格式不符的行另列待补。
+- **判断引用用途。** 回查原文怎样使用这条研究。讨论一次撤稿的科普可以有意引用撤稿公告。核查清单只说明给定公告快照和时间范围内能找到什么。
 
 ## 在 AVA 中复跑
 
-在本目录运行。使用与目标分支一致的 AVA 4.0.2 和 Node.js 22.13 或更高版本。首次安装 npm 包需要联网，读数据和执行 SQL 均在本地 DuckDB 完成，无需模型密钥。
+在本目录执行，使用 Node.js 22.13 或以上及 AVA 4.0.2。首次安装 AVA 需要联网，已有依赖后分析在本地 DuckDB 执行，无需服务密钥。
 
 ```sh
-npm exec --yes --package=@antv/ava@4.0.2 -- ava source snapshot.csv --engine duckdb
+node prepare.mjs data/references.csv data/notices.csv review.csv --as-of 2026-12-02
+npm exec --yes --package=@antv/ava@4.0.2 -- ava source review.csv --engine duckdb
 ```
 
-把以下命令里的 `DATASET_ID` 替换成上一步返回的 `datasetId`。两次查询的 `data` 数组分别对应 [预期结果](expected-results.json)中的同名键。
+将 `DATASET_ID` 替换为上一步返回的 `datasetId`。三个 `data` 数组分别与 [预期结果](expected-results.json)的 `published_lists` 对账。
 
 ```sh
 npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/01-doi-coverage.sql'
 npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/02-review-timeline.sql'
+npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/03-missing-identifiers.sql'
 npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
-node verify.mjs
+```
+
+沿用同样的加载与查询方式，把下面生成的 `replay.csv` 作为数据源，再跑公告清单。预期 `before_status` 从主场景的 `retracted` 改为 `check_concern`，`status_changed` 为 `true`。
+
+```sh
+node prepare.mjs data/references.csv data/notices.csv replay.csv --before 2018-05-01 --as-of 2026-12-02
+```
+
+已有书目时，把 DOI 或 DOI 链接放进 `DOI` 列，选定基准日和复查日，用 Crossref 的完整公告 CSV 代替样例的两行公告。其它列可以保留，原始书目不需要发送到外部服务。以下命令中的日期可按需求填写。
+
+```sh
+node prepare.mjs my-references.csv retraction_watch.csv review.csv --before 2026-11-01 --as-of 2026-12-02
 ```
 
 ## 独立复核
 
-- 在源档案中查记录 `24073` 和 `38190`，两行指向同一原文 `10.1159/000443123`。前一则是撤稿，后一则是期刊更正，Retraction Watch 将它编为恢复。按快照中的 8 月 1 日和 9 月 1 日手算，8 月 31 日能看到一条记录，12 月 31 日能看到两条。期刊的更正说明也写明编辑后来认可该文的结论。 [撤稿公告](https://www.cellphysiolbiochem.com/Articles/000268/) · [期刊更正](https://www.cellphysiolbiochem.com/Articles/000297/PDF/000297.pdf)
-- 查记录 `25551`。公告发布日期为 2021-01-28，晚于两次复核截点，因此这份快照里有该条公告，但两个截点均返回 `no_notice_in_snapshot`。 [出版方公告](https://www.mdpi.com/2076-3417/11/3/1192)
-- `verify.mjs` 只读 CSV，按公告时间顺序重算状态并核对两份预期结果。交付前另外对照了源档案中的全部 6 行公告。
+1. 在 2019 年盘子研究的参考文献中打开第 10 条，原文 DOI 为 `10.1001/archpedi.162.10.994`。出版社于 2018-04-13 发布关切声明（Retraction Watch `17994`），2018-09-19 发布撤稿（`19228`）。按日期手查，5 月 1 日只能看到前者，而盘子研究上线时两份公告均已发布。 [参考文献](https://doi.org/10.1186/s12966-019-0826-1) · [关切声明](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2678473) · [撤稿公告](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2703492)
+2. `node verify.mjs` 用独立的 JavaScript 计算核对覆盖、公告和待补清单。再用 `node verify.mjs --ava-cli /path/to/ava/lib/cli/index.js` 可让 AVA 实际跑同一批断言。短样本 [fixtures/notice-lifecycle.csv](fixtures/notice-lifecycle.csv)保留更正、恢复、引用公告、未来公告和重复引用等边界情况，追踪链接也有真实撤稿命中的回归检查。
 
-## AI 使用说明
+## AI 使用
 
-使用 Codex 协助编写 SQL、独立核对脚本和文档。实际数据与原档案对账，两条查询在 AVA 4.0.2 上执行，并与独立脚本和发布方公告交叉复核。
+Codex 协助整理 JATS 书目、编写数据准备、SQL 和校验。三份 XML 的引用行数、全量公告筛选、出版社公告和固定查询输出分别复核。直接用 AVA 4.0.2 执行，并与独立脚本及预期结果对照。

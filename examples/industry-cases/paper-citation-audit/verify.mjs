@@ -1,111 +1,194 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
 
-const beforeDate = '2020-08-31';
-const afterDate = '2020-12-31';
+const { values } = parseArgs({ options: { 'ava-cli': { type: 'string' } } });
+const asOf = '2026-12-02';
+const emptyStatus = 'no_notice_in_snapshot';
+const coverageQuery = '01-doi-coverage';
+const noticeQuery = '02-review-timeline';
+const gapsQuery = '03-missing-identifiers';
+const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
+  'check_correction', 'check_notice_citation'];
+const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
-function read(name) {
-  return readFileSync(new URL(name, import.meta.url), 'utf8');
+function read(path) {
+  return readFileSync(new URL(path, import.meta.url), 'utf8');
 }
 
-// The pinned sample has no embedded commas, quotes, or line breaks in fields.
-const [header, ...lines] = read('./snapshot.csv').trimEnd().split(/\r?\n/);
-const fields = header.split(',');
-const rows = lines.map((line) => {
-  const cells = line.split(',');
-  assert.equal(cells.length, fields.length);
-  assert.ok(!line.includes('"'));
-  return Object.fromEntries(fields.map((field, i) => [field, cells[i]]));
-});
-
-function canonicalDoi(raw) {
-  const asciiLower = raw.trim().replace(/[A-Z]/g, (char) => char.toLowerCase());
-  const doi = asciiLower.replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '');
-  return /^10\.\d+(\.\d+)*\/\S+$/.test(doi) ? doi : null;
+function summarize(listId, rows) {
+  const keys = rows.filter((row) => row.doi).map((row) => row.doi);
+  const unique = new Set(keys).size;
+  return {
+    list_id: listId, reference_rows: rows.length, usable_doi_rows: keys.length,
+    unique_dois: unique, duplicate_rows: keys.length - unique,
+    missing_doi_rows: rows.filter((row) => !row.raw_doi).length,
+    invalid_doi_rows: rows.filter((row) => row.raw_doi && !row.doi).length,
+  };
 }
 
-const references = rows.filter((row) => row.kind === 'reference');
-const publications = new Map();
-let missing = 0;
-let invalid = 0;
-for (const row of references) {
-  const doi = canonicalDoi(row.doi);
-  if (!row.doi.trim()) missing++;
-  else if (!doi) invalid++;
-  else publications.set(doi, (publications.get(doi) ?? 0) + 1);
-}
-const usable = references.length - missing - invalid;
-
-const notices = rows.filter((row) => row.kind === 'notice').sort((a, b) => {
-  return a.notice_date.localeCompare(b.notice_date) || a.record_id.localeCompare(b.record_id);
-});
-
-function stateAt(doi, cutoff) {
-  const paperEvidence = [];
-  const noticeEvidence = [];
-  let state = 'no_notice_in_snapshot';
-  let lifecycleDate = null;
-  for (const notice of notices) {
-    if (notice.notice_date > cutoff) break;
-    if (canonicalDoi(notice.notice_doi) === doi) noticeEvidence.push(notice);
-    if (canonicalDoi(notice.doi) !== doi) continue;
-
-    paperEvidence.push(notice);
-    switch (notice.notice_type) {
-      case 'Retraction':
-      case 'Reinstatement': {
-        const next = notice.notice_type === 'Retraction' ? 'retracted' : 'check_reinstatement';
-        if (notice.notice_date === lifecycleDate && state !== next) state = 'check_conflicting_notices';
-        else state = next;
-        lifecycleDate = notice.notice_date;
-        break;
-      }
-      case 'Expression of concern':
-        if (!lifecycleDate) state = 'check_concern';
-        break;
-      case 'Correction':
-        if (state === 'no_notice_in_snapshot') state = 'check_correction';
-        break;
-      default:
-        assert.fail(`Unexpected notice type: ${notice.notice_type}`);
+function statusAt(doi, day, notices) {
+  const published = notices.filter((notice) => notice.notice_date <= day);
+  const paper = published.filter((notice) => notice.doi === doi);
+  const links = published.filter((notice) => notice.notice_doi === doi);
+  let state = emptyStatus;
+  let latestLifecycle = null;
+  const reviewActions = new Set();
+  for (const notice of paper) {
+    const type = notice.notice_type;
+    if (type === 'Retraction' || type === 'Reinstatement') {
+      if (latestLifecycle !== notice.notice_date) reviewActions.clear();
+      reviewActions.add(type);
+      latestLifecycle = notice.notice_date;
+    } else if (type === 'Expression of concern') {
+      state = 'check_concern';
+    } else if (type === 'Correction' && state === emptyStatus) {
+      state = 'check_correction';
     }
   }
-  const isNotice = noticeEvidence.length > 0;
-  if (state === 'no_notice_in_snapshot' && isNotice) state = 'check_notice_citation';
-  const evidence = paperEvidence.length ? paperEvidence : noticeEvidence;
-  const targets = [...new Set(noticeEvidence.map((row) => canonicalDoi(row.doi)))].sort();
+
+  if (reviewActions.size > 1) state = 'check_conflicting_notices';
+  else if (reviewActions.has('Retraction')) state = 'retracted';
+  else if (reviewActions.has('Reinstatement')) state = 'check_reinstatement';
+  else if (links.length && state === emptyStatus) state = 'check_notice_citation';
+
+  const records = paper.length ? paper : links;
+  const targets = [...new Set(links.map((notice) => notice.doi).filter(Boolean))].sort(compare);
   return {
-    state,
-    recordIds: evidence.map((row) => row.record_id).join(',') || null,
-    targetDois: targets.join(',') || null,
+    state, ids: records.map((notice) => notice.record_id).join(',') || null,
+    targets: targets.join(',') || null,
   };
 }
 
-const timeline = [...publications.keys()].sort().map((doi) => {
-  const before = stateAt(doi, beforeDate);
-  const after = stateAt(doi, afterDate);
-  return {
-    doi,
-    citation_rows: publications.get(doi),
-    before_date: beforeDate,
-    before_status: before.state,
-    before_record_ids: before.recordIds,
-    after_date: afterDate,
-    after_status: after.state,
-    after_record_ids: after.recordIds,
-    status_changed: before.state !== after.state,
-    notice_target_dois: after.targetDois,
-  };
-});
+function independentResults(rows) {
+  const refs = rows.filter((row) => row.kind === 'reference');
+  const lists = new Map();
+  const gaps = [];
+  for (const ref of refs) {
+    if (!lists.has(ref.list_id)) lists.set(ref.list_id, []);
+    lists.get(ref.list_id).push(ref);
+    if (!ref.doi) {
+      gaps.push({
+        list_id: ref.list_id, reference_id: ref.record_id, raw_doi: ref.raw_doi || null,
+        reason: ref.raw_doi ? 'invalid_doi' : 'missing_doi',
+      });
+    }
+  }
 
-const expected = JSON.parse(read('./expected-results.json'));
-assert.deepEqual(expected['01-doi-coverage'], [{
-  reference_rows: references.length,
-  usable_doi_rows: usable,
-  unique_dois: publications.size,
-  duplicate_rows: usable - publications.size,
-  missing_doi_rows: missing,
-  invalid_doi_rows: invalid,
-}]);
-assert.deepEqual(expected['02-review-timeline'], timeline);
-console.log(`Verified ${references.length} reference rows and ${timeline.length} DOI histories.`);
+  const notices = rows.filter((row) => row.kind === 'notice').sort((a, b) =>
+    compare(a.notice_date, b.notice_date) || compare(a.record_id, b.record_id));
+  const flags = [];
+  const affected = new Map();
+  for (const [list, entries] of lists) {
+    const grouped = new Map();
+    for (const ref of entries) {
+      if (!ref.doi) continue;
+      if (!grouped.has(ref.doi)) grouped.set(ref.doi, []);
+      grouped.get(ref.doi).push(ref);
+    }
+    for (const [doi, refsForDoi] of grouped) {
+      const [{ before_date: beforeDate, after_date: afterDate }] = refsForDoi;
+      const before = statusAt(doi, beforeDate, notices);
+      const after = statusAt(doi, afterDate, notices);
+      if (after.state === emptyStatus) continue;
+
+      affected.set(doi, (affected.get(doi) ?? 0) + 1);
+      flags.push({
+        list_id: list, doi, reference_ids: refsForDoi.map((r) => r.record_id).sort(compare).join(','),
+        before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
+        after_date: afterDate, after_status: after.state, after_record_ids: after.ids,
+        status_changed: before.state !== after.state, evidence_changed: before.ids !== after.ids,
+        notice_target_dois: after.targets,
+      });
+    }
+  }
+
+  const allCoverage = [summarize(null, refs)];
+  for (const id of [...lists.keys()].sort(compare)) allCoverage.push(summarize(id, lists.get(id)));
+  const timeline = flags.map((flag) => ({ ...flag, affected_lists: affected.get(flag.doi) })).sort((a, b) =>
+    priority.indexOf(a.after_status) - priority.indexOf(b.after_status) ||
+    b.affected_lists - a.affected_lists || compare(a.doi, b.doi) || compare(a.list_id, b.list_id));
+  gaps.sort((a, b) => compare(a.list_id, b.list_id) || compare(a.reference_id, b.reference_id));
+  return { [coverageQuery]: allCoverage, [noticeQuery]: timeline, [gapsQuery]: gaps };
+}
+
+const targetDoi = '10.1001/archpedi.162.10.994';
+assert.equal(canonicalDoi('https://DOI.org/10.1001/ARCHPEDI.162.10.994?utm_source=read#ref'), targetDoi);
+assert.equal(canonicalDoi('http://dx.doi.org/10.1001%2Farchpedi.162.10.994'), targetDoi);
+assert.equal(canonicalDoi('https://doi.org/10.1234/test%3Fvalue?utm_source=read'), '10.1234/test?value');
+assert.equal(canonicalDoi('doi: 10.1234/Test?Value#End'), '10.1234/test?value#end');
+assert.equal(canonicalDoi('https://doi.org/10.1234/%ZZ'), null);
+assert.equal(canonicalDoi('https://example.com/10.1001/archpedi.162.10.994'), null);
+assert.equal(canonicalDoi('10.1234/Ä'), '10.1234/Ä');
+assert.deepEqual([...readTable('DOI,Title\r\n10.1234/A,"quoted, ""word""\r\nnext"\r\n').records()],
+  [{ doi: '10.1234/A', title: 'quoted, "word"\r\nnext' }]);
+assert.deepEqual([...readTable('DOI\n""').records()], [{ doi: '' }]);
+
+const lists = read('data/references.csv');
+const notices = read('data/notices.csv');
+const reality = prepareDataset(lists, notices, { after: asOf });
+const expected = JSON.parse(read('expected-results.json'));
+assert.deepEqual(independentResults(reality), expected.published_lists);
+
+const replay = prepareDataset(lists, notices, { before: '2018-05-01', after: asOf });
+const replayResult = independentResults(replay);
+assert.deepEqual(replayResult[noticeQuery], expected.notice_replay);
+
+const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
+const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
+assert.equal(independentResults(pasted)[noticeQuery][0].after_status, 'retracted');
+
+const fixture = [...readTable(read('fixtures/notice-lifecycle.csv')).records()].map((row) => ({
+  ...row, list_id: row.kind === 'reference' ? 'fixture' : undefined,
+  raw_doi: row.doi, doi: canonicalDoi(row.doi), notice_doi: canonicalDoi(row.notice_doi),
+  before_date: '2020-08-31', after_date: '2020-12-31',
+}));
+const fixtureResult = independentResults(fixture);
+const restored = fixtureResult[noticeQuery].find((row) => row.doi === '10.1159/000443123');
+assert.equal(restored.reference_ids, 'r01,r02,r12');
+assert.equal(restored.before_status, 'retracted');
+assert.equal(restored.after_status, 'check_reinstatement');
+const citedNotice = fixtureResult[noticeQuery].find((row) => row.doi === '10.33594/000000268');
+assert.equal(citedNotice.after_status, 'check_notice_citation');
+assert.equal(citedNotice.notice_target_dois, '10.1159/000443123');
+assert.ok(fixtureResult[noticeQuery].every((row) => row.doi !== '10.3390/app10175872'));
+assert.equal(fixtureResult[coverageQuery][0].duplicate_rows, 3);
+
+if (values['ava-cli']) {
+  const cli = resolve(values['ava-cli']);
+  const dir = mkdtempSync(join(tmpdir(), 'ava-citation-audit-'));
+  const file = join(dir, 'review.csv');
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8' }));
+  function verifyInAva(label, rows, results) {
+    writeFileSync(file, toCsv(rows));
+    const { datasetId } = run('source', file, '--engine', 'duckdb');
+    assert.ok(datasetId);
+    try {
+      for (const [name, reference] of Object.entries(results)) {
+        const sql = fileURLToPath(new URL('queries/' + name + '.sql', import.meta.url));
+        const result = run('query', datasetId, '--dsl', '@' + sql);
+        assert.deepEqual(result.data, reference, label + '/' + name);
+      }
+    } finally {
+      run('dispose', datasetId);
+    }
+    console.log('AVA verified ' + label);
+  }
+
+  try {
+    verifyInAva('published reading lists', reality, expected.published_lists);
+    verifyInAva('notice replay', replay, { [noticeQuery]: expected.notice_replay });
+    verifyInAva('copied DOI link', pasted, { [noticeQuery]: independentResults(pasted)[noticeQuery] });
+    verifyInAva('notice lifecycle fixture', fixture, fixtureResult);
+  } finally {
+    unlinkSync(file);
+    rmdirSync(dir);
+  }
+}
+
+console.log('Independently verified coverage, review priorities, missing identifiers, and DOI link handling.');
