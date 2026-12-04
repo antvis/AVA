@@ -547,7 +547,7 @@
 .docs-method-illustration {
   display: block;
   margin-top: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 960 / 676;
   overflow: hidden;
   border-radius: 14px;
   background: var(--color-hover);
