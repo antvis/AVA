@@ -29,12 +29,14 @@ EFFECT = re.compile(
     rf"({NUMBER})(?![\d%]|\.\d)"
 )
 INTERVAL = re.compile(rf"\b(?:ci|confidence interval)\s*[:=,]?\s*\[?\s*({NUMBER})\s*(?:to\s+|,\s*|-\s*)({NUMBER})")
+SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=["“(]*[A-Z])')
 MINUS = str.maketrans(dict.fromkeys("−‐‑–—", "-"))
 STEMMER = snowballstemmer.stemmer("english")
 FIELDS = (
-    "case_id", "reference_id", "cited_doi", "claim", "citation_url", "status", "ordinal",
-    "section", "passage_id", "passage_url", "anchor_kind", "text", "bm25", "matched_words", "estimate_matches",
-    "interval_only_matches", "estimate_priority", "word_bm25", "word_matches", "section_match", "is_gold",
+    "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
+    "section", "passage_id", "passage_url", "anchor_kind", "text", "excerpt", "bm25", "matched_words",
+    "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
+    "section_match", "is_gold",
 )
 
 
@@ -110,6 +112,22 @@ def scores(claim, word_index, stem_index):
         yield {**stem_features, "word_bm25": word_features["bm25"], "word_matches": word_features["matched_words"]}
 
 
+def evidence_sentence(text, claim_words, features):
+    """Show a verbatim sentence with the ranked match, alongside the parent paragraph."""
+    desired_estimates = set(filter(None, features["estimate_matches"].split(",")))
+    desired_bounds = set(filter(None, features["interval_only_matches"].split(",")))
+
+    def score(sentence):
+        estimates, bounds = statistics(sentence)
+        return (
+            len(estimates & desired_estimates),
+            len((bounds - estimates) & desired_bounds),
+            len(claim_words.intersection(stemmed_terms(sentence))),
+        )
+
+    return max(SENTENCE_BREAK.split(text), key=score)
+
+
 def doi(text):
     raw = text.strip()
     resolver = re.match(r"https?://(?:dx\.)?doi\.org/([^?#]*)", raw, flags=re.I)
@@ -171,12 +189,19 @@ def page_link(base, anchor):
     return urlunsplit(url._replace(fragment=quote(anchor, safe="")))
 
 
-def prepare_case(case, directory, include_text):
+def bind_citation(case, directory, claim):
+    if not case.get("citing"):
+        cited_doi = doi(case.get("cited_doi") or "")
+        if not cited_doi:
+            raise ValueError(f"{case['id']}: a manually selected claim needs a valid cited_doi")
+        return {
+            "reference_id": case.get("reference_id") or "手工选定引文",
+            "cited_doi": cited_doi,
+            "citation_binding": "manual",
+        }
+
     citing = load_article(directory / case["citing"])
     reference_id = case["reference_id"]
-    claim = " ".join(case["claim"].split())
-    if not claim:
-        raise ValueError(f"{case['id']}: provide the part of the citing sentence you want to check")
     selected_id = case.get("citing_paragraph")
     contexts = [p for p in passages(citing, include_abstract=False)
                 if reference_id in p.references and claim in p.text
@@ -187,12 +212,23 @@ def prepare_case(case, directory, include_text):
     references = [r for r in citing.findall("./back/ref-list/ref") if r.get("id") == reference_id]
     if len(references) != 1:
         raise ValueError(f"{case['id']}: expected one bibliography entry for {reference_id}")
-    expected_doi = doi(reference_doi(references[0]))
-    citation = {
-        "case_id": case["id"], "reference_id": reference_id, "cited_doi": expected_doi,
-        "claim": claim if include_text else "",
+    return {
+        "reference_id": reference_id,
+        "cited_doi": doi(reference_doi(references[0])),
         "citation_url": page_link(case.get("citing_page"), context.paragraph_id or context.section_id),
+        "citation_binding": "jats",
     }
+
+
+def prepare_case(case, directory, include_text):
+    claim = " ".join(case["claim"].split())
+    if not claim:
+        raise ValueError(f"{case['id']}: provide the part of the citing sentence you want to check")
+    citation = {
+        "case_id": case["id"], "claim": claim if include_text else "",
+        **bind_citation(case, directory, claim),
+    }
+    expected_doi = citation["cited_doi"]
     if not expected_doi:
         yield {**citation, "status": "missing_reference_doi"}
         return
@@ -217,6 +253,7 @@ def prepare_case(case, directory, include_text):
         yield {**citation, "status": "no_candidate_passage"}
         return
     section_hint = case.get("section_hint", "").casefold()
+    claim_words = set(stemmed_terms(claim))
     for ordinal, (passage, features) in enumerate(zip(candidates, ranked_input), 1):
         yield {
             **citation, **features, "status": "candidate", "ordinal": ordinal, "section": passage.section,
@@ -225,6 +262,7 @@ def prepare_case(case, directory, include_text):
             "anchor_kind": "paragraph" if passage.paragraph_id else "section" if passage.section_id else "",
             "section_match": int(bool(section_hint) and passage.section.casefold() == section_hint),
             "text": passage.text if include_text else "",
+            "excerpt": evidence_sentence(passage.text, claim_words, features) if include_text else "",
         }
 
 
@@ -237,18 +275,32 @@ def write_csv(path, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("requests", type=Path, help="JSON array of citation review requests")
+    parser.add_argument("requests", type=Path, nargs="?", help="JSON array of citation review requests")
+    parser.add_argument("--claim", help="check a sentence copied from your draft")
+    parser.add_argument("--doi", help="DOI of the paper cited in the copied sentence")
+    parser.add_argument("--cited", type=Path, help="local JATS file of the cited paper")
+    parser.add_argument("--cited-page", help="optional public article URL with JATS anchors")
     parser.add_argument("--papers", type=Path, help="directory for JATS inputs, defaults to the request file directory")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--metadata-only", action="store_true", help="omit full-text excerpts and claims from CSV output")
     args = parser.parse_args()
-    cases = json.loads(args.requests.read_text(encoding="utf-8-sig"))
+    if args.requests:
+        if any((args.claim, args.doi, args.cited, args.cited_page)):
+            parser.error("Use either a request file or --claim and --doi")
+        cases = json.loads(args.requests.read_text(encoding="utf-8-sig"))
+        directory = args.papers or args.requests.parent
+    else:
+        if not (args.claim or "").strip() or not doi(args.doi or ""):
+            parser.error("Provide a request file or --claim with a valid --doi")
+        cases = [{"id": "my-draft", "claim": args.claim, "cited_doi": args.doi,
+                  "cited": args.cited, "cited_page": args.cited_page}]
+        directory = args.papers or Path.cwd()
     ids = {case["id"] for case in cases}
     if len(ids) != len(cases) or not ids:
         parser.error("Each request needs a unique id")
-    directory = args.papers or args.requests.parent
-    sources = [args.requests, *(directory / case[field] for case in cases
-                               for field in ("citing", "cited") if case.get(field))]
+    sources = [directory / case[field] for case in cases for field in ("citing", "cited") if case.get(field)]
+    if args.requests:
+        sources.append(args.requests)
     if any(args.out.resolve() == path.resolve() for path in sources):
         parser.error("Output must be different from the input files")
     rows = [row for case in cases for row in prepare_case(case, directory, not args.metadata_only)]

@@ -179,6 +179,7 @@ assert.equal(walkthrough, read('WALKTHROUGH.md').replaceAll('\r\n', '\n'));
 const shortlist = JSON.parse(read('evidence/expected-shortlist.json'));
 const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
 assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
+assert.equal(tableware[0].citation_binding, 'jats');
 assert.equal(tableware[0].evidence_rank, 1);
 assert.equal(tableware[0].stemmed_bm25_rank, 3);
 assert.equal(tableware[0].estimate_matches, '0.29');
@@ -189,7 +190,14 @@ assert.equal(withoutFullText.status, 'full_text_missing');
 assert.equal(withoutFullText.passage_url, null);
 assert.match(renderEvidence({ data: shortlist }), /CD011045-sec-0138/);
 assert.match(renderEvidence({ data: shortlist }), /全文尚未提供/);
-assert.ok([...readTable(read('evidence/sample.csv')).records()].every((row) => !row.claim && !row.text));
+assert.ok([...readTable(read('evidence/sample.csv')).records()].every((row) => !row.claim && !row.text && !row.excerpt));
+const pastedExcerpt = 'The tableware effect was 0.29.';
+const pastedEvidence = renderEvidence({ data: [{
+  ...tableware[0], citation_binding: 'manual', excerpt: pastedExcerpt, text: 'Overview. ' + pastedExcerpt,
+}] });
+assert.match(pastedEvidence, /引文和书目 DOI 由你从稿件中选定/);
+assert.match(pastedEvidence, /> The tableware effect was 0\.29\./);
+assert.match(pastedEvidence, /<summary>查看所在段落<\/summary>/);
 
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });

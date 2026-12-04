@@ -107,6 +107,7 @@ export function renderEvidence(result) {
   for (const [id, candidates] of groups) {
     const [first] = candidates;
     lines.push(`## ${markdown(id)}`, '', `**参考文献** ${markdown(first.reference_id)}`, '');
+    if (first.citation_binding === 'manual') lines.push('引文和书目 DOI 由你从稿件中选定。', '');
     const articleLinks = [webLink('回到引用处', first.citation_url), doiLink('打开被引论文', first.cited_doi)];
     const safeLinks = articleLinks.filter(Boolean);
     if (safeLinks.length) lines.push(safeLinks.join(' · '), '');
@@ -118,10 +119,16 @@ export function renderEvidence(result) {
     for (const candidate of candidates) {
       const linkLabel = candidate.anchor_kind === 'paragraph' ? '打开原文段落' : '打开原文小节';
       const link = webLink(linkLabel, candidate.passage_url);
+      const role = evidenceReasons[candidate.match_reason] ?? '待核查';
+      const number = candidate.estimate_matches ?? candidate.interval_only_matches;
       lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
-        evidenceReasons[candidate.match_reason] ?? '待核查', '');
+        number ? `${role} · **${markdown(number)}**` : role, '');
       if (link) lines.push(link, '');
-      if (candidate.text) lines.push(`> ${markdown(candidate.text)}`, '');
+      const excerpt = candidate.excerpt || candidate.text;
+      if (excerpt) lines.push(`> ${markdown(excerpt)}`, '');
+      if (candidate.text && candidate.text !== excerpt) {
+        lines.push('<details>', '<summary>查看所在段落</summary>', '', `> ${markdown(candidate.text)}`, '', '</details>', '');
+      }
     }
   }
   return lines.join('\n');

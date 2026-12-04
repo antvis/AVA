@@ -14,9 +14,20 @@ npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 
 随包 CSV 保留全部 347 行候选元数据及缺全文记录。AVA 对候选实际排序，输出每条引文的前三个候选，并保留最相关的同值区间候选。逐条 `data` 与 [预期结果](expected-shortlist.json)对照。公开样例保存定位、分数和短引文选区的出处，本地选择显示全文时可从下面的 JATS 输入重建。
 
-## 用公开论文或自己的稿件
+## 从 Word 或 PDF 复制一句话
 
-把引用论文和被引论文的 JATS 文件放在同一目录。按 [样例请求](demo-requests.json)填 `reference_id`，从引用段复制需要查证的子句到 `claim`。如果同样文字多处出现，可填 `citing_paragraph` 指定位置。程序检查该段确实包含对应的 XML 引用，并比对书目和被引全文的 DOI。`section_hint` 可选，例如核查实际测量结果时填 `Results`。网页保留 JATS 锚点时，可以填 `citing_page` 和 `cited_page`；段落没有锚点时，报告保留小节位置和准确原文段落。
+从自己的稿件复制一句待核对的英文主张，从对应的参考文献复制 DOI，再准备被引论文的 JATS 全文。将命令里的英文主张、DOI 和 XML 文件路径换成自己的输入。
+
+```sh
+python -m pip install -r evidence/requirements.txt
+python find_evidence.py --claim "从稿件复制的英文原句" --doi "该条参考文献的 DOI" --cited cited-paper.xml --out evidence-local.csv
+```
+
+将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。报告标明引文与 DOI 由作者选定，程序核对 DOI 和被引全文是否一致。报告先显示命中的原句，所在段落可以展开。若此时只有书目，省略 `--cited` 即可生成「全文待核查」记录。
+
+## 从 JATS 稿件批量核查
+
+把引用论文和被引论文的 JATS 文件放在同一目录。按 [样例请求](demo-requests.json)填 `reference_id`，从引用段复制需要查证的子句到 `claim`。如果同样文字多处出现，可填 `citing_paragraph` 指定位置。程序检查该段确实包含对应的 XML 引用，并比对书目和被引全文的 DOI。`section_hint` 可选，例如核查实际测量结果时填 `Results`。网页保留 JATS 锚点时，可以填 `citing_page` 和 `cited_page`。段落缺锚点时，报告显示小节链接和可在其中查找的原句。
 
 ```sh
 python -m pip install -r evidence/requirements.txt

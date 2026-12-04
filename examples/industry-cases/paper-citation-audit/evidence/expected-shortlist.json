@@ -5,6 +5,7 @@
     "cited_doi": "10.1001/archpedi.162.10.994",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par8",
+    "citation_binding": "jats",
     "status": "full_text_missing",
     "evidence_rank": null,
     "exact_bm25_rank": null,
@@ -15,6 +16,7 @@
     "passage_url": null,
     "anchor_kind": null,
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -24,6 +26,7 @@
     "cited_doi": "10.1371/journal.pone.0186121",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/#sec003",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 1,
     "exact_bm25_rank": 11,
@@ -34,6 +37,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5636136/#sec010",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -43,6 +47,7 @@
     "cited_doi": "10.1371/journal.pone.0186121",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/#sec003",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 2,
     "exact_bm25_rank": 18,
@@ -53,6 +58,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5636136/#sec015",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -62,6 +68,7 @@
     "cited_doi": "10.1371/journal.pone.0186121",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/#sec003",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 3,
     "exact_bm25_rank": 20,
@@ -72,6 +79,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5636136/#sec015",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -81,6 +89,7 @@
     "cited_doi": "10.1002/14651858.cd011045.pub2",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par7",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 1,
     "exact_bm25_rank": 3,
@@ -91,6 +100,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/#CD011045-sec-0138",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": "0.29",
     "interval_only_matches": null
   },
@@ -100,6 +110,7 @@
     "cited_doi": "10.1002/14651858.cd011045.pub2",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par7",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 2,
     "exact_bm25_rank": 1,
@@ -110,6 +121,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/#CD011045-sec-0095",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": "0.29"
   },
@@ -119,6 +131,7 @@
     "cited_doi": "10.1002/14651858.cd011045.pub2",
     "claim": null,
     "citation_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par7",
+    "citation_binding": "jats",
     "status": "candidate",
     "evidence_rank": 3,
     "exact_bm25_rank": 2,
@@ -129,6 +142,7 @@
     "passage_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/#CD011045-sec-0006",
     "anchor_kind": "section",
     "text": null,
+    "excerpt": null,
     "estimate_matches": null,
     "interval_only_matches": "0.29"
   }
