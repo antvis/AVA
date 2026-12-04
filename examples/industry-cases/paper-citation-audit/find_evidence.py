@@ -17,6 +17,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 import snowballstemmer
 from bs4 import BeautifulSoup
 
+from arxiv_tables import Table, html_text, parse_table, percent_match
 from extract_paper_refs import element_text, reference_doi
 
 
@@ -38,7 +39,8 @@ FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
     "section", "passage_id", "passage_url", "anchor_kind", "text", "excerpt", "bm25", "matched_words",
     "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
-    "section_match", "is_gold", "char_similarity",
+    "section_match", "is_gold", "char_similarity", "table_match", "table_row", "table_column", "table_value",
+    "table_match_url", "rank_limit",
 )
 
 
@@ -181,6 +183,7 @@ class Passage:
     section: str
     references: frozenset
     kind: str = "paragraph"
+    table: Table | None = None
 
 
 def passages(article, include_abstract=True):
@@ -207,10 +210,6 @@ def passages(article, include_abstract=True):
         yield from visit(body, "Body", body.get("id", ""))
 
 
-def html_text(node):
-    return " ".join(node.get_text().split()) if node else ""
-
-
 def load_arxiv_html(path):
     document = BeautifulSoup(path.read_bytes(), "html.parser")
     article = document.select_one("article.ltx_document")
@@ -225,27 +224,6 @@ def load_arxiv_html(path):
     return article, f"10.48550/arxiv.{identifier}", f"https://arxiv.org/html/{identifier}{version}"
 
 
-def html_table_text(table):
-    if table.find("table"):
-        return ""
-    caption = table.find("caption", recursive=False)
-    if caption is None:
-        figure = table.find_parent("figure")
-        if figure and len(figure.find_all("table")) == 1:
-            caption = figure.find("figcaption", recursive=False)
-    rows = [
-        row.find_all(["th", "td"], recursive=False)
-        for row in table.find_all("tr")
-    ]
-    if not caption or len(rows) < 2 or len(rows[0]) < 2:
-        return ""
-    if any(len(row) != len(rows[0]) or any(cell.has_attr("colspan") or cell.has_attr("rowspan") for cell in row)
-           for row in rows):
-        return ""
-    # html_text collapses cell whitespace, so tabs can safely separate cells.
-    return "\n".join([html_text(caption), *("\t".join(map(html_text, row)) for row in rows)])
-
-
 def arxiv_passages(article):
     for node in article.select("p.ltx_p, table.ltx_tabular"):
         if node.find_parent(class_="ltx_bibliography"):
@@ -256,10 +234,10 @@ def arxiv_passages(article):
         heading = section.find(["h2", "h3", "h4", "h5", "h6"], recursive=False) if section else None
         title = "Abstract" if abstract else html_text(heading) or "Body"
         if node.name == "table":
-            text = html_table_text(node)
-            if text and node.get("id"):
-                title = SENTENCE_BREAK.split(text.splitlines()[0], maxsplit=1)[0]
-                yield Passage(text, node["id"], section_id, title, frozenset(), "table")
+            table = parse_table(node)
+            if table and node.get("id"):
+                title = SENTENCE_BREAK.split(table.caption, maxsplit=1)[0]
+                yield Passage(table.text, node["id"], section_id, title, frozenset(), "table", table)
         else:
             text = html_text(node)
             if text:
@@ -351,9 +329,17 @@ def prepare_case(case, directory, include_text):
         return
     section_hint = case.get("section_hint", "").casefold()
     claim_words = set(stemmed_terms(claim))
+
+    def scope_words(text):
+        return (word for word in stemmed_terms(text) if word.isalpha())
+
     for ordinal, (passage, features) in enumerate(zip(candidates, ranked_input), 1):
+        table_features = percent_match(passage.table, normalized(claim), scope_words) if passage.table else {}
+        if table_features:
+            anchor = table_features.pop("table_anchor") or passage.paragraph_id
+            table_features["table_match_url"] = page_link(cited_page, anchor)
         yield {
-            **citation, **features, "status": "candidate", "ordinal": ordinal, "section": passage.section,
+            **citation, **features, **table_features, "status": "candidate", "ordinal": ordinal, "section": passage.section,
             "passage_id": passage.paragraph_id or passage.section_id,
             "passage_url": page_link(cited_page, passage.paragraph_id or passage.section_id),
             "anchor_kind": passage.kind if passage.paragraph_id else "section" if passage.section_id else "",

@@ -4,11 +4,11 @@
 
 下载演示文件后用浏览器打开。切换任务和比较口径，分数、差值和原表链接会一起更新。 [浏览器演示文件](agent-benchmark/demo.html)
 
-## 先核对引用的分数
+## 这两个分数各来自哪一行？
 
 [来源对照查询](queries/07-agent-baseline-source.sql)按任务和原表行名配对。两行各有六个分项及一个总成绩，**14 个数都与 ReAct 原表一致**。例如 `All` 列的 `ReAct (avg)` 是 57%，`ReAct (best of 6)` 是 71%。两行都保留，后面的比较才看得出口径差异。 [ReAct 表 3](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1) · [Wang 等人的引用行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3)
 
-## 再看换一行会差多少
+## 按相同口径比，差多少？
 
 [分数比较查询](queries/08-agent-baseline-comparison.sql)用 Wang 等人表 1 的成绩做减法。图里的三条都在比较 LTC 和 ReAct，每条都用 LTC 的成功率减去 ReAct 的成功率。总成绩取原表 `All` 列，差值以百分点表示。
 
@@ -18,9 +18,13 @@
 | 最佳对最佳 | 91% | 71% | +20 |
 | LTC 最佳对 ReAct 平均 | 91% | 57% | +34 |
 
-第三行演示写稿时混用口径会发生什么。把 LTC 的最佳值与 ReAct 的均值作差，比「最佳对最佳」大 **14 个百分点**。看分项时，Pick 和 Heat 的均值分别相差 24 和 10 个百分点，最佳成绩各自打平。两边的最佳值分别取自 LTC 三次试验、ReAct 六套提示，做对照时也应写清这一条件。 [LTC 均值行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10) · [LTC 最佳行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11)
+把 LTC 的最佳值与 ReAct 的均值作差，比「最佳对最佳」大 **14 个百分点**。两边的最佳值分别取自 LTC 三次试验、ReAct 六套提示，引用差值时应写清这两个条件。 [LTC 均值行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10) · [LTC 最佳行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11)
 
 最快的独立复核是打开表 1，找到两行 `best` 的 `All` 列，手算 91 − 71 = 20，再到 ReAct 表 3 核对 71 的来源。
+
+## 分到每个任务，还领先吗？
+
+在演示中依次选择 Pick 和 Heat。按平均成绩，LTC 分别领先 24 和 10 个百分点。按最佳成绩，Pick 是 92 对 92，Heat 是 96 对 96。稿件可以引用总成绩的差距，同时说明这两个任务的最佳成绩打平。 [分项的预期结果](agent-benchmark/expected.json)
 
 ## 在 AVA 中复跑
 
@@ -64,6 +68,6 @@ python build_agent_scores.py --react react-v3.html --ltc ltc-v3.html --out agent
 
 ## 查自己的稿件
 
-复制待查的英文主张和参考文献 DOI。被引论文有公开 arXiv HTML 时，一条命令即可读取全文并生成 AVA 报告。若要查「六套提示的平均成功率是 57%」，ReAct 表 3 在初排第 4，按词形重排后进入前三。点击表里的 `ReAct (avg)` 和 `All` 就能核对。结果段的 71% 对应最佳试验。 [ReAct 的均值行](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3) · [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1)
+复制待查的英文主张和参考文献 DOI。被引论文有公开 arXiv HTML 时，一条命令即可读取全文并生成 AVA 报告。查「六套提示的平均成功率是 57%」，报告把表 3 从初排第 4 提到第 1，显示 `ReAct (avg)` 行的 `All` 列和原表链接。结果段的 71% 对应最佳试验。 [ReAct 的均值单元格](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8) · [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1)
 
 本地全文可直接传给同一条命令。取不到全文时，报告保留书目链接并标为「全文待核查」。 [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)

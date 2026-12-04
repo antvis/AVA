@@ -9,7 +9,11 @@ WITH source_rows AS (
     CAST(estimate_priority AS BIGINT) AS estimate_priority, estimate_matches, interval_only_matches,
     CAST(matched_words AS BIGINT) AS matched_words, CAST(word_matches AS BIGINT) AS word_matches,
     CAST(word_bm25 AS DOUBLE) AS word_bm25, CAST(section_match AS BIGINT) AS section_match,
-    try_cast(source_row->>'char_similarity' AS DOUBLE) AS char_similarity
+    try_cast(source_row->>'char_similarity' AS DOUBLE) AS char_similarity,
+    coalesce(try_cast(source_row->>'table_match' AS BIGINT), 0) AS table_match,
+    source_row->>'table_row' AS table_row, source_row->>'table_column' AS table_column,
+    source_row->>'table_value' AS table_value, source_row->>'table_match_url' AS table_match_url,
+    CASE WHEN source_row->>'rank_limit' = '10' THEN 10 ELSE 3 END AS rank_limit
   FROM source_rows
 ), exact_ranks AS (
   SELECT case_id, ordinal,
@@ -33,7 +37,7 @@ WITH source_rows AS (
 ), ranked AS (
   SELECT *,
     row_number() OVER (PARTITION BY case_id ORDER BY
-      baseline_evidence_rank > 10, section_match DESC, estimate_priority DESC,
+      section_match DESC, table_match DESC, baseline_evidence_rank > 10, estimate_priority DESC,
       CASE WHEN baseline_evidence_rank <= 10 THEN
         coalesce(bm25 / nullif(peak_bm25, 0), 0) + 0.25 * coalesce(char_similarity / nullif(peak_chars, 0), 0)
       END DESC NULLS LAST, baseline_evidence_rank) AS evidence_rank
@@ -46,14 +50,15 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
   CASE WHEN status = 'candidate' THEN stemmed_bm25_rank END AS stemmed_bm25_rank,
   CASE
     WHEN status <> 'candidate' THEN status
+    WHEN table_match > 0 THEN 'same_table_percentage'
     WHEN estimate_matches IS NOT NULL THEN 'same_point_estimate'
     WHEN interval_only_matches IS NOT NULL THEN 'same_number_in_interval'
     ELSE 'text_match'
   END AS match_reason,
-  section, passage_id, passage_url, anchor_kind, text, excerpt,
+  section, passage_id, passage_url, anchor_kind, text, excerpt, table_row, table_column, table_value, table_match_url,
   CAST(estimate_matches AS VARCHAR) AS estimate_matches, CAST(interval_only_matches AS VARCHAR) AS interval_only_matches
 FROM ranked
 LEFT JOIN exact_ranks USING (case_id, ordinal)
-WHERE status <> 'candidate' OR evidence_rank <= 3
+WHERE status <> 'candidate' OR evidence_rank <= rank_limit
   OR (interval_only_matches IS NOT NULL AND interval_rank = 1)
 ORDER BY case_id, evidence_rank;

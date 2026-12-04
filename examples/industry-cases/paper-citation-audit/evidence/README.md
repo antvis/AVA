@@ -1,6 +1,6 @@
 # 引文证据定位与复现
 
-Agent 示例从 Wang 等人的对比表查回 ReAct 原文。查最佳成绩时可先读结果段，查六套提示的平均成绩时可直接看进入前三的原表。 [从引用查到原表](../EVIDENCE.md)
+Agent 示例从 Wang 等人的对比表查回 ReAct 原文。查六套提示的平均成绩时，首条候选给出 `ReAct (avg)` 行、`All` 列和 57，保留原表链接。 [从引用查到原表](../EVIDENCE.md)
 
 ## 用随包数据复跑
 
@@ -31,7 +31,7 @@ npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl
 npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 ```
 
-随包 CSV 有 489 行候选元数据和缺全文记录。AVA 输出每条引文的前三个候选，并保留最相关的同值区间候选。报告会标出前移的段落或表格，可将 `data` 与 [预期结果](expected-shortlist.json)对照。用下文的原始全文重建 CSV，就能在本地报告里读到候选原句和表格。
+随包 CSV 有 499 行候选元数据和缺全文记录。AVA 输出每条引文的前三个候选，并保留最相关的同值区间候选。报告标出前移的段落或表格，可将 `data` 与 [预期结果](expected-shortlist.json)对照。用下文的原始全文重建 CSV，就能在本地报告里读到候选原句和整张表。
 
 ## 从 Word 或 PDF 复制一句话
 
@@ -95,9 +95,9 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 ## 排序及独立测试
 
-索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 页面还会读取有表题及锚点的规则表格。图片和合并单元格表请点回原文核查。检索在本地运行，证据能否支撑主张由读者判断。
+索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 表格按行列展开 `rowspan` 和 `colspan`，把分组表头带入每列。找到同一百分数且行列词语与待查句有交集时，AVA 会把对应表格提到前面，并给出数值、行列和可用的原表锚点。只有词语相关时，保留普通候选。图片表、嵌套表和单格内并列指标请打开原文核对。
 
-AVA 先按所选小节、点估计匹配和词干 BM25 初排，再在原前十条内调整顺序。同一优先级里，把 BM25 和 3–5 字符片段的余弦相似度按各自的前十峰值缩放，再用 `BM25 + 0.25 × 字符相似度` 排序。前十的候选集合因此固定，前移的证据可以从报告核对初排位置。
+AVA 先按所选小节、点估计匹配和词干 BM25 初排。段落的词形重排限于原前十条。同一优先级里，把 BM25 和 3–5 字符片段的余弦相似度按各自的前十峰值缩放，再用 `BM25 + 0.25 × 字符相似度` 排序。格式清楚且命中行列的百分数表格可以前移到这个窗口内。报告会保留初排位置。
 
 旧样例保留作回归。餐具例把 SMD 点估计 0.29 与另一项结果的置信区间下界 0.29 分开，包装例检查小节优先，另有一条检查缺全文状态。 [回归预期](expected-shortlist.json)
 
@@ -112,7 +112,7 @@ AVA 先按所选小节、点估计匹配和词干 BM25 初排，再在原前十�
 
 词形重排让首条净增 8 次命中，其中 12 条新命中、4 条退步。前 3 净增 2 次命中。窗口大小用 `dev` 拆分对比，前 3 从 120 增至 126（255 条有标注）。固定规则后再跑作者发布的 `train` 拆分，前 3 从 653 增至 663（1,699 条有标注）。这项评估以生物医学标注句为单位，Agent 示例另外与两篇论文原文对照。
 
-点估计优先用餐具例复核，那里同一个 0.29 在两处有不同含义。
+本轮复跑了 606 条引文。三项命中数仍是 114、195 和 308。旧测试集曾用于判断重排窗口，保留这些数作为回归基线。
 
 下载[固定版本 ZIP](https://codeload.github.com/ScienceNLP-Lab/Citation-Integrity/zip/e9823957bb263db9ae402351b76d88ff1a723712)后，运行如下命令。Python 读取原始标注重算，再用 AVA 的 [06 查询](../queries/06-evidence-benchmark.sql)逐列对账。公开仓库内保存统计和复现脚本，原始语料从发布方下载。
 
@@ -120,4 +120,32 @@ AVA 先按所选小节、点估计匹配和词干 BM25 初排，再在原前十�
 python verify_evidence.py citation-integrity.zip --out evidence-evaluation.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-expected.json
 python verify_evidence.py citation-integrity.zip --split dev --out evidence-dev.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
 python verify_evidence.py citation-integrity.zip --split train --out evidence-train.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
+```
+
+## 五篇 Agent 论文的定位检查
+
+[15 条待查句及人工标注](agent-holdout.json)涵盖任务成绩、易混淆的分组表格和方法段落。待查句是根据原文自行组织的稿件式表述。每条标出能直接复核的表格或段落，表格题另外记录目标行。论文版本和标注在首次跑分前固定。这批样本未用于选重排规则。旧版为 [`82be60ec`](https://github.com/cai-56/AVA/tree/82be60ec9a4f7d690c117d3b364a28f4c86c4b50/examples/industry-cases/paper-citation-audit)，两版都用 AVA 4.0.2 跑同一批全文。
+
+| 证据位置进前 K | 旧版 | 新版 |
+| --- | ---: | ---: |
+| 首条 | 9/15 | 11/15 |
+| 前三 | 11/15 | 14/15 |
+| 前十 | 11/15 | 14/15 |
+
+OSWorld 专业任务、AgentBoard 的 ScienceWorld 和 GAIA 二级题目从前十未命中升到首条。新版在 10 个表格题中找到 7 个目标行。OSWorld 多应用工作流的正确位置从第 1 降到第 2，因另一张表也有同一百分数。AgentBoard 的 `进度率 / 成功率` 同格并列，当前仍没找到它对应的表。补足无 `<thead>` 的 LaTeXML 分组表头后复跑，标注内各条排名一致。 [逐条排名和原表锚点](agent-holdout-expected.json)
+
+保存下列版本的完整 HTML 到同一个目录，文件名用版本号加 `.html`。标注和结果随包分发，全文通过原发布页获取。
+
+| 论文 | 版本与来源 |
+| --- | --- |
+| WebArena，Zhou 等 | [2307.13854v4 HTML](https://arxiv.org/html/2307.13854v4) · [书目与许可](https://arxiv.org/abs/2307.13854v4) |
+| AgentBoard，Ma 等 | [2401.13178v2 HTML](https://arxiv.org/html/2401.13178v2) · [书目与许可](https://arxiv.org/abs/2401.13178v2) |
+| OSWorld，Xie 等 | [2404.07972v2 HTML](https://arxiv.org/html/2404.07972v2) · [书目与许可](https://arxiv.org/abs/2404.07972v2) |
+| GAIA，Mialon 等 | [2311.12983v1 HTML](https://arxiv.org/html/2311.12983v1) · [书目与许可](https://arxiv.org/abs/2311.12983v1) |
+| τ-bench，Yao 等 | [2406.12045v1 HTML](https://arxiv.org/html/2406.12045v1) · [书目与许可](https://arxiv.org/abs/2406.12045v1) |
+
+安装本页列出的 Python 依赖和 AVA 后，在案例根目录运行。若把旧提交的案例目录下载到本地，可以加 `--baseline` 指定它，同时复验两版。
+
+```sh
+python verify_agent_evidence.py --papers agent-papers --expected evidence/agent-holdout-expected.json
 ```

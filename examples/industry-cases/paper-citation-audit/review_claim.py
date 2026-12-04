@@ -53,14 +53,26 @@ def fetch_arxiv_html(cited_doi, identifier, destination):
     return destination
 
 
-def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline):
-    def run_node(script, *arguments, input_text=None):
-        result = subprocess.run(
-            ["node", str(script), *arguments],
-            input=input_text, stdout=subprocess.PIPE, encoding="utf-8", check=True,
-        )
-        return result.stdout
+def run_node(script, *arguments, input_text=None):
+    result = subprocess.run(
+        ["node", str(script), *arguments],
+        input=input_text, stdout=subprocess.PIPE, encoding="utf-8", check=True,
+    )
+    return result.stdout
 
+
+def query_csv(ava_cli, candidates, sql):
+    source = json.loads(run_node(ava_cli, "source", str(candidates), "--engine", "duckdb"))
+    dataset = source.get("datasetId")
+    if not dataset:
+        raise ValueError("AVA source did not return a dataset ID")
+    try:
+        return run_node(ava_cli, "query", dataset, "--dsl", f"@{sql}")
+    finally:
+        run_node(ava_cli, "dispose", dataset)
+
+
+def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline):
     with TemporaryDirectory(prefix="ava-citation-review-") as temporary:
         work = Path(temporary)
         arxiv = ARXIV_DOI.fullmatch(cited_doi)
@@ -75,16 +87,9 @@ def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline):
                 "cited": cited, "cited_page": cited_page}
         candidates = work / "candidates.csv"
         write_csv(candidates, prepare_case(case, work, include_text=True))
-        source = json.loads(run_node(ava_cli, "source", str(candidates), "--engine", "duckdb"))
-        dataset = source.get("datasetId")
-        if not dataset:
-            raise ValueError("AVA source did not return a dataset ID")
-        try:
-            sql = ROOT / "queries" / "05-evidence-shortlist.sql"
-            evidence = run_node(ava_cli, "query", dataset, "--dsl", f"@{sql}")
-            report = run_node(ROOT / "render-review.mjs", "--evidence", input_text=evidence)
-        finally:
-            run_node(ava_cli, "dispose", dataset)
+        sql = ROOT / "queries" / "05-evidence-shortlist.sql"
+        evidence = query_csv(ava_cli, candidates, sql)
+        report = run_node(ROOT / "render-review.mjs", "--evidence", input_text=evidence)
     if fetch_failed:
         report += "\narXiv 的 HTML 全文暂不可用。拿到本地 arXiv HTML 或 JATS XML 后可用 `--cited` 复查。\n"
     return report
@@ -107,6 +112,8 @@ def main():
     if not ava_cli.is_file():
         parser.error("Install AVA into .ava-runtime as documented, or set --ava-cli to AVA's cli/index.js")
     cited = args.cited.resolve() if args.cited else None
+    if cited and not cited.is_file():
+        parser.error(f"No local article at {cited}")
     if args.out and args.out.resolve() in {cited, ava_cli}:
         parser.error("The report path must differ from the input file and AVA CLI")
     try:

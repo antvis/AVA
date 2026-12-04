@@ -1,0 +1,108 @@
+"""Compare AVA citation localization on fixed, manually checked Agent paper locations."""
+
+import argparse
+import json
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
+
+from find_evidence import load_arxiv_html, prepare_case, write_csv
+from review_claim import DEFAULT_AVA, ROOT, query_csv
+
+
+def read_cases(papers):
+    labels = json.loads((ROOT / "evidence/agent-holdout.json").read_text(encoding="utf-8"))
+    known_anchors = {}
+    cases = []
+    for item in labels:
+        version = item["paper"]
+        file = f"{version}.html"
+        if version not in known_anchors:
+            article, cited_doi, page = load_arxiv_html(papers / file)
+            if page.rsplit("/", 1)[-1] != version:
+                raise ValueError(f"Expected arXiv {version} in {file}")
+            known_anchors[version] = cited_doi, {node["id"] for node in article.select("[id]")}
+        cited_doi, anchors = known_anchors[version]
+        expected = set(item["gold"]) | ({item["table_row"]} if "table_row" in item else set())
+        if not expected <= anchors:
+            raise ValueError(f"{item['id']}: article is missing anchors {sorted(expected - anchors)}")
+        cases.append({"id": item["id"], "claim": item["claim"], "cited": file, "cited_doi": cited_doi})
+    return labels, cases
+
+
+def summarize(labels, response):
+    ranked = defaultdict(list)
+    for row in response:
+        if row["status"] == "candidate" and row["evidence_rank"] <= 10:
+            ranked[row["case_id"]].append(row)
+    cases = []
+    for item in labels:
+        candidates = ranked[item["id"]]
+        gold_rank = next((row["evidence_rank"] for row in candidates if row["passage_id"] in item["gold"]), None)
+        result = {"id": item["id"], "gold_rank": gold_rank,
+                  "first_anchor": candidates[0]["passage_id"] if candidates else None}
+        if "table_row" in item:
+            target = item["table_row"]
+            result["row_rank"] = None
+            for row in candidates:
+                anchor = unquote(urlsplit(row.get("table_match_url") or "").fragment)
+                if row["passage_id"] in item["gold"] and (anchor == target or anchor.startswith(target + ".")):
+                    result["row_rank"] = row["evidence_rank"]
+                    result["linked_anchor"] = anchor
+                    result["linked_column"] = row["table_column"]
+                    break
+        cases.append(result)
+    hits = {f"top{limit}": sum(case["gold_rank"] is not None and case["gold_rank"] <= limit for case in cases)
+            for limit in (1, 3, 10)}
+    return {"claims": len(cases), **hits,
+            "table_rows_found": sum(case.get("row_rank") is not None for case in cases), "cases": cases}
+
+
+def evaluate(papers, ava_cli, baseline=None):
+    labels, cases = read_cases(papers)
+    with TemporaryDirectory(prefix="ava-agent-evaluation-") as temporary:
+        work = Path(temporary)
+        records = work / "current.csv"
+        rows = ({**row, "rank_limit": 10} for case in cases for row in prepare_case(case, papers, include_text=False))
+        write_csv(records, rows)
+        sql_file = ROOT / "queries/05-evidence-shortlist.sql"
+        result = {"current": summarize(labels, json.loads(query_csv(ava_cli, records, sql_file))["data"])}
+        if baseline:
+            request = work / "requests.json"
+            request.write_text(json.dumps(cases), encoding="utf-8")
+            baseline_csv = work / "baseline.csv"
+            subprocess.run([sys.executable, str(baseline / "find_evidence.py"), str(request), "--papers", str(papers),
+                            "--out", str(baseline_csv), "--metadata-only"], check=True, capture_output=True)
+            # Replay the earlier query with ten returned ranks instead of three.
+            old_sql = (baseline / "queries/05-evidence-shortlist.sql").read_text(encoding="utf-8")
+            if old_sql.count("OR evidence_rank <= 3") != 1:
+                raise ValueError("--baseline must point to the case at commit 82be60ec")
+            sql = work / "baseline.sql"
+            sql.write_text(old_sql.replace("OR evidence_rank <= 3", "OR evidence_rank <= 10"), encoding="utf-8")
+            result["baseline"] = summarize(labels, json.loads(query_csv(ava_cli, baseline_csv, sql))["data"])
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--papers", type=Path, required=True, help="directory containing the five pinned HTML files")
+    parser.add_argument("--ava-cli", type=Path, default=DEFAULT_AVA, help="AVA cli/index.js")
+    parser.add_argument("--baseline", type=Path, help="case directory from commit 82be60ec")
+    parser.add_argument("--expected", type=Path, help="recorded results JSON")
+    options = parser.parse_args()
+    try:
+        result = evaluate(options.papers.resolve(), options.ava_cli.resolve(), options.baseline)
+        if options.expected:
+            expected = json.loads(options.expected.read_text(encoding="utf-8"))
+            if any(expected.get(method) != data for method, data in result.items()):
+                raise ValueError("Agent evidence results differ from the recorded ranks")
+        print(json.dumps(result, indent=2))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    main()

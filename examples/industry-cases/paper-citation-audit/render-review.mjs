@@ -29,6 +29,7 @@ const evidenceUnavailable = {
 };
 
 const evidenceReasons = {
+  same_table_percentage: '表格中有同一百分数，请核对适用的行和列',
   same_point_estimate: '标准化效应量的点估计数值匹配',
   same_number_in_interval: '同一个数字出现在置信区间边界',
   text_match: '词语相关，需回看研究对象与指标',
@@ -133,12 +134,22 @@ export function renderEvidence(result) {
       lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
         number ? `${role} · **${markdown(number)}**` : role, '');
       if (candidate.baseline_evidence_rank > candidate.evidence_rank) {
-        lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据词形相似度前移。`, '');
+        const reason = candidate.table_value ? '表内百分数及行列词语' : '词形相似度';
+        lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据${reason}前移。`, '');
+      }
+      if (candidate.table_value) {
+        const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
+        lines.push(`**原表数值 ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
+        if (candidate.table_match_url !== candidate.passage_url) {
+          const rowLink = webLink('打开原表对应位置', candidate.table_match_url);
+          if (rowLink) lines.push(rowLink, '');
+        }
       }
       if (link) lines.push(link, '');
       const table = candidate.anchor_kind === 'table' && candidate.text && evidenceTable(candidate.text);
       if (table) {
-        lines.push(...table);
+        if (candidate.table_value) lines.push('<details>', '<summary>展开整张表</summary>', '', ...table, '</details>', '');
+        else lines.push(...table);
         continue;
       }
       const excerpt = candidate.excerpt || candidate.text;
