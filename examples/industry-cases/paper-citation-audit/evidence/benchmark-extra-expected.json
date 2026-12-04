@@ -1,0 +1,78 @@
+{
+  "dev": [
+    {
+      "method": "exact_bm25",
+      "claims": 316,
+      "labelled_claims": 255,
+      "without_evidence_labels": 61,
+      "top1": 68,
+      "top3": 112,
+      "top10": 170
+    },
+    {
+      "method": "stemmed_bm25",
+      "claims": 316,
+      "labelled_claims": 255,
+      "without_evidence_labels": 61,
+      "top1": 79,
+      "top3": 120,
+      "top10": 174
+    },
+    {
+      "method": "stemmed_bm25_with_roles",
+      "claims": 316,
+      "labelled_claims": 255,
+      "without_evidence_labels": 61,
+      "top1": 79,
+      "top3": 120,
+      "top10": 174
+    },
+    {
+      "method": "stemmed_bm25_with_roles_and_chars",
+      "claims": 316,
+      "labelled_claims": 255,
+      "without_evidence_labels": 61,
+      "top1": 79,
+      "top3": 126,
+      "top10": 174
+    }
+  ],
+  "train": [
+    {
+      "method": "exact_bm25",
+      "claims": 2141,
+      "labelled_claims": 1699,
+      "without_evidence_labels": 442,
+      "top1": 375,
+      "top3": 620,
+      "top10": 967
+    },
+    {
+      "method": "stemmed_bm25",
+      "claims": 2141,
+      "labelled_claims": 1699,
+      "without_evidence_labels": 442,
+      "top1": 396,
+      "top3": 653,
+      "top10": 1020
+    },
+    {
+      "method": "stemmed_bm25_with_roles",
+      "claims": 2141,
+      "labelled_claims": 1699,
+      "without_evidence_labels": 442,
+      "top1": 396,
+      "top3": 653,
+      "top10": 1020
+    },
+    {
+      "method": "stemmed_bm25_with_roles_and_chars",
+      "claims": 2141,
+      "labelled_claims": 1699,
+      "without_evidence_labels": 442,
+      "top1": 396,
+      "top3": 663,
+      "top10": 1020
+    }
+  ]
+}
