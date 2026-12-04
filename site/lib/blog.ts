@@ -5,13 +5,30 @@ export type BlogPost = {
   title: Record<Locale, string>;
   description: Record<Locale, string>;
   category: Record<Locale, string>;
-  cover: { src: string; width: number; height: number };
+  cover?: { src: string; width: number; height: number };
   date: string;
   author: { name: string; avatar: string };
 };
 
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
+  {
+    slug: 'data-analysis-methods',
+    title: {
+      zh: '数据分析方法体系',
+      en: 'A Framework for Data Analysis Methods',
+    },
+    description: {
+      zh: '从认识数据、发现规律到解释验证、预测决策，理解不同分析任务需要哪些方法和证据。',
+      en: 'Understand what methods and evidence different analytical tasks call for, from exploring data to forecasting and making decisions.',
+    },
+    category: { zh: '分析方法', en: 'Analysis Methods' },
+    date: '2026-12-04',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
   {
     slug: 'osi-semantic-layer',
     title: {

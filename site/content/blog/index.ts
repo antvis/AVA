@@ -5,11 +5,13 @@ type ContentLoader = () => Promise<{ default: MDXContent }>;
 
 export const content: Record<Locale, Record<string, ContentLoader | undefined>> = {
   zh: {
+    'data-analysis-methods': () => import('./zh/data-analysis-methods.mdx'),
     'osi-semantic-layer': () => import('./zh/osi-semantic-layer.mdx'),
     'mini-data-agent': () => import('./zh/mini-data-agent.mdx'),
     'ava-4-release': () => import('./zh/ava-4-release.mdx'),
   },
   en: {
+    'data-analysis-methods': () => import('./en/data-analysis-methods.mdx'),
     'osi-semantic-layer': () => import('./en/osi-semantic-layer.mdx'),
     'mini-data-agent': () => import('./en/mini-data-agent.mdx'),
     'ava-4-release': () => import('./en/ava-4-release.mdx'),

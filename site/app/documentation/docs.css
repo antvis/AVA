@@ -463,6 +463,63 @@
 .docs-table tr:last-child td {
   border: 0;
 }
+.docs-prose .docs-method-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 14px;
+  margin: 16px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.docs-prose .docs-method-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--docs-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.docs-method-name {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.docs-method-description,
+.docs-method-scenario {
+  margin: 0;
+  line-height: 1.65;
+}
+.docs-method-scenario {
+  color: var(--docs-muted);
+  font-size: 0.875rem;
+}
+.docs-method-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.docs-method-tags span {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--docs-tint);
+  color: var(--docs-link);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.docs-method-tags .docs-method-status {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-primary-light);
+}
+.docs-method-illustration {
+  aspect-ratio: 2 / 1;
+  border: 1px solid var(--docs-border);
+  border-radius: 6px;
+  background: var(--color-hover);
+}
 .docs-api-overview table {
   table-layout: fixed;
 }
