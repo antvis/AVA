@@ -47,17 +47,16 @@ ORDER BY position;
   "type": "scatter",
   "title": "帕累托分析",
   "subtitle": "6 款商品 · 前 3 款达到 80% · 柱为单品占比，线为累计占比",
-  "theme": "midnight",
   "axisXTitle": "商品排名",
   "axisYTitle": "销售额占比（%）",
   "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
   "annotations": [
-    {"type": "range", "data": {"x": [0.69, 1.31], "y": [0, 35]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [1.69, 2.31], "y": [0, 25]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [2.69, 3.31], "y": [0, 20]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [3.69, 4.31], "y": [0, 10]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [4.69, 5.31], "y": [0, 6]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [5.69, 6.31], "y": [0, 4]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.69, 1.31], "y": [0, 35]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.69, 2.31], "y": [0, 25]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [2.69, 3.31], "y": [0, 20]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [3.69, 4.31], "y": [0, 10]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [4.69, 5.31], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [5.69, 6.31], "y": [0, 4]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {
       "type": "path",
       "data": [
@@ -69,21 +68,19 @@ ORDER BY position;
         {"x": 6, "y": 100}
       ],
       "label": "",
-      "style": {"stroke": "#ff67c5", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#ff67c5", "labelFontSize": 15}
+      "style": {"stroke": "#2DAF9E", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
     },
-    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛", "style": {"stroke": "#ffc64f", "lineWidth": 1.2, "lineDash": [4, 3], "labelFill": "#ffc64f", "labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 3, "y": 0}, {"x": 3, "y": 80}], "label": "", "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.8, "labelFill": "#ffc64f", "labelFontSize": 15}},
+    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛", "style": {"stroke": "#8B6FD6", "lineWidth": 1.2, "lineDash": [4, 3], "labelFontSize": 15}},
+    {"type": "path", "data": [{"x": 3, "y": 0}, {"x": 3, "y": 80}], "label": "", "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.8, "labelFontSize": 15}},
     {
       "type": "point",
       "data": {"x": 3, "y": 80},
       "label": "前 3 款 · 80%",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#8B6FD6",
         "lineWidth": 1,
         "size": 4,
-        "labelFill": "#ffc64f",
         "labelFontSize": 15
       }
     }

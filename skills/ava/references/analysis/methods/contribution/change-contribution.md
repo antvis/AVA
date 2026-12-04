@@ -66,11 +66,10 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
   "title": "变动贡献分析",
   "subtitle": "净变动 −3.88 万元 · 华南和西部合计增加 21.98 万元",
   "axisYTitle": "销售额（万元）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
     "axis": {"labelFontSize": 14},
-    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+    "mark": {"link": {"lineDash": [4, 3]}}
   },
   "data": [
     {"category": "基准期 442.63", "value": 442.6345},

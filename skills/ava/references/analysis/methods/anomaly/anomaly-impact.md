@@ -48,11 +48,10 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
   "title": "异常影响量分析",
   "subtitle": "11/12–11/14 履约较历史基准少 475 单 · 36 个互斥单元格",
   "axisYTitle": "履约量（单）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
     "axis": {"labelFontSize": 14},
-    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+    "mark": {"link": {"lineDash": [4, 3]}}
   },
   "data": [
     {"category": "历史基准 8,567", "value": 8567.125},

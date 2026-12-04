@@ -61,14 +61,13 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
   "title": "特殊子群体发现",
   "subtitle": "华东 × App 在独立样本仍高 23.5 pp · 样本外共 1,800 人",
   "axisYTitle": "与其余人群的激活率差（百分点）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#637a97", "#b39cff"],
     "mark": {"interval": {"radius": 3, "fillOpacity": 0.88, "stroke": "transparent"}},
     "axis": {"labelFontSize": 15}
   },
   "annotations": [
-    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.2}}
+    {"type": "group", "data": {"group": "独立验证样本"}, "label": "", "style": {"dimOpacity": 0.5}},
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2}}
   ],
   "data": [
     {"category": "华东 × App", "value": 26.4, "group": "发现样本"},

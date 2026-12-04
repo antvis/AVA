@@ -72,23 +72,22 @@ ORDER BY day;
   "type": "scatter",
   "title": "动态基线异常检测",
   "subtitle": "过去 8 个同星期观测 · 均值 ±3σ · 11/19 缺测",
-  "theme": "midnight",
   "axisXTitle": "11 月日序",
   "axisYTitle": "日支付量（笔）",
   "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
   "annotations": [
-    {"type": "range", "data": {"x": [11.5, 12.5], "y": [902.54636, 1044.20364]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [12.5, 13.5], "y": [844.30469, 991.19531]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [13.5, 14.5], "y": [798.80469, 945.69531]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [14.5, 15.5], "y": [753.30469, 900.19531]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [15.5, 16.5], "y": [1043.80469, 1190.69531]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [16.5, 17.5], "y": [990.79636, 1132.45364]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [17.5, 18.5], "y": [937.62489, 1094.62511]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [18.5, 19.5], "y": [676.88123, 1206.86877]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [19.5, 20.5], "y": [846.62489, 1003.62511]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [20.5, 21.5], "y": [800.06349, 938.93651]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [21.5, 22.5], "y": [739.66394, 908.33606]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [22.5, 23.5], "y": [1045.06349, 1183.93651]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.16, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [11.5, 12.5], "y": [902.54636, 1044.20364]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [12.5, 13.5], "y": [844.30469, 991.19531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [13.5, 14.5], "y": [798.80469, 945.69531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [14.5, 15.5], "y": [753.30469, 900.19531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [15.5, 16.5], "y": [1043.80469, 1190.69531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [16.5, 17.5], "y": [990.79636, 1132.45364]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [17.5, 18.5], "y": [937.62489, 1094.62511]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [18.5, 19.5], "y": [676.88123, 1206.86877]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [19.5, 20.5], "y": [846.62489, 1003.62511]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [20.5, 21.5], "y": [800.06349, 938.93651]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [21.5, 22.5], "y": [739.66394, 908.33606]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [22.5, 23.5], "y": [1045.06349, 1183.93651]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
     {
       "type": "path",
       "data": [
@@ -106,7 +105,7 @@ ORDER BY day;
         {"x": 23, "y": 1114.5}
       ],
       "label": "同星期均值",
-      "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#637a97", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
@@ -120,13 +119,13 @@ ORDER BY day;
         {"x": 18, "y": 1024}
       ],
       "label": "",
-      "style": {"stroke": "#57a4ff", "lineDash": [0, 0], "lineWidth": 2.2, "labelFill": "#57a4ff", "labelFontSize": 16}
+      "style": {"lineDash": [0, 0], "lineWidth": 2.2, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"x": 20, "y": 933}, {"x": 21, "y": 847}, {"x": 22, "y": 999}, {"x": 23, "y": 1092}],
       "label": "",
-      "style": {"stroke": "#57a4ff", "lineDash": [0, 0], "lineWidth": 2.2, "labelFill": "#57a4ff", "labelFontSize": 16}
+      "style": {"lineDash": [0, 0], "lineWidth": 2.2, "labelFontSize": 16}
     },
     {
       "type": "point",
@@ -134,11 +133,9 @@ ORDER BY day;
       "label": "11/12  −242 笔",
       "pulse": false,
       "style": {
-        "fill": "#ff67c5",
-        "stroke": "#0d121b",
+        "fill": "#EF6A6A",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ff67c5",
         "labelFontSize": 16
       }
     },
@@ -148,15 +145,13 @@ ORDER BY day;
       "label": "11/22  +175 笔",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#F2B84B",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ffc64f",
         "labelFontSize": 16
       }
     },
-    {"type": "thresholdX", "threshold": 19, "label": "11/19 缺测", "style": {"stroke": "#637a97", "lineWidth": 1.2, "lineDash": [4, 3], "labelFill": "#637a97", "labelFontSize": 15}}
+    {"type": "thresholdX", "threshold": 19, "label": "11/19 缺测", "style": {"stroke": "#667085", "lineWidth": 1.2, "lineDash": [4, 3], "labelFontSize": 15}}
   ],
   "data": [{"x": 11.5, "y": 650}, {"x": 23.6, "y": 1250}]
 }

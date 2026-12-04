@@ -56,8 +56,7 @@ ORDER BY flagged_days DESC, start_day;
   "subtitle": "同向相邻 ≥3 日成段 · 偏低 4 天，偏高 5 天",
   "axisXTitle": "日期",
   "axisYTitle": "日支付量（笔）",
-  "theme": "midnight",
-  "style": {"palette": ["#57a4ff", "#57a4ff"], "mark": {"line": {"lineWidth": 2}, "point": {"opacity": 0}}},
+  "style": {"mark": {"line": {"lineWidth": 2}, "point": {"opacity": 0}}},
   "annotations": [
     {
       "type": "path",
@@ -94,9 +93,9 @@ ORDER BY flagged_days DESC, start_day;
         {"time": "11/30", "value": 1098.5}
       ],
       "label": "同星期均值",
-      "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#637a97", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
-    {"type": "rangeX", "range": ["11/05", "11/08"], "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "rangeX", "range": ["11/05", "11/08"], "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.16, "lineWidth": 0}},
     {
       "type": "path",
       "data": [
@@ -106,9 +105,9 @@ ORDER BY flagged_days DESC, start_day;
         {"time": "11/08", "value": 739}
       ],
       "label": "11/05–11/08 · 4 天 · 均差 -202 笔",
-      "style": {"stroke": "#ff67c5", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ff67c5", "labelFontSize": 16}
+      "style": {"stroke": "#EF6A6A", "lineDash": [0, 0], "lineWidth": 2.8, "labelFontSize": 16}
     },
-    {"type": "rangeX", "range": ["11/20", "11/24"], "label": "", "style": {"fill": "#29f0b4", "fillOpacity": 0.16, "lineWidth": 0}},
+    {"type": "rangeX", "range": ["11/20", "11/24"], "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.16, "lineWidth": 0}},
     {
       "type": "path",
       "data": [
@@ -119,7 +118,7 @@ ORDER BY flagged_days DESC, start_day;
         {"time": "11/24", "value": 1298}
       ],
       "label": "11/20–11/24 · 5 天 · 均差 +264 笔",
-      "style": {"stroke": "#29f0b4", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#29f0b4", "labelFontSize": 16}
+      "style": {"stroke": "#5B6CFF", "lineDash": [0, 0], "lineWidth": 2.8, "labelFontSize": 16}
     },
     {
       "type": "point",
@@ -127,11 +126,9 @@ ORDER BY flagged_days DESC, start_day;
       "label": "单日异常",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#F2B84B",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ffc64f",
         "labelFontSize": 16
       }
     }

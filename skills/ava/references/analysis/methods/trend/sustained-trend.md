@@ -77,10 +77,9 @@ ORDER BY day;
   "subtitle": "11/16–11/20 连续 5 日达标 · 相邻 7 日均值差 ≥15 人 · 11/19 达到 4 日要求",
   "axisXTitle": "日期",
   "axisYTitle": "活跃人数（人）",
-  "theme": "midnight",
-  "style": {"palette": ["#8194ad", "#57a4ff"], "mark": {"line": {"shape": "line", "lineWidth": 2.45}}},
+  "style": {"palette": ["#667085", "#5B6CFF"], "mark": {"line": {"shape": "line", "lineWidth": 2.45}}},
   "annotations": [
-    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "", "style": {"fill": "#29f0b4", "fillOpacity": 0.12, "lineWidth": 0}},
+    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "", "style": {"fill": "#2DAF9E", "fillOpacity": 0.12, "lineWidth": 0}},
     {
       "type": "target",
       "data": [
@@ -93,7 +92,7 @@ ORDER BY day;
         {"time": "11/20", "value": 970.71429}
       ],
       "label": "此前 7 日均值",
-      "style": {"stroke": "#b39cff", "lineWidth": 1.5, "lineDash": [5, 3], "labelFill": "#b39cff", "labelFontSize": 15}
+      "style": {"stroke": "#8B6FD6", "lineWidth": 1.5, "lineDash": [5, 3], "labelFontSize": 15}
     },
     {
       "type": "point",
@@ -101,11 +100,9 @@ ORDER BY day;
       "label": "达到持续标准",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#F2B84B",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ffc64f",
         "labelFontSize": 16
       }
     }
@@ -129,7 +126,7 @@ ORDER BY day;
 }
 ```
 
-Plot `value` in gray, `recent_mean` in blue, and `prior_mean` as the dashed reference on the same axis. Shade each supported same-direction run from its observed start, and mark the first day `sustained_flag` becomes true. Use the query gap, window length, and minimum duration in the caption. Break paths at incomplete windows or missing dates.
+Mute daily `value` and emphasize `recent_mean`. Draw `prior_mean` as a dashed reference on the same axis. Shade each supported same-direction run from its observed start, and mark the first day `sustained_flag` becomes true. Use the query gap, window length, and minimum duration in the caption. Break paths at incomplete windows or missing dates.
 
 ## Interpretation
 

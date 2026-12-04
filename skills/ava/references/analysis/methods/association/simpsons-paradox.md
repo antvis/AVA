@@ -65,49 +65,47 @@ FROM summary ORDER BY stratum NULLS LAST;
     "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
   },
   "annotations": [
-    {"type": "range", "data": {"x": [0, 100], "y": [2.62, 3.38]}, "label": "", "style": {"fill": "#ffc64f", "fillOpacity": 0.09, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": 25, "y": 3.86}, "label": "● 方案 A", "style": {"labelFill": "#57a4ff", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 72, "y": 3.86}, "label": "● 方案 B", "style": {"labelFill": "#ff67c5", "labelFontSize": 15}},
+    {"type": "range", "data": {"x": [0, 100], "y": [2.62, 3.38]}, "label": "", "style": {"fill": "#F2B84B", "fillOpacity": 0.09, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "text", "data": {"x": 25, "y": 3.86}, "label": "● 方案 A", "style": {"labelFill": "#4655B9", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 72, "y": 3.86}, "label": "● 方案 B", "style": {"labelFill": "#28807A", "labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": 0, "y": 0.38}, {"x": 100, "y": 0.38}],
       "label": "",
-      "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#637a97", "labelFontSize": 15}
+      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
     },
-    {"type": "text", "data": {"x": 0, "y": 0.18}, "label": "0%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 20, "y": 0.18}, "label": "20%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 40, "y": 0.18}, "label": "40%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 60, "y": 0.18}, "label": "60%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 80, "y": 0.18}, "label": "80%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 100, "y": 0.18}, "label": "100%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": -10, "y": 3}, "label": "整体", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0, "y": 0.18}, "label": "0%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 20, "y": 0.18}, "label": "20%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 40, "y": 0.18}, "label": "40%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 60, "y": 0.18}, "label": "60%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 80, "y": 0.18}, "label": "80%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 100, "y": 0.18}, "label": "100%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": -10, "y": 3}, "label": "整体", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": 74, "y": 3}, {"x": 33.8, "y": 3}],
       "label": "",
-      "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#637a97", "labelFontSize": 15}
+      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
     },
-    {"type": "text", "data": {"x": 74, "y": 3.24}, "label": "74.0% · n=1,000", "style": {"labelFill": "#57a4ff", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 33.8, "y": 2.76}, "label": "33.8% · n=1,000", "style": {"labelFill": "#ff67c5", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": -10, "y": 2}, "label": "低意向", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 20, "y": 2}, {"x": 28, "y": 2}], "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#637a97", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 20, "y": 2.24}, "label": "20.0% · n=100", "style": {"labelFill": "#57a4ff", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 28, "y": 1.76}, "label": "28.0% · n=900", "style": {"labelFill": "#ff67c5", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": -10, "y": 1}, "label": "高意向", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 80, "y": 1}, {"x": 86, "y": 1}], "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#637a97", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 80, "y": 1.24}, "label": "80.0% · n=900", "style": {"labelFill": "#57a4ff", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 86, "y": 0.76}, "label": "86.0% · n=100", "style": {"labelFill": "#ff67c5", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": 74, "y": 3.24}, "label": "74.0% · n=1,000", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": 33.8, "y": 2.76}, "label": "33.8% · n=1,000", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": -10, "y": 2}, "label": "低意向", "style": {"labelFontSize": 15}},
+    {"type": "path", "data": [{"x": 20, "y": 2}, {"x": 28, "y": 2}], "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 20, "y": 2.24}, "label": "20.0% · n=100", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": 28, "y": 1.76}, "label": "28.0% · n=900", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": -10, "y": 1}, "label": "高意向", "style": {"labelFontSize": 15}},
+    {"type": "path", "data": [{"x": 80, "y": 1}, {"x": 86, "y": 1}], "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 80, "y": 1.24}, "label": "80.0% · n=900", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
+    {"type": "text", "data": {"x": 86, "y": 0.76}, "label": "86.0% · n=100", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
     {
       "type": "point",
       "data": [{"x": 74, "y": 3}, {"x": 20, "y": 2}, {"x": 80, "y": 1}],
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#57a4ff",
-        "stroke": "#0d121b",
+        "fill": "#5B6CFF",
         "lineWidth": 1,
         "size": 4,
-        "labelFill": "#57a4ff",
         "labelFontSize": 15
       }
     },
@@ -117,17 +115,14 @@ FROM summary ORDER BY stratum NULLS LAST;
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#ff67c5",
-        "stroke": "#0d121b",
+        "fill": "#2DAF9E",
         "lineWidth": 1,
         "size": 4,
-        "labelFill": "#ff67c5",
         "labelFontSize": 15
       }
     }
   ],
-  "subtitle": "B 分层均领先 · 汇总落后 40.2 pp · 高意向流量 A 90% / B 10%",
-  "theme": "midnight"
+  "subtitle": "B 分层均领先 · 汇总落后 40.2 pp · 高意向流量 A 90% / B 10%"
 }
 ```
 

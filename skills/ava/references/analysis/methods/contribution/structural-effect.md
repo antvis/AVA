@@ -67,11 +67,10 @@ ORDER BY segment NULLS LAST;
   "title": "结构效应分析",
   "subtitle": "转化率下降 8.7 pp · 组内表现改善，复访用户占比从 80% 降至 30%",
   "axisYTitle": "整体转化率（%）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
     "axis": {"labelFontSize": 14},
-    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+    "mark": {"link": {"lineDash": [4, 3]}}
   },
   "data": [
     {"category": "基准期 28.0%", "value": 28.0},

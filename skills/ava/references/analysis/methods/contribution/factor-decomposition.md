@@ -77,11 +77,10 @@ FROM effects;
   "title": "指标因素拆解",
   "subtitle": "销售额减少 12.11 万元 · 销量 327 → 103 件 · 单位成交额 520 → 475 元",
   "axisYTitle": "销售额（万元）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
     "axis": {"labelFontSize": 14},
-    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+    "mark": {"link": {"lineDash": [4, 3]}}
   },
   "data": [
     {"category": "基准期 17.00", "value": 17.004},

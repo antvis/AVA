@@ -47,42 +47,41 @@ FROM stats ORDER BY segment NULLS LAST;
   "type": "scatter",
   "title": "特殊分布分析",
   "subtitle": "720 条请求 · 20 ms 等宽分箱 · P50 89.5 ms，P90 258.5 ms",
-  "theme": "midnight",
   "axisXTitle": "响应耗时（毫秒）",
   "axisYTitle": "请求数（条）",
   "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
   "annotations": [
-    {"type": "range", "data": {"x": [41.25, 58.75], "y": [0, 39]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [61.25, 78.75], "y": [0, 204]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [81.25, 98.75], "y": [0, 172]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [101.25, 118.75], "y": [0, 18]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [121.25, 138.75], "y": [0, 1]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [141.25, 158.75], "y": [0, 1]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [161.25, 178.75], "y": [0, 10]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [181.25, 198.75], "y": [0, 22]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [201.25, 218.75], "y": [0, 45]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [221.25, 238.75], "y": [0, 74]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [241.25, 258.75], "y": [0, 66]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [261.25, 278.75], "y": [0, 45]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [281.25, 298.75], "y": [0, 21]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [301.25, 318.75], "y": [0, 2]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [41.25, 58.75], "y": [0, 39]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [61.25, 78.75], "y": [0, 204]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [81.25, 98.75], "y": [0, 172]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [101.25, 118.75], "y": [0, 18]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [121.25, 138.75], "y": [0, 1]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [141.25, 158.75], "y": [0, 1]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [161.25, 178.75], "y": [0, 10]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [181.25, 198.75], "y": [0, 22]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [201.25, 218.75], "y": [0, 45]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [221.25, 238.75], "y": [0, 74]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [241.25, 258.75], "y": [0, 66]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [261.25, 278.75], "y": [0, 45]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [281.25, 298.75], "y": [0, 21]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [301.25, 318.75], "y": [0, 2]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {
       "type": "path",
       "data": [{"x": 89.55, "y": 0}, {"x": 89.55, "y": 215.424}],
       "label": "P50 89.5 ms",
-      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"x": 141.04778, "y": 0}, {"x": 141.04778, "y": 225.216}],
       "label": "均值 141.0 ms",
-      "style": {"stroke": "#bfcee6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#bfcee6", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"x": 258.54, "y": 0}, {"x": 258.54, "y": 173.808}],
       "label": "P90 258.5 ms",
-      "style": {"stroke": "#29f0b4", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#29f0b4", "labelFontSize": 16}
+      "style": {"stroke": "#2DAF9E", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     }
   ],
   "data": [{"x": 35, "y": 0}, {"x": 325, "y": 244.8}]

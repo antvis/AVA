@@ -94,10 +94,12 @@ Run the selected method and keep the result columns that support the requested c
 
 Build fresh `data`, titles, and data-dependent `annotations` from those results. Keep the method's visual roles such as a dashed reference, a shaded qualifying interval, a focal outline, and distinct colors for signed movement or comparison groups. Derive label anchors and axis or grid bounds for the resulting domain. Coordinate-only scatter rows in diagram examples set the bounds. The intervals, points, and text in `annotations` carry the evidence in those diagrams.
 
-GPT-Vis 1.4.1 assigns ordinal colors in the order groups appear. Generate `style.palette` from the final rows in that order, using the method's color roles. For example, the signed-bar examples assign the `group` field from each row's sign.
+Method templates inherit the GPT-Vis default theme. When the user requests a different theme, set `config.theme` and adapt any explicit series, reference, or annotation colors to the same roles in that theme. Keep those color roles consistent across companion charts and check the contrast of labels drawn over marks.
+
+GPT-Vis 1.4.1 assigns ordinal colors in the order groups appear. When colors represent fixed roles, generate `style.palette` from the final rows in that order. This signed-bar example uses colors from the default theme and palette.
 
 ```js
-const colorByDirection = { '增加': '#57a4ff', '减少': '#ff67c5', '持平': '#8194ad' };
+const colorByDirection = { '增加': '#5B6CFF', '减少': '#EF6A6A', '持平': '#667085' };
 const groups = [...new Set(config.data.map((row) => row.group))];
 config.style = { ...config.style, palette: groups.map((group) => colorByDirection[group]) };
 ```

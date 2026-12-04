@@ -49,9 +49,8 @@ FROM metrics ORDER BY position;
   "title": "集中度分析",
   "subtitle": "全量 24 款 · 前 3 款贡献 52.1% · HHI 0.129 · 展示前 8 款",
   "axisYTitle": "单品销售额占比（%）",
-  "theme": "midnight",
-  "style": {"palette": ["#57a4ff", "#637a97"], "label": {"fontSize": 14}},
-  "annotations": [],
+  "style": {"label": {"fontSize": 14}},
+  "annotations": [{"type": "highlight", "data": {"group": "前三商品"}, "label": "", "style": {"dimOpacity": 0.5}}],
   "data": [
     {"category": "SKU 01", "value": 29.3, "group": "前三商品"},
     {"category": "SKU 02", "value": 13.8, "group": "前三商品"},

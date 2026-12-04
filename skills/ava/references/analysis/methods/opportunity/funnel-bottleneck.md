@@ -89,10 +89,9 @@ ORDER BY stage_order;
     "type": "funnel",
     "title": "漏斗瓶颈分析",
     "subtitle": "7 天成熟队列 · 最终转化 30.0% · 访问 → 注册流失最多",
-    "theme": "midnight",
     "style": {
-      "palette": ["#57a4ff", "#ff67c5", "#29f0b4"],
-      "mark": {"interval": {"radius": 3, "fillOpacity": 0.72, "stroke": "#0d121b", "lineWidth": 1}}
+      "palette": ["#5B6CFF", "#EF6A6A", "#2DAF9E"],
+      "mark": {"interval": {"radius": 3, "fillOpacity": 0.72, "lineWidth": 1}}
     },
     "data": [
       {"category": "访问", "value": 1000},
@@ -105,12 +104,11 @@ ORDER BY stage_order;
     "title": "各步提高 1 pp 对最终购买的影响",
     "subtitle": "单步改善情景 · 固定下游转化率 · 注册 → 购买优先",
     "axisYTitle": "条件新增购买（人）",
-    "style": {"palette": ["#ffc64f", "#8194ad"]},
+    "annotations": [{"type": "highlight", "data": {"group": "情景增量最大"}, "label": "", "style": {"dimOpacity": 0.5}}],
     "data": [
       {"category": "注册 → 购买", "value": 6.2, "group": "情景增量最大"},
       {"category": "访问 → 注册", "value": 4.84, "group": "其余步骤"}
-    ],
-    "theme": "midnight"
+    ]
   }
 ]
 ```

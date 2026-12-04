@@ -68,11 +68,9 @@ ORDER BY scope, stratum NULLS LAST;
         "label": "",
         "pulse": false,
         "style": {
-          "fill": "#57a4ff",
-          "stroke": "#0d121b",
+          "fill": "#5B6CFF",
           "lineWidth": 1,
           "size": 3,
-          "labelFill": "#57a4ff",
           "labelFontSize": 15
         }
       },
@@ -80,10 +78,9 @@ ORDER BY scope, stratum NULLS LAST;
         "type": "path",
         "data": [{"x": 8, "y": 52.89863}, {"x": 62, "y": 94.20034}],
         "label": "",
-        "style": {"stroke": "#57a4ff", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#57a4ff", "labelFontSize": 15}
+        "style": {"lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
       }
-    ],
-    "theme": "midnight"
+    ]
   },
   {
     "type": "scatter",
@@ -107,11 +104,9 @@ ORDER BY scope, stratum NULLS LAST;
         "label": "",
         "pulse": false,
         "style": {
-          "fill": "#29f0b4",
-          "stroke": "#0d121b",
+          "fill": "#2DAF9E",
           "lineWidth": 1,
           "size": 3,
-          "labelFill": "#29f0b4",
           "labelFontSize": 15
         }
       },
@@ -119,10 +114,9 @@ ORDER BY scope, stratum NULLS LAST;
         "type": "path",
         "data": [{"x": 11, "y": 70.31438}, {"x": 67, "y": 92.32937}],
         "label": "",
-        "style": {"stroke": "#29f0b4", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#29f0b4", "labelFontSize": 15}
+        "style": {"stroke": "#2DAF9E", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
       }
-    ],
-    "theme": "midnight"
+    ]
   },
   {
     "type": "scatter",
@@ -146,11 +140,9 @@ ORDER BY scope, stratum NULLS LAST;
         "label": "",
         "pulse": false,
         "style": {
-          "fill": "#ff67c5",
-          "stroke": "#0d121b",
+          "fill": "#EF6A6A",
           "lineWidth": 1,
           "size": 3,
-          "labelFill": "#ff67c5",
           "labelFontSize": 15
         }
       },
@@ -158,10 +150,9 @@ ORDER BY scope, stratum NULLS LAST;
         "type": "path",
         "data": [{"x": 16, "y": 90.78565}, {"x": 62, "y": 89.16745}],
         "label": "",
-        "style": {"stroke": "#ff67c5", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#ff67c5", "labelFontSize": 15}
+        "style": {"stroke": "#EF6A6A", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
       }
-    ],
-    "theme": "midnight"
+    ]
   }
 ]
 ```

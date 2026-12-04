@@ -69,7 +69,7 @@ ORDER BY b.bin_id;
     "subtitle": "24 对观测 · 4 个等宽分箱 · 最后两箱均值仅差 2.2 分",
     "axisXTitle": "投入时长（分钟）",
     "axisYTitle": "得分（分）",
-    "style": {"palette": ["#57a4ff"], "mark": {"point": {"size": 3.5, "fillOpacity": 0.4, "strokeOpacity": 0.4}}},
+    "style": {"mark": {"point": {"size": 3.5, "fillOpacity": 0.4, "strokeOpacity": 0.4}}},
     "data": [
       {"x": 2, "y": 39},
       {"x": 5, "y": 46},
@@ -97,7 +97,7 @@ ORDER BY b.bin_id;
       {"x": 82, "y": 90}
     ],
     "annotations": [
-      {"type": "range", "data": {"x": [42, 82], "y": [30, 100]}, "label": "", "style": {"fill": "#ffc64f", "fillOpacity": 0.065, "lineWidth": 0}},
+      {"type": "range", "data": {"x": [42, 82], "y": [30, 100]}, "label": "", "style": {"fill": "#8B6FD6", "fillOpacity": 0.065, "lineWidth": 0}},
       {
         "type": "path",
         "data": [
@@ -107,7 +107,7 @@ ORDER BY b.bin_id;
           {"x": 72.5, "y": 89.33333}
         ],
         "label": "分箱均值",
-        "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#ffc64f", "labelFontSize": 15}
+        "style": {"stroke": "#8B6FD6", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
       },
       {
         "type": "point",
@@ -115,16 +115,13 @@ ORDER BY b.bin_id;
         "label": "观察到的平台区间",
         "pulse": false,
         "style": {
-          "fill": "#ffc64f",
-          "stroke": "#0d121b",
+          "fill": "#8B6FD6",
           "lineWidth": 1,
           "size": 4,
-          "labelFill": "#ffc64f",
           "labelFontSize": 15
         }
       }
-    ],
-    "theme": "midnight"
+    ]
   },
   {
     "type": "scatter",
@@ -134,16 +131,15 @@ ORDER BY b.bin_id;
     "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
     "data": [{"x": 2, "y": 0}, {"x": 82, "y": 8}],
     "annotations": [
-      {"type": "range", "data": {"x": [3, 21], "y": [0, 6]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [23, 41], "y": [0, 5]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [43, 61], "y": [0, 7]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [63, 81], "y": [0, 6]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
+      {"type": "range", "data": {"x": [3, 21], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
+      {"type": "range", "data": {"x": [23, 41], "y": [0, 5]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
+      {"type": "range", "data": {"x": [43, 61], "y": [0, 7]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
+      {"type": "range", "data": {"x": [63, 81], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
       {"type": "text", "data": {"x": 12, "y": 6.32}, "label": "n=6"},
       {"type": "text", "data": {"x": 32, "y": 5.32}, "label": "n=5"},
       {"type": "text", "data": {"x": 52, "y": 7.32}, "label": "n=7"},
       {"type": "text", "data": {"x": 72, "y": 6.32}, "label": "n=6"}
-    ],
-    "theme": "midnight"
+    ]
   }
 ]
 ```

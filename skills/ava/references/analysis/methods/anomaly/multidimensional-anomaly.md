@@ -56,26 +56,25 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
     "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
   },
   "annotations": [
-    {"type": "text", "data": {"x": 1.3, "y": 2.58}, "label": "线上商城", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 2.3, "y": 2.58}, "label": "合作渠道", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 3.3, "y": 2.58}, "label": "直营门店", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.68, "stroke": "#ffc64f", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "-112", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.37, "stroke": "#29364a", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "-53", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.15, "stroke": "#29364a", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-9", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.29, "stroke": "#29364a", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "+37", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.45, "stroke": "#29364a", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "0", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#8194ad", "fillOpacity": 0.16, "stroke": "#29364a", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "缺测", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}}
+    {"type": "text", "data": {"x": 1.3, "y": 2.58}, "label": "线上商城", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 2.3, "y": 2.58}, "label": "合作渠道", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.3, "y": 2.58}, "label": "直营门店", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南", "style": {"labelFontSize": 15}},
+    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.68, "stroke": "#1F2937", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "-112", "style": {"labelFontSize": 18}},
+    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.37, "stroke": "#D0D5DD", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "-53", "style": {"labelFontSize": 18}},
+    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.15, "stroke": "#D0D5DD", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-9", "style": {"labelFontSize": 18}},
+    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.29, "stroke": "#D0D5DD", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "+37", "style": {"labelFontSize": 18}},
+    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#D0D5DD", "fillOpacity": 0.45, "stroke": "#D0D5DD", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "0", "style": {"labelFontSize": 18}},
+    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.24, "stroke": "#D0D5DD", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "缺测", "style": {"labelFontSize": 18}}
   ],
-  "subtitle": "11/13 履约量相对各单元历史基准 · 华东 × 线上商城短缺 112 单 · 1 个格缺测",
-  "theme": "midnight"
+  "subtitle": "11/13 履约量相对各单元历史基准 · 华东 × 线上商城短缺 112 单 · 1 个格缺测"
 }
 ```
 

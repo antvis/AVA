@@ -60,73 +60,72 @@ ORDER BY ABS(delta) DESC, product NULLS LAST;
   "type": "scatter",
   "title": "递归下钻分析",
   "subtitle": "华东 → 线上商城 · 父级减少 14.81 万元 · 智能手表贡献最大",
-  "theme": "midnight",
   "style": {
     "axis": {"line": false, "tick": false, "grid": false, "labelOpacity": 0, "labelFillOpacity": 0, "titleOpacity": 0},
     "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "opacity": 0, "size": 1}}
   },
   "annotations": [
-    {"type": "range", "data": {"x": [-14.53159, 3.17326], "y": [0.57, 4.46]}, "label": "", "style": {"fill": "#131b28", "fillOpacity": 1, "stroke": "#29364a", "lineWidth": 0.8}},
+    {"type": "range", "data": {"x": [-14.53159, 3.17326], "y": [0.57, 4.46]}, "label": "", "style": {"fill": "#E7EAF0", "fillOpacity": 0.28, "stroke": "#D0D5DD", "lineWidth": 0.8}},
     {
       "type": "path",
       "data": [{"x": -12, "y": 0.57}, {"x": -12, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#29364a", "lineDash": [0, 0], "lineWidth": 0.55, "labelFill": "#29364a", "labelFontSize": 16}
+      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": -12, "y": 0.34}, "label": "−12", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": -12, "y": 0.34}, "label": "−12", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": -9, "y": 0.57}, {"x": -9, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#29364a", "lineDash": [0, 0], "lineWidth": 0.55, "labelFill": "#29364a", "labelFontSize": 16}
+      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": -9, "y": 0.34}, "label": "−9", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": -9, "y": 0.34}, "label": "−9", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": -6, "y": 0.57}, {"x": -6, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#29364a", "lineDash": [0, 0], "lineWidth": 0.55, "labelFill": "#29364a", "labelFontSize": 16}
+      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": -6, "y": 0.34}, "label": "−6", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": -6, "y": 0.34}, "label": "−6", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": -3, "y": 0.57}, {"x": -3, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#29364a", "lineDash": [0, 0], "lineWidth": 0.55, "labelFill": "#29364a", "labelFontSize": 16}
+      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": -3, "y": 0.34}, "label": "−3", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": -3, "y": 0.34}, "label": "−3", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": 0, "y": 0.57}, {"x": 0, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.2, "labelFill": "#637a97", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": 0, "y": 0.34}, "label": "0", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0, "y": 0.34}, "label": "0", "style": {"labelFontSize": 15}},
     {
       "type": "path",
       "data": [{"x": 3, "y": 0.57}, {"x": 3, "y": 4.46}],
       "label": "",
-      "style": {"stroke": "#29364a", "lineDash": [0, 0], "lineWidth": 0.55, "labelFill": "#29364a", "labelFontSize": 16}
+      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": -5.67916, "y": 0.08}, "label": "销售额变化（万元）", "style": {"labelFill": "#f2f6ff", "labelFontSize": 16}},
-    {"type": "text", "data": {"x": 6.53718, "y": 4.64}, "label": "占父级净变动", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
-    {"type": "range", "data": {"x": [-12.1115, 0], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 4}, "label": "智能手表", "style": {"labelFill": "#bfcee6", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": -13.5633, "y": 4}, "label": "−12.11", "style": {"labelFill": "#ff67c5", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 4}, "label": "81.8%", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-3.136, 0], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 3}, "label": "无线耳机", "style": {"labelFill": "#bfcee6", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": -4.5878, "y": 3}, "label": "−3.14", "style": {"labelFill": "#ff67c5", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 3}, "label": "21.2%", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0, 0.6258], "y": [1.74, 2.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 2}, "label": "移动电源", "style": {"labelFill": "#bfcee6", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": 2.0776, "y": 2}, "label": "+0.63", "style": {"labelFill": "#57a4ff", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 2}, "label": "−4.2%", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-0.1869, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 1}, "label": "充电套装", "style": {"labelFill": "#bfcee6", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": -1.6387, "y": 1}, "label": "−0.19", "style": {"labelFill": "#ff67c5", "labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 1}, "label": "1.3%", "style": {"labelFill": "#f2f6ff", "labelFontSize": 15}}
+    {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": -5.67916, "y": 0.08}, "label": "销售额变化（万元）", "style": {"labelFontSize": 16}},
+    {"type": "text", "data": {"x": 6.53718, "y": 4.64}, "label": "占父级净变动", "style": {"labelFontSize": 16}},
+    {"type": "range", "data": {"x": [-12.1115, 0], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "text", "data": {"x": -16.30207, "y": 4}, "label": "智能手表", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": -13.5633, "y": 4}, "label": "−12.11", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 6.53718, "y": 4}, "label": "81.8%", "style": {"labelFontSize": 15}},
+    {"type": "range", "data": {"x": [-3.136, 0], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "text", "data": {"x": -16.30207, "y": 3}, "label": "无线耳机", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": -4.5878, "y": 3}, "label": "−3.14", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 6.53718, "y": 3}, "label": "21.2%", "style": {"labelFontSize": 15}},
+    {"type": "range", "data": {"x": [0, 0.6258], "y": [1.74, 2.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
+    {"type": "text", "data": {"x": -16.30207, "y": 2}, "label": "移动电源", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 2.0776, "y": 2}, "label": "+0.63", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 6.53718, "y": 2}, "label": "−4.2%", "style": {"labelFontSize": 15}},
+    {"type": "range", "data": {"x": [-0.1869, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "text", "data": {"x": -16.30207, "y": 1}, "label": "充电套装", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": -1.6387, "y": 1}, "label": "−0.19", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 6.53718, "y": 1}, "label": "1.3%", "style": {"labelFontSize": 15}}
   ],
   "data": [{"x": -18.07256, "y": 0}, {"x": 8.83881, "y": 5}]
 }

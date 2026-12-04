@@ -67,22 +67,21 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
   "subtitle": "整体销售额 −3.88 万元 · 11/08–11/14 对比 11/01–11/07",
   "axisYTitle": "销售额变化（万元）",
   "label": false,
-  "theme": "midnight",
   "style": {
-    "palette": ["#ff67c5", "#57a4ff"],
-    "mark": {"interval": {"radius": 3, "fillOpacity": 0.88, "stroke": "transparent"}},
+    "palette": ["#EF6A6A", "#5B6CFF"],
+    "mark": {"interval": {"radius": 3, "fillOpacity": 0.82, "stroke": "transparent"}},
     "label": {"fontSize": 15}
   },
   "annotations": [
-    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.3}},
-    {"type": "text", "data": {"category": "华东", "value": -16.5808}, "label": "−18.48", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华东", "value": 13.8}, "label": "−16.9%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"category": "华南", "value": 9.167}, "label": "+11.07", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华南", "value": 13.8}, "label": "9.8%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"category": "西部", "value": 9.0158}, "label": "+10.92", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
-    {"type": "text", "data": {"category": "西部", "value": 13.8}, "label": "9.8%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
-    {"type": "text", "data": {"category": "华北", "value": -5.478}, "label": "−7.38", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华北", "value": 13.8}, "label": "−6.7%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}}
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.3}},
+    {"type": "text", "data": {"category": "华东", "value": -16.5808}, "label": "−18.48", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华东", "value": 13.8}, "label": "−16.9%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"category": "华南", "value": 9.167}, "label": "+11.07", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华南", "value": 13.8}, "label": "9.8%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"category": "西部", "value": 9.0158}, "label": "+10.92", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"category": "西部", "value": 13.8}, "label": "9.8%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"category": "华北", "value": -5.478}, "label": "−7.38", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华北", "value": 13.8}, "label": "−6.7%", "style": {"labelFontSize": 15}}
   ],
   "data": [
     {"category": "华东", "value": -18.4808, "group": "减少"},

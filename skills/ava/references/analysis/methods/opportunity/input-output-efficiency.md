@@ -44,7 +44,6 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
   "type": "scatter",
   "title": "投入产出效率分析",
   "subtitle": "站内推荐 4.62× · 同一归因窗口 · 组合基准 3.10×",
-  "theme": "midnight",
   "axisXTitle": "投放额（万元）",
   "axisYTitle": "归因收入（万元）",
   "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
@@ -53,7 +52,7 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
       "type": "path",
       "data": [{"x": 0, "y": 0}, {"x": 9.34925, "y": 29}],
       "label": "组合收入投放比 3.10×",
-      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "point",
@@ -61,11 +60,9 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#57a4ff",
-        "stroke": "#0d121b",
+        "fill": "#5B6CFF",
         "lineWidth": 1.2,
         "size": 3.4,
-        "labelFill": "#57a4ff",
         "labelFontSize": 16
       }
     },
@@ -75,35 +72,31 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#ff67c5",
-        "stroke": "#0d121b",
+        "fill": "#EF6A6A",
         "lineWidth": 1.2,
         "size": 3.4,
-        "labelFill": "#ff67c5",
         "labelFontSize": 16
       }
     },
-    {"type": "text", "data": {"x": 5.8, "y": 23.81}, "label": "品牌搜索", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 5.8, "y": 23.81}, "label": "品牌搜索", "style": {"labelFontSize": 14}},
     {
       "type": "point",
       "data": {"x": 4.2, "y": 19.4},
       "label": "站内推荐  4.62×",
       "pulse": false,
       "style": {
-        "fill": "#57a4ff",
-        "stroke": "#0d121b",
+        "fill": "#5B6CFF",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#57a4ff",
         "labelFontSize": 16
       }
     },
-    {"type": "text", "data": {"x": 3.3, "y": 14.31}, "label": "内容合作", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
-    {"type": "text", "data": {"x": 5.3, "y": 15.91}, "label": "线下引流", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
-    {"type": "text", "data": {"x": 8.7, "y": 23.21}, "label": "短视频", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
-    {"type": "text", "data": {"x": 2.1, "y": 9.31}, "label": "短信召回", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
-    {"type": "text", "data": {"x": 7.1, "y": 16.51}, "label": "信息流", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
-    {"type": "text", "data": {"x": 4.54, "y": 11.21}, "label": "联盟广告", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}}
+    {"type": "text", "data": {"x": 3.3, "y": 14.31}, "label": "内容合作", "style": {"labelFontSize": 14}},
+    {"type": "text", "data": {"x": 5.3, "y": 15.91}, "label": "线下引流", "style": {"labelFontSize": 14}},
+    {"type": "text", "data": {"x": 8.7, "y": 23.21}, "label": "短视频", "style": {"labelFontSize": 14}},
+    {"type": "text", "data": {"x": 2.1, "y": 9.31}, "label": "短信召回", "style": {"labelFontSize": 14}},
+    {"type": "text", "data": {"x": 7.1, "y": 16.51}, "label": "信息流", "style": {"labelFontSize": 14}},
+    {"type": "text", "data": {"x": 4.54, "y": 11.21}, "label": "联盟广告", "style": {"labelFontSize": 14}}
   ],
   "data": [{"x": 0, "y": 0}, {"x": 10, "y": 29}]
 }

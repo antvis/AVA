@@ -71,36 +71,31 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
   "subtitle": "整体 / 华东  129 / 75 · 11/01 为 100",
   "axisXTitle": "日期",
   "axisYTitle": "订单量指数",
-  "theme": "midnight",
-  "style": {"palette": ["#29f0b4", "#57a4ff", "#ff67c5"], "mark": {"line": {"shape": "line", "lineWidth": 2.2}}},
+  "style": {"palette": ["#2DAF9E", "#5B6CFF", "#EF6A6A"], "mark": {"line": {"shape": "line", "lineWidth": 2.2}}},
   "annotations": [
-    {"type": "thresholdY", "threshold": 100, "label": "", "style": {"stroke": "#637a97", "lineWidth": 1, "lineDash": [4, 3]}},
+    {"type": "thresholdY", "threshold": 100, "label": "", "style": {"stroke": "#667085", "lineWidth": 1, "lineDash": [4, 3]}},
     {
       "type": "point",
       "data": {"time": "11/14", "value": 192},
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#29f0b4",
-        "stroke": "#0d121b",
+        "fill": "#2DAF9E",
         "lineWidth": 1.2,
         "size": 3.2,
-        "labelFill": "#29f0b4",
         "labelFontSize": 16
       }
     },
-    {"type": "text", "data": {"time": "11/14", "value": 197}, "label": "华南  192", "style": {"labelFill": "#29f0b4", "labelFontSize": 15}},
+    {"type": "text", "data": {"time": "11/14", "value": 197}, "label": "华南  192", "style": {"labelFontSize": 15}},
     {
       "type": "point",
       "data": {"time": "11/14", "value": 144.53782},
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#b39cff",
-        "stroke": "#0d121b",
+        "fill": "#8B6FD6",
         "lineWidth": 1.2,
         "size": 3.2,
-        "labelFill": "#b39cff",
         "labelFontSize": 16
       }
     },
@@ -110,30 +105,26 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#57a4ff",
-        "stroke": "#0d121b",
+        "fill": "#5B6CFF",
         "lineWidth": 1.2,
         "size": 3.2,
-        "labelFill": "#57a4ff",
         "labelFontSize": 16
       }
     },
-    {"type": "text", "data": {"time": "11/14", "value": 134.01879}, "label": "整体  129", "style": {"labelFill": "#57a4ff", "labelFontSize": 15}},
+    {"type": "text", "data": {"time": "11/14", "value": 134.01879}, "label": "整体  129", "style": {"labelFontSize": 15}},
     {
       "type": "point",
       "data": {"time": "11/14", "value": 75.2381},
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#ff67c5",
-        "stroke": "#0d121b",
+        "fill": "#EF6A6A",
         "lineWidth": 1.2,
         "size": 3.2,
-        "labelFill": "#ff67c5",
         "labelFontSize": 16
       }
     },
-    {"type": "text", "data": {"time": "11/14", "value": 80.2381}, "label": "华东  75", "style": {"labelFill": "#ff67c5", "labelFontSize": 15}}
+    {"type": "text", "data": {"time": "11/14", "value": 80.2381}, "label": "华东  75", "style": {"labelFontSize": 15}}
   ],
   "data": [
     {"time": "11/01", "value": 100, "group": "华南"},

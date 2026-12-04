@@ -54,11 +54,10 @@ FROM components ORDER BY population_class;
   "title": "新增流失存量分解",
   "subtitle": "订单净增 191 单 · 按门店是否在两期有活动分组",
   "axisYTitle": "订单量（单）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
     "axis": {"labelFontSize": 14},
-    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+    "mark": {"link": {"lineDash": [4, 3]}}
   },
   "data": [
     {"category": "基准期 1,152", "value": 1152},

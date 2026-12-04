@@ -81,16 +81,14 @@ ORDER BY segment NULLS LAST, period_start;
   "subtitle": "高频会员连续 6 期领先 · 新注册差异反转 · 实质差异 ≥2 pp",
   "axisXTitle": "观察月",
   "axisYTitle": "与其余会员的续订率差（百分点）",
-  "theme": "midnight",
   "style": {
-    "palette": ["#57a4ff", "#29f0b4", "#ffc64f", "#ff67c5"],
     "mark": {"line": {"lineWidth": 2.3}, "point": {"size": 3.5}}
   },
   "annotations": [
-    {"type": "rangeY", "range": [-2, 2], "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.18, "lineWidth": 0}},
-    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.2}},
-    {"type": "thresholdY", "threshold": -2, "label": "", "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.25, "labelFill": "#637a97", "labelFontSize": 16}},
-    {"type": "thresholdY", "threshold": 2, "label": "±2 pp", "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.25, "labelFill": "#637a97", "labelFontSize": 16}}
+    {"type": "rangeY", "range": [-2, 2], "label": "", "style": {"fill": "#667085", "fillOpacity": 0.18, "lineWidth": 0}},
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2}},
+    {"type": "thresholdY", "threshold": -2, "label": "", "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.25, "labelFontSize": 16}},
+    {"type": "thresholdY", "threshold": 2, "label": "±2 pp", "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.25, "labelFontSize": 16}}
   ],
   "data": [
     {"time": "06 月", "value": 15.15351, "group": "高频会员"},

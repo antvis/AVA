@@ -57,40 +57,37 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
   "subtitle": "候选 11/08 · 前后各 14 日均值 43.1 → 28.8 分钟",
   "axisXTitle": "日期",
   "axisYTitle": "日均拣货耗时（分钟）",
-  "theme": "midnight",
-  "style": {"palette": ["#57a4ff", "#ff67c5"], "mark": {"line": {"shape": "line", "lineWidth": 2.5}}},
+  "style": {"mark": {"line": {"shape": "line", "lineWidth": 2.5}}},
   "annotations": [
-    {"type": "rangeX", "range": ["11/08", "11/21"], "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.065, "lineWidth": 0}},
+    {"type": "rangeX", "range": ["11/08", "11/21"], "label": "", "style": {"fill": "#2DAF9E", "fillOpacity": 0.065, "lineWidth": 0}},
     {
       "type": "path",
       "data": [{"time": "11/07", "value": 44.4}, {"time": "11/08", "value": 29.8}],
       "label": "",
-      "style": {"stroke": "#b39cff", "lineDash": [0, 0], "lineWidth": 2.5, "labelFill": "#b39cff", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 2.5, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"time": "10/25", "value": 43.11429}, {"time": "11/08", "value": 43.11429}],
       "label": "均值 43.1 分钟",
-      "style": {"stroke": "#57a4ff", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#57a4ff", "labelFontSize": 16}
+      "style": {"lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"time": "11/08", "value": 28.80714}, {"time": "11/21", "value": 28.80714}],
       "label": "均值 28.8 分钟",
-      "style": {"stroke": "#ff67c5", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ff67c5", "labelFontSize": 16}
+      "style": {"stroke": "#2DAF9E", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
-    {"type": "event", "data": {"time": "11/08"}, "label": "候选 11/08", "style": {"stroke": "#ffc64f", "lineWidth": 1.4, "lineDash": [3, 3], "labelFill": "#ffc64f", "labelFontSize": 16}},
+    {"type": "event", "data": {"time": "11/08"}, "label": "候选 11/08", "style": {"stroke": "#8B6FD6", "lineWidth": 1.4, "lineDash": [3, 3], "labelFontSize": 16}},
     {
       "type": "point",
       "data": {"time": "10/30", "value": 55},
       "label": "单日尖峰",
       "pulse": false,
       "style": {
-        "fill": "#57a4ff",
-        "stroke": "#0d121b",
+        "fill": "#5B6CFF",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#57a4ff",
         "labelFontSize": 16
       }
     },
@@ -100,11 +97,9 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
       "label": "",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#8B6FD6",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ffc64f",
         "labelFontSize": 16
       }
     }

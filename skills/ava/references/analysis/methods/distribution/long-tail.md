@@ -59,27 +59,26 @@ ORDER BY position;
   "subtitle": "尾部 13 款仍贡献 18.0% 销售额",
   "axisXTitle": "累计商品数量占比（%）",
   "axisYTitle": "累计销售额占比（%）",
-  "theme": "midnight",
-  "style": {"palette": ["#57a4ff", "#b39cff"], "mark": {"line": {"lineWidth": 2.5}, "point": {"opacity": 0}}},
+  "style": {"mark": {"line": {"lineWidth": 2.5}, "point": {"opacity": 0}}},
   "annotations": [
-    {"type": "rangeX", "range": [45.83333, 100], "label": "", "style": {"fill": "#b39cff", "fillOpacity": 0.09, "lineWidth": 0}},
+    {"type": "rangeX", "range": [45.83333, 100], "label": "", "style": {"fill": "#2DAF9E", "fillOpacity": 0.09, "lineWidth": 0}},
     {
       "type": "path",
       "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}],
       "label": "等份参考",
-      "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#637a97", "labelFontSize": 16}
+      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"time": 45.83333, "value": 0}, {"time": 45.83333, "value": 82.02722}],
       "label": "",
-      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "path",
       "data": [{"time": 0, "value": 82.02722}, {"time": 45.83333, "value": 82.02722}],
       "label": "",
-      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
     },
     {
       "type": "point",
@@ -87,11 +86,9 @@ ORDER BY position;
       "label": "头部 11 款 · 82.0%",
       "pulse": false,
       "style": {
-        "fill": "#ffc64f",
-        "stroke": "#0d121b",
+        "fill": "#8B6FD6",
         "lineWidth": 1.2,
         "size": 4.3,
-        "labelFill": "#ffc64f",
         "labelFontSize": 16
       }
     }
