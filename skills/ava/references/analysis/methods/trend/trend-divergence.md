@@ -68,21 +68,121 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 {
   "type": "line",
   "title": "趋势分化分析",
+  "subtitle": "整体 / 华东  129 / 75 · 11/01 为 100",
   "axisXTitle": "日期",
   "axisYTitle": "订单量指数",
-  "annotations": [{"type": "thresholdY", "threshold": 100, "label": "11/01 基准"}],
+  "theme": "midnight",
+  "style": {"palette": ["#29f0b4", "#57a4ff", "#ff67c5"], "mark": {"line": {"shape": "line", "lineWidth": 2.2}}},
+  "annotations": [
+    {"type": "thresholdY", "threshold": 100, "label": "", "style": {"stroke": "#637a97", "lineWidth": 1, "lineDash": [4, 3]}},
+    {
+      "type": "point",
+      "data": {"time": "11/14", "value": 192},
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#29f0b4",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.2,
+        "labelFill": "#29f0b4",
+        "labelFontSize": 16
+      }
+    },
+    {"type": "text", "data": {"time": "11/14", "value": 197}, "label": "华南  192", "style": {"labelFill": "#29f0b4", "labelFontSize": 15}},
+    {
+      "type": "point",
+      "data": {"time": "11/14", "value": 144.53782},
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#b39cff",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.2,
+        "labelFill": "#b39cff",
+        "labelFontSize": 16
+      }
+    },
+    {
+      "type": "point",
+      "data": {"time": "11/14", "value": 129.01879},
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#57a4ff",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.2,
+        "labelFill": "#57a4ff",
+        "labelFontSize": 16
+      }
+    },
+    {"type": "text", "data": {"time": "11/14", "value": 134.01879}, "label": "整体  129", "style": {"labelFill": "#57a4ff", "labelFontSize": 15}},
+    {
+      "type": "point",
+      "data": {"time": "11/14", "value": 75.2381},
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#ff67c5",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.2,
+        "labelFill": "#ff67c5",
+        "labelFontSize": 16
+      }
+    },
+    {"type": "text", "data": {"time": "11/14", "value": 80.2381}, "label": "华东  75", "style": {"labelFill": "#ff67c5", "labelFontSize": 15}}
+  ],
   "data": [
+    {"time": "11/01", "value": 100, "group": "华南"},
     {"time": "11/01", "value": 100, "group": "整体"},
     {"time": "11/01", "value": 100, "group": "华东"},
-    {"time": "11/07", "value": 112.9, "group": "整体"},
-    {"time": "11/07", "value": 88.1, "group": "华东"},
-    {"time": "11/14", "value": 129.0, "group": "整体"},
-    {"time": "11/14", "value": 75.2, "group": "华东"}
+    {"time": "11/02", "value": 104, "group": "华南"},
+    {"time": "11/02", "value": 101.46138, "group": "整体"},
+    {"time": "11/02", "value": 99.52381, "group": "华东"},
+    {"time": "11/03", "value": 111.33333, "group": "华南"},
+    {"time": "11/03", "value": 103.75783, "group": "整体"},
+    {"time": "11/03", "value": 96.19048, "group": "华东"},
+    {"time": "11/04", "value": 118.66667, "group": "华南"},
+    {"time": "11/04", "value": 106.05428, "group": "整体"},
+    {"time": "11/04", "value": 92.85714, "group": "华东"},
+    {"time": "11/05", "value": 126, "group": "华南"},
+    {"time": "11/05", "value": 108.35073, "group": "整体"},
+    {"time": "11/05", "value": 94.7619, "group": "华东"},
+    {"time": "11/06", "value": 133.33333, "group": "华南"},
+    {"time": "11/06", "value": 110.64718, "group": "整体"},
+    {"time": "11/06", "value": 91.42857, "group": "华东"},
+    {"time": "11/07", "value": 140.66667, "group": "华南"},
+    {"time": "11/07", "value": 112.94363, "group": "整体"},
+    {"time": "11/07", "value": 88.09524, "group": "华东"},
+    {"time": "11/08", "value": 148, "group": "华南"},
+    {"time": "11/08", "value": 115.24008, "group": "整体"},
+    {"time": "11/08", "value": 84.7619, "group": "华东"},
+    {"time": "11/09", "value": 155.33333, "group": "华南"},
+    {"time": "11/09", "value": 117.53653, "group": "整体"},
+    {"time": "11/09", "value": 86.66667, "group": "华东"},
+    {"time": "11/10", "value": 162.66667, "group": "华南"},
+    {"time": "11/10", "value": 119.83299, "group": "整体"},
+    {"time": "11/10", "value": 83.33333, "group": "华东"},
+    {"time": "11/11", "value": 170, "group": "华南"},
+    {"time": "11/11", "value": 122.12944, "group": "整体"},
+    {"time": "11/11", "value": 80, "group": "华东"},
+    {"time": "11/12", "value": 177.33333, "group": "华南"},
+    {"time": "11/12", "value": 122.12944, "group": "整体"},
+    {"time": "11/12", "value": 76.66667, "group": "华东"},
+    {"time": "11/13", "value": 184.66667, "group": "华南"},
+    {"time": "11/13", "value": 126.72234, "group": "整体"},
+    {"time": "11/13", "value": 78.57143, "group": "华东"},
+    {"time": "11/14", "value": 192, "group": "华南"},
+    {"time": "11/14", "value": 129.01879, "group": "整体"},
+    {"time": "11/14", "value": 75.2381, "group": "华东"}
   ]
 }
 ```
 
-Use a grouped `line` drawing `day → time`, `value → value`, `series → group` from the scoped input. Emphasize the overall line and annotate the interval where a material segment separates. For differences in relative growth, divide each plotted value by its series' observed first-day value and multiply by 100. Label the normalization and show raw magnitudes alongside it. Keep summary slopes, support, and endpoints in a table.
+Plot daily series from the same scope as the slope results. Emphasize the overall series and label the endpoints of the segments selected by `comparison_status` and material slope. Use the 100 reference only when every plotted series starts from a supported positive value on the shared date. Include the raw levels and units alongside indexed results.
 
 ## Interpretation
 

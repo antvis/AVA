@@ -2,6 +2,8 @@
 
 AVA renders with the published `@antv/gpt-vis` **1.4.1** package. Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
 
+Before choosing the chart type for an analysis question, check the [analysis methods](../SKILL.md#methods) for a match. For a match, open its `Visualization` section and use its `gpt-vis` template as the starting point. The field mapping below describes how to render the resulting chart.
+
 ## Spec and Field Mapping
 
 A chart spec uses `{ "chartType": "…", "config": {…} }`. Put the fields below directly in `config`; most types use `config.data` as an array of row objects. `value`, `x`, and `y` must be numbers. Map a second dimension to row field `group`.
@@ -83,6 +85,26 @@ For result rows `[{"region":"East","total":25},{"region":"West","total":20}]`, m
   }
 }
 ```
+
+## Build a Method Chart
+
+Use the template's primary view for the question it answers, and add a companion view when it supplies evidence for another part of the question. For example, a signed bar shows how much each group changed, and a waterfall shows how those changes add up to the overall movement. Keep the method's essential comparisons and visual cues when adapting the view to the requested format or available evidence.
+
+Run the selected method and keep the result columns that support the requested comparison. Fetch scoped raw points, a companion series, or additional support counts when the method uses them. Compute totals, ranks, thresholds, and denominators at the analysis scope before reducing the rows drawn.
+
+Build fresh `data`, titles, and data-dependent `annotations` from those results. Keep the method's visual roles such as a dashed reference, a shaded qualifying interval, a focal outline, and distinct colors for signed movement or comparison groups. Derive label anchors and axis or grid bounds for the resulting domain. Coordinate-only scatter rows in diagram examples set the bounds. The intervals, points, and text in `annotations` carry the evidence in those diagrams.
+
+GPT-Vis 1.4.1 assigns ordinal colors in the order groups appear. Generate `style.palette` from the final rows in that order, using the method's color roles. For example, the signed-bar examples assign the `group` field from each row's sign.
+
+```js
+const colorByDirection = { '增加': '#57a4ff', '减少': '#ff67c5', '持平': '#8194ad' };
+const groups = [...new Set(config.data.map((row) => row.group))];
+config.style = { ...config.style, palette: groups.map((group) => colorByDirection[group]) };
+```
+
+Render each native `gpt-vis` object as `{ "chartType": config.type, "config": config }` through `ava viz --spec`. An array in an example defines companion panels. Render the objects individually, keep them adjacent in the report, and match scales where the panels are meant to be compared. For reports, bind query results with `chartFields` or `chartConfigField` and build the remaining annotation and presentation options from the same recorded evidence. See [Reports](reports.md#assemble-a-report).
+
+Check the rendered chart at its delivery size. The focal conclusion, its decisive reference or denominator, units, and any unavailable evidence that changes the conclusion should be visible with the chart. Use the accompanying table for full rows and supporting figures.
 
 ## Render and Inspect
 

@@ -64,20 +64,26 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 {
   "type": "waterfall",
   "title": "变动贡献分析",
+  "subtitle": "净变动 −3.88 万元 · 华南和西部合计增加 21.98 万元",
   "axisYTitle": "销售额（万元）",
-  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "axis": {"labelFontSize": 14},
+    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+  },
   "data": [
-    {"category": "基准期", "value": 442.6345},
-    {"category": "华东", "value": -18.4808},
-    {"category": "华南", "value": 11.067},
-    {"category": "其他", "value": 3.5378},
-    {"category": "对比期", "isTotal": true}
+    {"category": "基准期 442.63", "value": 442.6345},
+    {"category": "华东 −18.48", "value": -18.4808},
+    {"category": "华南 +11.07", "value": 11.067},
+    {"category": "西部 +10.92", "value": 10.9158},
+    {"category": "华北 −7.38", "value": -7.378},
+    {"category": "对比期 438.76", "isTotal": true}
   ]
 }
 ```
 
-- Use `waterfall` to bridge the baseline to current. Start with `{ "category": "Baseline", "value": baseline_total }`, add signed deltas in decreasing order of absolute magnitude, and finish with `{ "category": "Current", "isTotal": true }`. Aggregate every omitted delta into an “Other” step.
-- Set `style.palette` in positive, negative, total order and use neutral totals. Label key offsets and the net change with signed amounts. For longer rankings, use diverging `bar` with `segment → category`, `delta → value`, centered at zero. Keep period values and reconciliation in a table.
+Bridge `baseline_total` through the signed `delta` steps to `current_total`. Order by magnitude, sum omitted rows into Other, and verify the bridge with unrounded totals. Label the largest offsetting steps and the net result. Give the bridge room for the step names, or use short names with the signed amounts in an adjacent table. For a near-zero net change, show signed amounts or movement shares.
 
 ## Interpretation
 

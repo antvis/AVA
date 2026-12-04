@@ -78,26 +78,50 @@ ORDER BY segment NULLS LAST, period_start;
 {
   "type": "line",
   "title": "群体稳定性分析",
+  "subtitle": "高频会员连续 6 期领先 · 新注册差异反转 · 实质差异 ≥2 pp",
   "axisXTitle": "观察月",
   "axisYTitle": "与其余会员的续订率差（百分点）",
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#29f0b4", "#ffc64f", "#ff67c5"],
+    "mark": {"line": {"lineWidth": 2.3}, "point": {"size": 3.5}}
+  },
   "annotations": [
-    {"type": "rangeY", "range": [-2, 2], "label": "±2 个百分点"},
-    {"type": "thresholdY", "threshold": 0, "label": ""}
+    {"type": "rangeY", "range": [-2, 2], "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.18, "lineWidth": 0}},
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.2}},
+    {"type": "thresholdY", "threshold": -2, "label": "", "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.25, "labelFill": "#637a97", "labelFontSize": 16}},
+    {"type": "thresholdY", "threshold": 2, "label": "±2 pp", "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.25, "labelFill": "#637a97", "labelFontSize": 16}}
   ],
   "data": [
-    {"time": "06 月", "value": 15.2, "group": "高频会员"},
-    {"time": "07 月", "value": 17.2, "group": "高频会员"},
-    {"time": "08 月", "value": 22.0, "group": "高频会员"},
-    {"time": "09 月", "value": 18.5, "group": "高频会员"},
-    {"time": "06 月", "value": 6.2, "group": "新注册"},
-    {"time": "07 月", "value": -4.1, "group": "新注册"},
-    {"time": "08 月", "value": -8.1, "group": "新注册"},
-    {"time": "09 月", "value": 0.6, "group": "新注册"}
+    {"time": "06 月", "value": 15.15351, "group": "高频会员"},
+    {"time": "07 月", "value": 17.19298, "group": "高频会员"},
+    {"time": "08 月", "value": 22.01754, "group": "高频会员"},
+    {"time": "09 月", "value": 18.5307, "group": "高频会员"},
+    {"time": "10 月", "value": 13.26754, "group": "高频会员"},
+    {"time": "11 月", "value": 19.93421, "group": "高频会员"},
+    {"time": "06 月", "value": 1.15809, "group": "常规会员"},
+    {"time": "07 月", "value": 2.51838, "group": "常规会员"},
+    {"time": "08 月", "value": 6.83824, "group": "常规会员"},
+    {"time": "09 月", "value": 1.5625, "group": "常规会员"},
+    {"time": "10 月", "value": 1.19485, "group": "常规会员"},
+    {"time": "11 月", "value": 5.73529, "group": "常规会员"},
+    {"time": "06 月", "value": 6.16424, "group": "新注册"},
+    {"time": "07 月", "value": -4.08524, "group": "新注册"},
+    {"time": "08 月", "value": -8.13929, "group": "新注册"},
+    {"time": "09 月", "value": 0.6237, "group": "新注册"},
+    {"time": "10 月", "value": 4.83368, "group": "新注册"},
+    {"time": "11 月", "value": -6.16424, "group": "新注册"},
+    {"time": "06 月", "value": -28.46883, "group": "沉睡会员"},
+    {"time": "07 月", "value": -19.63415, "group": "沉睡会员"},
+    {"time": "08 月", "value": -26.68022, "group": "沉睡会员"},
+    {"time": "09 月", "value": -26.01626, "group": "沉睡会员"},
+    {"time": "10 月", "value": -24.45799, "group": "沉睡会员"},
+    {"time": "11 月", "value": -25.0542, "group": "沉睡会员"}
   ]
 }
 ```
 
-Use grouped `line` with `period_start → time`, `100 × rate_gap → value`, and `segment → group` for the selected groups. Mark zero and the material gap cutoffs, or state them in the caption when the renderer lacks reference lines. Leave unsupported periods as gaps. Include segment/reference rates and denominators in a table.
+Use one color per segment across periods and shade the material gap around zero. Bind the band to the configured threshold and label supported persistent patterns or reversals. Use blank spans for unsupported periods and check the overall `stability_status` before labeling a segment stable.
 
 ## Interpretation
 

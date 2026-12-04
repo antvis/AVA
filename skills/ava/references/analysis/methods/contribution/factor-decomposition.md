@@ -75,19 +75,24 @@ FROM effects;
 {
   "type": "waterfall",
   "title": "指标因素拆解",
+  "subtitle": "销售额减少 12.11 万元 · 销量 327 → 103 件 · 单位成交额 520 → 475 元",
   "axisYTitle": "销售额（万元）",
-  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "axis": {"labelFontSize": 14},
+    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+  },
   "data": [
-    {"category": "基准期", "value": 17.004},
-    {"category": "销量变化", "value": -11.144},
-    {"category": "单位成交额变化", "value": -0.9675},
-    {"category": "对比期", "isTotal": true}
+    {"category": "基准期 17.00", "value": 17.004},
+    {"category": "销量变化 −11.14", "value": -11.144},
+    {"category": "单位成交额变化 −0.97", "value": -0.9675},
+    {"category": "对比期 4.89", "isTotal": true}
   ]
 }
 ```
 
-- Use `waterfall`, baseline revenue as the initial `value`, signed quantity/unit-value effects as steps, and `{ "category": "Current", "isTotal": true }` as the final row. Use distinct positive and negative colors with neutral totals. Label effects in the unit of the decomposed metric.
-- Use a table for `Q0`, `Q1`, `P0`, `P1`, effects, and the residual. Include currency and quantity units.
+Bridge `revenue0` and `revenue1` using the reconciled `quantity_effect` and `unit_value_effect` in revenue units. Label the original `q0 → q1` and `p0 → p1` values. If the factor estimate is undefined, show observed revenue and the missing factor evidence.
 
 ## Interpretation
 

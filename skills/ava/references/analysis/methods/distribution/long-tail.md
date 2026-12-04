@@ -56,24 +56,78 @@ ORDER BY position;
 {
   "type": "line",
   "title": "长尾价值分析",
+  "subtitle": "尾部 13 款仍贡献 18.0% 销售额",
   "axisXTitle": "累计商品数量占比（%）",
   "axisYTitle": "累计销售额占比（%）",
+  "theme": "midnight",
+  "style": {"palette": ["#57a4ff", "#b39cff"], "mark": {"line": {"lineWidth": 2.5}, "point": {"opacity": 0}}},
   "annotations": [
-    {"type": "point", "data": {"time": 45.83, "value": 82.03}, "label": "头部 11 款 · 销售额占比 82%", "pulse": false}
+    {"type": "rangeX", "range": [45.83333, 100], "label": "", "style": {"fill": "#b39cff", "fillOpacity": 0.09, "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}],
+      "label": "等份参考",
+      "style": {"stroke": "#637a97", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#637a97", "labelFontSize": 16}
+    },
+    {
+      "type": "path",
+      "data": [{"time": 45.83333, "value": 0}, {"time": 45.83333, "value": 82.02722}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {
+      "type": "path",
+      "data": [{"time": 0, "value": 82.02722}, {"time": 45.83333, "value": 82.02722}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {
+      "type": "point",
+      "data": {"time": 45.83333, "value": 82.02722},
+      "label": "头部 11 款 · 82.0%",
+      "pulse": false,
+      "style": {
+        "fill": "#ffc64f",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 4.3,
+        "labelFill": "#ffc64f",
+        "labelFontSize": 16
+      }
+    }
   ],
   "data": [
-    {"time": 0, "value": 0},
-    {"time": 4.17, "value": 29.33},
-    {"time": 20.83, "value": 63.77},
-    {"time": 45.83, "value": 82.03},
-    {"time": 70.83, "value": 92.06},
-    {"time": 100, "value": 100}
+    {"time": 0, "value": 0, "group": "头部"},
+    {"time": 4.16667, "value": 29.32563, "group": "头部"},
+    {"time": 8.33333, "value": 43.16354, "group": "头部"},
+    {"time": 12.5, "value": 52.13446, "group": "头部"},
+    {"time": 16.66667, "value": 58.63065, "group": "头部"},
+    {"time": 20.83333, "value": 63.76572, "group": "头部"},
+    {"time": 25, "value": 68.03465, "group": "头部"},
+    {"time": 29.16667, "value": 71.57146, "group": "头部"},
+    {"time": 33.33333, "value": 74.66488, "group": "头部"},
+    {"time": 37.5, "value": 77.43865, "group": "头部"},
+    {"time": 41.66667, "value": 79.83089, "group": "头部"},
+    {"time": 45.83333, "value": 82.02722, "group": "头部"},
+    {"time": 45.83333, "value": 82.02722, "group": "尾部"},
+    {"time": 50, "value": 84.06888, "group": "尾部"},
+    {"time": 54.16667, "value": 85.85275, "group": "尾部"},
+    {"time": 58.33333, "value": 87.54382, "group": "尾部"},
+    {"time": 62.5, "value": 89.1524, "group": "尾部"},
+    {"time": 66.66667, "value": 90.69911, "group": "尾部"},
+    {"time": 70.83333, "value": 92.06022, "group": "尾部"},
+    {"time": 75, "value": 93.39039, "group": "尾部"},
+    {"time": 79.16667, "value": 94.68963, "group": "尾部"},
+    {"time": 83.33333, "value": 95.82388, "group": "尾部"},
+    {"time": 87.5, "value": 96.94782, "group": "尾部"},
+    {"time": 91.66667, "value": 98.06146, "group": "尾部"},
+    {"time": 95.83333, "value": 99.03073, "group": "尾部"},
+    {"time": 100, "value": 100, "group": "尾部"}
   ]
 }
 ```
 
-- Use a cumulative contribution curve with `cumulative_segment_share` on x and `cumulative_amount_share` on y, both expressed as percentages. Mark the head/tail boundary with the achieved value share and the number of entities on each side.
-- In AVA, use `scatter` with the same x/y mapping or a ranked Pareto `dual-axes` view. Summarize with one table row per bucket or `bar` with `bucket → category`, `bucket_amount → value`.
+Plot `cumulative_segment_share` against `cumulative_amount_share`. Mark the last head row with its attained share and shade the tail from that boundary. Keep its count and contribution in view, using the bucket summary once. The equality diagonal is a reference; an empty tail needs only the head result.
 
 ## Interpretation
 

@@ -69,8 +69,6 @@ Reuse results at their original scope. Run a follow-up query only when it can ch
 
 Each method file covers overview, when to use, data requirements, analysis logic, a DuckDB SQL template, visualization, interpretation, limitations, and follow-up. Read one from the strategy you chose, or by name or ID.
 
-The `gpt-vis` blocks are small, runnable examples in native GPT-Vis 1.4.1 JSON with `type` at the top level. Compute each statistic at its intended analysis scope before selecting which rows to plot. For `ava visualize`, use the [AVA chart spec](references/visualization.md#spec-and-field-mapping).
-
 | Methods | | |
 | --- | --- | --- |
 | [M01 Significant Change](references/analysis/methods/trend/significant-change.md) | [M02 Sustained Trend](references/analysis/methods/trend/sustained-trend.md) | [M03 Trend Divergence](references/analysis/methods/trend/trend-divergence.md) |
@@ -96,6 +94,10 @@ Lead with the answer the evidence supports. For each material finding, give the 
 
 When execution is authorized, check the displayed deltas against the executed totals. For each material percentage or share, verify the numerator and denominator at the same scope and label what the denominator includes. Use signed amounts when a share is undefined or obscures offsetting movement. Record query evidence with the conclusion. See [Queries](references/queries.md) and [Reports](references/reports.md). For SQL-only work, return the method sequence, input mapping, SQL, chart mapping, and checks still required. Label the SQL as unexecuted.
 
+## Visualize Results
+
+**Before choosing a chart for an analysis question, check the [methods list](#methods) for a match, even when the request names no method.** Read the matching method's `Visualization` section and start from its `gpt-vis` template and notes. Use its chart type, key marks, annotations, and color roles with the executed query results. Follow [Build a Method Chart](references/visualization.md#build-a-method-chart) to render the native GPT-Vis 1.4.1 config with `ava viz --spec` or in a report.
+
 ## Read as Needed
 
 | Need | Reference |
@@ -103,7 +105,7 @@ When execution is authorized, check the displayed deltas against the executed to
 | Definition confirmation, types, merging, and persistence | [Semantic](references/semantic.md) |
 | Files, URLs, database connections, or Feishu credentials | [Sources](references/sources.md) |
 | SQL dialects, profiling options, and response limits | [Queries and results](references/queries.md) |
-| Chart selection, rendering, and inspection | [Visualization](references/visualization.md) |
+| Applying a method's GPT-Vis template, rendering, and inspection | [Visualization](references/visualization.md) |
 | Complete HTML reports, default/custom layouts, and follow-up updates | [Reports](references/reports.md) |
 | Environment, session recovery, and cleanup | [Setup](references/setup.md) |
 

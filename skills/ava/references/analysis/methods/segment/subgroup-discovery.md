@@ -57,20 +57,31 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 ```gpt-vis
 {
   "type": "bar",
-  "title": "特殊子群体发现",
-  "axisYTitle": "与其余人群的激活率差（百分点）",
   "group": true,
+  "title": "特殊子群体发现",
+  "subtitle": "华东 × App 在独立样本仍高 23.5 pp · 样本外共 1,800 人",
+  "axisYTitle": "与其余人群的激活率差（百分点）",
+  "theme": "midnight",
+  "style": {
+    "palette": ["#637a97", "#b39cff"],
+    "mark": {"interval": {"radius": 3, "fillOpacity": 0.88, "stroke": "transparent"}},
+    "axis": {"labelFontSize": 15}
+  },
+  "annotations": [
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.2}}
+  ],
   "data": [
     {"category": "华东 × App", "value": 26.4, "group": "发现样本"},
     {"category": "华东 × App", "value": 23.5, "group": "独立验证样本"},
     {"category": "华北 × 网页", "value": -25.9, "group": "发现样本"},
-    {"category": "华北 × 网页", "value": -19.8, "group": "独立验证样本"}
+    {"category": "华北 × 网页", "value": -19.8, "group": "独立验证样本"},
+    {"category": "App", "value": 18.2, "group": "发现样本"},
+    {"category": "App", "value": 14.3, "group": "独立验证样本"}
   ]
 }
 ```
 
-- Use a diverging `bar` for a few supported candidates, predicate label `→ category`, `100 × rate_gap → value`, centered at zero. Highlight gaps that repeat in validation and show the discovery and validation periods in the caption.
-- Use grouped rates when the level of the comparison matters. Keep predicate keys, absolute success differences, both denominators, and coverage in a table.
+Freeze the selected predicate keys from discovery and evaluate them on independent data. Use the same zero line and complement comparison for both series, and carry support for both samples. If independent data are unavailable, show discovery evidence with its validation status.
 
 ## Interpretation
 

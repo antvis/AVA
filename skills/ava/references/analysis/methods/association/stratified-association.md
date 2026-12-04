@@ -45,24 +45,128 @@ ORDER BY scope, stratum NULLS LAST;
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "scatter",
-  "title": "分层关联 · 新手组",
-  "axisXTitle": "练习时长",
-  "axisYTitle": "完成得分",
-  "data": [
-    {"x": 48.4, "y": 77.0},
-    {"x": 31.6, "y": 71.5},
-    {"x": 43.8, "y": 83.5},
-    {"x": 28.6, "y": 72.1},
-    {"x": 60.9, "y": 81.1},
-    {"x": 68.6, "y": 96.2}
-  ]
-}
+[
+  {
+    "type": "scatter",
+    "title": "新手",
+    "subtitle": "r +0.97 · n=6 · 整体 r +0.67, n=18",
+    "axisXTitle": "练习时长（分钟）",
+    "axisYTitle": "完成得分（分）",
+    "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
+    "data": [{"x": 0, "y": 40}, {"x": 80, "y": 100}],
+    "annotations": [
+      {
+        "type": "point",
+        "data": [
+          {"x": 8, "y": 50},
+          {"x": 16, "y": 63},
+          {"x": 25, "y": 61},
+          {"x": 34, "y": 76},
+          {"x": 45, "y": 85},
+          {"x": 62, "y": 91}
+        ],
+        "label": "",
+        "pulse": false,
+        "style": {
+          "fill": "#57a4ff",
+          "stroke": "#0d121b",
+          "lineWidth": 1,
+          "size": 3,
+          "labelFill": "#57a4ff",
+          "labelFontSize": 15
+        }
+      },
+      {
+        "type": "path",
+        "data": [{"x": 8, "y": 52.89863}, {"x": 62, "y": 94.20034}],
+        "label": "",
+        "style": {"stroke": "#57a4ff", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#57a4ff", "labelFontSize": 15}
+      }
+    ],
+    "theme": "midnight"
+  },
+  {
+    "type": "scatter",
+    "title": "熟练",
+    "subtitle": "r +0.88 · n=6",
+    "axisXTitle": "练习时长（分钟）",
+    "axisYTitle": "完成得分（分）",
+    "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
+    "data": [{"x": 0, "y": 40}, {"x": 80, "y": 100}],
+    "annotations": [
+      {
+        "type": "point",
+        "data": [
+          {"x": 11, "y": 67},
+          {"x": 23, "y": 82},
+          {"x": 28, "y": 74},
+          {"x": 42, "y": 80},
+          {"x": 53, "y": 91},
+          {"x": 67, "y": 90}
+        ],
+        "label": "",
+        "pulse": false,
+        "style": {
+          "fill": "#29f0b4",
+          "stroke": "#0d121b",
+          "lineWidth": 1,
+          "size": 3,
+          "labelFill": "#29f0b4",
+          "labelFontSize": 15
+        }
+      },
+      {
+        "type": "path",
+        "data": [{"x": 11, "y": 70.31438}, {"x": 67, "y": 92.32937}],
+        "label": "",
+        "style": {"stroke": "#29f0b4", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#29f0b4", "labelFontSize": 15}
+      }
+    ],
+    "theme": "midnight"
+  },
+  {
+    "type": "scatter",
+    "title": "专家",
+    "subtitle": "r -0.26 · n=6",
+    "axisXTitle": "练习时长（分钟）",
+    "axisYTitle": "完成得分（分）",
+    "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
+    "data": [{"x": 0, "y": 40}, {"x": 80, "y": 100}],
+    "annotations": [
+      {
+        "type": "point",
+        "data": [
+          {"x": 16, "y": 91},
+          {"x": 27, "y": 88},
+          {"x": 32, "y": 90},
+          {"x": 41, "y": 94},
+          {"x": 52, "y": 89},
+          {"x": 62, "y": 88}
+        ],
+        "label": "",
+        "pulse": false,
+        "style": {
+          "fill": "#ff67c5",
+          "stroke": "#0d121b",
+          "lineWidth": 1,
+          "size": 3,
+          "labelFill": "#ff67c5",
+          "labelFontSize": 15
+        }
+      },
+      {
+        "type": "path",
+        "data": [{"x": 16, "y": 90.78565}, {"x": 62, "y": 89.16745}],
+        "label": "",
+        "style": {"stroke": "#ff67c5", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#ff67c5", "labelFontSize": 15}
+      }
+    ],
+    "theme": "midnight"
+  }
+]
 ```
 
-- Reuse the `scatter` configuration with each stratum’s raw paired x/y values in its own panel. Keep the same axis units and ranges so restriction of range or group separation is visible. Label support and correlation for each panel.
-- In native AVA use `scatter` with `stratum → group`, or use individual scatters for selected strata. Include overall and within-group coefficients and exclusions in a table.
+Create one scatter per stratum with the same x/y domains and one title per group. Plot scoped complete pairs and display the query coefficients and sample counts, including the overall comparison. Show a fitted line only when the fit is supported, within that stratum’s observed x range.
 
 ## Interpretation
 

@@ -47,18 +47,25 @@ FROM metrics ORDER BY position;
 {
   "type": "bar",
   "title": "集中度分析",
+  "subtitle": "全量 24 款 · 前 3 款贡献 52.1% · HHI 0.129 · 展示前 8 款",
   "axisYTitle": "单品销售额占比（%）",
-  "subtitle": "份额以全部 24 款商品的销售额为分母",
+  "theme": "midnight",
+  "style": {"palette": ["#57a4ff", "#637a97"], "label": {"fontSize": 14}},
+  "annotations": [],
   "data": [
-    {"category": "SKU 01", "value": 29.3},
-    {"category": "SKU 02", "value": 13.8},
-    {"category": "SKU 03", "value": 9}
+    {"category": "SKU 01", "value": 29.3, "group": "前三商品"},
+    {"category": "SKU 02", "value": 13.8, "group": "前三商品"},
+    {"category": "SKU 03", "value": 9, "group": "前三商品"},
+    {"category": "SKU 04", "value": 6.5, "group": "其余商品"},
+    {"category": "SKU 05", "value": 5.1, "group": "其余商品"},
+    {"category": "SKU 06", "value": 4.3, "group": "其余商品"},
+    {"category": "SKU 07", "value": 3.5, "group": "其余商品"},
+    {"category": "SKU 08", "value": 3.1, "group": "其余商品"}
   ]
 }
 ```
 
-- Default: ranked `bar`, `segment → category`, `share → value`, paired with a `table` of HHI, effective count, top shares, scope, and universe size.
-- Summary metrics repeat on every result row, so display each once. Use a line chart when a separate query provides comparable dated snapshots.
+Plot `share` for the selected ranks and emphasize the head used in the subtitle. Use the full-result HHI, entity count, and top share, with the number of ranks displayed made clear. Compare snapshots on consistent entity definitions and share scales.
 
 ## Interpretation
 

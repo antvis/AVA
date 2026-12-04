@@ -64,19 +64,44 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 {
   "type": "bar",
   "title": "显著变化分析",
+  "subtitle": "整体销售额 −3.88 万元 · 11/08–11/14 对比 11/01–11/07",
   "axisYTitle": "销售额变化（万元）",
+  "label": false,
+  "theme": "midnight",
+  "style": {
+    "palette": ["#ff67c5", "#57a4ff"],
+    "mark": {"interval": {"radius": 3, "fillOpacity": 0.88, "stroke": "transparent"}},
+    "label": {"fontSize": 15}
+  },
+  "annotations": [
+    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1.3}},
+    {"type": "text", "data": {"category": "华东", "value": -16.5808}, "label": "−18.48", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华东", "value": 13.8}, "label": "−16.9%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"category": "华南", "value": 9.167}, "label": "+11.07", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华南", "value": 13.8}, "label": "9.8%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"category": "西部", "value": 9.0158}, "label": "+10.92", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
+    {"type": "text", "data": {"category": "西部", "value": 13.8}, "label": "9.8%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"category": "华北", "value": -5.478}, "label": "−7.38", "style": {"labelFill": "#0d121b", "labelFontSize": 17}},
+    {"type": "text", "data": {"category": "华北", "value": 13.8}, "label": "−6.7%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}}
+  ],
   "data": [
-    {"category": "华东", "value": -18.48},
-    {"category": "华南", "value": 11.07},
-    {"category": "西部", "value": 10.92}
-  ]
+    {"category": "华东", "value": -18.4808, "group": "减少"},
+    {"category": "华南", "value": 11.067, "group": "增加"},
+    {"category": "西部", "value": 10.9158, "group": "增加"},
+    {"category": "华北", "value": -7.378, "group": "减少"}
+  ],
+  "group": false,
+  "stack": false
 }
 ```
 
-- Use diverging `bar` for comparable segment rows, mapping `segment → category` and `absolute_change → value` along a zero-centered scale. Sort by magnitude, retain signs, and label the largest increases and decreases with units.
-- Show overall baseline/current values as two columns or in a table. Include support, undefined comparisons, and the cutoff in accompanying details.
+Use the overall row for the headline and both period labels. Draw comparable segment rows by absolute impact, using `absolute_change` for the signed bar and `relative_change` for its adjacent percentage. For a zero or negative baseline, show the absolute movement and an unavailable percentage. Keep missing-period rows in the evidence table.
+
+Set `group` from the signed movement and order the palette by groups actually present after sorting or filtering. Set text anchors from the plotted range, or include each percentage in its row label when space is tight. For a rate question, recompute rates from counts and label the difference in percentage points.
 
 ## Interpretation
+
+Show overall baseline/current values as two columns or in a table. Include support, undefined comparisons, and the cutoff in accompanying details.
 
 Keep the overall row distinct from an unknown segment. Report the absolute movement even when a zero or negative baseline makes relative growth undefined. An observed zero and an empty period have different coverage implications. If coverage and eligibility confirm true zero activity for missing groups, use the contribution or entry/exit methods to account for those groups.
 

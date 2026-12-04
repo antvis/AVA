@@ -84,19 +84,38 @@ ORDER BY stage_order;
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "funnel",
-  "title": "漏斗瓶颈分析",
-  "data": [
-    {"category": "访问", "value": 1000},
-    {"category": "注册", "value": 620},
-    {"category": "购买", "value": 300}
-  ]
-}
+[
+  {
+    "type": "funnel",
+    "title": "漏斗瓶颈分析",
+    "subtitle": "7 天成熟队列 · 最终转化 30.0% · 访问 → 注册流失最多",
+    "theme": "midnight",
+    "style": {
+      "palette": ["#57a4ff", "#ff67c5", "#29f0b4"],
+      "mark": {"interval": {"radius": 3, "fillOpacity": 0.72, "stroke": "#0d121b", "lineWidth": 1}}
+    },
+    "data": [
+      {"category": "访问", "value": 1000},
+      {"category": "注册 · 流失 380 人", "value": 620},
+      {"category": "购买 · 流失 320 人", "value": 300}
+    ]
+  },
+  {
+    "type": "bar",
+    "title": "各步提高 1 pp 对最终购买的影响",
+    "subtitle": "单步改善情景 · 固定下游转化率 · 注册 → 购买优先",
+    "axisYTitle": "条件新增购买（人）",
+    "style": {"palette": ["#ffc64f", "#8194ad"]},
+    "data": [
+      {"category": "注册 → 购买", "value": 6.2, "group": "情景增量最大"},
+      {"category": "访问 → 注册", "value": 4.84, "group": "其余步骤"}
+    ],
+    "theme": "midnight"
+  }
+]
 ```
 
-- Use `funnel`, ordered `stage → category` and nested entrant counts `users → value`, when coverage is complete and entrants exist. Label overall vs stage-to-stage rates and annotate the largest observed loss.
-- Use `bar` for `lost_users` or `scenario_additional_completions` in a separate ranked view. Label the latter with the hypothetical step improvement and fixed-downstream assumption. Keep follow-up boundaries and all denominators in the table.
+Order the mature cohort by `stage_order`. Keep stage counts, prior-step conversion, observed losses, and final conversion visible. Use a companion panel for `scenario_additional_completions`, with the assumed improvement and downstream-rate assumption. Derive largest-loss and largest-scenario highlights separately. Place clipped step labels in the adjacent evidence table. An incomplete funnel needs a coverage explanation.
 
 ## Interpretation
 

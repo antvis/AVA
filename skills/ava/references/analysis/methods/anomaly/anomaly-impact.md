@@ -46,20 +46,26 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 {
   "type": "waterfall",
   "title": "异常影响量分析",
+  "subtitle": "11/12–11/14 履约较历史基准少 475 单 · 36 个互斥单元格",
   "axisYTitle": "履约量（单）",
-  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "axis": {"labelFontSize": 14},
+    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+  },
   "data": [
-    {"category": "历史基准", "value": 8567.125},
-    {"category": "华东", "value": -478.125},
-    {"category": "华北", "value": -162.375},
-    {"category": "其他", "value": 165.375},
-    {"category": "实际履约", "isTotal": true}
+    {"category": "历史基准 8,567", "value": 8567.125},
+    {"category": "华东 −478", "value": -478.125},
+    {"category": "华北 −162", "value": -162.375},
+    {"category": "西部 +120", "value": 119.625},
+    {"category": "华南 +46", "value": 45.75},
+    {"category": "实际履约 8,092", "isTotal": true}
   ]
 }
 ```
 
-- For one complete episode, use `waterfall` from baseline through disjoint signed cell gaps to the observed total. Color gains and shortfalls by sign and label the largest offsets. For several episodes, use signed `bar` with `episode_id → category` and `net_gap → value`.
-- On a time axis, a cumulative signed gap line can show how the impact accumulated across complete dates. Keep a table of observed/baseline totals, shortfall, excess, and unknown cells alongside the chart.
+Use a waterfall for one complete episode with disjoint cell or segment gaps reconciled to the expected and observed totals. Label the shortfalls, offsets, and net gap. For multiple episodes, compare `net_gap` around zero and retain the episode window and the missing-cell status.
 
 ## Interpretation
 

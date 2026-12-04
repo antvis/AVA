@@ -48,26 +48,87 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 ```gpt-vis
 {
   "type": "scatter",
-  "title": "成都激活率与目标",
+  "title": "基准差距分析",
+  "subtitle": "成都距业务目标 8.0 pp · 达标情景约多 112 人 · 金色线标目标",
+  "theme": "midnight",
   "style": {
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
-    "mark": {"point": {"opacity": 0}}
+    "axis": {"line": false, "tick": false, "grid": false, "labelOpacity": 0, "labelFillOpacity": 0, "titleOpacity": 0},
+    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "opacity": 0, "size": 1}}
   },
   "annotations": [
-    {"type": "range", "data": {"x": [0, 28], "y": [0.85, 1.15]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
-    {"type": "path", "data": [{"x": 36, "y": 0.78}, {"x": 36, "y": 1.22}], "style": {"stroke": "#b45309", "lineWidth": 2}},
-    {"type": "text", "data": {"x": 26, "y": 1.35}, "label": "实际 28%"},
-    {"type": "text", "data": {"x": 36, "y": 1.35}, "label": "目标 36%"}
+    {"type": "text", "data": {"x": 58, "y": 5.74}, "label": "目标差距 / 条件增量", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 2.8, "y": 5}, "label": "成都", "style": {"labelFill": "#bfcee6", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [6.3, 50.3], "y": [4.69, 5.31]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.56, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [6.3, 34.3], "y": [4.74, 5.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.82, "stroke": "transparent", "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"x": 42.3, "y": 4.66}, {"x": 42.3, "y": 5.34}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 31.2, "y": 5}, "label": "28.0%", "style": {"labelFill": "#0d121b", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 58, "y": 5}, "label": "+8.0 pp / 112 人", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 2.8, "y": 4}, "label": "杭州", "style": {"labelFill": "#bfcee6", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [6.3, 50.3], "y": [3.69, 4.31]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.56, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [6.3, 35.3], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.82, "stroke": "transparent", "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"x": 40.3, "y": 3.66}, {"x": 40.3, "y": 4.34}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 32.2, "y": 4}, "label": "29.0%", "style": {"labelFill": "#0d121b", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 58, "y": 4}, "label": "+5.0 pp / 110 人", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 2.8, "y": 3}, "label": "广州", "style": {"labelFill": "#bfcee6", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [6.3, 50.3], "y": [2.69, 3.31]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.56, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [6.3, 37.32703], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.82, "stroke": "transparent", "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"x": 42.3, "y": 2.66}, {"x": 42.3, "y": 3.34}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 34.22703, "y": 3}, "label": "31.0%", "style": {"labelFill": "#0d121b", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 58, "y": 3}, "label": "+5.0 pp / 92 人", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 2.8, "y": 2}, "label": "苏州", "style": {"labelFill": "#bfcee6", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [6.3, 50.3], "y": [1.69, 2.31]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.56, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [6.3, 40.57273], "y": [1.74, 2.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.82, "stroke": "transparent", "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"x": 42.3, "y": 1.66}, {"x": 42.3, "y": 2.34}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 37.47273, "y": 2}, "label": "34.3%", "style": {"labelFill": "#0d121b", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 58, "y": 2}, "label": "+1.7 pp / 19 人", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 2.8, "y": 1}, "label": "北京", "style": {"labelFill": "#bfcee6", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [6.3, 50.3], "y": [0.69, 1.31]}, "label": "", "style": {"fill": "#29364a", "fillOpacity": 0.56, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [6.3, 45.3], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.82, "stroke": "transparent", "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"x": 43.3, "y": 0.66}, {"x": 43.3, "y": 1.34}],
+      "label": "",
+      "style": {"stroke": "#ffc64f", "lineDash": [0, 0], "lineWidth": 2.8, "labelFill": "#ffc64f", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 40.2, "y": 1}, "label": "39.0%", "style": {"labelFill": "#0d121b", "labelFontSize": 16}},
+    {"type": "text", "data": {"x": 58, "y": 1}, "label": "−2.0 pp / 0 人", "style": {"labelFill": "#bfcee6", "labelFontSize": 16}},
+    {
+      "type": "path",
+      "data": [{"x": 6.3, "y": 0.46}, {"x": 50.3, "y": 0.46}],
+      "label": "",
+      "style": {"stroke": "#637a97", "lineDash": [0, 0], "lineWidth": 1, "labelFill": "#637a97", "labelFontSize": 16}
+    },
+    {"type": "text", "data": {"x": 6.3, "y": 0.17}, "label": "0%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 16.3, "y": 0.17}, "label": "10%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 26.3, "y": 0.17}, "label": "20%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 36.3, "y": 0.17}, "label": "30%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 46.3, "y": 0.17}, "label": "40%", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}}
   ],
-  "data": [{"x": 0, "y": 0}, {"x": 44, "y": 2}]
+  "data": [{"x": 0, "y": 0}, {"x": 67, "y": 6.32}]
 }
 ```
 
-For each additional segment, repeat the `range` bar and `path` marker on the same percentage scale.
-
-- Use a bullet chart with `observed_rate` as the bar, `target_rate` as the marker on a shared percent scale, and rows ranked by conditional opportunity volume. Label the reference and percentage-point gap.
-- In native AVA use grouped `bar` for observed/reference rates with `config.group: true`, or signed `bar` with `gap_percentage_points → value` and a zero reference. A separate volume view can show `scenario_additional_successes` with scenario assumptions in the caption.
-- Include observed/reference rates, denominator, signed gap, and scenario estimate in a table with unavailable comparisons visible.
+Draw the actual rate as the bar and each supported target as a tick on a common percent scale. Label `gap_percentage_points` and `scenario_additional_successes` on the same row. Order by conditional volume when the user asks where the most additional successes are possible. Keep above-target rows and clearly identify any unavailable benchmark.
 
 ## Interpretation
 

@@ -54,23 +54,110 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 {
   "type": "line",
   "title": "变化点分析",
+  "subtitle": "候选 11/08 · 前后各 14 日均值 43.1 → 28.8 分钟",
   "axisXTitle": "日期",
   "axisYTitle": "日均拣货耗时（分钟）",
-  "subtitle": "候选日前后各 14 天均值 43.1 → 28.8 分钟",
-  "annotations": [{"type": "event", "data": {"time": "11/08"}, "label": "候选 11/08"}],
+  "theme": "midnight",
+  "style": {"palette": ["#57a4ff", "#ff67c5"], "mark": {"line": {"shape": "line", "lineWidth": 2.5}}},
+  "annotations": [
+    {"type": "rangeX", "range": ["11/08", "11/21"], "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.065, "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [{"time": "11/07", "value": 44.4}, {"time": "11/08", "value": 29.8}],
+      "label": "",
+      "style": {"stroke": "#b39cff", "lineDash": [0, 0], "lineWidth": 2.5, "labelFill": "#b39cff", "labelFontSize": 16}
+    },
+    {
+      "type": "path",
+      "data": [{"time": "10/25", "value": 43.11429}, {"time": "11/08", "value": 43.11429}],
+      "label": "均值 43.1 分钟",
+      "style": {"stroke": "#57a4ff", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#57a4ff", "labelFontSize": 16}
+    },
+    {
+      "type": "path",
+      "data": [{"time": "11/08", "value": 28.80714}, {"time": "11/21", "value": 28.80714}],
+      "label": "均值 28.8 分钟",
+      "style": {"stroke": "#ff67c5", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ff67c5", "labelFontSize": 16}
+    },
+    {"type": "event", "data": {"time": "11/08"}, "label": "候选 11/08", "style": {"stroke": "#ffc64f", "lineWidth": 1.4, "lineDash": [3, 3], "labelFill": "#ffc64f", "labelFontSize": 16}},
+    {
+      "type": "point",
+      "data": {"time": "10/30", "value": 55},
+      "label": "单日尖峰",
+      "pulse": false,
+      "style": {
+        "fill": "#57a4ff",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 4.3,
+        "labelFill": "#57a4ff",
+        "labelFontSize": 16
+      }
+    },
+    {
+      "type": "point",
+      "data": {"time": "11/08", "value": 29.8},
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#ffc64f",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 4.3,
+        "labelFill": "#ffc64f",
+        "labelFontSize": 16
+      }
+    }
+  ],
   "data": [
-    {"time": "11/05", "value": 40.8},
-    {"time": "11/06", "value": 43.2},
-    {"time": "11/07", "value": 44.4},
-    {"time": "11/08", "value": 29.8},
-    {"time": "11/09", "value": 28.3},
-    {"time": "11/10", "value": 27.2}
+    {"time": "10/17", "value": 43.1, "group": "变点前"},
+    {"time": "10/18", "value": 42.7, "group": "变点前"},
+    {"time": "10/19", "value": 41.1, "group": "变点前"},
+    {"time": "10/20", "value": 40, "group": "变点前"},
+    {"time": "10/21", "value": 40.4, "group": "变点前"},
+    {"time": "10/22", "value": 42.4, "group": "变点前"},
+    {"time": "10/23", "value": 44.8, "group": "变点前"},
+    {"time": "10/24", "value": 46.1, "group": "变点前"},
+    {"time": "10/25", "value": 45.6, "group": "变点前"},
+    {"time": "10/26", "value": 40.3, "group": "变点前"},
+    {"time": "10/27", "value": 39.1, "group": "变点前"},
+    {"time": "10/28", "value": 39.6, "group": "变点前"},
+    {"time": "10/29", "value": 41.6, "group": "变点前"},
+    {"time": "10/30", "value": 55, "group": "变点前"},
+    {"time": "10/31", "value": 45.2, "group": "变点前"},
+    {"time": "11/01", "value": 44.7, "group": "变点前"},
+    {"time": "11/02", "value": 43.2, "group": "变点前"},
+    {"time": "11/03", "value": 42.1, "group": "变点前"},
+    {"time": "11/04", "value": 38.8, "group": "变点前"},
+    {"time": "11/05", "value": 40.8, "group": "变点前"},
+    {"time": "11/06", "value": 43.2, "group": "变点前"},
+    {"time": "11/07", "value": 44.4, "group": "变点前"},
+    {"time": "11/08", "value": 29.8, "group": "变点后"},
+    {"time": "11/09", "value": 28.3, "group": "变点后"},
+    {"time": "11/10", "value": 27.2, "group": "变点后"},
+    {"time": "11/11", "value": 27.8, "group": "变点后"},
+    {"time": "11/12", "value": 29.8, "group": "变点后"},
+    {"time": "11/13", "value": 28.4, "group": "变点后"},
+    {"time": "11/14", "value": 29.5, "group": "变点后"},
+    {"time": "11/15", "value": 29, "group": "变点后"},
+    {"time": "11/16", "value": 27.4, "group": "变点后"},
+    {"time": "11/17", "value": 26.4, "group": "变点后"},
+    {"time": "11/18", "value": 26.9, "group": "变点后"},
+    {"time": "11/19", "value": 29, "group": "变点后"},
+    {"time": "11/20", "value": 31.3, "group": "变点后"},
+    {"time": "11/21", "value": 32.5, "group": "变点后"},
+    {"time": "11/22", "value": 28.1, "group": "变点后"},
+    {"time": "11/23", "value": 26.5, "group": "变点后"},
+    {"time": "11/24", "value": 25.5, "group": "变点后"},
+    {"time": "11/25", "value": 26.1, "group": "变点后"},
+    {"time": "11/26", "value": 28.2, "group": "变点后"},
+    {"time": "11/27", "value": 30.5, "group": "变点后"},
+    {"time": "11/28", "value": 31.6, "group": "变点后"}
   ]
 }
 ```
 
-- Use `line` with original `day → time` and `value → value`. Annotate the candidate date or range and indicate the two comparison windows. A table or caption can carry these marks when inline annotation is unavailable.
-- Use separate signed bars for a small selection of distinct candidates and retain before/after means and completeness in the table.
+Use the scoped daily observations and the selected supported `candidate_day`. Draw `before_mean` and `after_mean` across their actual windows, and use the event line and phase color at the candidate boundary. Label a transient spike only when the daily observations support it. If the selected window is incomplete, show the observations and coverage with the candidate styling omitted.
 
 ## Interpretation
 

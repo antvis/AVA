@@ -52,20 +52,25 @@ FROM components ORDER BY population_class;
 {
   "type": "waterfall",
   "title": "新增流失存量分解",
+  "subtitle": "订单净增 191 单 · 按门店是否在两期有活动分组",
   "axisYTitle": "订单量（单）",
-  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "axis": {"labelFontSize": 14},
+    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+  },
   "data": [
-    {"category": "基准期", "value": 1152},
-    {"category": "仅本期（8 家）", "value": 389},
-    {"category": "仅基准期（6 家）", "value": -288},
-    {"category": "两期均有（18 家）", "value": 90},
-    {"category": "对比期", "isTotal": true}
+    {"category": "基准期 1,152", "value": 1152},
+    {"category": "仅本期（8 家） +389", "value": 389},
+    {"category": "仅基准期（6 家） −288", "value": -288},
+    {"category": "两期均有（18 家） +90", "value": 90},
+    {"category": "对比期 1,343", "isTotal": true}
   ]
 }
 ```
 
-- Use `waterfall`, baseline total as the first value, each class's signed contribution as a step, and a final `isTotal: true` current row. In chart order show current-only, baseline-only, and continuing entities. Keep color tied to the actual sign, including for signed amounts.
-- Include a `table` of class entity counts and baseline/current values. Missing classes can be displayed as zero only after complete class coverage is verified.
+Use `population_class` for class order and `entities` for each step label. Color `contribution` by its actual sign. Bridge the period totals over the reconciled classes. The class labels describe presence in the two scoped periods.
 
 ## Interpretation
 

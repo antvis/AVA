@@ -65,20 +65,24 @@ ORDER BY segment NULLS LAST;
 {
   "type": "waterfall",
   "title": "结构效应分析",
+  "subtitle": "转化率下降 8.7 pp · 组内表现改善，复访用户占比从 80% 降至 30%",
   "axisYTitle": "整体转化率（%）",
-  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "theme": "midnight",
+  "style": {
+    "palette": ["#57a4ff", "#ff67c5", "#8194ad"],
+    "axis": {"labelFontSize": 14},
+    "mark": {"link": {"stroke": "#8194ad", "lineDash": [4, 3]}}
+  },
   "data": [
-    {"category": "基准期", "value": 28},
-    {"category": "组内表现", "value": 2.175},
-    {"category": "群体构成", "value": -10.875},
-    {"category": "对比期", "isTotal": true}
+    {"category": "基准期 28.0%", "value": 28.0},
+    {"category": "组内表现 +2.2 pp", "value": 2.175},
+    {"category": "群体构成 −10.9 pp", "value": -10.875},
+    {"category": "对比期 19.3%", "isTotal": true}
   ]
 }
 ```
 
-- Use `waterfall` to bridge the baseline overall rate through the total within and mix effects to the current rate. Multiply the start, end, and the effects by 100, labeling levels in percent and steps in percentage points.
-- Use grouped `bar` for supported segment effects, with `segment → category`, effect in percentage points as `value`, and within/mix as `group` with `config.group: true`.
-- Include a `table` of `n0/d0`, `n1/d1`, weights, unsupported groups, and reconciliation.
+Use the two overall rates for the endpoints and the summed within and mix effects for the steps. Format levels as percentages and changes as percentage points. Show the material weight change and its group. If common support is incomplete, show overall rates and the unsupported groups.
 
 ## Interpretation
 

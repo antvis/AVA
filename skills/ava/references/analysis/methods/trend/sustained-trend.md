@@ -74,31 +74,62 @@ ORDER BY day;
 {
   "type": "line",
   "title": "持续趋势分析",
+  "subtitle": "11/16–11/20 连续 5 日达标 · 相邻 7 日均值差 ≥15 人 · 11/19 达到 4 日要求",
   "axisXTitle": "日期",
   "axisYTitle": "活跃人数（人）",
-  "subtitle": "相邻 7 日均值相差至少 15 人，持续至少 4 天",
-  "annotations": [{"type": "rangeX", "range": ["11/16", "11/19"], "label": "持续达标区间"}],
+  "theme": "midnight",
+  "style": {"palette": ["#8194ad", "#57a4ff"], "mark": {"line": {"shape": "line", "lineWidth": 2.45}}},
+  "annotations": [
+    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "", "style": {"fill": "#29f0b4", "fillOpacity": 0.12, "lineWidth": 0}},
+    {
+      "type": "target",
+      "data": [
+        {"time": "11/14", "value": 986.42857},
+        {"time": "11/15", "value": 988.14286},
+        {"time": "11/16", "value": 979.71429},
+        {"time": "11/17", "value": 968.57143},
+        {"time": "11/18", "value": 970.28571},
+        {"time": "11/19", "value": 973.57143},
+        {"time": "11/20", "value": 970.71429}
+      ],
+      "label": "此前 7 日均值",
+      "style": {"stroke": "#b39cff", "lineWidth": 1.5, "lineDash": [5, 3], "labelFill": "#b39cff", "labelFontSize": 15}
+    },
+    {
+      "type": "point",
+      "data": {"time": "11/19", "value": 1026},
+      "label": "达到持续标准",
+      "pulse": false,
+      "style": {
+        "fill": "#ffc64f",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 4.3,
+        "labelFill": "#ffc64f",
+        "labelFontSize": 16
+      }
+    }
+  ],
   "data": [
+    {"time": "11/14", "value": 1031, "group": "每日观测"},
+    {"time": "11/14", "value": 977.14286, "group": "最近 7 日均值"},
     {"time": "11/15", "value": 1021, "group": "每日观测"},
-    {"time": "11/15", "value": 985.14, "group": "最近 7 日均值"},
-    {"time": "11/15", "value": 988.14, "group": "此前 7 日均值"},
+    {"time": "11/15", "value": 985.14286, "group": "最近 7 日均值"},
     {"time": "11/16", "value": 1011, "group": "每日观测"},
-    {"time": "11/16", "value": 994.71, "group": "最近 7 日均值"},
-    {"time": "11/16", "value": 979.71, "group": "此前 7 日均值"},
+    {"time": "11/16", "value": 994.71429, "group": "最近 7 日均值"},
     {"time": "11/17", "value": 1001, "group": "每日观测"},
-    {"time": "11/17", "value": 995.71, "group": "最近 7 日均值"},
-    {"time": "11/17", "value": 968.57, "group": "此前 7 日均值"},
+    {"time": "11/17", "value": 995.71429, "group": "最近 7 日均值"},
     {"time": "11/18", "value": 1079, "group": "每日观测"},
-    {"time": "11/18", "value": 1010.86, "group": "最近 7 日均值"},
-    {"time": "11/18", "value": 970.29, "group": "此前 7 日均值"},
+    {"time": "11/18", "value": 1010.85714, "group": "最近 7 日均值"},
     {"time": "11/19", "value": 1069, "group": "每日观测"},
     {"time": "11/19", "value": 1026, "group": "最近 7 日均值"},
-    {"time": "11/19", "value": 973.57, "group": "此前 7 日均值"}
+    {"time": "11/20", "value": 1059, "group": "每日观测"},
+    {"time": "11/20", "value": 1038.71429, "group": "最近 7 日均值"}
   ]
 }
 ```
 
-Use `line` with `day → time` and raw value, complete recent mean, and complete prior mean as long-form series in `group`. Keep one unit and show where the run begins or reaches the duration threshold. Leave a visible gap for missing data or split the plotted series there if needed. Include the window counts in a table.
+Plot `value` in gray, `recent_mean` in blue, and `prior_mean` as the dashed reference on the same axis. Shade each supported same-direction run from its observed start, and mark the first day `sustained_flag` becomes true. Use the query gap, window length, and minimum duration in the caption. Break paths at incomplete windows or missing dates.
 
 ## Interpretation
 

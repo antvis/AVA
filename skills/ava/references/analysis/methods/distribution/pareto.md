@@ -46,36 +46,53 @@ ORDER BY position;
 {
   "type": "scatter",
   "title": "帕累托分析",
+  "subtitle": "6 款商品 · 前 3 款达到 80% · 柱为单品占比，线为累计占比",
+  "theme": "midnight",
   "axisXTitle": "商品排名",
   "axisYTitle": "销售额占比（%）",
-  "style": {"mark": {"point": {"opacity": 0}}},
+  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
   "annotations": [
-    {"type": "range", "data": {"x": [0.68, 1.32], "y": [0, 29.33]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [1.68, 2.32], "y": [0, 13.84]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [9.68, 10.32], "y": [0, 2.39]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [10.68, 11.32], "y": [0, 2.2]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [23.68, 24.32], "y": [0, 0.97]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.69, 1.31], "y": [0, 35]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.69, 2.31], "y": [0, 25]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [2.69, 3.31], "y": [0, 20]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [3.69, 4.31], "y": [0, 10]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [4.69, 5.31], "y": [0, 6]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "range", "data": {"x": [5.69, 6.31], "y": [0, 4]}, "label": "", "style": {"fill": "#637a97", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {
       "type": "path",
       "data": [
-        {"x": 1, "y": 29.33},
-        {"x": 2, "y": 43.16},
-        {"x": 10, "y": 79.83},
-        {"x": 11, "y": 82.03},
-        {"x": 24, "y": 100}
+        {"x": 1, "y": 35},
+        {"x": 2, "y": 60},
+        {"x": 3, "y": 80},
+        {"x": 4, "y": 90},
+        {"x": 5, "y": 96},
+        {"x": 6, "y": 100}
       ],
-      "label": "累计占比"
+      "label": "",
+      "style": {"stroke": "#ff67c5", "lineDash": [0, 0], "lineWidth": 1.8, "labelFill": "#ff67c5", "labelFontSize": 15}
     },
-    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛"}
+    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛", "style": {"stroke": "#ffc64f", "lineWidth": 1.2, "lineDash": [4, 3], "labelFill": "#ffc64f", "labelFontSize": 15}},
+    {"type": "path", "data": [{"x": 3, "y": 0}, {"x": 3, "y": 80}], "label": "", "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.8, "labelFill": "#ffc64f", "labelFontSize": 15}},
+    {
+      "type": "point",
+      "data": {"x": 3, "y": 80},
+      "label": "前 3 款 · 80%",
+      "pulse": false,
+      "style": {
+        "fill": "#ffc64f",
+        "stroke": "#0d121b",
+        "lineWidth": 1,
+        "size": 4,
+        "labelFill": "#ffc64f",
+        "labelFontSize": 15
+      }
+    }
   ],
-  "data": [{"x": 0, "y": 0}, {"x": 25, "y": 100}]
+  "data": [{"x": 0, "y": 0}, {"x": 6.5, "y": 100}]
 }
 ```
 
-The example shows selected ranks, including the first to reach 80% at rank 11. Compute cumulative shares across all ranks before choosing which points to display.
-
-- Sort categories by descending amount. For a shared percentage axis, show `amount_share` in columns and `cumulative_share` as a line. When showing absolute amounts, use `dual-axes` and label both units. Mark the first rank reaching the selected cumulative share.
-- Use ranked `bar` plus a cumulative-share table for a simpler view. When showing Top N, combine omitted amounts into “Other” and keep the full scoped total as the share denominator.
+Plot `amount_share` as bars and `cumulative_share` as a line on the same percent axis. Compute the first rank at or above the chosen threshold using the full sorted result. Mark that rank and its actual coverage, and mute the later bars. Preserve the crossing when simplifying a long display.
 
 ## Interpretation
 

@@ -54,36 +54,43 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 {
   "type": "scatter",
   "title": "多变量相关分析",
-  "subtitle": "Pearson r（−1 到 1）",
+  "data": [{"x": 0, "y": 0}, {"x": 3.85, "y": 4.03}],
   "style": {
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
-    "mark": {"point": {"opacity": 0}}
+    "mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}},
+    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
   },
   "annotations": [
-    {"type": "range", "data": {"x": [0.8, 1.7], "y": [2.58, 3.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [0.8, 1.7], "y": [1.58, 2.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.28, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [1.8, 2.7], "y": [1.58, 2.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [0.8, 1.7], "y": [0.58, 1.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.24, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [1.8, 2.7], "y": [0.58, 1.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.35, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [2.8, 3.7], "y": [0.58, 1.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
-    {"type": "text", "data": {"x": 1.25, "y": 3.55}, "label": "30 天留存"},
-    {"type": "text", "data": {"x": 2.25, "y": 3.55}, "label": "活跃天数"},
-    {"type": "text", "data": {"x": 3.25, "y": 3.55}, "label": "工单数量"},
-    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "工单数量"},
-    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "活跃天数"},
-    {"type": "text", "data": {"x": 0.32, "y": 3}, "label": "30 天留存"},
-    {"type": "text", "data": {"x": 1.25, "y": 2}, "label": "0.42"},
-    {"type": "text", "data": {"x": 1.25, "y": 1}, "label": "−0.33"},
-    {"type": "text", "data": {"x": 2.25, "y": 1}, "label": "−0.58"}
+    {"type": "text", "data": {"x": 1.3, "y": 3.58}, "label": "30 天留存", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 2.3, "y": 3.58}, "label": "活跃天数", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.3, "y": 3.58}, "label": "工单数量", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0.32, "y": 3}, "label": "30 天留存", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "活跃天数", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "工单数量", "style": {"labelFill": "#bfcee6", "labelFontSize": 15}},
+    {"type": "range", "data": {"x": [0.84, 1.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.68, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 1.3, "y": 3}, "label": "1.00", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [1.84, 2.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.34, "stroke": "#ffc64f", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 2.3, "y": 3}, "label": "0.42", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [2.84, 3.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.29, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 3.3, "y": 3}, "label": "-0.33", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.34, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "0.42", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.68, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "1.00", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.44, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-0.58", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.29, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "-0.33", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#ff67c5", "fillOpacity": 0.44, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "-0.58", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}},
+    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#57a4ff", "fillOpacity": 0.68, "stroke": "#29364a", "lineWidth": 1.2}},
+    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "1.00", "style": {"labelFill": "#f2f6ff", "labelFontSize": 18}}
   ],
-  "data": [{"x": 0, "y": 0}, {"x": 3.75, "y": 3.85}]
+  "subtitle": "留存与活跃天数 r = +0.42 · 配对 n = 920 · 色阶 −1 到 +1",
+  "theme": "midnight"
 }
 ```
 
-The example shows the lower triangle.
-
-- Use a correlation matrix with the same feature ordering on both axes. Mirror the unordered pairs, color valid `pearson_r` from −1 to 1 with zero neutral, and distinguish unavailable cells from zero. Show the target row or column prominently and retain pair counts in labels or a companion table.
-- In native AVA use `table` for pair coefficients and support, plus `scatter` for a decision-relevant pair with scoped paired values as x/y. Mention different pair populations in the caption when missingness varies across features.
+Use the same feature order on both axes and mirror valid pairs. Encode `pearson_r` on a fixed −1 to +1 scale with neutral zero and visibly unavailable cells. Highlight the supported target relationship, and show its `paired_n` with a pair-count table for the rest.
 
 ## Interpretation
 

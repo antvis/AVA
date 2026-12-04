@@ -43,23 +43,73 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 {
   "type": "scatter",
   "title": "投入产出效率分析",
+  "subtitle": "站内推荐 4.62× · 同一归因窗口 · 组合基准 3.10×",
+  "theme": "midnight",
   "axisXTitle": "投放额（万元）",
   "axisYTitle": "归因收入（万元）",
+  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
   "annotations": [
     {
       "type": "path",
-      "data": [{"x": 5, "y": 15.5}, {"x": 7.2, "y": 22.32}],
-      "label": "组合 ROAS 3.10×",
-      "style": {"stroke": "#64748b", "lineDash": [4, 3]}
+      "data": [{"x": 0, "y": 0}, {"x": 9.34925, "y": 29}],
+      "label": "组合收入投放比 3.10×",
+      "style": {"stroke": "#ffc64f", "lineDash": [4, 3], "lineWidth": 1.4, "labelFill": "#ffc64f", "labelFontSize": 16}
     },
-    {"type": "text", "data": {"x": 4.3, "y": 20.1}, "label": "站内推荐"}
+    {
+      "type": "point",
+      "data": [{"x": 5.8, "y": 22.9}, {"x": 3.3, "y": 13.4}, {"x": 2.1, "y": 8.4}],
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#57a4ff",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.4,
+        "labelFill": "#57a4ff",
+        "labelFontSize": 16
+      }
+    },
+    {
+      "type": "point",
+      "data": [{"x": 5.3, "y": 15}, {"x": 8.7, "y": 22.3}, {"x": 7.1, "y": 15.6}, {"x": 4.54, "y": 10.3}],
+      "label": "",
+      "pulse": false,
+      "style": {
+        "fill": "#ff67c5",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 3.4,
+        "labelFill": "#ff67c5",
+        "labelFontSize": 16
+      }
+    },
+    {"type": "text", "data": {"x": 5.8, "y": 23.81}, "label": "品牌搜索", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
+    {
+      "type": "point",
+      "data": {"x": 4.2, "y": 19.4},
+      "label": "站内推荐  4.62×",
+      "pulse": false,
+      "style": {
+        "fill": "#57a4ff",
+        "stroke": "#0d121b",
+        "lineWidth": 1.2,
+        "size": 4.3,
+        "labelFill": "#57a4ff",
+        "labelFontSize": 16
+      }
+    },
+    {"type": "text", "data": {"x": 3.3, "y": 14.31}, "label": "内容合作", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 5.3, "y": 15.91}, "label": "线下引流", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 8.7, "y": 23.21}, "label": "短视频", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 2.1, "y": 9.31}, "label": "短信召回", "style": {"labelFill": "#57a4ff", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 7.1, "y": 16.51}, "label": "信息流", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}},
+    {"type": "text", "data": {"x": 4.54, "y": 11.21}, "label": "联盟广告", "style": {"labelFill": "#ff67c5", "labelFontSize": 14}}
   ],
-  "data": [{"x": 5.8, "y": 22.9}, {"x": 4.2, "y": 19.4}, {"x": 5.3, "y": 15}, {"x": 8.7, "y": 22.3}]
+  "data": [{"x": 0, "y": 0}, {"x": 10, "y": 29}]
 }
 ```
 
-- Use `scatter`, `spend → x` and `attributed_revenue → y`, to see the relationship at different scales. Where supported, draw a comparable reference ray `y = benchmark ROAS × x`. In native AVA show the benchmark in the caption and use `group` for a meaningful peer grouping when available.
-- Use signed `bar` with `segment → category` and `included_cost_profit → value` for the absolute economics view. Keep units explicit and include spend, attributed revenue, all included costs, ROAS, ROI, and status in a table.
+Position points by `spend` and `attributed_revenue`. Use summed revenue divided by summed spend for the reference ray, with above and below colors based on position relative to it. Label relevant supported ratios and show zero-spend cases separately. Keep absolute profit and the included-cost scope available when the question concerns economics.
 
 ## Interpretation
 
