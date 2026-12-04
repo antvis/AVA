@@ -49,9 +49,6 @@
   flex-direction: column;
   min-width: 0;
 }
-.blog-post-copy:only-child {
-  grid-column: 1 / -1;
-}
 .blog-post-cover {
   display: block;
   width: 100%;
@@ -190,6 +187,12 @@
 }
 .blog-reading .docs-prose > :first-child {
   margin-top: 0;
+}
+.blog-article-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
 }
 .blog-reading .docs-prose > p {
   margin: 20px 0;

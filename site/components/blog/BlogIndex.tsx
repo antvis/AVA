@@ -31,7 +31,7 @@ export default function BlogIndex({ locale }: { locale: Locale }) {
         {posts.map((post) => (
           <article className="blog-post" key={post.slug}>
             <Link className="blog-post-link" href={postHref(post, locale)}>
-              {post.cover && <Image className="blog-post-cover" {...post.cover} alt="" />}
+              <Image className="blog-post-cover" {...post.cover} alt="" />
               <div className="blog-post-copy">
                 <h2>{post.title[locale]}</h2>
                 {post.description[locale] && <p className="blog-post-description">{post.description[locale]}</p>}

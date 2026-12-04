@@ -5,7 +5,7 @@ export type BlogPost = {
   title: Record<Locale, string>;
   description: Record<Locale, string>;
   category: Record<Locale, string>;
-  cover?: { src: string; width: number; height: number };
+  cover: { src: string; width: number; height: number };
   date: string;
   author: { name: string; avatar: string };
 };
@@ -23,6 +23,7 @@ export const posts: readonly BlogPost[] = [
       en: 'Understand what methods and evidence different analytical tasks call for, from exploring data to forecasting and making decisions.',
     },
     category: { zh: '分析方法', en: 'Analysis Methods' },
+    cover: { src: '/blog/images/data-analysis-methods.webp', width: 1200, height: 600 },
     date: '2026-12-04',
     author: {
       name: 'yvonneyx',

@@ -1,7 +1,7 @@
 import { Heading } from '../../../../mdx-components';
 import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
 
-To verify a drop in sales, start with comparable periods. To evaluate a change, you also need a suitable comparison group or study design. For a broader view of the methods and evidence each task calls for, see [A Framework for Data Analysis Methods](/blog/data-analysis-methods/).
+A task-based framework organizes analysis methods around understanding data, discovering patterns, explaining and validating results, and forecasting and making decisions. For the data requirements, evidence, and common methods for each task, see [A Framework for Data Analysis Methods](/blog/data-analysis-methods/).
 
 AVA chooses an analysis strategy based on the business question, metric definition, data grain, and comparisons the data can support. Available methods cover trends, change attribution, anomaly diagnosis, growth opportunities, segment differences, and associations. The catalog also lists methods for statistical inference, experiments, forecasting, and decisions. Open a linked method for data requirements, calculations, and a DuckDB SQL template.
 
@@ -25,6 +25,8 @@ AVA chooses an analysis strategy based on the business question, metric definiti
 
 <Heading as="h2" id="method-reference">Browse methods by topic</Heading>
 
+The charts show example results using synthetic data. Open any chart for the full-size image.
+
 <Heading as="h3" id="distribution">Distribution and concentration</Heading>
 
 <AnalysisMethodGrid methods={[
@@ -34,6 +36,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How many top-selling products account for 80% of total sales?",
       tag: "Cumulative share",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OknsSLKGpbAAAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "Concentration",
@@ -41,6 +44,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Are sales more reliant on a few customers than in the previous period?",
       tag: "Concentration",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*uUJqQoRGxV4AAAAAQLAAAAgAegfkAQ/original",
     },
     {
       name: "Long-tail Value",
@@ -48,6 +52,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How much do long-tail products contribute after excluding the top sellers?",
       tag: "Long tail",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VK_8SohcCLoAAAAAQOAAAAgAegfkAQ/original",
     },
     {
       name: "Distribution Patterns",
@@ -55,6 +60,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Does the average hide skew, many zero values, or a long tail?",
       tag: "Distribution shape",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*6KRxQ5DCCjEAAAAAQLAAAAgAegfkAQ/original",
     },
     {
       name: "Distribution Drift",
@@ -73,6 +79,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Which movements between two complete, comparable periods are large enough to investigate?",
       tag: "Period comparison",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*vzahT5kyHxYAAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Sustained Trend",
@@ -80,6 +87,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Has the recent rise or fall persisted over time?",
       tag: "Rolling windows",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Pc0oQaFDfwcAAAAAQRAAAAgAegfkAQ/original",
     },
     {
       name: "Trend Divergence",
@@ -87,6 +95,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Which regions, products, or channels follow a different trend from the overall metric?",
       tag: "Segment trends",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*v-YYSLia5TcAAAAAQOAAAAgAegfkAQ/original",
     },
     {
       name: "Change-point Analysis",
@@ -94,6 +103,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Around what date did the metric shift from its previous level?",
       tag: "Time segmentation",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*s_R_RLjHaYAAAAAAQQAAAAgAegfkAQ/original",
     },
     {
       name: "Seasonality Analysis",
@@ -118,6 +128,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Was this Monday's order volume outside the typical range for recent Mondays?",
       tag: "Historical baseline",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*yw4HQ7VonlMAAAAAQaAAAAgAegfkAQ/original",
     },
     {
       name: "Persistent Anomaly",
@@ -125,6 +136,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Has order volume stayed below its daily baseline range for several consecutive days?",
       tag: "Anomaly episodes",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*z2zvQ7D0aEwAAAAAQSAAAAgAegfkAQ/original",
     },
     {
       name: "Multidimensional Anomaly",
@@ -132,6 +144,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Which combinations of region and channel account for the unusual movement in orders?",
       tag: "Dimension intersections",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5V7ATJixgwAAAAAAQJAAAAgAegfkAQ/original",
     },
     {
       name: "Anomaly Impact",
@@ -139,6 +152,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How many fewer orders came in during the anomaly than the baseline would suggest?",
       tag: "Baseline gaps",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-htoQLJX_q4AAAAAQLAAAAgAegfkAQ/original",
     },
     {
       name: "Multimetric Anomaly Co-occurrence",
@@ -157,6 +171,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How much did sales rise or fall in each region, and how do those changes add up to the total?",
       tag: "Group contributions",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*jb3eTb64JrIAAAAAQJAAAAgAegfkAQ/original",
     },
     {
       name: "Multidimensional Contribution",
@@ -164,6 +179,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Is the overall change concentrated in a particular region and channel combination?",
       tag: "Dimension intersections",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OJ8tSp9EEfEAAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Recursive Drill-down",
@@ -171,6 +187,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Within the region with the largest change, which channels account for it?",
       tag: "Hierarchical breakdown",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*dNoCR5wh_-sAAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Factor Decomposition",
@@ -178,6 +195,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How much of the revenue change comes from units sold and realized price per unit?",
       tag: "Factor decomposition",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n_RpS5JaXrIAAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Structural Effect",
@@ -185,6 +203,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How much of the overall conversion change comes from shifts in group conversion rates and from changes in the traffic mix?",
       tag: "Weighted rates",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*hY50TpFA0H8AAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Entry/Exit Decomposition",
@@ -192,6 +211,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How much of the sales change comes from customers seen only this period, only in the baseline, or in both?",
       tag: "Entity turnover",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Mc8GQJi2MEgAAAAAQLAAAAgAegfkAQ/original",
     },
     {
       name: "Price, Volume, and Mix Decomposition",
@@ -216,6 +236,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Which numeric variables are linearly related to average order value, and which are highly correlated with each other?",
       tag: "Linear correlation",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EEATSqYpguMAAAAAQQAAAAgAegfkAQ/original",
     },
     {
       name: "Nonlinear Association",
@@ -223,6 +244,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Is there a threshold, plateau, or U-shaped pattern in how discounts relate to units sold?",
       tag: "Nonlinear relationships",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xgelTqLYQF0AAAAAQQAAAAgAegfkAQ/original",
     },
     {
       name: "Stratified Association",
@@ -230,6 +252,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Does the relationship between discounts and units sold within regions match the overall relationship?",
       tag: "Stratified comparisons",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BzGuT5ZCZ8gAAAAAQPAAAAgAegfkAQ/original",
     },
     {
       name: "Simpson’s Paradox",
@@ -237,6 +260,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "If A has a higher overall conversion rate than B, is the comparison reversed in every comparable customer group?",
       tag: "Aggregate reversal",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*AAsbT6ABrFMAAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "Lagged Association",
@@ -279,6 +303,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Among groups with enough observations, which user attributes identify unusually high or low conversion rates?",
       tag: "Attribute combinations",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n9M5QpDK6i4AAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "Segment Lift",
@@ -286,6 +311,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How does a group's conversion rate compare with the reference as a multiple and in percentage points?",
       tag: "Relative difference",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*HBfARKlZ8F0AAAAAQKAAAAgAegfkAQ/original",
     },
     {
       name: "Segment Stability",
@@ -293,6 +319,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Does this group's conversion advantage hold across comparable periods?",
       tag: "Cross-period validation",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*g97HS6SH3GgAAAAAQQAAAAgAegfkAQ/original",
     },
     {
       name: "Path Analysis",
@@ -353,6 +380,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Which high-value customer groups have low service coverage?",
       tag: "Metric-based screening",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*GeeJRL-VDjUAAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "Benchmark Gap",
@@ -360,6 +388,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "How many more people would convert in each region at the target rate and current traffic?",
       tag: "Benchmarking",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*o9h0R5HbJ80AAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "Input/Output Efficiency",
@@ -367,6 +396,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Under the same accounting definitions, which channels bring in more revenue per dollar spent?",
       tag: "Unit efficiency",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*fmP8SqcTceYAAAAAQOAAAAgAegfkAQ/original",
     },
     {
       name: "Funnel Bottleneck",
@@ -374,6 +404,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "Where do the most people drop out between browsing and paying, and which step could yield more purchases if improved?",
       tag: "Conversion funnel",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EOzYS50cgoAAAAAAQKAAAAgAegfkAQ/original",
     },
 ]} />
 
@@ -509,6 +540,7 @@ AVA chooses an analysis strategy based on the business question, metric definiti
       scenario: "What net benefit could an improvement bring given the assumed adoption rate, conversion gain, and implementation cost?",
       tag: "Potential value",
       href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*puk1Sa1JcToAAAAAQMAAAAgAegfkAQ/original",
     },
     {
       name: "What-if Analysis",

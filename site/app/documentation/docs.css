@@ -515,10 +515,17 @@
   box-shadow: inset 0 0 0 1px var(--color-primary-light);
 }
 .docs-method-illustration {
-  aspect-ratio: 2 / 1;
-  border: 1px solid var(--docs-border);
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
   border-radius: 6px;
   background: var(--color-hover);
+}
+.docs-method-illustration img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .docs-api-overview table {
   table-layout: fixed;
