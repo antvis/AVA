@@ -56,7 +56,7 @@ Produces HTML and matching JSON; the parent directory must exist and output file
 
 Report assembly uses `ava viz --spec -` to validate and normalize each config without creating intermediate HTML. Use a CLI version that supports this mode; if it requires `--output`, update `@antv/ava` before generating reports.
 
-HTML embeds query data and chart configs. Charts render directly in the page, with one shared GPT-Vis 1.3.1 script from registry.npmmirror.com and no iframe. Text/tables/SQL work offline, but the report still requires JavaScript; direct rendering does not enable script-disabled file previews. Account for this when sharing. Preview each chart in a browser when available; generation alone is not a preview.
+HTML embeds query data and chart configs. Charts render directly in the page, with one shared GPT-Vis 1.4.1 script from registry.npmmirror.com and no iframe. Text/tables/SQL work offline, but the report still requires JavaScript; direct rendering does not enable script-disabled file previews. Account for this when sharing. Preview each chart in a browser when available; generation alone is not a preview.
 
 ## Layout and style
 
