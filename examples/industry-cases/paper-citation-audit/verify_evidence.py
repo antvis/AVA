@@ -1,4 +1,4 @@
-"""Replay the published Citation-Integrity test split with and without numeric roles."""
+"""Replay the published Citation-Integrity splits and check AVA evidence ranking."""
 
 import argparse
 import hashlib
@@ -12,9 +12,11 @@ from find_evidence import PassageIndex, scores, terms, write_csv
 
 HASHES = {
     "corpus.jsonl": "59f2309e1124c9d2ef8240d9c725e1a9377ced43ae34a13f222c7c42d40d8167",
+    "claims-dev.jsonl": "f7b6def22db00a74d6447dbdca4299d60d3773fa4d221065a26b85af1bc8d81a",
     "claims-test.jsonl": "a7ede7a9feca1601c775de2ce56a8c8b7560806fc4e230172fcf0bfc5a452365",
+    "claims-train.jsonl": "48984603853be69710e212529444de938dbc04fd1fb61b2bdc53bbdcdeb83167",
 }
-METHODS = ("exact_bm25", "stemmed_bm25", "stemmed_bm25_with_roles")
+METHODS = ("exact_bm25", "stemmed_bm25", "stemmed_bm25_with_roles", "stemmed_bm25_with_roles_and_chars")
 
 
 def read_split(archive, name):
@@ -25,10 +27,22 @@ def read_split(archive, name):
     return [json.loads(line) for line in raw.splitlines() if line]
 
 
-def benchmark(archive, csv_path):
+def rerank_prefix(prioritized):
+    prefix = prioritized[:10]
+    peak_bm25 = max((row["bm25"] for row in prefix), default=0) or 1
+    peak_chars = max((row["char_similarity"] for row in prefix), default=0) or 1
+
+    def priority(row):
+        blend = row["bm25"] / peak_bm25 + 0.25 * row["char_similarity"] / peak_chars
+        return -row["estimate_priority"], -blend, -row["bm25"], row["ordinal"]
+
+    return sorted(prefix, key=priority) + prioritized[10:]
+
+
+def benchmark(archive, csv_path, split="test"):
     with ZipFile(archive) as source:
         corpus = {int(doc["doc_id"]): doc["abstract"] for doc in read_split(source, "corpus.jsonl")}
-        claims = read_split(source, "claims-test.jsonl")
+        claims = read_split(source, f"claims-{split}.jsonl")
 
     indexes = {}
     counts = {"claims": len(claims), "labelled_claims": 0, "without_evidence_labels": 0}
@@ -61,7 +75,10 @@ def benchmark(archive, csv_path):
             # policy independently of the SQL window functions.
             prioritized = [row for row in stemmed if row["estimate_priority"]]
             prioritized.extend(row for row in stemmed if not row["estimate_priority"])
-            for method, ranking in zip(METHODS, (exact, stemmed, prioritized)):
+            with_chars = rerank_prefix(prioritized)
+            if {row["ordinal"] for row in with_chars[:10]} != {row["ordinal"] for row in prioritized[:10]}:
+                raise ValueError(f"Reranking changed the initial shortlist for claim {claim['id']}")
+            for method, ranking in zip(METHODS, (exact, stemmed, prioritized, with_chars)):
                 for limit in (1, 3, 10):
                     hits[method][f"top{limit}"] += int(any(row["is_gold"] for row in ranking[:limit]))
             yield from rows
@@ -90,6 +107,7 @@ def check_in_ava(cli_path, csv_path, expected):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="pinned Citation-Integrity ZIP")
+    parser.add_argument("--split", choices=("dev", "test", "train"), default="test")
     parser.add_argument("--out", type=Path, required=True, help="numeric-only benchmark CSV")
     parser.add_argument("--ava-cli", type=Path, help="path to the installed AVA cli/index.js")
     parser.add_argument("--expected", type=Path, help="recorded summary JSON to compare against")
@@ -97,9 +115,13 @@ if __name__ == "__main__":
     inputs = (path for path in (args.archive, args.expected) if path is not None)
     if any(path.resolve() == args.out.resolve() for path in inputs):
         parser.error("Output must be different from the input files")
-    report = benchmark(args.archive, args.out)
+    report = benchmark(args.archive, args.out, args.split)
     if args.ava_cli:
         check_in_ava(args.ava_cli, args.out, report)
-    if args.expected and json.loads(args.expected.read_text(encoding="utf-8-sig")) != report:
-        raise ValueError("Test results differ from the recorded summary")
+    if args.expected:
+        expected = json.loads(args.expected.read_text(encoding="utf-8-sig"))
+        if isinstance(expected, dict):
+            expected = expected[args.split]
+        if expected != report:
+            raise ValueError(f"Results for {args.split} differ from the recorded summary")
     print(json.dumps(report, indent=2))

@@ -1,18 +1,37 @@
 # 引文证据定位与复现
 
-Agent 示例从 Wang 等人的对比表查回 ReAct 原文。AVA 将结果段和 ALFWorld 表 3 一起列入候选。 [从引用查到原表](../EVIDENCE.md)
+Agent 示例从 Wang 等人的对比表查回 ReAct 原文。查最佳成绩时可先读结果段，查六套提示的平均成绩时可直接看进入前三的原表。 [从引用查到原表](../EVIDENCE.md)
 
 ## 用随包数据复跑
 
-在案例根目录运行。使用 Node.js ≥ 22.13 和 AVA 4.0.2。`source` 返回的 `datasetId` 填到后两条命令中。
+在案例根目录运行。使用 Node.js ≥ 22.13 和 AVA 4.0.2。首次运行前参照总分示例缓存 AVA。 [缓存命令](../EVIDENCE.md#在-ava-中复跑)
 
-```sh
-npm exec --yes --package=@antv/ava@4.0.2 -- ava source evidence/sample.csv --engine duckdb
-npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/05-evidence-shortlist.sql' | node render-review.mjs --evidence --out review-evidence.md
-npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
+Windows PowerShell 可以整段运行，报告路径输出在最后。
+
+```powershell
+$evidenceCsv = 'evidence/sample.csv'
+$evidenceReport = Join-Path $env:TEMP "ava-evidence-$PID.md"
+$evidenceSource = npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava source $evidenceCsv --engine duckdb | ConvertFrom-Json
+if (-not $evidenceSource.datasetId) { throw 'AVA 未返回 datasetId' }
+try {
+  npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava query $evidenceSource.datasetId --dsl '@queries/05-evidence-shortlist.sql' |
+    node render-review.mjs --evidence --out $evidenceReport
+  if ($LASTEXITCODE -ne 0) { throw '候选报告生成失败' }
+} finally {
+  npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava dispose $evidenceSource.datasetId | Out-Null
+}
+$evidenceReport
 ```
 
-随包 CSV 有 418 行候选元数据和缺全文记录。AVA 输出每条引文的前三个候选，并保留最相关的同值区间候选。可将 `data` 与 [预期结果](expected-shortlist.json)对照。用下文的原始全文重建 CSV，就能在本地报告里读到候选原句和表格。
+在 macOS 或 Linux 上，把 `source` 返回的 `datasetId` 填入后两条命令。
+
+```sh
+npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava source evidence/sample.csv --engine duckdb
+npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/05-evidence-shortlist.sql' | node render-review.mjs --evidence --out review-evidence.md
+npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
+```
+
+随包 CSV 有 489 行候选元数据和缺全文记录。AVA 输出每条引文的前三个候选，并保留最相关的同值区间候选。报告会标出前移的段落或表格，可将 `data` 与 [预期结果](expected-shortlist.json)对照。用下文的原始全文重建 CSV，就能在本地报告里读到候选原句和表格。
 
 ## 从 Word 或 PDF 复制一句话
 
@@ -20,7 +39,7 @@ npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 
 ```sh
 python -m pip install -r evidence/requirements.txt
-python find_evidence.py --claim "ReAct achieved a 71% overall success rate on ALFWorld with the best of six prompts." --doi "10.48550/arxiv.2210.03629" --cited react-v3.html --out evidence-local.csv
+python find_evidence.py --claim "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." --doi "10.48550/arxiv.2210.03629" --cited react-v3.html --out evidence-local.csv
 ```
 
 将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选按原表的行列显示。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
@@ -53,6 +72,8 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 页面还会读取有表题及锚点的规则表格。图片和合并单元格表请点回原文核查。检索在本地运行，证据能否支撑主张由读者判断。
 
+AVA 先按所选小节、点估计匹配和词干 BM25 初排，再在原前十条内调整顺序。同一优先级里，把 BM25 和 3–5 字符片段的余弦相似度按各自的前十峰值缩放，再用 `BM25 + 0.25 × 字符相似度` 排序。前十的候选集合因此固定，前移的证据可以从报告核对初排位置。
+
 旧样例保留作回归。餐具例把 SMD 点估计 0.29 与另一项结果的置信区间下界 0.29 分开，包装例检查小节优先，另有一条检查缺全文状态。 [回归预期](expected-shortlist.json)
 
 固定 [Sarol 等，2024 的公开测试拆分](https://github.com/ScienceNLP-Lab/Citation-Integrity/tree/e9823957bb263db9ae402351b76d88ff1a723712)。在 606 条真实引用中，487 条有人工证据句标注，其中也包括与引文有出入的证据。对每条引用排完所给被引文章的候选句，统计前 K 个至少命中一个人工位置的条数。119 条无证据句标注的记录单独计数。
@@ -62,11 +83,16 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 | 原词 BM25 | 106/487 | 187/487 | 287/487 |
 | 词干 BM25 | 106/487 | 193/487 | 308/487 |
 | 词干 BM25 加点估计优先 | 106/487 | 193/487 | 308/487 |
+| 前十内按词形重排 | 114/487 | 195/487 | 308/487 |
 
-这批测试没有触发点估计优先，增益来自词干归一化。点估计规则的效果可用餐具例单独复核。前 3 命中率为 39.6%，适合缩小人工查找范围。该测试按句级标注计算，实际稿件清单按 JATS 段落返回。
+词形重排让首条净增 8 次命中，其中 12 条新命中、4 条退步。前 3 净增 2 次命中。窗口大小用 `dev` 拆分对比，前 3 从 120 增至 126（255 条有标注）。固定规则后再跑作者发布的 `train` 拆分，前 3 从 653 增至 663（1,699 条有标注）。这项评估以生物医学标注句为单位，Agent 示例另外与两篇论文原文对照。
+
+点估计优先用餐具例复核，那里同一个 0.29 在两处有不同含义。
 
 下载[固定版本 ZIP](https://codeload.github.com/ScienceNLP-Lab/Citation-Integrity/zip/e9823957bb263db9ae402351b76d88ff1a723712)后，运行如下命令。Python 读取原始标注重算，再用 AVA 的 [06 查询](../queries/06-evidence-benchmark.sql)逐列对账。公开仓库内保存统计和复现脚本，原始语料从发布方下载。
 
 ```sh
 python verify_evidence.py citation-integrity.zip --out evidence-evaluation.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-expected.json
+python verify_evidence.py citation-integrity.zip --split dev --out evidence-dev.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
+python verify_evidence.py citation-integrity.zip --split train --out evidence-train.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
 ```

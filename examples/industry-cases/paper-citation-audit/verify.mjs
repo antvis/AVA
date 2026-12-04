@@ -186,6 +186,12 @@ assert.equal(react[0].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.SS0.S
 assert.equal(react[2].anchor_kind, 'table');
 assert.equal(react[2].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1');
 assert.match(renderEvidence({ data: react }), /\[打开原文表格\]/);
+const reactAverage = shortlist.filter((row) => row.case_id === 'agent-react-average');
+const averageTable = reactAverage.find((row) => row.anchor_kind === 'table');
+assert.equal(averageTable.passage_url, react[2].passage_url);
+assert.equal(averageTable.baseline_evidence_rank, 4);
+assert.equal(averageTable.evidence_rank, 3);
+assert.match(renderEvidence({ data: reactAverage }), /初排第 4，根据词形相似度前移/);
 const tableEvidence = renderEvidence({ data: [{ ...react[2], text: 'Table 3\nMethod\tAll\nReAct (avg)\t57' }] });
 assert.match(tableEvidence, /\| Method \| All \|\n\| --- \| --- \|/);
 assert.ok(tableEvidence.includes('| ReAct \\(avg\\) | 57 |'));

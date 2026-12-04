@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
@@ -38,7 +38,7 @@ FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
     "section", "passage_id", "passage_url", "anchor_kind", "text", "excerpt", "bm25", "matched_words",
     "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
-    "section_match", "is_gold",
+    "section_match", "is_gold", "char_similarity",
 )
 
 
@@ -67,6 +67,16 @@ def stemmed_terms(text):
     return (stem(word) for word in terms(text))
 
 
+@lru_cache(maxsize=40000)
+def word_fragments(word):
+    return frozenset(word[start:start + size]
+                     for size in (3, 4, 5) for start in range(len(word) - size + 1))
+
+
+def character_fragments(words):
+    return frozenset(part for word in words if word.isalpha() for part in word_fragments(word))
+
+
 def statistics(text):
     text = normalized(text)
     estimates = {number(match) for match in EFFECT.findall(text)}
@@ -84,6 +94,10 @@ class PassageIndex:
         self.lengths = [sum(words.values()) for words in self.words]
         self.average_length = sum(self.lengths) / max(1, len(self.lengths)) or 1
         self.document_frequency = Counter(word for words in self.words for word in words)
+
+    @cached_property
+    def fragments(self):
+        return [character_fragments(words) for words in self.words]
 
     def features(self, claim):
         query = set(self.tokenizer(claim))
@@ -110,8 +124,18 @@ class PassageIndex:
 
 
 def scores(claim, word_index, stem_index):
-    for word_features, stem_features in zip(word_index.features(claim), stem_index.features(claim)):
-        yield {**stem_features, "word_bm25": word_features["bm25"], "word_matches": word_features["matched_words"]}
+    query = character_fragments(stemmed_terms(claim))
+    for word_features, stem_features, parts in zip(
+        word_index.features(claim), stem_index.features(claim), stem_index.fragments,
+    ):
+        scale = math.sqrt(len(query) * len(parts))
+        similarity = len(query & parts) / scale if scale else 0.0
+        yield {
+            **stem_features,
+            "word_bm25": word_features["bm25"],
+            "word_matches": word_features["matched_words"],
+            "char_similarity": similarity,
+        }
 
 
 def evidence_sentence(text, claim_words, features):

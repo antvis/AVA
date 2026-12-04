@@ -132,6 +132,9 @@ export function renderEvidence(result) {
       const number = candidate.estimate_matches ?? candidate.interval_only_matches;
       lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
         number ? `${role} · **${markdown(number)}**` : role, '');
+      if (candidate.baseline_evidence_rank > candidate.evidence_rank) {
+        lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据词形相似度前移。`, '');
+      }
       if (link) lines.push(link, '');
       const table = candidate.anchor_kind === 'table' && candidate.text && evidenceTable(candidate.text);
       if (table) {

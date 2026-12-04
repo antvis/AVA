@@ -8,7 +8,7 @@
 | `data/notices.csv`、`fixtures/notice-lifecycle.csv` 的公告行 | Retraction Watch 的 DOI、公告类别、公告日和记录编号。公开的是元数据切片。回归夹具中的书目行是为测试编排的输入。 | Retraction Watch / Crossref，CC0。[Crossref 许可说明](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `benchmark/sample.csv`、`benchmark/expected.json` | 从 Dataverse V2 抽样、筛列、计算日期范围，并连到 12 月 Retraction Watch 公告。预期结果包含样本和全量的汇总。 | Nathan M. Thornhill（2026），来源为 OpenCitations、Crossref 和 Retraction Watch，CC BY 4.0。保留作者、上述数据机构、数据集 DOI 和取样改动说明。[Dataverse 原数据](https://doi.org/10.7910/DVN/WT8VOA) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [处理方法](benchmark/README.md) |
 | `agent-benchmark/sample.csv`、`agent-benchmark/expected.json` | 从两篇论文的 ALFWorld 结果表选取六行，转为 42 条逐任务记录，保留原表锚点。预期结果保存原表对照及百分点差。 | Wang 等人与 Yao 等人，arXiv v3，CC BY 4.0。保留两篇论文的署名、版本链接和选行说明。[Agent 示例](EVIDENCE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 公开核查说明、短查询、表中对照数值、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV，候选原文和完整表格由运行者从源文生成。 | Agent 论文及旧回归样例见下方逐篇署名。第三方标注数据用于独立测试，公开实验表保存汇总计数。[复现与出处](evidence/README.md) |
+| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 公开核查说明、短查询、表中对照数值、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV，候选原文和完整表格由运行者从源文生成。 | Agent 论文及旧回归样例见下方逐篇署名。第三方标注数据的三个拆分用于复核排序，随包保存汇总计数。[复现与出处](evidence/README.md) |
 
 ## 三篇论文的署名
 

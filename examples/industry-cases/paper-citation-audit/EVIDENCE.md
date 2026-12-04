@@ -56,4 +56,6 @@ python build_agent_scores.py --react react-v3.html --ltc ltc-v3.html --out agent
 
 ## 查自己的稿件
 
-复制待查的英文主张和参考文献 DOI，把被引论文的 arXiv HTML 或 JATS XML 交给脚本。在这个例子里，候选第 1 条是写明最佳试验及 71% 的结果段，第 3 条是列出均值和最佳值的原表。只有 DOI 时，报告保留书目链接并标为「全文待核查」。 [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1) · [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)
+复制待查的英文主张和参考文献 DOI，把被引论文的 arXiv HTML 或 JATS XML 交给脚本。若要查「六套提示的平均成功率是 57%」，ReAct 表 3 在初排第 4，按词形重排后进入前三，报告会标明这次前移。点开表里的 `ReAct (avg)` 和 `All` 就能核对。结果段的 71% 对应最佳试验。 [ReAct 的均值行](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3) · [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1)
+
+只有 DOI 时，报告保留书目链接并标为「全文待核查」。 [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)

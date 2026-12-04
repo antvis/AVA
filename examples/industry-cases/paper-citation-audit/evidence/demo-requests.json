@@ -9,6 +9,15 @@
     "citing_paragraph": "S4.T1.fig1.2.1.3"
   },
   {
+    "id": "agent-react-average",
+    "cited": "react-v3.html",
+    "cited_doi": "10.48550/arxiv.2210.03629",
+    "reference_id": "Yao et al. (2023)",
+    "claim": "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld.",
+    "citing_page": "https://arxiv.org/html/2310.01444v3",
+    "citing_paragraph": "S4.T1.fig1.2.1.2"
+  },
+  {
     "id": "tableware-effect",
     "citing": "plates-2019.xml",
     "cited": "cochrane-2015.xml",
