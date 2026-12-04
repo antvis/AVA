@@ -74,9 +74,28 @@ ORDER BY segment NULLS LAST, period_start;
 
 ## Visualization
 
-[![M25 群体稳定性分析示例](../../../../assets/analysis/m25-segment-stability.svg)](../../../../assets/analysis/m25-segment-stability.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L216)
+```gpt-vis
+{
+  "type": "line",
+  "title": "群体稳定性分析",
+  "axisXTitle": "观察月",
+  "axisYTitle": "与其余会员的续订率差（百分点）",
+  "annotations": [
+    {"type": "rangeY", "range": [-2, 2], "label": "±2 个百分点"},
+    {"type": "thresholdY", "threshold": 0, "label": ""}
+  ],
+  "data": [
+    {"time": "06 月", "value": 15.2, "group": "高频会员"},
+    {"time": "07 月", "value": 17.2, "group": "高频会员"},
+    {"time": "08 月", "value": 22.0, "group": "高频会员"},
+    {"time": "09 月", "value": 18.5, "group": "高频会员"},
+    {"time": "06 月", "value": 6.2, "group": "新注册"},
+    {"time": "07 月", "value": -4.1, "group": "新注册"},
+    {"time": "08 月", "value": -8.1, "group": "新注册"},
+    {"time": "09 月", "value": 0.6, "group": "新注册"}
+  ]
+}
+```
 
 Use grouped `line` with `period_start → time`, `100 × rate_gap → value`, and `segment → group` for the selected groups. Mark zero and the material gap cutoffs, or state them in the caption when the renderer lacks reference lines. Leave unsupported periods as gaps. Include segment/reference rates and denominators in a table.
 

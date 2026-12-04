@@ -55,9 +55,22 @@ FROM summary ORDER BY stratum NULLS LAST;
 
 ## Visualization
 
-[![M29 辛普森悖论检查示例](../../../../assets/analysis/m29-simpsons-paradox.svg)](../../../../assets/analysis/m29-simpsons-paradox.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L272)
+```gpt-vis
+{
+  "type": "column",
+  "title": "辛普森悖论检查",
+  "axisYTitle": "转化率（%）",
+  "group": true,
+  "data": [
+    {"category": "整体", "value": 74, "group": "方案 A"},
+    {"category": "整体", "value": 33.8, "group": "方案 B"},
+    {"category": "低意向", "value": 20, "group": "方案 A"},
+    {"category": "低意向", "value": 28, "group": "方案 B"},
+    {"category": "高意向", "value": 80, "group": "方案 A"},
+    {"category": "高意向", "value": 86, "group": "方案 B"}
+  ]
+}
+```
 
 - Use a dumbbell plot on a shared percentage scale to compare the A and B rates within each stratum and overall. Label the denominators and highlight the reversal when supported. For a grouped `column`, map stratum to `category`, rate to `value`, and exposure to `group` with `config.group: true`.
 - Include denominators and exposure-specific stratum weights in a table or a composition chart. Compute overall chart rates from summed counts.

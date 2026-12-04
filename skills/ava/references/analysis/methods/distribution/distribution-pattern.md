@@ -42,9 +42,16 @@ FROM stats ORDER BY segment NULLS LAST;
 
 ## Visualization
 
-[![M14 特殊分布分析示例](../../../../assets/analysis/m14-distribution-pattern.svg)](../../../../assets/analysis/m14-distribution-pattern.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L97)
+```gpt-vis
+{
+  "type": "histogram",
+  "title": "请求耗时分布",
+  "axisXTitle": "响应耗时（毫秒）",
+  "axisYTitle": "请求数（条）",
+  "binNumber": 7,
+  "data": [65.9, 73.8, 76.1, 81.8, 83.4, 95, 100.9, 184.8, 223.7, 224.2, 238.1, 257.4]
+}
+```
 
 - Use `histogram` with scoped raw `metric_value` numbers or `boxplot` with raw `segment → category` and `metric_value → value` for several groups. Compare histograms using common bin edges and, for unequal sizes, comparable within-group proportions. Mark the median, zero mass, or unusually long tail in the chart or caption.
 - The SQL produces a summary. Retrieve scoped observations for these AVA charts and check query limits. If the raw sample is too large, use SQL bin counts and draw ordered `column` marks from those counts. Disclose any sampling, range limits, or axis transformations.

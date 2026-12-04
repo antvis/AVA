@@ -48,9 +48,21 @@ FROM components ORDER BY population_class;
 
 ## Visualization
 
-[![M10 新增流失存量分解示例](../../../../assets/analysis/m10-entry-exit-decomposition.svg)](../../../../assets/analysis/m10-entry-exit-decomposition.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L83)
+```gpt-vis
+{
+  "type": "waterfall",
+  "title": "新增流失存量分解",
+  "axisYTitle": "订单量（单）",
+  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "data": [
+    {"category": "基准期", "value": 1152},
+    {"category": "仅本期（8 家）", "value": 389},
+    {"category": "仅基准期（6 家）", "value": -288},
+    {"category": "两期均有（18 家）", "value": 90},
+    {"category": "对比期", "isTotal": true}
+  ]
+}
+```
 
 - Use `waterfall`, baseline total as the first value, each class's signed contribution as a step, and a final `isTotal: true` current row. In chart order show current-only, baseline-only, and continuing entities. Keep color tied to the actual sign, including for signed amounts.
 - Include a `table` of class entity counts and baseline/current values. Missing classes can be displayed as zero only after complete class coverage is verified.

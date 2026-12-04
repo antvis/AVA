@@ -60,9 +60,18 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 
 ## Visualization
 
-[![M01 显著变化分析示例](../../../../assets/analysis/m01-significant-change.svg)](../../../../assets/analysis/m01-significant-change.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "显著变化分析",
+  "axisYTitle": "销售额变化（万元）",
+  "data": [
+    {"category": "华东", "value": -18.48},
+    {"category": "华南", "value": 11.07},
+    {"category": "西部", "value": 10.92}
+  ]
+}
+```
 
 - Use diverging `bar` for comparable segment rows, mapping `segment → category` and `absolute_change → value` along a zero-centered scale. Sort by magnitude, retain signs, and label the largest increases and decreases with units.
 - Show overall baseline/current values as two columns or in a table. Include support, undefined comparisons, and the cutoff in accompanying details.

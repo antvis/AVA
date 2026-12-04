@@ -60,9 +60,21 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 ## Visualization
 
-[![M05 变动贡献分析示例](../../../../assets/analysis/m05-change-contribution.svg)](../../../../assets/analysis/m05-change-contribution.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L38)
+```gpt-vis
+{
+  "type": "waterfall",
+  "title": "变动贡献分析",
+  "axisYTitle": "销售额（万元）",
+  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "data": [
+    {"category": "基准期", "value": 442.6345},
+    {"category": "华东", "value": -18.4808},
+    {"category": "华南", "value": 11.067},
+    {"category": "其他", "value": 3.5378},
+    {"category": "对比期", "isTotal": true}
+  ]
+}
+```
 
 - Use `waterfall` to bridge the baseline to current. Start with `{ "category": "Baseline", "value": baseline_total }`, add signed deltas in decreasing order of absolute magnitude, and finish with `{ "category": "Current", "isTotal": true }`. Aggregate every omitted delta into an “Other” step.
 - Set `style.palette` in positive, negative, total order and use neutral totals. Label key offsets and the net change with signed amounts. For longer rankings, use diverging `bar` with `segment → category`, `delta → value`, centered at zero. Keep period values and reconciliation in a table.

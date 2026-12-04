@@ -46,9 +46,18 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 
 ## Visualization
 
-[![M24 群体 Lift 分析示例](../../../../assets/analysis/m24-segment-lift.svg)](../../../../assets/analysis/m24-segment-lift.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L209)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "群体 Lift 分析",
+  "axisYTitle": "与其余会员的续订率差（百分点）",
+  "data": [
+    {"category": "高频会员", "value": 26.2},
+    {"category": "沉睡会员", "value": -24.2},
+    {"category": "常规会员", "value": 9.5}
+  ]
+}
+```
 
 - Use zero-centered `bar`, `segment → category` and `difference_percentage_points → value`. For a relative view, center `100 × (lift − 1)` at zero and label it as percent difference versus reference. A ratio view uses 1 as its reference.
 - Use a grouped rate `column` to show group and reference levels. Include denominators, raw lift, and undefined comparisons in a table.

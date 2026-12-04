@@ -71,9 +71,20 @@ FROM effects;
 
 ## Visualization
 
-[![M08 指标因素拆解示例](../../../../assets/analysis/m08-factor-decomposition.svg)](../../../../assets/analysis/m08-factor-decomposition.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L44)
+```gpt-vis
+{
+  "type": "waterfall",
+  "title": "指标因素拆解",
+  "axisYTitle": "销售额（万元）",
+  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "data": [
+    {"category": "基准期", "value": 17.004},
+    {"category": "销量变化", "value": -11.144},
+    {"category": "单位成交额变化", "value": -0.9675},
+    {"category": "对比期", "isTotal": true}
+  ]
+}
+```
 
 - Use `waterfall`, baseline revenue as the initial `value`, signed quantity/unit-value effects as steps, and `{ "category": "Current", "isTotal": true }` as the final row. Use distinct positive and negative colors with neutral totals. Label effects in the unit of the decomposed metric.
 - Use a table for `Q0`, `Q1`, `P0`, `P1`, effects, and the residual. Include currency and quantity units.

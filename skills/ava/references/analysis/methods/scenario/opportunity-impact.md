@@ -46,9 +46,18 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 
 ## Visualization
 
-[![M30 机会影响量估算示例](../../../../assets/analysis/m30-opportunity-impact.svg)](../../../../assets/analysis/m30-opportunity-impact.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L277)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "各城市的条件净价值",
+  "axisYTitle": "条件净价值（万元）",
+  "data": [
+    {"category": "成都", "value": 2.48},
+    {"category": "杭州", "value": 1.18},
+    {"category": "北京", "value": -1.56}
+  ]
+}
+```
 
 - Use zero-centered `bar`, `segment → category` and `scenario_net_value → value`, ranked by net value. Keep negative results visible and label the adoption, target, and cost assumptions used for each comparison.
 - For one scenario use a `waterfall` from zero through benefit, negative targeting cost, and negative fixed cost to a final total. Use a table to compare sensitivity to plausible assumptions.

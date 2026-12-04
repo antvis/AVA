@@ -50,9 +50,37 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ## Visualization
 
-[![M26 多变量相关分析示例](../../../../assets/analysis/m26-correlation-matrix.svg)](../../../../assets/analysis/m26-correlation-matrix.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "多变量相关分析",
+  "subtitle": "Pearson r（−1 到 1）",
+  "style": {
+    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
+    "mark": {"point": {"opacity": 0}}
+  },
+  "annotations": [
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [2.58, 3.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [1.58, 2.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.28, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [1.58, 2.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [0.58, 1.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.24, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [0.58, 1.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.35, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [2.8, 3.7], "y": [0.58, 1.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.55, "lineWidth": 0}},
+    {"type": "text", "data": {"x": 1.25, "y": 3.55}, "label": "30 天留存"},
+    {"type": "text", "data": {"x": 2.25, "y": 3.55}, "label": "活跃天数"},
+    {"type": "text", "data": {"x": 3.25, "y": 3.55}, "label": "工单数量"},
+    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "工单数量"},
+    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "活跃天数"},
+    {"type": "text", "data": {"x": 0.32, "y": 3}, "label": "30 天留存"},
+    {"type": "text", "data": {"x": 1.25, "y": 2}, "label": "0.42"},
+    {"type": "text", "data": {"x": 1.25, "y": 1}, "label": "−0.33"},
+    {"type": "text", "data": {"x": 2.25, "y": 1}, "label": "−0.58"}
+  ],
+  "data": [{"x": 0, "y": 0}, {"x": 3.75, "y": 3.85}]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L227)
+The example shows the lower triangle.
 
 - Use a correlation matrix with the same feature ordering on both axes. Mirror the unordered pairs, color valid `pearson_r` from −1 to 1 with zero neutral, and distinguish unavailable cells from zero. Show the target row or column prominently and retain pair counts in labels or a companion table.
 - In native AVA use `table` for pair coefficients and support, plus `scatter` for a decision-relevant pair with scoped paired values as x/y. Mention different pair populations in the caption when missingness varies across features.

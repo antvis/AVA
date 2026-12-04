@@ -45,9 +45,25 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 
 ## Visualization
 
-[![M20 基准差距分析示例](../../../../assets/analysis/m20-benchmark-gap.svg)](../../../../assets/analysis/m20-benchmark-gap.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "成都激活率与目标",
+  "style": {
+    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
+    "mark": {"point": {"opacity": 0}}
+  },
+  "annotations": [
+    {"type": "range", "data": {"x": [0, 28], "y": [0.85, 1.15]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "path", "data": [{"x": 36, "y": 0.78}, {"x": 36, "y": 1.22}], "style": {"stroke": "#b45309", "lineWidth": 2}},
+    {"type": "text", "data": {"x": 26, "y": 1.35}, "label": "实际 28%"},
+    {"type": "text", "data": {"x": 36, "y": 1.35}, "label": "目标 36%"}
+  ],
+  "data": [{"x": 0, "y": 0}, {"x": 44, "y": 2}]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L165)
+For each additional segment, repeat the `range` bar and `path` marker on the same percentage scale.
 
 - Use a bullet chart with `observed_rate` as the bar, `target_rate` as the marker on a shared percent scale, and rows ranked by conditional opportunity volume. Label the reference and percentage-point gap.
 - In native AVA use grouped `bar` for observed/reference rates with `config.group: true`, or signed `bar` with `gap_percentage_points → value` and a zero reference. A separate volume view can show `scenario_additional_successes` with scenario assumptions in the caption.

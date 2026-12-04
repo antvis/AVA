@@ -83,9 +83,17 @@ ORDER BY stage_order;
 
 ## Visualization
 
-[![M22 漏斗瓶颈分析示例](../../../../assets/analysis/m22-funnel-bottleneck.svg)](../../../../assets/analysis/m22-funnel-bottleneck.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L179)
+```gpt-vis
+{
+  "type": "funnel",
+  "title": "漏斗瓶颈分析",
+  "data": [
+    {"category": "访问", "value": 1000},
+    {"category": "注册", "value": 620},
+    {"category": "购买", "value": 300}
+  ]
+}
+```
 
 - Use `funnel`, ordered `stage → category` and nested entrant counts `users → value`, when coverage is complete and entrants exist. Label overall vs stage-to-stage rates and annotate the largest observed loss.
 - Use `bar` for `lost_users` or `scenario_additional_completions` in a separate ranked view. Label the latter with the hypothetical step improvement and fixed-downstream assumption. Keep follow-up boundaries and all denominators in the table.

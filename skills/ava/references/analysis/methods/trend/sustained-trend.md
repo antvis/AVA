@@ -70,9 +70,33 @@ ORDER BY day;
 
 ## Visualization
 
-[![M02 持续趋势分析示例](../../../../assets/analysis/m02-sustained-trend.svg)](../../../../assets/analysis/m02-sustained-trend.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L49)
+```gpt-vis
+{
+  "type": "line",
+  "title": "持续趋势分析",
+  "axisXTitle": "日期",
+  "axisYTitle": "活跃人数（人）",
+  "subtitle": "相邻 7 日均值相差至少 15 人，持续至少 4 天",
+  "annotations": [{"type": "rangeX", "range": ["11/16", "11/19"], "label": "持续达标区间"}],
+  "data": [
+    {"time": "11/15", "value": 1021, "group": "每日观测"},
+    {"time": "11/15", "value": 985.14, "group": "最近 7 日均值"},
+    {"time": "11/15", "value": 988.14, "group": "此前 7 日均值"},
+    {"time": "11/16", "value": 1011, "group": "每日观测"},
+    {"time": "11/16", "value": 994.71, "group": "最近 7 日均值"},
+    {"time": "11/16", "value": 979.71, "group": "此前 7 日均值"},
+    {"time": "11/17", "value": 1001, "group": "每日观测"},
+    {"time": "11/17", "value": 995.71, "group": "最近 7 日均值"},
+    {"time": "11/17", "value": 968.57, "group": "此前 7 日均值"},
+    {"time": "11/18", "value": 1079, "group": "每日观测"},
+    {"time": "11/18", "value": 1010.86, "group": "最近 7 日均值"},
+    {"time": "11/18", "value": 970.29, "group": "此前 7 日均值"},
+    {"time": "11/19", "value": 1069, "group": "每日观测"},
+    {"time": "11/19", "value": 1026, "group": "最近 7 日均值"},
+    {"time": "11/19", "value": 973.57, "group": "此前 7 日均值"}
+  ]
+}
+```
 
 Use `line` with `day → time` and raw value, complete recent mean, and complete prior mean as long-form series in `group`. Keep one unit and show where the run begins or reaches the duration threshold. Leave a visible gap for missing data or split the plotted series there if needed. Include the window counts in a table.
 

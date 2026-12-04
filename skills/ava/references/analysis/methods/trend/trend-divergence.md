@@ -64,9 +64,23 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 
 ## Visualization
 
-[![M03 趋势分化分析示例](../../../../assets/analysis/m03-trend-divergence.svg)](../../../../assets/analysis/m03-trend-divergence.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L57)
+```gpt-vis
+{
+  "type": "line",
+  "title": "趋势分化分析",
+  "axisXTitle": "日期",
+  "axisYTitle": "订单量指数",
+  "annotations": [{"type": "thresholdY", "threshold": 100, "label": "11/01 基准"}],
+  "data": [
+    {"time": "11/01", "value": 100, "group": "整体"},
+    {"time": "11/01", "value": 100, "group": "华东"},
+    {"time": "11/07", "value": 112.9, "group": "整体"},
+    {"time": "11/07", "value": 88.1, "group": "华东"},
+    {"time": "11/14", "value": 129.0, "group": "整体"},
+    {"time": "11/14", "value": 75.2, "group": "华东"}
+  ]
+}
+```
 
 Use a grouped `line` drawing `day → time`, `value → value`, `series → group` from the scoped input. Emphasize the overall line and annotate the interval where a material segment separates. For differences in relative growth, divide each plotted value by its series' observed first-day value and multiply by 100. Label the normalization and show raw magnitudes alongside it. Keep summary slopes, support, and endpoints in a table.
 

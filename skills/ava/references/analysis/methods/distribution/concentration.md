@@ -43,9 +43,19 @@ FROM metrics ORDER BY position;
 
 ## Visualization
 
-[![M12 集中度分析示例](../../../../assets/analysis/m12-concentration.svg)](../../../../assets/analysis/m12-concentration.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L91)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "集中度分析",
+  "axisYTitle": "单品销售额占比（%）",
+  "subtitle": "份额以全部 24 款商品的销售额为分母",
+  "data": [
+    {"category": "SKU 01", "value": 29.3},
+    {"category": "SKU 02", "value": 13.8},
+    {"category": "SKU 03", "value": 9}
+  ]
+}
+```
 
 - Default: ranked `bar`, `segment → category`, `share → value`, paired with a `table` of HHI, effective count, top shares, scope, and universe size.
 - Summary metrics repeat on every result row, so display each once. Use a line chart when a separate query provides comparable dated snapshots.

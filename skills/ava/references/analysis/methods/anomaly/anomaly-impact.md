@@ -42,9 +42,21 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 
 ## Visualization
 
-[![M18 异常影响量分析示例](../../../../assets/analysis/m18-anomaly-impact.svg)](../../../../assets/analysis/m18-anomaly-impact.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L123)
+```gpt-vis
+{
+  "type": "waterfall",
+  "title": "异常影响量分析",
+  "axisYTitle": "履约量（单）",
+  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "data": [
+    {"category": "历史基准", "value": 8567.125},
+    {"category": "华东", "value": -478.125},
+    {"category": "华北", "value": -162.375},
+    {"category": "其他", "value": 165.375},
+    {"category": "实际履约", "isTotal": true}
+  ]
+}
+```
 
 - For one complete episode, use `waterfall` from baseline through disjoint signed cell gaps to the observed total. Color gains and shortfalls by sign and label the largest offsets. For several episodes, use signed `bar` with `episode_id → category` and `net_gap → value`.
 - On a time axis, a cumulative signed gap line can show how the impact accumulated across complete dates. Keep a table of observed/baseline totals, shortfall, excess, and unknown cells alongside the chart.

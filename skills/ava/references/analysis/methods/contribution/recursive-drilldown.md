@@ -55,9 +55,18 @@ ORDER BY ABS(delta) DESC, product NULLS LAST;
 
 ## Visualization
 
-[![M07 递归下钻分析示例](../../../../assets/analysis/m07-recursive-drilldown.svg)](../../../../assets/analysis/m07-recursive-drilldown.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "华东 / 线上商城 · 11/08–11/14 对比 11/01–11/07",
+  "axisYTitle": "销售额变化（万元）",
+  "data": [
+    {"category": "智能手表", "value": -12.11},
+    {"category": "无线耳机", "value": -3.14},
+    {"category": "移动电源", "value": 0.63}
+  ]
+}
+```
 
 - Use ordered, zero-centered `bar` with `product → category` and `delta → value`. Put the full parent path and period in the title. Keep child levels in separate views with comparable scales when showing a hierarchy.
 - Use a `table` to show path, period totals, support, and parent/global denominators. A waterfall is appropriate only for one reconciled child partition.

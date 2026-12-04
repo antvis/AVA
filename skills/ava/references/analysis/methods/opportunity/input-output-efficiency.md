@@ -39,9 +39,24 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 
 ## Visualization
 
-[![M21 投入产出效率分析示例](../../../../assets/analysis/m21-input-output-efficiency.svg)](../../../../assets/analysis/m21-input-output-efficiency.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L171)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "投入产出效率分析",
+  "axisXTitle": "投放额（万元）",
+  "axisYTitle": "归因收入（万元）",
+  "annotations": [
+    {
+      "type": "path",
+      "data": [{"x": 5, "y": 15.5}, {"x": 7.2, "y": 22.32}],
+      "label": "组合 ROAS 3.10×",
+      "style": {"stroke": "#64748b", "lineDash": [4, 3]}
+    },
+    {"type": "text", "data": {"x": 4.3, "y": 20.1}, "label": "站内推荐"}
+  ],
+  "data": [{"x": 5.8, "y": 22.9}, {"x": 4.2, "y": 19.4}, {"x": 5.3, "y": 15}, {"x": 8.7, "y": 22.3}]
+}
+```
 
 - Use `scatter`, `spend → x` and `attributed_revenue → y`, to see the relationship at different scales. Where supported, draw a comparable reference ray `y = benchmark ROAS × x`. In native AVA show the benchmark in the caption and use `group` for a meaningful peer grouping when available.
 - Use signed `bar` with `segment → category` and `included_cost_profit → value` for the absolute economics view. Keep units explicit and include spend, attributed revenue, all included costs, ROAS, ROI, and status in a table.

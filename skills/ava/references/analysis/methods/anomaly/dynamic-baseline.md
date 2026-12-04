@@ -67,9 +67,31 @@ ORDER BY day;
 
 ## Visualization
 
-[![M15 动态基线异常检测示例](../../../../assets/analysis/m15-dynamic-baseline.svg)](../../../../assets/analysis/m15-dynamic-baseline.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L106)
+```gpt-vis
+{
+  "type": "line",
+  "title": "动态基线异常检测",
+  "axisXTitle": "日期",
+  "axisYTitle": "日支付量（笔）",
+  "annotations": [
+    {"type": "point", "data": {"time": "11/12", "value": 731}, "label": "偏低 242 笔", "pulse": false}
+  ],
+  "data": [
+    {"time": "11/11", "value": 1047, "group": "实际"},
+    {"time": "11/11", "value": 1008.8, "group": "同星期均值"},
+    {"time": "11/11", "value": 935.3, "group": "下界"},
+    {"time": "11/11", "value": 1082.2, "group": "上界"},
+    {"time": "11/12", "value": 731, "group": "实际"},
+    {"time": "11/12", "value": 973.4, "group": "同星期均值"},
+    {"time": "11/12", "value": 902.5, "group": "下界"},
+    {"time": "11/12", "value": 1044.2, "group": "上界"},
+    {"time": "11/13", "value": 956, "group": "实际"},
+    {"time": "11/13", "value": 917.8, "group": "同星期均值"},
+    {"time": "11/13", "value": 844.3, "group": "下界"},
+    {"time": "11/13", "value": 991.2, "group": "上界"}
+  ]
+}
+```
 
 - Use an interval line with the actual series, the historical center, and the lower/upper screening bounds. Draw flagged dates with a distinct marker or label and leave unknown observations as gaps.
 - In AVA use grouped `line` with `day → time` and observed, baseline, upper, and lower values reshaped into four series in `group`. Use a caption or accompanying table to identify flagged dates, their signed gaps, history counts, and statuses.

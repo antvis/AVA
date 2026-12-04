@@ -49,9 +49,43 @@ ORDER BY flagged_days DESC, start_day;
 
 ## Visualization
 
-[![M16 持续异常分析示例](../../../../assets/analysis/m16-persistent-anomaly.svg)](../../../../assets/analysis/m16-persistent-anomaly.svg)
+```gpt-vis
+{
+  "type": "line",
+  "title": "持续异常分析",
+  "axisXTitle": "日期",
+  "axisYTitle": "日支付量（笔）",
+  "annotations": [
+    {
+      "type": "rangeX",
+      "range": ["11/05", "11/08"],
+      "label": "连续偏低 4 天",
+      "style": {"fill": "#be185d", "fillOpacity": 0.12}
+    },
+    {"type": "point", "data": {"time": "11/11", "value": 869}, "label": "单日异常", "pulse": false}
+  ],
+  "data": [
+    {"time": "11/04", "value": 1042, "group": "实际支付"},
+    {"time": "11/04", "value": 1017.5, "group": "同星期均值"},
+    {"time": "11/05", "value": 790, "group": "实际支付"},
+    {"time": "11/05", "value": 1000.5, "group": "同星期均值"},
+    {"time": "11/06", "value": 773, "group": "实际支付"},
+    {"time": "11/06", "value": 977.6, "group": "同星期均值"},
+    {"time": "11/07", "value": 756, "group": "实际支付"},
+    {"time": "11/07", "value": 954.8, "group": "同星期均值"},
+    {"time": "11/08", "value": 739, "group": "实际支付"},
+    {"time": "11/08", "value": 931.9, "group": "同星期均值"},
+    {"time": "11/09", "value": 1071, "group": "实际支付"},
+    {"time": "11/09", "value": 1064.1, "group": "同星期均值"},
+    {"time": "11/10", "value": 1054, "group": "实际支付"},
+    {"time": "11/10", "value": 1041.2, "group": "同星期均值"},
+    {"time": "11/11", "value": 869, "group": "实际支付"},
+    {"time": "11/11", "value": 1018.4, "group": "同星期均值"}
+  ]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L114)
+Repeat the `rangeX` annotation for each additional supported episode.
 
 - Draw observed and baseline series against date. Shade or label each supported start–end interval and distinguish isolated material points from runs. In native AVA use grouped `line` plus a table of episodes labeled with the same dates.
 - Show start, end, duration, direction, and mean daily gap. For a cumulative amount, use [Anomaly Impact](anomaly-impact.md) over disjoint additive cells.

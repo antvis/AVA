@@ -54,9 +54,20 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 
 ## Visualization
 
-[![M23 特殊子群体发现示例](../../../../assets/analysis/m23-subgroup-discovery.svg)](../../../../assets/analysis/m23-subgroup-discovery.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L197)
+```gpt-vis
+{
+  "type": "bar",
+  "title": "特殊子群体发现",
+  "axisYTitle": "与其余人群的激活率差（百分点）",
+  "group": true,
+  "data": [
+    {"category": "华东 × App", "value": 26.4, "group": "发现样本"},
+    {"category": "华东 × App", "value": 23.5, "group": "独立验证样本"},
+    {"category": "华北 × 网页", "value": -25.9, "group": "发现样本"},
+    {"category": "华北 × 网页", "value": -19.8, "group": "独立验证样本"}
+  ]
+}
+```
 
 - Use a diverging `bar` for a few supported candidates, predicate label `→ category`, `100 × rate_gap → value`, centered at zero. Highlight gaps that repeat in validation and show the discovery and validation periods in the caption.
 - Use grouped rates when the level of the comparison matters. Keep predicate keys, absolute success differences, both denominators, and coverage in a table.

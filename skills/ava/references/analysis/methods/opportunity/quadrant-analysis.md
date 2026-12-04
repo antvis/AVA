@@ -37,9 +37,25 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 
 ## Visualization
 
-[![M19 四象限机会分析示例](../../../../assets/analysis/m19-quadrant-analysis.svg)](../../../../assets/analysis/m19-quadrant-analysis.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L157)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "四象限机会分析",
+  "axisXTitle": "可触达人数（人）",
+  "axisYTitle": "当前触达率（%）",
+  "annotations": [
+    {"type": "thresholdX", "threshold": 1000, "label": "1,000 人"},
+    {"type": "thresholdY", "threshold": 20, "label": "20%"},
+    {"type": "text", "data": {"x": 2410, "y": 11.8}, "label": "沉睡会员"}
+  ],
+  "data": [
+    {"x": 2670, "y": 37, "group": "高规模·高覆盖"},
+    {"x": 2410, "y": 10, "group": "高规模·低覆盖"},
+    {"x": 900, "y": 5.2, "group": "低规模·低覆盖"},
+    {"x": 827, "y": 31, "group": "低规模·高覆盖"}
+  ]
+}
+```
 
 - Use a quadrant scatter with `volume → x`, `performance → y`, and vertical/horizontal lines at the cutoffs. Use consistent color by quadrant, label the priority quadrant and a few candidates, and disclose the units and desirable directions.
 - In native AVA use `scatter` with `quadrant → group` and state both cutoff values in the caption or accompanying table. Preserve segment identity and any unavailable points in the evidence table.

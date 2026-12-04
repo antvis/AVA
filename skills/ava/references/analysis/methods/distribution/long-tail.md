@@ -52,9 +52,25 @@ ORDER BY position;
 
 ## Visualization
 
-[![M13 长尾价值分析示例](../../../../assets/analysis/m13-long-tail.svg)](../../../../assets/analysis/m13-long-tail.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L91)
+```gpt-vis
+{
+  "type": "line",
+  "title": "长尾价值分析",
+  "axisXTitle": "累计商品数量占比（%）",
+  "axisYTitle": "累计销售额占比（%）",
+  "annotations": [
+    {"type": "point", "data": {"time": 45.83, "value": 82.03}, "label": "头部 11 款 · 销售额占比 82%", "pulse": false}
+  ],
+  "data": [
+    {"time": 0, "value": 0},
+    {"time": 4.17, "value": 29.33},
+    {"time": 20.83, "value": 63.77},
+    {"time": 45.83, "value": 82.03},
+    {"time": 70.83, "value": 92.06},
+    {"time": 100, "value": 100}
+  ]
+}
+```
 
 - Use a cumulative contribution curve with `cumulative_segment_share` on x and `cumulative_amount_share` on y, both expressed as percentages. Mark the head/tail boundary with the achieved value share and the number of entities on each side.
 - In AVA, use `scatter` with the same x/y mapping or a ranked Pareto `dual-axes` view. Summarize with one table row per bucket or `bar` with `bucket → category`, `bucket_amount → value`.

@@ -46,9 +46,31 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 
 ## Visualization
 
-[![M17 多维异常定位示例](../../../../assets/analysis/m17-multidimensional-anomaly.svg)](../../../../assets/analysis/m17-multidimensional-anomaly.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "多维异常定位",
+  "subtitle": "11/13 履约量相对历史基准的偏差（单）",
+  "style": {
+    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
+    "mark": {"point": {"opacity": 0}}
+  },
+  "annotations": [
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [1.58, 2.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.5, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [1.58, 2.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.29, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [0.58, 1.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.23, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [0.58, 1.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.13, "lineWidth": 0}},
+    {"type": "text", "data": {"x": 1.25, "y": 2.55}, "label": "线上商城"},
+    {"type": "text", "data": {"x": 2.25, "y": 2.55}, "label": "合作渠道"},
+    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南"},
+    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东"},
+    {"type": "text", "data": {"x": 1.25, "y": 2}, "label": "−112"}
+  ],
+  "data": [{"x": 0, "y": 0}, {"x": 2.75, "y": 2.85}]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L123)
+Reuse the cell pattern for other regions and channels on the same color scale.
 
 - Use a heatmap with `region` as rows, `channel` as columns and `gap` as a diverging color scale centered at zero. Keep the same symmetric range when comparing days. Distinguish unavailable cells from observed zero gaps and label the largest supported departures.
 - Native AVA fallback is signed `bar` with cell label `→ category` and `gap → value`, sorted by absolute gap. For small grids use grouped bars with region as `category` and channel as `group` (`config.group: true`). Retain dates, cell keys, history counts, and flags in a table.

@@ -50,9 +50,24 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 
 ## Visualization
 
-[![M04 变化点分析示例](../../../../assets/analysis/m04-change-point.svg)](../../../../assets/analysis/m04-change-point.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L70)
+```gpt-vis
+{
+  "type": "line",
+  "title": "变化点分析",
+  "axisXTitle": "日期",
+  "axisYTitle": "日均拣货耗时（分钟）",
+  "subtitle": "候选日前后各 14 天均值 43.1 → 28.8 分钟",
+  "annotations": [{"type": "event", "data": {"time": "11/08"}, "label": "候选 11/08"}],
+  "data": [
+    {"time": "11/05", "value": 40.8},
+    {"time": "11/06", "value": 43.2},
+    {"time": "11/07", "value": 44.4},
+    {"time": "11/08", "value": 29.8},
+    {"time": "11/09", "value": 28.3},
+    {"time": "11/10", "value": 27.2}
+  ]
+}
+```
 
 - Use `line` with original `day → time` and `value → value`. Annotate the candidate date or range and indicate the two comparison windows. A table or caption can carry these marks when inline annotation is unavailable.
 - Use separate signed bars for a small selection of distinct candidates and retain before/after means and completeness in the table.

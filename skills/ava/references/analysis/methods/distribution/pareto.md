@@ -42,9 +42,37 @@ ORDER BY position;
 
 ## Visualization
 
-[![M11 帕累托分析示例](../../../../assets/analysis/m11-pareto.svg)](../../../../assets/analysis/m11-pareto.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "帕累托分析",
+  "axisXTitle": "商品排名",
+  "axisYTitle": "销售额占比（%）",
+  "style": {"mark": {"point": {"opacity": 0}}},
+  "annotations": [
+    {"type": "range", "data": {"x": [0.68, 1.32], "y": [0, 29.33]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.68, 2.32], "y": [0, 13.84]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [9.68, 10.32], "y": [0, 2.39]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [10.68, 11.32], "y": [0, 2.2]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [23.68, 24.32], "y": [0, 0.97]}, "style": {"fill": "#2563eb", "fillOpacity": 0.8, "lineWidth": 0}},
+    {
+      "type": "path",
+      "data": [
+        {"x": 1, "y": 29.33},
+        {"x": 2, "y": 43.16},
+        {"x": 10, "y": 79.83},
+        {"x": 11, "y": 82.03},
+        {"x": 24, "y": 100}
+      ],
+      "label": "累计占比"
+    },
+    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛"}
+  ],
+  "data": [{"x": 0, "y": 0}, {"x": 25, "y": 100}]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L91)
+The example shows selected ranks, including the first to reach 80% at rank 11. Compute cumulative shares across all ranks before choosing which points to display.
 
 - Sort categories by descending amount. For a shared percentage axis, show `amount_share` in columns and `cumulative_share` as a line. When showing absolute amounts, use `dual-axes` and label both units. Mark the first rank reaching the selected cumulative share.
 - Use ranked `bar` plus a cumulative-share table for a simpler view. When showing Top N, combine omitted amounts into “Other” and keep the full scoped total as the share denominator.

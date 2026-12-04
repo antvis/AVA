@@ -44,11 +44,24 @@ ORDER BY scope, stratum NULLS LAST;
 
 ## Visualization
 
-[![M28 分层关联分析示例](../../../../assets/analysis/m28-stratified-association.svg)](../../../../assets/analysis/m28-stratified-association.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "分层关联 · 新手组",
+  "axisXTitle": "练习时长",
+  "axisYTitle": "完成得分",
+  "data": [
+    {"x": 48.4, "y": 77.0},
+    {"x": 31.6, "y": 71.5},
+    {"x": 43.8, "y": 83.5},
+    {"x": 28.6, "y": 72.1},
+    {"x": 60.9, "y": 81.1},
+    {"x": 68.6, "y": 96.2}
+  ]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L260)
-
-- Use faceted scatterplots with raw paired x/y and one panel per stratum. Keep the same axis units and ranges so restriction of range or group separation is visible. Label support and correlation for each panel.
+- Reuse the `scatter` configuration with each stratum’s raw paired x/y values in its own panel. Keep the same axis units and ranges so restriction of range or group separation is visible. Label support and correlation for each panel.
 - In native AVA use `scatter` with `stratum → group`, or use individual scatters for selected strata. Include overall and within-group coefficients and exclusions in a table.
 
 ## Interpretation

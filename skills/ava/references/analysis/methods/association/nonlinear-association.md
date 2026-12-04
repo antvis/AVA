@@ -61,9 +61,21 @@ ORDER BY b.bin_id;
 
 ## Visualization
 
-[![M27 非线性关联分析示例](../../../../assets/analysis/m27-nonlinear-association.svg)](../../../../assets/analysis/m27-nonlinear-association.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L249)
+```gpt-vis
+{
+  "type": "line",
+  "title": "投入时长与分箱平均得分",
+  "axisXTitle": "投入时长（分钟）",
+  "axisYTitle": "任务得分（分）",
+  "data": [
+    {"time": 5.2, "value": 50.0},
+    {"time": 30.6, "value": 74.5},
+    {"time": 41.9, "value": 85.0},
+    {"time": 65.7, "value": 88.6},
+    {"time": 89.9, "value": 89.7}
+  ]
+}
+```
 
 - Draw a binned response curve with x as `mean_x` within the bin and y as `profile_value`. Label the axes in their original units, show bin support, and annotate a possible threshold or saturation with the range of x values that supports it. Leave gaps for sparse or unoccupied bins.
 - Native AVA `scatter` can show these supported means at their numeric x coordinates. Pair it with a separate scatter of scoped raw complete pairs to show the underlying variation. Include the bin edges, counts, and exclusions in a table.

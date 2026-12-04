@@ -61,9 +61,20 @@ ORDER BY segment NULLS LAST;
 
 ## Visualization
 
-[![M09 结构效应分析示例](../../../../assets/analysis/m09-structural-effect.svg)](../../../../assets/analysis/m09-structural-effect.svg)
-
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L78)
+```gpt-vis
+{
+  "type": "waterfall",
+  "title": "结构效应分析",
+  "axisYTitle": "整体转化率（%）",
+  "style": {"palette": ["#2563eb", "#be185d", "#64748b"]},
+  "data": [
+    {"category": "基准期", "value": 28},
+    {"category": "组内表现", "value": 2.175},
+    {"category": "群体构成", "value": -10.875},
+    {"category": "对比期", "isTotal": true}
+  ]
+}
+```
 
 - Use `waterfall` to bridge the baseline overall rate through the total within and mix effects to the current rate. Multiply the start, end, and the effects by 100, labeling levels in percent and steps in percentage points.
 - Use grouped `bar` for supported segment effects, with `segment → category`, effect in percentage points as `value`, and within/mix as `group` with `config.group: true`.

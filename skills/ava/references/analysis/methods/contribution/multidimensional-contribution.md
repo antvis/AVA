@@ -59,9 +59,31 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 
 ## Visualization
 
-[![M06 多维贡献分析示例](../../../../assets/analysis/m06-multidimensional-contribution.svg)](../../../../assets/analysis/m06-multidimensional-contribution.svg)
+```gpt-vis
+{
+  "type": "scatter",
+  "title": "多维贡献分析",
+  "subtitle": "对比期与基准期销售额之差（万元）",
+  "style": {
+    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0},
+    "mark": {"point": {"opacity": 0}}
+  },
+  "annotations": [
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [1.58, 2.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.52, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [1.58, 2.42]}, "style": {"fill": "#be185d", "fillOpacity": 0.18, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [0.8, 1.7], "y": [0.58, 1.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.2, "lineWidth": 0}},
+    {"type": "range", "data": {"x": [1.8, 2.7], "y": [0.58, 1.42]}, "style": {"fill": "#2563eb", "fillOpacity": 0.2, "lineWidth": 0}},
+    {"type": "text", "data": {"x": 1.25, "y": 2.55}, "label": "线上商城"},
+    {"type": "text", "data": {"x": 2.25, "y": 2.55}, "label": "合作渠道"},
+    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南"},
+    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东"},
+    {"type": "text", "data": {"x": 1.25, "y": 2}, "label": "−14.81"}
+  ],
+  "data": [{"x": 0, "y": 0}, {"x": 2.75, "y": 2.85}]
+}
+```
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+Extend the grid bounds and add a `range` for each additional cell. Use `text` for axis labels and material values.
 
 - For the joint partition, use a heatmap with region as rows, channel as columns, and signed `delta` on a shared diverging color scale centered at zero. Label material cells and show unavailable cells with a distinct neutral treatment. Keep original key tuples and both period counts in a table.
 - With native AVA charts, use separate signed `bar` charts per partition or grouped bars for a small joint partition (region as `category`, channel as `group`, `delta → value`, `config.group: true`). Retain null categories and an “Other” remainder for Top N within each displayed partition.
