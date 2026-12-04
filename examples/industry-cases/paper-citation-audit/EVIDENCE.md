@@ -2,6 +2,8 @@
 
 ALFWorld 用文字指令考 Agent 能否完成多步任务，例如找到物品并把它放到指定位置。Wang 等人的论文报告 LTC 的最佳总成功率为 91%，并引用了 ReAct 的两行成绩。写实验对比时，91% 应该和哪一行比？ [Wang 等人的表 1](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11) · [注明引用来源的脚注](https://arxiv.org/html/2310.01444v3#S4.SS3.SSS0.Px1.p1.1)
 
+下载演示文件后用浏览器打开。切换任务和比较口径，分数、差值和原表链接会一起更新。 [浏览器演示文件](agent-benchmark/demo.html)
+
 ## 先核对基线有没有抄对
 
 [来源对照查询](queries/07-agent-baseline-source.sql)按任务和原表行名配对。两行各有六个分项及一个总成绩，**14 个数都与 ReAct 原表一致**。例如 `All` 列的 `ReAct (avg)` 是 57%，`ReAct (best of 6)` 是 71%。两行都保留，后面的比较才看得出口径差异。 [ReAct 表 3](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1) · [Wang 等人的引用行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3)
@@ -44,6 +46,12 @@ try {
 ```
 
 在 macOS 或 Linux 上可使用同样的 AVA 命令。把 `npm.cmd` 换成 `npm`，将 `source` 返回的 `datasetId` 填入两条 `query` 和最后的 `dispose` 命令。 [两条查询的预期结果](agent-benchmark/expected.json)
+
+演示文件的数据由这两条 AVA 查询生成。已安装 AVA 时，可以指定 CLI 的 `index.js` 重建。浏览器打开现成演示时可离线切换，打开论文原表需要联网。
+
+```sh
+node agent-benchmark/build-demo.mjs --ava-cli /path/to/ava/lib/cli/index.js --out agent-benchmark/demo.html
+```
 
 [随包 CSV](agent-benchmark/sample.csv)有 42 行，每行对应一篇论文、一条原表记录和一个任务列。`paper` 标明论文，`row_label` 保留原表行名，`success_pct` 是原表成功率，`source_url` 直接跳到该行。重新取数时，把两篇指定版本的 arXiv 正文保存为 HTML，用 [取数脚本](build_agent_scores.py)重建。
 

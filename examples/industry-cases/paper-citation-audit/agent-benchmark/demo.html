@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>换一行基线，差多少？ · AVA Agent 论文案例</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f1f5f3;
+      --white: #fff;
+      --ink: #152521;
+      --muted: #4d625b;
+      --line: #cad8d2;
+      --track: #e3ece8;
+      --link: #165744;
+      --react: #217a63;
+      --ltc: #4754a0;
+      font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 16px;
+    }
+    * { box-sizing: border-box; }
+    body { background: var(--paper); color: var(--ink); margin: 0; }
+    main { margin: 0 auto; max-width: 900px; padding: 48px 24px; }
+    h1 { font-size: clamp(1.9rem, 6vw, 3rem); letter-spacing: -0.045em; line-height: 1.17; margin: 0; }
+    p { line-height: 1.6; }
+    header p { color: var(--muted); margin: 12px 0 23px; }
+    .workbench { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+    .controls { display: grid; gap: 18px; grid-template-columns: minmax(145px, 0.7fr) minmax(0, 1.3fr); }
+    label, .filter-name { display: block; font-size: 0.875rem; font-weight: 650; margin-bottom: 7px; }
+    select, button {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.875rem;
+    }
+    select { width: 100%; padding: 6px 9px; }
+    .modes { display: grid; gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    button { cursor: pointer; padding: 5px 6px; }
+    button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+    select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--ltc);
+      outline-offset: 2px;
+    }
+    .comparison { border-top: 1px solid var(--line); display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr) 176px; margin-top: 24px; padding-top: 22px; }
+    .score + .score { margin-top: 15px; }
+    .score-name { align-items: baseline; display: flex; flex-wrap: wrap; gap: 6px 9px; }
+    .score-name output { color: var(--ink); font-weight: 650; margin-left: auto; }
+    .score-name span, .ticks, .gap-name, .small { color: var(--muted); font-size: 0.875rem; }
+    .track { background: var(--track); border-radius: 100vw; height: 12px; margin-top: 7px; overflow: hidden; }
+    .mark { border-radius: 100vw; height: 100%; transition: width 180ms ease-out; }
+    #react-bar { background: var(--react); }
+    #ltc-bar { background: var(--ltc); }
+    .ticks { display: flex; justify-content: space-between; margin-top: 8px; }
+    .gap { background: var(--paper); border-radius: 10px; display: grid; align-content: center; padding: 14px 16px; }
+    .gap-number { font-size: 2.3rem; font-weight: 680; letter-spacing: -0.055em; line-height: 1.05; margin: 4px 0; }
+    output, .gap-number { font-variant-numeric: tabular-nums; }
+    #condition { color: var(--muted); margin: 14px 0 0; }
+    .evidence { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 14px; }
+    .sources { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    #copy-check { margin: 10px 0 0; }
+    footer { color: var(--muted); font-size: 0.875rem; margin-top: 17px; }
+    footer summary { cursor: pointer; width: fit-content; }
+    footer p { margin: 8px 0; }
+    @media (max-width: 540px) {
+      main { padding: 26px 14px; }
+      .workbench { padding: 16px; }
+      .controls, .comparison { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .comparison { padding-top: 15px; margin-top: 17px; }
+      .gap { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 9px; }
+      .gap-number { font-size: 1.8rem; margin: 0; }
+      #equation { grid-column: 2; }
+    }
+    @media (max-width: 380px) {
+      h1 { font-size: 1.55rem; }
+      .modes button { padding-inline: 2px; white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) { .mark { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>换一行基线，差多少？</h1>
+      <p>两篇 Agent 论文在 ALFWorld 上的成功率。切换比较口径，再打开原表核对。</p>
+    </header>
+
+    <section class="workbench" aria-label="ALFWorld 实验结果对照">
+      <div class="controls">
+        <div>
+          <label for="task">任务</label>
+          <select id="task">
+            <option value="All">总成绩 All</option>
+            <option value="Pick">拾取 Pick</option>
+            <option value="Clean">清洁 Clean</option>
+            <option value="Heat">加热 Heat</option>
+            <option value="Cool">冷却 Cool</option>
+            <option value="Look">查看 Look</option>
+            <option value="Pick 2">拾取两个 Pick 2</option>
+          </select>
+        </div>
+        <div>
+          <span class="filter-name" id="mode-label">比较口径</span>
+          <div class="modes" role="group" aria-labelledby="mode-label">
+            <button type="button" data-mode="average" aria-pressed="false">均值对均值</button>
+            <button type="button" data-mode="best" aria-pressed="true">最佳对最佳</button>
+            <button type="button" data-mode="mixed" aria-pressed="false">混用口径</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="comparison">
+        <div aria-label="任务成功率">
+          <div class="score">
+            <div class="score-name"><strong>ReAct</strong><span id="react-setting"></span><output id="react-value"></output></div>
+            <div class="track" aria-hidden="true"><div class="mark" id="react-bar"></div></div>
+          </div>
+          <div class="score">
+            <div class="score-name"><strong>LTC</strong><span id="ltc-setting"></span><output id="ltc-value"></output></div>
+            <div class="track" aria-hidden="true"><div class="mark" id="ltc-bar"></div></div>
+          </div>
+          <div class="ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>
+        </div>
+        <div class="gap" aria-live="polite">
+          <span class="gap-name">差值（百分点）</span>
+          <output class="gap-number" id="gap-value"></output>
+          <span class="small" id="equation"></span>
+        </div>
+      </div>
+      <p id="condition"></p>
+
+      <div class="evidence">
+        <nav class="sources" aria-label="查询原表">
+          <a id="react-source" href="https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4" target="_blank" rel="noopener noreferrer">ReAct 原表</a>
+          <a id="ltc-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11" target="_blank" rel="noopener noreferrer">LTC 报分行</a>
+          <a id="quoted-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3" target="_blank" rel="noopener noreferrer">Wang 等人引用的 ReAct 行</a>
+        </nav>
+        <p class="small" id="copy-check"></p>
+      </div>
+      <noscript><p>可打开上方原表，也可查看 <a href="../EVIDENCE.md">AVA 查询与对照结果</a>。</p></noscript>
+    </section>
+
+    <footer>
+      <details>
+        <summary>数据来源与署名</summary>
+        <p>成绩选自两篇论文的 ALFWorld 结果表。AVA 对照两表并计算百分点差。</p>
+        <p>Shunyu Yao、Jeffrey Zhao、Dian Yu、Nan Du、Izhak Shafran、Karthik Narasimhan、Yuan Cao，<a href="https://arxiv.org/abs/2210.03629v3">ReAct: Synergizing Reasoning and Acting in Language Models</a>，arXiv v3。</p>
+        <p>Kuan Wang、Yadong Lu、Michael Santacroce、Yeyun Gong、Chao Zhang、Yelong Shen，<a href="https://arxiv.org/abs/2310.01444v3">Adapting LLM Agents with Universal Feedback in Communication</a>，arXiv v3。两篇论文均采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
+      </details>
+    </footer>
+  </main>
+  <script id="agent-demo-data" type="application/json">
+{"tasks":{"All":{"react_avg":57,"ltc_avg":90,"react_best":71,"ltc_best":91,"average_gap_pp":33,"best_gap_pp":20,"mixed_gap_pp":34},"Clean":{"react_avg":39,"ltc_avg":91,"react_best":58,"ltc_best":97,"average_gap_pp":52,"best_gap_pp":39,"mixed_gap_pp":58},"Cool":{"react_avg":76,"ltc_avg":97,"react_best":86,"ltc_best":100,"average_gap_pp":21,"best_gap_pp":14,"mixed_gap_pp":24},"Heat":{"react_avg":83,"ltc_avg":93,"react_best":96,"ltc_best":96,"average_gap_pp":10,"best_gap_pp":0,"mixed_gap_pp":13},"Look":{"react_avg":55,"ltc_avg":96,"react_best":78,"ltc_best":100,"average_gap_pp":41,"best_gap_pp":22,"mixed_gap_pp":45},"Pick":{"react_avg":65,"ltc_avg":89,"react_best":92,"ltc_best":92,"average_gap_pp":24,"best_gap_pp":0,"mixed_gap_pp":27},"Pick 2":{"react_avg":24,"ltc_avg":67,"react_best":41,"ltc_best":76,"average_gap_pp":43,"best_gap_pp":35,"mixed_gap_pp":52}},"links":{"react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3","react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11","quoted":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"}},"cellCount":14,"matchCount":14}
+  </script>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const data = JSON.parse(byId('agent-demo-data').textContent);
+    const task = byId('task');
+    const buttons = document.querySelectorAll('[data-mode]');
+    const modes = {
+      average: { react: 'react_avg', ltc: 'ltc_avg', gap: 'average_gap_pp', reactSetting: '均值', ltcSetting: '均值' },
+      best: { react: 'react_best', ltc: 'ltc_best', gap: 'best_gap_pp', reactSetting: '六套提示中最佳', ltcSetting: '三次中最佳' },
+      mixed: { react: 'react_avg', ltc: 'ltc_best', gap: 'mixed_gap_pp', reactSetting: '均值', ltcSetting: '三次中最佳' }
+    };
+    let mode = 'best';
+    const score = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6 });
+    const signed = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6, signDisplay: 'exceptZero' });
+    const percent = (value) => score.format(value) + '%';
+
+    function update() {
+      const row = data.tasks[task.value];
+      const selected = modes[mode];
+      const react = row[selected.react];
+      const ltc = row[selected.ltc];
+      byId('react-value').textContent = percent(react);
+      byId('ltc-value').textContent = percent(ltc);
+      byId('react-setting').textContent = selected.reactSetting;
+      byId('ltc-setting').textContent = selected.ltcSetting;
+      byId('react-bar').style.width = react + '%';
+      byId('ltc-bar').style.width = ltc + '%';
+      byId('gap-value').textContent = signed.format(row[selected.gap]);
+      byId('equation').textContent = percent(ltc) + ' − ' + percent(react);
+      byId('react-source').href = data.links[selected.react];
+      byId('ltc-source').href = data.links[selected.ltc];
+      byId('quoted-source').href = data.links.quoted[selected.react];
+      const conditions = {
+        average: '两边都使用论文表中的平均成功率。',
+        best: '最佳值取自 LTC 三次试验、ReAct 六套提示。差值按原表计算。',
+        mixed: '用 LTC 的最佳值减 ReAct 的均值。与最佳对最佳相比，差值变化 ' +
+          signed.format(row.mixed_gap_pp - row.best_gap_pp) + ' 个百分点。'
+      };
+      byId('condition').textContent = conditions[mode];
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    }
+
+    byId('copy-check').textContent = 'AVA 对照两篇论文的 ReAct 引用值，' + data.matchCount + ' / ' + data.cellCount + ' 项相符。';
+    task.addEventListener('change', update);
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        mode = button.dataset.mode;
+        update();
+      });
+    }
+    update();
+  </script>
+</body>
+</html>

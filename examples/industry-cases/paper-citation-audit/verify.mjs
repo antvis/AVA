@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { renderAgentDemo } from './agent-benchmark/build-demo.mjs';
 import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
 import { renderEvidence, renderReview } from './render-review.mjs';
 
@@ -218,8 +219,11 @@ assert.match(pastedEvidence, /> The tableware effect was 0\.29\./);
 assert.match(pastedEvidence, /<summary>查看所在段落<\/summary>/);
 
 const agentExpected = JSON.parse(read('agent-benchmark/expected.json'));
+const agentSample = read('agent-benchmark/sample.csv');
+const demo = read('agent-benchmark/demo.html');
+assert.equal(renderAgentDemo(demo, agentSample, agentExpected), demo, 'The demo differs from the checked AVA outputs.');
 const scoreKey = (paper, label, task) => JSON.stringify([paper, label, task]);
-const agentScores = new Map([...readTable(read('agent-benchmark/sample.csv')).records()].map(
+const agentScores = new Map([...readTable(agentSample).records()].map(
   (row) => [scoreKey(row.paper, row.row_label, row.task), row],
 ));
 assert.equal(agentScores.size, 42);
