@@ -1,6 +1,6 @@
 # Visualization
 
-Verified against the published `@antv/gpt-vis` **1.3.1** package (2026-11-09). Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
+AVA renders with the published `@antv/gpt-vis` **1.4.1** package. Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
 
 ## Spec and Field Mapping
 
@@ -34,7 +34,7 @@ Sankey flows must be acyclic. `config.type` is filled from `chartType`. Put unit
 
 ## Themes and Styles
 
-In 1.3.1, `config.theme` accepts `default`/`light`, `dark`, `academy`, `gpt-vis`, `midnight`, `paper`, `product`, `neon-circuit`, `terra-print`, `mono-signal`, `candy-pop`, `pop`, or `bauhaus`. Use `default` without a style request. For custom branding, pass a complete ThemeSpec object (supported since 1.3.0): required `id` and `label`, optional `description`, `baseTheme`, `tokens`, `style`, and `charts`.
+`config.theme` accepts `default`/`light`, `dark`, `academy`, `gpt-vis`, `midnight`, `paper`, `product`, `neon-circuit`, `terra-print`, `mono-signal`, `candy-pop`, `pop`, or `bauhaus`. Use `default` without a style request. For custom branding, pass a complete ThemeSpec object (supported since 1.3.0): required `id` and `label`, optional `description`, `baseTheme`, `tokens`, `style`, and `charts`.
 
 `id` does not register a custom theme name: reuse the full object in each chart's `config.theme`. Overrides resolve as built-in defaults → `tokens` → theme `style` → `charts[type].style` → chart `config.style`. Nested objects merge; arrays replace. In a report, set each section's `chart.config.theme`.
 
