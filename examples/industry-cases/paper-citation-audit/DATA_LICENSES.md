@@ -1,14 +1,19 @@
 # 数据来源、许可与署名
 
-这些随包样本可按下表的许可在 AVA 官网展示和提供下载。展示页面和下载入口应保留对应的作者、数据来源、许可链接和处理说明。案例代码采用 AVA 仓库的 MIT 许可。
+## AVA 官网可公开范围
 
-| 随包文件 | 公开内容和处理 | 来源与署名 |
+下列案例样本和参考结果可在 AVA 官网展示及提供下载。使用 CC BY 材料时，请保留作者、作品名、原始来源、发布方附带的版权声明及许可链接，并注明表中的提取或整理方式。公告切片采用 CC0，注明来源和快照日期便于复核。案例代码采用 AVA 仓库的 MIT 许可。
+
+| 可公开的文件 | 公开内容和处理 | 来源与署名 |
 | --- | --- | --- |
-| `data/references.csv`、`expected-results.json` 中的稿件结果、`data/reading-links.json` 和 `WALKTHROUGH.md` | 从三篇公开论文的 JATS 中抽取引用编号、DOI、上线日期和正文引用位置，并汇总标记次数。示例报告补充可复核的原文链接、公告日期和中文上下文说明。发布范围为这些字段和衍生核查结果。 | 见下方逐篇署名。公告元数据来自 Retraction Watch / Crossref。 |
-| `data/notices.csv`、`fixtures/notice-lifecycle.csv` 的公告行 | Retraction Watch 的 DOI、公告类别、公告日和记录编号。公开的是元数据切片。回归夹具中的书目行是为测试编排的输入。 | Retraction Watch / Crossref，CC0。[Crossref 许可说明](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `benchmark/sample.csv`、`benchmark/expected.json` | 从 Dataverse V2 抽样、筛列、计算日期范围，并连到 12 月 Retraction Watch 公告。预期结果包含样本和全量的汇总。 | Nathan M. Thornhill（2026），来源为 OpenCitations、Crossref 和 Retraction Watch，CC BY 4.0。保留作者、上述数据机构、数据集 DOI 和取样改动说明。[Dataverse 原数据](https://doi.org/10.7910/DVN/WT8VOA) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [处理方法](benchmark/README.md) |
-| `agent-benchmark/sample.csv`、`agent-benchmark/expected.json` | 从两篇论文的 ALFWorld 结果表选取六行，转为 42 条逐任务记录，保留原表锚点。预期结果保存原表对照及百分点差。 | Wang 等人与 Yao 等人，arXiv v3，CC BY 4.0。保留两篇论文的署名、版本链接和选行说明。[Agent 示例](EVIDENCE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 公开核查说明、短查询、表中对照数值、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV，候选原文和完整表格由运行者从源文生成。 | Agent 论文及旧回归样例见下方逐篇署名。第三方标注数据的三个拆分用于复核排序，随包保存汇总计数。[复现与出处](evidence/README.md) |
+| [书目样本](data/references.csv)、[定位链接](data/reading-links.json)、[撤稿核查报告](WALKTHROUGH.md)、[稿件参考结果](expected-results.json) | 三篇开放论文的 134 条书目，包括引用编号、DOI、上线日期、正文引用位置与计数。报告加了公告日期、原文链接和中文解读。 | 按下方三篇论文的许可逐篇署名。报告中的公告元数据另注明 Retraction Watch / Crossref。 |
+| [撤稿及关切声明样本](data/notices.csv) | 从 2026-12-02 存档抽取的两条公告记录，保留 DOI、公告类别、公告日期和记录编号。 | Retraction Watch 数据库由 Crossref 分发，CC0。建议随样本标注快照日期。[Crossref 许可](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [引用时间基准样本](benchmark/sample.csv)、[基准汇总](benchmark/expected.json) | 45 行。对 Dataverse V2 取样、筛列、计算日期区间，并加入 12 月版 Retraction Watch 公告。参考结果保存样本和全量汇总。 | Nathan M. Thornhill（2026），*Citations to retracted works in the OpenCitations Index (July 2026 release), joined to the Retraction Watch database*，Harvard Dataverse V2，DOI `10.7910/DVN/WT8VOA`，CC BY 4.0。注明来源机构 OpenCitations、Crossref、Retraction Watch。[原始数据及版本](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi%3A10.7910%2FDVN%2FWT8VOA&version=2.0) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [取样说明](benchmark/README.md) |
+| [Agent 对表样本](agent-benchmark/sample.csv)、[对表参考结果](agent-benchmark/expected.json)、[Agent 案例说明](EVIDENCE.md) | 从两篇论文的 ALFWorld 结果表选取六行，转为 42 条逐任务记录。保留原表锚点，并给出引用数值核对和百分点差。 | Wang 等人与 Yao 等人的 arXiv v3 版本，CC BY 4.0。保留两篇论文署名、版本链接及选行说明，见下方逐篇署名。 |
+| [引文定位样本](evidence/sample.csv)、[查询选区](evidence/demo-requests.json)、[定位参考结果](evidence/expected-shortlist.json) | 489 行候选定位元数据及缺全文记录，含 DOI、链接、小节和排名分数，公开 CSV 由 `--metadata-only` 生成。查询选区单独保存样例短句。 | 按下方 Agent 论文及相关回归用例涉及的论文逐篇署名。[复现与出处](evidence/README.md) |
+| [排序测试汇总](evidence/benchmark-expected.json)、[补充拆分汇总](evidence/benchmark-extra-expected.json) | 公开三个拆分的命中数和总数。原始标注和语料通过发布仓库获取。 | Maria J. Sarol、Shan Ming 等（2024）。[论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity) |
+
+论文全文、公告全文和原始标注语料在官网可用原发布页面的链接查阅。全量引用基准可从 Dataverse 下载复算。[`fixtures/notice-lifecycle.csv`](fixtures/notice-lifecycle.csv)供回归测试，官网案例中的两条实际公告见上表。
 
 ## 三篇论文的署名
 
@@ -24,4 +29,3 @@
 - Kristina Kampfer、Alexander Leischnig、Björn Sven Ivens、Charles Spence，2017，*Touch-flavor transference: Assessing the effect of packaging weight on gustatory evaluations, desire for food and beverages, and willingness to pay*，PLOS ONE。随包样例抽取定位符和候选分数。 [原文与许可声明](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0186121) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Maria J. Sarol、Shan Ming 等，2024，*Assessing citation integrity in biomedical publications: corpus annotation and NLP models*。使用作者独立标注的测试拆分，复现过程从发布方下载原始语料及标注。 [论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity)
 
-论文和公告原文通过期刊链接查阅。全量基准数据通过原数据仓库下载后可在本地复算。
