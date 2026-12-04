@@ -10,7 +10,7 @@ Explain an additive total change by region, product, channel, or another exhaust
 
 ## Data Requirements
 
-- `comparison_facts(period VARCHAR, segment VARCHAR, amount DOUBLE)`. Map confirmed comparable windows to `baseline` and `current`.
+- `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)` with a `params` CTE in the template. Map confirmed comparable half-open windows to `baseline` and `current`.
 - Groups must be mutually exclusive and exhaustive. Amounts are non-null and additive. A null segment is retained as its own group.
 - Both periods must have verified complete coverage. Only then can absence of a segment in one period mean zero, as assumed by the conditional sums below. Do not use this template for overlapping distinct-user counts or rates.
 
@@ -23,12 +23,21 @@ Aggregate each exhaustive segment in both periods, subtract baseline from curren
 DuckDB.
 
 ```sql
-WITH by_segment AS (
+WITH params AS (
+  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
+         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+), scoped AS (
+  SELECT f.segment, f.amount,
+         CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
+              THEN 'baseline' ELSE 'current' END AS period
+  FROM metric_facts f CROSS JOIN params p
+  WHERE (f.event_date >= p.baseline_start AND f.event_date < p.baseline_end)
+     OR (f.event_date >= p.current_start AND f.event_date < p.current_end)
+), by_segment AS (
   SELECT segment,
          SUM(CASE WHEN period = 'baseline' THEN amount ELSE 0 END) AS baseline_value,
          SUM(CASE WHEN period = 'current' THEN amount ELSE 0 END) AS current_value
-  FROM comparison_facts
-  WHERE period IN ('baseline', 'current')
+  FROM scoped
   GROUP BY segment
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM by_segment
@@ -53,7 +62,7 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 [![M05 变动贡献分析示例](../../../../assets/analysis/m05-change-contribution.svg)](../../../../assets/analysis/m05-change-contribution.svg)
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L38)
 
 - Use `waterfall` to bridge the baseline to current. Start with `{ "category": "Baseline", "value": baseline_total }`, add signed deltas in decreasing order of absolute magnitude, and finish with `{ "category": "Current", "isTotal": true }`. Aggregate every omitted delta into an “Other” step.
 - Set `style.palette` in positive, negative, total order and use neutral totals. Label key offsets and the net change with signed amounts. For longer rankings, use diverging `bar` with `segment → category`, `delta → value`, centered at zero. Keep period values and reconciliation in a table.

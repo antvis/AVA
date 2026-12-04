@@ -10,8 +10,8 @@ Refine a supported parent finding until the scope is specific enough to investig
 
 ## Data Requirements
 
-- `comparison_facts(period VARCHAR, region VARCHAR, product VARCHAR, amount DOUBLE)` with complete comparable `baseline` and `current` periods and non-null additive amounts.
-- The example investigates region `East` by product. Replace it with the parent selected from evidence and carry all existing parent filters into each subsequent query.
+- `metric_facts(event_date DATE, region VARCHAR, product VARCHAR, amount DOUBLE)` with complete comparable `baseline` and `current` periods mapped to half-open windows in `params`, and non-null additive amounts.
+- The example investigates region `华东` by product. Replace it with the parent selected from evidence and carry all existing parent filters into each subsequent query.
 - An absent child means zero only after coverage is established. Null dimension values remain a group. Do not filter out small or declining children before reconciliation.
 
 ## Analysis Logic
@@ -24,17 +24,25 @@ DuckDB.
 
 ```sql
 WITH params AS (
-  SELECT 'East' AS selected_region
-), children AS (
-  SELECT f.product,
-         COUNT(*) FILTER (WHERE f.period = 'baseline') AS baseline_rows,
-         COUNT(*) FILTER (WHERE f.period = 'current') AS current_rows,
-         SUM(CASE WHEN f.period = 'baseline' THEN f.amount ELSE 0 END) AS baseline_value,
-         SUM(CASE WHEN f.period = 'current' THEN f.amount ELSE 0 END) AS current_value
-  FROM comparison_facts f, params p
+  SELECT '华东' AS selected_region,
+         DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
+         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+), scoped AS (
+  SELECT f.product, f.amount,
+         CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
+              THEN 'baseline' ELSE 'current' END AS period
+  FROM metric_facts f CROSS JOIN params p
   WHERE f.region IS NOT DISTINCT FROM p.selected_region
-    AND f.period IN ('baseline', 'current')
-  GROUP BY f.product
+    AND ((f.event_date >= p.baseline_start AND f.event_date < p.baseline_end)
+      OR (f.event_date >= p.current_start AND f.event_date < p.current_end))
+), children AS (
+  SELECT product,
+         COUNT(*) FILTER (WHERE period = 'baseline') AS baseline_rows,
+         COUNT(*) FILTER (WHERE period = 'current') AS current_rows,
+         SUM(CASE WHEN period = 'baseline' THEN amount ELSE 0 END) AS baseline_value,
+         SUM(CASE WHEN period = 'current' THEN amount ELSE 0 END) AS current_value
+  FROM scoped
+  GROUP BY product
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM children
 )

@@ -52,7 +52,7 @@ Use `ava dispose "$DATASET_ID"` when a task-created session is no longer needed.
 
 ## Plan an Analysis
 
-Identify the metric, eligible population, time range, comparison, and available dimensions. For an exploratory, diagnostic, or decision question, read the matching strategy below before writing analysis SQL. Use its first decision to choose the initial comparison. Read a method when its calculation, inputs, or validity affect that comparison. For a named method or an ID from M01 to M30, find its file under `references/analysis/methods/`. For a lookup or simple aggregation, run the scoped query.
+Identify the metric, eligible population, time range, comparison, and available dimensions. For an exploratory, diagnostic, or decision question, read the matching strategy below before writing analysis SQL. Use its first decision to choose the initial comparison. Read a method when its calculation, inputs, or validity affect that comparison. For a named method or an ID from M01 to M30, use the method list below. For a lookup or simple aggregation, run the scoped query.
 
 | User intent | Strategy | First decision |
 | --- | --- | --- |
@@ -65,14 +65,28 @@ Identify the metric, eligible population, time range, comparison, and available 
 
 Reuse results at their original scope. Run a follow-up query only when it can change the diagnosis, the priority, or a material validity check. Once the main answer and its key checks are supported, deliver it with the next verification or unresolved limit. Switch strategies when the evidence changes the question. An unusual group can lead to a benchmark check when the user asks how much improvement is possible.
 
+### Methods
+
+Each method file covers overview, when to use, data requirements, analysis logic, a DuckDB SQL template, visualization, interpretation, limitations, and follow-up. Read one from the strategy you chose, or by name or ID.
+
+| Methods | | |
+| --- | --- | --- |
+| [M01 Significant Change](references/analysis/methods/trend/significant-change.md) | [M02 Sustained Trend](references/analysis/methods/trend/sustained-trend.md) | [M03 Trend Divergence](references/analysis/methods/trend/trend-divergence.md) |
+| [M04 Change-point](references/analysis/methods/trend/change-point.md) | [M05 Change Contribution](references/analysis/methods/contribution/change-contribution.md) | [M06 Multidimensional Contribution](references/analysis/methods/contribution/multidimensional-contribution.md) |
+| [M07 Recursive Drill-down](references/analysis/methods/contribution/recursive-drilldown.md) | [M08 Factor Decomposition](references/analysis/methods/contribution/factor-decomposition.md) | [M09 Structural Effect](references/analysis/methods/contribution/structural-effect.md) |
+| [M10 Entry/Exit Decomposition](references/analysis/methods/contribution/entry-exit-decomposition.md) | [M11 Pareto](references/analysis/methods/distribution/pareto.md) | [M12 Concentration](references/analysis/methods/distribution/concentration.md) |
+| [M13 Long-tail Value](references/analysis/methods/distribution/long-tail.md) | [M14 Distribution Patterns](references/analysis/methods/distribution/distribution-pattern.md) | [M15 Dynamic Baseline](references/analysis/methods/anomaly/dynamic-baseline.md) |
+| [M16 Persistent Anomaly](references/analysis/methods/anomaly/persistent-anomaly.md) | [M17 Multidimensional Anomaly](references/analysis/methods/anomaly/multidimensional-anomaly.md) | [M18 Anomaly Impact](references/analysis/methods/anomaly/anomaly-impact.md) |
+| [M19 Quadrant Analysis](references/analysis/methods/opportunity/quadrant-analysis.md) | [M20 Benchmark Gap](references/analysis/methods/opportunity/benchmark-gap.md) | [M21 Input/Output Efficiency](references/analysis/methods/opportunity/input-output-efficiency.md) |
+| [M22 Funnel Bottleneck](references/analysis/methods/opportunity/funnel-bottleneck.md) | [M23 Subgroup Discovery](references/analysis/methods/segment/subgroup-discovery.md) | [M24 Segment Lift](references/analysis/methods/segment/segment-lift.md) |
+| [M25 Segment Stability](references/analysis/methods/segment/segment-stability.md) | [M26 Correlation Matrix](references/analysis/methods/association/correlation-matrix.md) | [M27 Nonlinear Association](references/analysis/methods/association/nonlinear-association.md) |
+| [M28 Stratified Association](references/analysis/methods/association/stratified-association.md) | [M29 Simpson’s Paradox](references/analysis/methods/association/simpsons-paradox.md) | [M30 Opportunity Impact](references/analysis/methods/scenario/opportunity-impact.md) |
+
 ### Method Contracts
 
-- Method SQL uses DuckDB and names logical inputs. Map them to actual fields with source CTEs in the same read-only `SELECT`, using each model's `tableReference` from `ava schema`. Replace illustrative literals with the task's values and use the session dialect. See [Queries](references/queries.md).
-- Check source coverage, comparable time windows, row grain, join cardinality, and units. Keep missing measurements unknown. Use zero for an absent category only when coverage and the metric's zero semantics are established.
-- Additive contributions require mutually exclusive, exhaustive groups. Recompute ratios from summed numerators and denominators. Distinct users across overlapping groups are not additive. Never sum group rates or average them without their weights.
-- Keep count, absolute change, relative change, percentage-point change, signed net contribution, and absolute movement share distinct. Surface zero/negative baselines, sparse groups, offsetting changes, and undefined calculations. Return material derived numbers with their underlying values in the same query where practical.
-- Treat exploratory cutoffs, minimum support, and run lengths as disclosed task settings. Check sensitivity when a finding depends on a setting. Apply Semantic confirmation to unresolved business definitions and proposed targets. Validate patterns selected from many candidates on separate data when drawing a durable conclusion.
-- Show signed movement with a clear reference, label benchmarks and units, and keep tables for coverage, denominators, and reconciliation. Use the method's chart mapping and its AVA alternative when specialized marks are unavailable. See [Visualization](references/visualization.md).
+- Method SQL uses DuckDB and names logical inputs defined in each method's Data Requirements. Map them to actual fields with source CTEs in the same read-only `SELECT` using `tableReference` from `ava schema`, replace illustrative `params` and literals with task values, and adapt to the session dialect. See [Queries](references/queries.md).
+- Keep missing measurements unknown; treat an absent category as zero only when coverage and zero semantics are established. Additive contributions require mutually exclusive, exhaustive groups; recompute ratios from summed numerators and denominators rather than summing or unweighted-averaging rates, and never add distinct users across overlapping groups.
+- Treat exploratory cutoffs, minimum support, and run lengths as disclosed task settings rather than Semantic definitions, and return material derived metrics with their underlying values in the same query where practical.
 
 ### Deliver Findings
 

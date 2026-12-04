@@ -10,7 +10,7 @@ Find intersections that explain a material change hidden by separate dimension t
 
 ## Data Requirements
 
-- `comparison_facts(period VARCHAR, region VARCHAR, channel VARCHAR, amount DOUBLE)`: complete comparable `baseline`/`current` periods, non-null additive amounts, and exhaustive dimension assignments including null groups.
+- `metric_facts(event_date DATE, region VARCHAR, channel VARCHAR, amount DOUBLE)` with a `params` CTE in the template. Map complete comparable `baseline`/`current` periods to half-open windows, use non-null additive amounts, and keep exhaustive dimension assignments including null groups.
 - Each fact belongs to one region/channel cell. Confirm joins did not multiply amounts. Absence means zero only with verified coverage and zero semantics.
 
 ## Analysis Logic
@@ -22,13 +22,23 @@ Project the same facts into region, channel, and region × channel partitions. C
 DuckDB.
 
 ```sql
-WITH partitions AS (
+WITH params AS (
+  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
+         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+), scoped AS (
+  SELECT f.region, f.channel, f.amount,
+         CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
+              THEN 'baseline' ELSE 'current' END AS period
+  FROM metric_facts f CROSS JOIN params p
+  WHERE (f.event_date >= p.baseline_start AND f.event_date < p.baseline_end)
+     OR (f.event_date >= p.current_start AND f.event_date < p.current_end)
+), partitions AS (
   SELECT 'region' AS partition_name, region AS key1, CAST(NULL AS VARCHAR) AS key2, period, amount
-  FROM comparison_facts
+  FROM scoped
   UNION ALL
-  SELECT 'channel', channel, CAST(NULL AS VARCHAR), period, amount FROM comparison_facts
+  SELECT 'channel', channel, CAST(NULL AS VARCHAR), period, amount FROM scoped
   UNION ALL
-  SELECT 'region_channel', region, channel, period, amount FROM comparison_facts
+  SELECT 'region_channel', region, channel, period, amount FROM scoped
 ), grouped AS (
   SELECT partition_name, key1, key2,
          COUNT(*) FILTER (WHERE period = 'baseline') AS baseline_rows,

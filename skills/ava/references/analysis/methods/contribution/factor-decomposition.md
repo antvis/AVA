@@ -16,7 +16,7 @@ Explain a change through a confirmed two-factor metric identity such as quantity
 
 ## Data Requirements
 
-- `sales_facts(period VARCHAR, units DOUBLE, revenue DOUBLE)` at a consistent sales grain. Use comparable `baseline` and `current` periods, non-null values, and consistent currencies and units.
+- `sales_facts(event_date DATE, units DOUBLE, revenue DOUBLE)` at a consistent sales grain, plus a `params` CTE with the comparable `baseline`/`current` windows. Use non-null values and consistent currencies and units.
 - Confirm compatible positive total quantities in both periods. Do not combine incompatible units across products. Returns, discounts, and cancellations must follow the confirmed revenue/quantity definitions.
 - `P = SUM(revenue) / SUM(units)` is realized unit value. Its effect combines price, discounts, and product mix. To decompose `successes = eligible × success rate`, map eligibility to `units` and success counts to `revenue` and relabel both terms and outputs.
 
@@ -29,12 +29,22 @@ Compute quantities and realized unit values in both periods, allocate the two-fa
 DuckDB.
 
 ```sql
-WITH periods AS (
+WITH params AS (
+  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
+         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+), periods AS (
   SELECT 'baseline' AS period UNION ALL SELECT 'current'
+), scoped AS (
+  SELECT f.units, f.revenue,
+         CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
+              THEN 'baseline' ELSE 'current' END AS period
+  FROM sales_facts f CROSS JOIN params p
+  WHERE (f.event_date >= p.baseline_start AND f.event_date < p.baseline_end)
+     OR (f.event_date >= p.current_start AND f.event_date < p.current_end)
 ), totals AS (
   SELECT p.period, COUNT(s.period) AS fact_rows, SUM(s.units) AS quantity,
          SUM(s.revenue) AS revenue
-  FROM periods p LEFT JOIN sales_facts s ON p.period = s.period
+  FROM periods p LEFT JOIN scoped s ON p.period = s.period
   GROUP BY p.period
 ), factors AS (
   SELECT *, CASE WHEN quantity > 0 THEN revenue / quantity END AS unit_value FROM totals
@@ -63,7 +73,7 @@ FROM effects;
 
 [![M08 指标因素拆解示例](../../../../assets/analysis/m08-factor-decomposition.svg)](../../../../assets/analysis/m08-factor-decomposition.svg)
 
-[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L44)
 
 - Use `waterfall`, baseline revenue as the initial `value`, signed quantity/unit-value effects as steps, and `{ "category": "Current", "isTotal": true }` as the final row. Use distinct positive and negative colors with neutral totals. Label effects in the unit of the decomposed metric.
 - Use a table for `Q0`, `Q1`, `P0`, `P1`, effects, and the residual. Include currency and quantity units.
