@@ -1,4 +1,4 @@
-"""Get candidate evidence from the cited article in a pair of local JATS files."""
+"""Find candidate passages in a local JATS article or an arXiv HTML paper."""
 
 import argparse
 import csv
@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import snowballstemmer
+from bs4 import BeautifulSoup
 
 from extract_paper_refs import element_text, reference_doi
 
@@ -31,6 +32,7 @@ EFFECT = re.compile(
 INTERVAL = re.compile(rf"\b(?:ci|confidence interval)\s*[:=,]?\s*\[?\s*({NUMBER})\s*(?:to\s+|,\s*|-\s*)({NUMBER})")
 SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=["“(]*[A-Z])')
 MINUS = str.maketrans(dict.fromkeys("−‐‑–—", "-"))
+ARXIV_WATERMARK = re.compile(r"arXiv:(\d{4}\.\d{4,5})(v[1-9]\d*)(?:\s|$)")
 STEMMER = snowballstemmer.stemmer("english")
 FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
@@ -154,6 +156,7 @@ class Passage:
     section_id: str
     section: str
     references: frozenset
+    kind: str = "paragraph"
 
 
 def passages(article, include_abstract=True):
@@ -180,6 +183,64 @@ def passages(article, include_abstract=True):
         yield from visit(body, "Body", body.get("id", ""))
 
 
+def html_text(node):
+    return " ".join(node.get_text().split()) if node else ""
+
+
+def load_arxiv_html(path):
+    document = BeautifulSoup(path.read_bytes(), "html.parser")
+    article = document.select_one("article.ltx_document")
+    identity = ARXIV_WATERMARK.match(html_text(document.select_one("#watermark-tr")))
+    if not article or not identity:
+        raise ValueError(f"Expected an arXiv HTML article with a version watermark in {path}")
+    for formula in article.select("math"):
+        tex = formula.get("alttext") or html_text(formula.find("annotation", encoding="application/x-tex"))
+        if tex:
+            formula.replace_with(f" {tex} ")
+    identifier, version = identity.groups()
+    return article, f"10.48550/arxiv.{identifier}", f"https://arxiv.org/html/{identifier}{version}"
+
+
+def html_table_text(table):
+    if table.find("table"):
+        return ""
+    caption = table.find("caption", recursive=False)
+    if caption is None:
+        figure = table.find_parent("figure")
+        if figure and len(figure.find_all("table")) == 1:
+            caption = figure.find("figcaption", recursive=False)
+    rows = [
+        row.find_all(["th", "td"], recursive=False)
+        for row in table.find_all("tr")
+    ]
+    if not caption or len(rows) < 2 or len(rows[0]) < 2:
+        return ""
+    if any(len(row) != len(rows[0]) or any(cell.has_attr("colspan") or cell.has_attr("rowspan") for cell in row)
+           for row in rows):
+        return ""
+    return "\n".join([html_text(caption), *(" | ".join(map(html_text, row)) for row in rows)])
+
+
+def arxiv_passages(article):
+    for node in article.select("p.ltx_p, table.ltx_tabular"):
+        if node.find_parent(class_="ltx_bibliography"):
+            continue
+        abstract = node.find_parent(class_="ltx_abstract")
+        section = abstract or node.find_parent("section")
+        section_id = section.get("id", "") if section else ""
+        heading = section.find(["h2", "h3", "h4", "h5", "h6"], recursive=False) if section else None
+        title = "Abstract" if abstract else html_text(heading) or "Body"
+        if node.name == "table":
+            text = html_table_text(node)
+            if text and node.get("id"):
+                title = SENTENCE_BREAK.split(text.splitlines()[0], maxsplit=1)[0]
+                yield Passage(text, node["id"], section_id, title, frozenset(), "table")
+        else:
+            text = html_text(node)
+            if text:
+                yield Passage(text, node.get("id", ""), section_id, title, frozenset())
+
+
 def page_link(base, anchor):
     if not base or not anchor:
         return ""
@@ -197,6 +258,7 @@ def bind_citation(case, directory, claim):
         return {
             "reference_id": case.get("reference_id") or "手工选定引文",
             "cited_doi": cited_doi,
+            "citation_url": page_link(case.get("citing_page"), case.get("citing_paragraph")),
             "citation_binding": "manual",
         }
 
@@ -236,17 +298,27 @@ def prepare_case(case, directory, include_text):
     if not cited_file or not (directory / cited_file).is_file():
         yield {**citation, "status": "full_text_missing"}
         return
-    cited = load_article(directory / cited_file)
-    actual_doi = doi(cited.findtext("./front/article-meta/article-id[@pub-id-type='doi']", ""))
+    path = directory / cited_file
+    is_arxiv = path.suffix.lower() in {".html", ".htm"}
+    if is_arxiv:
+        cited, actual_doi, cited_page = load_arxiv_html(path)
+        source_passages = arxiv_passages(cited)
+    else:
+        cited = load_article(path)
+        actual_doi = doi(cited.findtext("./front/article-meta/article-id[@pub-id-type='doi']", ""))
+        cited_page = case.get("cited_page")
+        source_passages = passages(cited)
     if actual_doi != expected_doi:
         yield {**citation, "status": "cited_doi_mismatch"}
         return
-    body = cited.find("body")
-    if body is None or not any(element_text(paragraph) for paragraph in body.iter("p")):
+
+    body = None if is_arxiv else cited.find("body")
+    candidates = list(source_passages)
+    has_body = (any(passage.section != "Abstract" for passage in candidates) if is_arxiv else
+                body is not None and any(element_text(paragraph) for paragraph in body.iter("p")))
+    if not has_body:
         yield {**citation, "status": "full_text_missing"}
         return
-
-    candidates = list(passages(cited))
     texts = [passage.text for passage in candidates]
     ranked_input = list(scores(claim, PassageIndex(texts, terms), PassageIndex(texts)))
     if not any(row["matched_words"] >= 2 for row in ranked_input):
@@ -258,11 +330,12 @@ def prepare_case(case, directory, include_text):
         yield {
             **citation, **features, "status": "candidate", "ordinal": ordinal, "section": passage.section,
             "passage_id": passage.paragraph_id or passage.section_id,
-            "passage_url": page_link(case.get("cited_page"), passage.paragraph_id or passage.section_id),
-            "anchor_kind": "paragraph" if passage.paragraph_id else "section" if passage.section_id else "",
+            "passage_url": page_link(cited_page, passage.paragraph_id or passage.section_id),
+            "anchor_kind": passage.kind if passage.paragraph_id else "section" if passage.section_id else "",
             "section_match": int(bool(section_hint) and passage.section.casefold() == section_hint),
             "text": passage.text if include_text else "",
-            "excerpt": evidence_sentence(passage.text, claim_words, features) if include_text else "",
+            "excerpt": (evidence_sentence(passage.text, claim_words, features)
+                        if include_text and passage.kind == "paragraph" else ""),
         }
 
 
@@ -278,9 +351,9 @@ def main():
     parser.add_argument("requests", type=Path, nargs="?", help="JSON array of citation review requests")
     parser.add_argument("--claim", help="check a sentence copied from your draft")
     parser.add_argument("--doi", help="DOI of the paper cited in the copied sentence")
-    parser.add_argument("--cited", type=Path, help="local JATS file of the cited paper")
+    parser.add_argument("--cited", type=Path, help="local JATS XML or arXiv HTML of the cited paper")
     parser.add_argument("--cited-page", help="optional public article URL with JATS anchors")
-    parser.add_argument("--papers", type=Path, help="directory for JATS inputs, defaults to the request file directory")
+    parser.add_argument("--papers", type=Path, help="directory for article files, defaults to the request file directory")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--metadata-only", action="store_true", help="omit full-text excerpts and claims from CSV output")
     args = parser.parse_args()

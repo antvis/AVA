@@ -177,6 +177,13 @@ const walkthrough = renderReview({ data: replayResult[noticeQuery] }, links);
 assert.equal(walkthrough, read('WALKTHROUGH.md').replaceAll('\r\n', '\n'));
 
 const shortlist = JSON.parse(read('evidence/expected-shortlist.json'));
+const react = shortlist.filter((row) => row.case_id === 'agent-react-alfworld');
+assert.equal(react[0].citation_binding, 'manual');
+assert.equal(react[0].citation_url, 'https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3');
+assert.equal(react[0].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1');
+assert.equal(react[2].anchor_kind, 'table');
+assert.equal(react[2].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1');
+assert.match(renderEvidence({ data: react }), /\[打开原文表格\]/);
 const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
 assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
 assert.equal(tableware[0].citation_binding, 'jats');

@@ -7,7 +7,7 @@
 | `data/references.csv`、`expected-results.json` 中的稿件结果、`data/reading-links.json` 和 `WALKTHROUGH.md` | 从三篇公开论文的 JATS 中抽取引用编号、DOI、上线日期和正文引用位置，并汇总标记次数。示例报告补充可复核的原文链接、公告日期和中文上下文说明。发布范围为这些字段和衍生核查结果。 | 见下方逐篇署名。公告元数据来自 Retraction Watch / Crossref。 |
 | `data/notices.csv`、`fixtures/notice-lifecycle.csv` 的公告行 | Retraction Watch 的 DOI、公告类别、公告日和记录编号。公开的是元数据切片。回归夹具中的书目行是为测试编排的输入。 | Retraction Watch / Crossref，CC0。[Crossref 许可说明](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `benchmark/sample.csv`、`benchmark/expected.json` | 从 Dataverse V2 抽样、筛列、计算日期范围，并连到 12 月 Retraction Watch 公告。预期结果包含样本和全量的汇总。 | Nathan M. Thornhill（2026），来源为 OpenCitations、Crossref 和 Retraction Watch，CC BY 4.0。保留作者、上述数据机构、数据集 DOI 和取样改动说明。[Dataverse 原数据](https://doi.org/10.7910/DVN/WT8VOA) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [处理方法](benchmark/README.md) |
-| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 用开放论文中的短引文选区定位正文，公开的是中文核查说明、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV。 | 引用论文见下方 `plates-2019` 与 `serving-dishes-2023`。被引论文见下方两项署名。第三方标注数据用于独立测试，公开实验表仅保存汇总计数。[复现与出处](evidence/README.md) |
+| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 公开核查说明、短查询、表中对照数值、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV，候选原文和完整表格由运行者从源文生成。 | Agent 论文及旧回归样例见下方逐篇署名。第三方标注数据用于独立测试，公开实验表保存汇总计数。[复现与出处](evidence/README.md) |
 
 ## 三篇论文的署名
 
@@ -17,6 +17,8 @@
 
 ## 证据定位示例与独立测试的署名
 
+- Kuan Wang、Yadong Lu、Michael Santacroce、Yeyun Gong、Chao Zhang、Yelong Shen，*Adapting LLM Agents with Universal Feedback in Communication*。案例引用 arXiv v3 表 1 及脚注的来源关系。 [arXiv 版本与许可声明](https://arxiv.org/abs/2310.01444v3) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Shunyu Yao、Jeffrey Zhao、Dian Yu、Nan Du、Izhak Shafran、Karthik Narasimhan、Yuan Cao，*ReAct: Synergizing Reasoning and Acting in Language Models*，ICLR 2023。案例使用 arXiv v3 的段落锚点、表 3 的两项数值及本地提取的候选元数据。 [arXiv 版本与许可声明](https://arxiv.org/abs/2210.03629v3) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Gareth J. Hollands 等，2015，*Portion, package or tableware size for changing selection and consumption of food, alcohol and tobacco*，Cochrane Database of Systematic Reviews。随包样例抽取定位符、统计角色及候选分数，复核使用 PMC4579823.2 归档正文。 [原文及作者名单](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Kristina Kampfer、Alexander Leischnig、Björn Sven Ivens、Charles Spence，2017，*Touch-flavor transference: Assessing the effect of packaging weight on gustatory evaluations, desire for food and beverages, and willingness to pay*，PLOS ONE。随包样例抽取定位符和候选分数。 [原文与许可声明](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0186121) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Maria J. Sarol、Shan Ming 等，2024，*Assessing citation integrity in biomedical publications: corpus annotation and NLP models*。使用作者独立标注的测试拆分，复现过程从发布方下载原始语料及标注。 [论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity)

@@ -1,6 +1,6 @@
 # 引文证据定位与复现
 
-[可点击的论文示例](../EVIDENCE.md)用三条真实引文展示三个结果。AVA 可将不同统计角色的相同数值列开，按需优先查看被引论文的结果小节，或显示全文待核查。
+Agent 示例从 Wang 等人的对比表查回 ReAct 原文。AVA 将结果段和 ALFWorld 表 3 一起列入候选。 [从引用查到原表](../EVIDENCE.md)
 
 ## 用随包数据复跑
 
@@ -12,18 +12,18 @@ npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries
 npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 ```
 
-随包 CSV 保留全部 347 行候选元数据及缺全文记录。AVA 对候选实际排序，输出每条引文的前三个候选，并保留最相关的同值区间候选。逐条 `data` 与 [预期结果](expected-shortlist.json)对照。公开样例保存定位、分数和短引文选区的出处，本地选择显示全文时可从下面的 JATS 输入重建。
+随包 CSV 有 418 行候选元数据和缺全文记录。AVA 输出每条引文的前三个候选，并保留最相关的同值区间候选。可将 `data` 与 [预期结果](expected-shortlist.json)对照。用下文的原始全文重建 CSV，就能在本地报告里读到候选原句和表格。
 
 ## 从 Word 或 PDF 复制一句话
 
-从自己的稿件复制一句待核对的英文主张，从对应的参考文献复制 DOI，再准备被引论文的 JATS 全文。将命令里的英文主张、DOI 和 XML 文件路径换成自己的输入。
+从稿件复制一句待核对的英文主张，从参考文献复制 DOI，再准备被引论文的 JATS XML 或 arXiv HTML。下面用 ReAct 演示。到 [arXiv 的 ReAct 正文](https://arxiv.org/html/2210.03629v3)用浏览器的「仅 HTML」选项保存为 `react-v3.html`。
 
 ```sh
 python -m pip install -r evidence/requirements.txt
-python find_evidence.py --claim "从稿件复制的英文原句" --doi "该条参考文献的 DOI" --cited cited-paper.xml --out evidence-local.csv
+python find_evidence.py --claim "ReAct achieved a 71% overall success rate on ALFWorld with the best of six prompts." --doi "10.48550/arxiv.2210.03629" --cited react-v3.html --out evidence-local.csv
 ```
 
-将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。报告标明引文与 DOI 由作者选定，程序核对 DOI 和被引全文是否一致。报告先显示命中的原句，所在段落可以展开。若此时只有书目，省略 `--cited` 即可生成「全文待核查」记录。
+将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选保留表题、列名和各行数值。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
 
 ## 从 JATS 稿件批量核查
 
@@ -34,10 +34,11 @@ python -m pip install -r evidence/requirements.txt
 python find_evidence.py my-requests.json --papers my-articles --out evidence-local.csv
 ```
 
-用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑公开样例时，将下表的公开 XML 保存为相应文件名，使用 `evidence/demo-requests.json`。加 `--metadata-only` 可复现随包 CSV，保留定位及评估字段。
+用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑全部样例时，将下表的源文件保存到同一个目录，用 `evidence/demo-requests.json` 运行。加 `--metadata-only` 可复现随包 CSV。Agent 例的书目对应关系已手工核过，运行时用 arXiv 页面中的版本标识核对被引全文。
 
-| 文件名 | 论文与公开 JATS | 本次输入 SHA-256 |
+| 文件名 | 原文及下载 | 本次输入 SHA-256 |
 | --- | --- | --- |
+| `react-v3.html` | [Yao 等，2023 版本](https://arxiv.org/abs/2210.03629v3) · [HTML](https://arxiv.org/html/2210.03629v3) | `196e152afc40784aac059e66a7ceb06d5e1dcef21fe15ae33d9be5a85474d391` |
 | `plates-2019.xml` | [Kosīte 等，2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6714429) | `86b531d43e2c73f8bcd2c32c84ce0878dfecbbde0f0c017174941111333bda08` |
 | `cochrane-2015.xml` | [Hollands 等，2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4579823) | `bfcd800ce6cdc636d7595ac2161cdbde68ac5c908ecc01a5a92c7f3243ddda5f` |
 | `heavy-2023.xml` | [Tal 等，2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10456203) | `0813936ae445669788a6c3eeb127ce7ea6a1cafc8c01f8c8bdc7818f22a359d0` |
@@ -45,7 +46,9 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 ## 排序及独立测试
 
-候选范围是被引论文的摘要和可解析正文。索引做英文 Snowball 词干归一化，再算 BM25。至少命中两个词干才列入候选。`d`、SMD 等明确标注的标准化效应量点估计单独比对。即使数值相同，置信区间边界也单独标示。缺全文、DOI 不符及无足够相关的候选各有状态。检索本地运行，语义是否相符由读者核查。图片里的数值需查看原图。
+索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 页面还会读取有表题及锚点的规则表格。图片和合并单元格表请点回原文核查。检索在本地运行，证据能否支撑主张由读者判断。
+
+旧样例保留作回归。餐具例把 SMD 点估计 0.29 与另一项结果的置信区间下界 0.29 分开，包装例检查小节优先，另有一条检查缺全文状态。 [回归预期](expected-shortlist.json)
 
 固定 [Sarol 等，2024 的公开测试拆分](https://github.com/ScienceNLP-Lab/Citation-Integrity/tree/e9823957bb263db9ae402351b76d88ff1a723712)。在 606 条真实引用中，487 条有人工证据句标注，其中也包括与引文有出入的证据。对每条引用排完所给被引文章的候选句，统计前 K 个至少命中一个人工位置的条数。119 条无证据句标注的记录单独计数。
 

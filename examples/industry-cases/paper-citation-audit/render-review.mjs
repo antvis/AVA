@@ -102,7 +102,7 @@ export function renderEvidence(result) {
   if (!Array.isArray(result?.data) || result.data.some((row) => !row.case_id || !row.status || !row.reference_id)) {
     throw new Error('Input must be the JSON response from queries/05-evidence-shortlist.sql.');
   }
-  const lines = ['# 被引论文的候选证据', '', '逐段核对研究对象、比较条件、指标和数字在文中的含义。', ''];
+  const lines = ['# 被引论文的候选证据', '', '打开原文核对研究对象、比较条件和所用指标。', ''];
   const groups = Map.groupBy(result.data, (row) => row.case_id);
   for (const [id, candidates] of groups) {
     const [first] = candidates;
@@ -117,7 +117,7 @@ export function renderEvidence(result) {
       continue;
     }
     for (const candidate of candidates) {
-      const linkLabel = candidate.anchor_kind === 'paragraph' ? '打开原文段落' : '打开原文小节';
+      const linkLabel = { paragraph: '打开原文段落', table: '打开原文表格' }[candidate.anchor_kind] ?? '打开原文小节';
       const link = webLink(linkLabel, candidate.passage_url);
       const role = evidenceReasons[candidate.match_reason] ?? '待核查';
       const number = candidate.estimate_matches ?? candidate.interval_only_matches;
@@ -125,7 +125,10 @@ export function renderEvidence(result) {
         number ? `${role} · **${markdown(number)}**` : role, '');
       if (link) lines.push(link, '');
       const excerpt = candidate.excerpt || candidate.text;
-      if (excerpt) lines.push(`> ${markdown(excerpt)}`, '');
+      if (excerpt) {
+        const quote = String(excerpt).split('\n').map((line) => `> ${markdown(line)}`).join('\n>\n');
+        lines.push(quote, '');
+      }
       if (candidate.text && candidate.text !== excerpt) {
         lines.push('<details>', '<summary>查看所在段落</summary>', '', `> ${markdown(candidate.text)}`, '', '</details>', '');
       }
