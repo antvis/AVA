@@ -19,7 +19,7 @@ export const posts: readonly BlogPost[] = [
       en: 'A Framework for Data Analysis Methods',
     },
     description: {
-      zh: '从认识数据、发现规律到解释验证、预测决策，理解不同分析任务需要哪些方法和证据。',
+      zh: '梳理数据分析的四个阶段和 20 类方法，用销售额下降的例子说明怎样搭配不同方法。',
       en: 'Understand what methods and evidence different analytical tasks call for, from exploring data to forecasting and making decisions.',
     },
     category: { zh: '分析方法', en: 'Analysis Methods' },

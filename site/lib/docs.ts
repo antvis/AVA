@@ -84,7 +84,7 @@ export const docs = [
     slug: 'analysis/methods',
     title: 'Analysis methods',
     group: 'Analysis & visualization',
-    description: 'Find strategies and methods for exploration, validation, forecasting, and decisions.',
+    description: 'Find strategies by question and browse methods by topic.',
   },
   {
     slug: 'visualization/overview',
