@@ -515,6 +515,10 @@
       "title": "选择分析策略",
       "description": "根据问题复杂度，选择直接分析或多步迭代。"
     },
+    "analysis_methods": {
+      "title": "分析方法",
+      "description": "按问题查找分析策略，按主题查阅分析方法。"
+    },
     "visualization_overview": {
       "title": "生成图表",
       "description": "把分析结果或已有数据转换成合适的图表。"

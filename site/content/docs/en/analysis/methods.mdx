@@ -1,0 +1,676 @@
+import { Heading } from '../../../../mdx-components';
+import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
+
+An analysis method answers a specific question with data. An analysis strategy organizes the methods needed to meet an objective and identifies the evidence each step should produce. Whether you are identifying changes, investigating causes, or comparing options, choose methods based on the question and what the available data can support.
+
+For an overview of common tasks and methods, see [A Framework for Data Analysis Methods](/blog/data-analysis-methods/).
+
+<Heading as="h2" id="choose-a-strategy">Choose a strategy by question</Heading>
+
+| Question | Strategy | Where to start |
+| --- | --- | --- |
+| What patterns are worth investigating? | [Insight Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/insight-discovery.md) | Confirm scope and coverage, screen for movements or unusual structure, and validate the most important findings. [Distribution and concentration](#distribution), [Trends and changes](#trends) |
+| What accounts for an increase or decline? | [Change Attribution](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/change-attribution.md) | Confirm the total change, choose a decomposition that fits the metric, and drill into material groups. [Change attribution and decomposition](#attribution), [Trends and changes](#trends) |
+| Is recent performance outside its usual range? | [Anomaly Diagnosis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/anomaly-diagnosis.md) | Check coverage, build a comparable baseline, find the affected periods and groups, and measure the gap. [Anomaly detection and diagnosis](#anomalies) |
+| Which customer groups behave differently? | [Segment Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/segment-discovery.md) | Define the outcome, screen groups by support and gap size, and validate in comparable periods or independent samples. [Segments and user behavior](#behavior) |
+| What factors are associated with retention or conversion? | [Driver Analysis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/driver-analysis.md) | Check the metric definition and population mix, then compare linear, nonlinear, and stratified associations. [Associations and patterns](#relationships) |
+| What combinations or hidden groups appear in the data? | Pattern Mining | [Associations and patterns](#relationships) |
+| What routes do users take, and where do they drop out? | Behavior Analysis | [Segments and user behavior](#behavior), [Growth and conversion](#growth) |
+| Where could growth or efficiency improve? | [Opportunity Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/opportunity-discovery.md) | Define the eligible population, compare benchmarks or funnel performance, and estimate potential value under explicit assumptions. [Growth and conversion](#growth), [Scenarios and uncertainty](#scenarios) |
+| How much evidence is there for an observed difference? | Hypothesis Validation | [Statistical inference](#inference) |
+| What effect did a business change have? | Impact Evaluation | [Experiments and impact evaluation](#evaluation) |
+| What might future sales or demand look like? | Forecast Analysis | [Forecasting](#forecasting) |
+| How could outcomes change under different assumptions? | Scenario Analysis | [Scenarios and uncertainty](#scenarios) |
+| Which feasible option best fits the goal? | Decision Analysis | [Decisions and optimization](#decisions) |
+
+<Heading as="h2" id="method-reference">Browse methods by topic</Heading>
+
+<Heading as="h3" id="distribution">Distribution and concentration</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Pareto Analysis",
+      description: "Rank nonnegative amounts, calculate cumulative shares, and count how many entities reach a target share.",
+      scenario: "How many top-selling products account for 80% of total sales?",
+      tag: "Cumulative share",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*StUSToR8PlUAAAAAQ5AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Concentration",
+      description: "Measure concentration using top shares and the sum of squared shares (HHI).",
+      scenario: "Are sales more reliant on a few customers than in the previous period?",
+      tag: "Concentration",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*GILHQb70D5cAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Long-tail Value",
+      description: "Set a cutoff for the head of the distribution and total the number and value of remaining entities.",
+      scenario: "How much do long-tail products contribute after excluding the top sellers?",
+      tag: "Long tail",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VDJLQ7UqUAoAAAAAQ1AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Distribution Patterns",
+      description: "Use quantiles, the share of zeros, and binned counts to check for skew or long tails.",
+      scenario: "Does the average hide skew, many zero values, or a long tail?",
+      tag: "Distribution shape",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*YpJYQ4K3cDkAAAAAQKAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Distribution Drift",
+      description: "Find shifts in the distribution between time periods.",
+      scenario: "How does the distribution of order values differ from last quarter?",
+      tag: "Distribution drift",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*WdpPS40oy5gAAAAAQdAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="trends">Trends and changes</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Significant Change",
+      description: "Compare two complete, comparable periods and find movements that exceed a business threshold.",
+      scenario: "Which movements between two complete, comparable periods are large enough to investigate?",
+      tag: "Period comparison",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*li68QrHc-pUAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Sustained Trend",
+      description: "Compare adjacent windows and find runs of meaningful movement in one direction.",
+      scenario: "Has the recent rise or fall persisted over time?",
+      tag: "Rolling windows",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*0WpnTKXSOw4AAAAAQ7AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Trend Divergence",
+      description: "Compare the direction and slope of overall and group trends over the same period.",
+      scenario: "Which regions, products, or channels follow a different trend from the overall metric?",
+      tag: "Segment trends",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-jjCTInxQ9UAAAAAQ5AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Change-point Analysis",
+      description: "Compare averages across complete windows before and after candidate dates to locate a shift.",
+      scenario: "Around what date did the metric shift from its previous level?",
+      tag: "Time segmentation",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*hWqOTYzz2cEAAAAAREAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Seasonality Analysis",
+      description: "Identify recurring cycles before interpreting changes or anomalies.",
+      scenario: "Do sales fluctuate on a recurring weekday, monthly, or holiday cycle?",
+      tag: "Seasonality",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*I8jMQosvKekAAAAAQRAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Trend Reversal and Momentum",
+      description: "Detect acceleration, deceleration, or reversal in growth.",
+      scenario: "Has growth slowed or started to shift into decline?",
+      tag: "Momentum",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*oqRwQ5PM1P8AAAAAQKAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="anomalies">Anomaly detection and diagnosis</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Dynamic Baseline",
+      description: "Construct a rolling reference range from comparable historical dates and measure departures from it.",
+      scenario: "Was this Monday's order volume outside the typical range for recent Mondays?",
+      tag: "Historical baseline",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Hh3VR4PET10AAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Persistent Anomaly",
+      description: "Join adjacent same-direction departures into episodes and filter by minimum duration.",
+      scenario: "Has order volume stayed below its daily baseline range for several consecutive days?",
+      tag: "Anomaly episodes",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*yqEyQoenQWEAAAAAQJAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multidimensional Anomaly",
+      description: "Calculate baseline gaps across disjoint intersections and compare unusualness with absolute impact.",
+      scenario: "Which combinations of region and channel account for the unusual movement in orders?",
+      tag: "Dimension intersections",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BH5oSqwWk6YAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Anomaly Impact",
+      description: "Sum actual-to-baseline gaps across an episode, keeping shortfalls and excesses separate.",
+      scenario: "How many fewer orders came in during the anomaly than the baseline would suggest?",
+      tag: "Baseline gaps",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*57g4RrKrvHAAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multimetric Anomaly Co-occurrence",
+      description: "Identify anomalies that occur at the same time across metrics.",
+      scenario: "Did orders, payment success, and refunds become unusual at the same time?",
+      tag: "Event co-occurrence",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*0r79SYvDl8IAAAAAQIAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="attribution">Change attribution and decomposition</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Change Contribution",
+      description: "Calculate signed changes for disjoint groups and reconcile them to the overall change.",
+      scenario: "How much did sales rise or fall in each region, and how do those changes add up to the total?",
+      tag: "Group contributions",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*J7n5TqkmrmsAAAAAQ0AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multidimensional Contribution",
+      description: "Break down the same change by individual dimensions and their intersections to locate concentrated movements.",
+      scenario: "Is the overall change concentrated in a particular region and channel combination?",
+      tag: "Dimension intersections",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*CTIxS4YqPUgAAAAAQ1AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Recursive Drill-down",
+      description: "Hold the parent population fixed, break it down by another dimension, and reconcile child changes to the parent.",
+      scenario: "Within the region with the largest change, which channels account for it?",
+      tag: "Hierarchical breakdown",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*CWGzRa6hyR0AAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Factor Decomposition",
+      description: "Break down a confirmed metric identity and allocate the interaction between two factors symmetrically.",
+      scenario: "How much of the revenue change comes from units sold and realized price per unit?",
+      tag: "Factor decomposition",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*LgHSSa96IF0AAAAAQ1AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Structural Effect",
+      description: "Separate aggregate rate changes into within-group rate changes and changes in group weights.",
+      scenario: "How much of the overall conversion change comes from shifts in group conversion rates and from changes in the traffic mix?",
+      tag: "Weighted rates",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*q84XS4pzwHEAAAAAQyAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Entry/Exit Decomposition",
+      description: "Group entities by presence in each period and calculate the change from entrants, exits, and continuing entities.",
+      scenario: "How much of the sales change comes from customers seen only this period, only in the baseline, or in both?",
+      tag: "Entity turnover",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ErNnTawZJ8AAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Price, Volume, and Mix Decomposition",
+      description: "Separate the effects of price, sales volume, and product mix.",
+      scenario: "How much of the sales change comes from price, volume, and product mix?",
+      tag: "Price and volume",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Jvi_SrKGDCQAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Shapley Contribution Decomposition",
+      description: "Allocate contributions across multiple factors and their interactions.",
+      scenario: "How can a metric change be allocated when several factors and their interactions move together?",
+      tag: "Multifactor contributions",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*e7ogT4yPf54AAAAAQGAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="relationships">Associations and patterns</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Correlation Matrix",
+      description: "Calculate pairwise Pearson correlations and keep the number of valid pairs used for each.",
+      scenario: "Which numeric variables are linearly related to average order value, and which are highly correlated with each other?",
+      tag: "Linear correlation",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EwTbTrAw5nEAAAAAQLAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Nonlinear Association",
+      description: "Combine a scatterplot with binned outcomes to inspect thresholds, plateaus, or U-shaped relationships.",
+      scenario: "Is there a threshold, plateau, or U-shaped pattern in how discounts relate to units sold?",
+      tag: "Nonlinear relationships",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*JvsTTKfe8LkAAAAAQqAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Stratified Association",
+      description: "Compute the direction and strength of an association within each stratum and across all observations.",
+      scenario: "Does the relationship between discounts and units sold within regions match the overall relationship?",
+      tag: "Stratified comparisons",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*FxxqQb5uhZcAAAAAQqAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Simpson’s Paradox",
+      description: "Compare overall and stratum-level differences, then check the effect of composition using common weights.",
+      scenario: "If A has a higher overall conversion rate than B, is the comparison reversed in every comparable customer group?",
+      tag: "Aggregate reversal",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*osH1RaHGLVYAAAAAQ3AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Lagged Association",
+      description: "Find measures that may lead or lag one another.",
+      scenario: "Does search volume tend to move before order volume?",
+      tag: "Time lags",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*4VjmTp_frzoAAAAAQJAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Partial Correlation",
+      description: "Explore an association after accounting for other variables.",
+      scenario: "Are discounts still associated with units sold after accounting for price?",
+      tag: "Control variables",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*SCinSqZSIAMAAAAAQWAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multivariable Regression",
+      description: "Examine how several variables jointly relate to an outcome.",
+      scenario: "How do price, traffic, and product differences jointly relate to sales?",
+      tag: "Regression",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*982cQrswebUAAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Association Rules and Market Basket Analysis",
+      description: "Identify combinations of products, behaviors, or events that occur together.",
+      scenario: "Which products are often bought together?",
+      tag: "Co-occurrence rules",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*i2gESKTy_9MAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Clustering and Group Structure",
+      description: "Find potential groups without predefined labels.",
+      scenario: "Can behavior data reveal similar users without predefined segments?",
+      tag: "Unsupervised grouping",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*d3NsQI5BB3wAAAAAQWAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="behavior">Segments and user behavior</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Subgroup Discovery",
+      description: "Screen groups defined by meaningful attributes, compare outcomes, and validate findings on independent data.",
+      scenario: "Among groups with enough observations, which user attributes identify unusually high or low conversion rates?",
+      tag: "Attribute combinations",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*JVGkRp-HBeIAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Segment Lift",
+      description: "Compare a group rate with a named reference as a ratio and a percentage-point difference.",
+      scenario: "How does a group's conversion rate compare with the reference as a multiple and in percentage points?",
+      tag: "Relative difference",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*UXAzQK7oJw4AAAAAQ2AAAAgAegfkAQ/original",
+    },
+    {
+      name: "Segment Stability",
+      description: "Compare a group against the same kind of reference across periods and track the gap.",
+      scenario: "Does this group's conversion advantage hold across comparable periods?",
+      tag: "Cross-period validation",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*neALR4D8hNQAAAAARAAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Path Analysis",
+      description: "Find common event sequences and key drop-off points.",
+      scenario: "Which routes do users usually take from a first visit to purchase?",
+      tag: "Event sequence",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*4BEIRLkedqEAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Cohort Analysis",
+      description: "Compare lifecycle outcomes across groups that started at different times.",
+      scenario: "Do users who joined in different months behave differently 30 days after signup?",
+      tag: "Cohorts",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*fu9gRIaXDPAAAAAAQLAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Retention Decay",
+      description: "Find the stages where retention deteriorates.",
+      scenario: "When after signup do users become less likely to return?",
+      tag: "Retention curve",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*JGE-TY7jJQYAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Churn and Reactivation",
+      description: "Identify churned groups and patterns in their return.",
+      scenario: "Which inactive users later returned, and what do they have in common?",
+      tag: "Churn",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*k71IToMgSNUAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Repurchase and Purchasing Cycles",
+      description: "Measure repeat purchase patterns and time between purchases.",
+      scenario: "How soon do customers buy again, and has that interval changed?",
+      tag: "Purchase interval",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*1siRQ7cMyDkAAAAAQJAAAAgAegfkAQ/original",
+    },
+    {
+      name: "State Transition Analysis",
+      description: "Measure how entities move between lifecycle states.",
+      scenario: "How often do trial users move into paid or inactive states?",
+      tag: "State transitions",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*jc5PT4YFMnMAAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "RFM Segmentation",
+      description: "Group customers by purchase recency, frequency, and monetary value.",
+      scenario: "Which customer groups stand out by purchase recency, frequency, and spend?",
+      tag: "Customer value",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*u_5tTahlxBoAAAAAQPAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Process Duration and Bottleneck Analysis",
+      description: "Find the steps where a business process takes longest or gets blocked.",
+      scenario: "Which step takes longest between placing an order and shipping it?",
+      tag: "Process duration",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*tYwLTbcjEqcAAAAAQHAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="growth">Growth and conversion</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Quadrant Analysis",
+      description: "Apply thresholds to two business metrics and identify quadrants worth investigating.",
+      scenario: "Which high-value customer groups have low service coverage?",
+      tag: "Metric-based screening",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*TMMxRIGlvaMAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Benchmark Gap",
+      description: "Compare an observed rate with a target or peer benchmark and use the eligible population to size the gap.",
+      scenario: "How many more people would convert in each region at the target rate and current traffic?",
+      tag: "Benchmarking",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*b-iSR5iryykAAAAAREAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Input/Output Efficiency",
+      description: "Measure output per unit of input consistently and distinguish revenue return from profit-based return.",
+      scenario: "Under the same accounting definitions, which channels bring in more revenue per dollar spent?",
+      tag: "Unit efficiency",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*tyVcSqZULp0AAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Funnel Bottleneck",
+      description: "Measure drop-off and conversion across ordered steps, then estimate how one-step improvements could affect completion.",
+      scenario: "Where do the most people drop out between browsing and paying, and which step could yield more purchases if improved?",
+      tag: "Conversion funnel",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n6qTRrDmHwAAAAAAQ1AAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="inference">Statistical inference</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Confidence Interval Analysis",
+      description: "Quantify the uncertainty of a statistical estimate.",
+      scenario: "How uncertain is a conversion rate estimated from a sample?",
+      tag: "Interval estimates",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*rVaQS5X4cVEAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Effect Size Analysis",
+      description: "Assess how large a difference is in practical terms.",
+      scenario: "Is a measured difference large enough to warrant action?",
+      tag: "Practical significance",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*a5GKT7LTPAUAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Mean Difference Testing",
+      description: "Assess differences in means between groups.",
+      scenario: "Do two delivery channels differ in average delivery time?",
+      tag: "Continuous measures",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*8jfiR6adMQ0AAAAAQcAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Proportion Difference Testing",
+      description: "Assess differences in rates such as conversion or retention.",
+      scenario: "How do conversion rates differ between the new and old pages?",
+      tag: "Rates and proportions",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*uwZvQZfM3kYAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Categorical Association Testing",
+      description: "Assess whether categorical variables are associated.",
+      scenario: "Is payment method associated with whether an order is refunded?",
+      tag: "Categorical variables",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*COxeSIVYVN0AAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multiple-Group Comparison",
+      description: "Compare several groups while accounting for multiple comparisons.",
+      scenario: "Which regional conversion differences have evidence after accounting for multiple comparisons?",
+      tag: "Multiple comparisons",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*hXMPQoalp-sAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Distribution Difference Testing",
+      description: "Assess differences across entire distributions.",
+      scenario: "Do order values differ across the full distribution for two channels?",
+      tag: "Distribution tests",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ddG2RY0Y99UAAAAAQIAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="evaluation">Experiments and impact evaluation</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Before-and-After Analysis",
+      description: "Measure changes before and after an intervention.",
+      scenario: "How did average handling time change before and after a process update?",
+      tag: "Before and after",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5awAT4mIypoAAAAAQJAAAAgAegfkAQ/original",
+    },
+    {
+      name: "A/B Test Analysis",
+      description: "Estimate effects from a randomized controlled experiment.",
+      scenario: "How much did a randomly assigned page version affect purchase rates?",
+      tag: "Randomized control",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*PIDEQatOHbkAAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Stratified Treatment Effect Analysis",
+      description: "Find how an experimental effect varies across groups.",
+      scenario: "Does the experimental effect differ between new and returning customers?",
+      tag: "Effects by group",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*dtUuSbrpZ_8AAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Difference-in-Differences",
+      description: "Estimate an intervention effect when the identifying assumptions hold.",
+      scenario: "How did pilot stores change after launch compared with stores outside the pilot?",
+      tag: "Quasi-experiment",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*N_ToTY-Jt1EAAAAAQMAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="forecasting">Forecasting</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Trend Extrapolation",
+      description: "Project future values from historical trends.",
+      scenario: "What might next month's sales be if the recent trend continues?",
+      tag: "Trend extrapolation",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*0zdVT6Vs6hQAAAAAQJAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Seasonal Forecasting",
+      description: "Forecast using both trends and recurring seasonal patterns.",
+      scenario: "What might sales be next quarter after allowing for seasonality?",
+      tag: "Seasonal series",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*niptSKQCVREAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Regression Forecasting",
+      description: "Use related variables to predict an outcome.",
+      scenario: "Can past prices and traffic help forecast units sold?",
+      tag: "Predictor variables",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*sSxeR5sMx0IAAAAAQNAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Classification and Probability Forecasting",
+      description: "Estimate the probability of events such as churn or conversion.",
+      scenario: "Which users have a higher probability of churning soon?",
+      tag: "Event probabilities",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*TdtzQ6TUQFUAAAAAQMAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Demand Forecasting",
+      description: "Estimate future demand from historical observations.",
+      scenario: "How much inventory might each store need next week?",
+      tag: "Demand planning",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*jMorS60q7nwAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Survival and Time-to-Event Forecasting",
+      description: "Model when events such as churn or equipment failure may occur.",
+      scenario: "How does the likelihood of churn change with time since signup?",
+      tag: "Time to event",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*JEV0QoV2w2kAAAAAQUAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Forecast Backtesting and Error Analysis",
+      description: "Evaluate forecasts on historical periods held out from training.",
+      scenario: "How large were forecast errors in historical periods held out from training?",
+      tag: "Time-based backtesting",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*0YHSSauY7nMAAAAAQLAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="scenarios">Scenarios and uncertainty</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Opportunity Impact",
+      description: "Estimate conditional net value given adoption, conversion improvement, unit benefit, and cost.",
+      scenario: "What net benefit could an improvement bring given the assumed adoption rate, conversion gain, and implementation cost?",
+      tag: "Potential value",
+      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ZpQjQJh7d-cAAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "What-if Analysis",
+      description: "Change an input and observe the resulting change in an outcome.",
+      scenario: "How many additional orders might a one-point conversion improvement produce?",
+      tag: "Input assumptions",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*RXWGTpUUFlMAAAAAQFAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multi-scenario Analysis",
+      description: "Compare baseline, optimistic, and pessimistic outcomes.",
+      scenario: "How does inventory demand vary under optimistic, baseline, and pessimistic assumptions?",
+      tag: "Scenario comparison",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5VnQQ7_ePPgAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Sensitivity Analysis",
+      description: "Find the assumptions that have the largest impact on results.",
+      scenario: "Which assumption about price, conversion, or cost has the greatest effect on estimated profit?",
+      tag: "Key assumptions",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*9YS6RbAQr_sAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Break-even Analysis",
+      description: "Find the conditions under which costs and benefits balance.",
+      scenario: "What volume would cover fixed and variable costs?",
+      tag: "Break-even point",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VgroQLbE_ngAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Monte Carlo Simulation",
+      description: "Estimate a range of outcomes under uncertainty.",
+      scenario: "What range of project returns is possible when demand and cost are uncertain?",
+      tag: "Probability simulation",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*7vYgTphXV1cAAAAAQLAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Stress Testing",
+      description: "Assess performance under extreme scenarios.",
+      scenario: "What inventory risk could a sudden drop in demand create?",
+      tag: "Extreme scenarios",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*XGDOR4KV7t0AAAAAQGAAAAgAegfkAQ/original",
+    },
+]} />
+
+<Heading as="h3" id="decisions">Decisions and optimization</Heading>
+
+<AnalysisMethodGrid methods={[
+    {
+      name: "Cost-benefit Analysis",
+      description: "Compare costs, benefits, and net value across options.",
+      scenario: "Which improvement has greater net value after implementation costs?",
+      tag: "Net value",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ovXuQ6pVD28AAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Marginal Return Analysis",
+      description: "Find where returns change as additional resources are invested.",
+      scenario: "At what point does additional ad spend start to generate less incremental revenue?",
+      tag: "Incremental investment",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*751pSKrQyjYAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Resource Allocation Optimization",
+      description: "Allocate resources within budget or capacity limits.",
+      scenario: "How should inventory and budget be allocated across regions under limits?",
+      tag: "Resource constraints",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*yGi7RpR8gLUAAAAAQGAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multi-criteria Decision Analysis",
+      description: "Rank options using several evaluation criteria.",
+      scenario: "How can cost, speed, and reliability be combined to compare suppliers?",
+      tag: "Weighted scoring",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*wbGcT6ZjyrcAAAAAQHAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Multi-objective Trade-off Analysis",
+      description: "Identify trade-offs between competing objectives.",
+      scenario: "What extra cost would it take to shorten fulfillment time?",
+      tag: "Multiple objectives",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*wT70Q5fmwT8AAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Risk-return Analysis",
+      description: "Compare potential returns with their uncertainty and downside risk.",
+      scenario: "How much downside risk comes with the higher-return option?",
+      tag: "Risk trade-offs",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*f4XzR7Fqq3oAAAAAQIAAAAgAegfkAQ/original",
+    },
+    {
+      name: "Decision Tree Analysis",
+      description: "Compare decision paths and their expected outcomes.",
+      scenario: "Which action makes sense if an initial pilot succeeds or fails?",
+      tag: "Decision paths",
+      illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*7rUeRLAD63wAAAAAQIAAAAgAegfkAQ/original",
+    },
+]} />

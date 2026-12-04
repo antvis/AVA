@@ -52,7 +52,7 @@ export default function DocumentationLayout({ children, locale }: { children: Re
             <span className="docs-status-dot" /> {t('status')}
           </div>
         </aside>
-        {children}
+        <div className="docs-reading">{children}</div>
       </div>
     </div>
   );

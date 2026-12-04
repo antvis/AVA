@@ -1,0 +1,32 @@
+<img className="blog-article-cover" src="/blog/images/data-analysis-methods.webp" width="1200" height="600" alt="A blue glass lens bringing scattered points into three clear trend lines" />
+
+“Why did sales fall this month?” usually takes several steps to answer. First, confirm the size of the decline. Then find the channels, products, or customer groups where it occurred. The next step might be to verify an explanation or compare possible actions. Each step calls for different evidence and a different set of methods.
+
+Common data analysis methods fit into four types of work. In practice, an analysis often moves between them. If a breakdown reveals that a channel is missing records, return to the data checks before comparing performance.
+
+| Analytical task | Question to answer | Common methods |
+| --- | --- | --- |
+| Understand the data | What does it record, and what comparisons can it support? | Data profiling, quality checks, descriptive statistics, exploratory analysis |
+| Discover patterns | What happened, and where is the change concentrated? | Comparisons, distribution and composition, trends, associations, segmentation, anomaly detection, journey analysis |
+| Explain and validate | What accounts for the change, and what evidence supports an explanation? | Contribution analysis, statistical inference, regression, experiments, causal analysis |
+| Forecast and decide | What could happen next, and which action makes sense? | Forecasting, scenario simulation, sensitivity analysis, cost-benefit analysis, risk assessment, optimization |
+
+## Understand the data
+
+Start by identifying what each row represents, how the metric is defined, and who or what the data covers over time. For an overall refund rate, check that the numerator and denominator refer to the same set of orders. For monthly sales, confirm which date assigns an order to a month and whether both months have complete records. Profiling and checks for missing or duplicate records help uncover these issues. Quantiles and distributions can show when a few extreme observations influence the summary.
+
+## Discover patterns
+
+Once you have a fair comparison, check how large the change was, when it occurred, and who or what it affected. Trend analysis shows whether sales fell for several weeks or only a few days. Looking at the sales mix can reveal dependence on a handful of products. Journeys and funnels help locate where customers dropped out. If the business has a weekly cycle, comparing the same weekday across weeks can help distinguish unusual observations from regular fluctuations.
+
+## Explain and validate
+
+Metric decomposition shows which parts account for a numerical change. After breaking down the sales change by channel, check that the gains and losses add up to the total. Then examine whether volumes, prices, or product mix account for the movement in the largest contributor. Evaluating the effect of an intervention also requires a suitable comparison and study design. Sample size, effect size, and uncertainty determine how strong a conclusion the evidence supports.
+
+## Forecast and decide
+
+Forecasting estimates future outcomes from historical data. Backtests and prediction intervals communicate error and uncertainty. Scenario analysis starts with an explicit assumption, such as a higher conversion rate, and estimates how it might affect orders. Decision analysis also considers budget, implementation costs, capacity, and risk. Sensitivity analysis can show which assumptions are most likely to change the ranking of options.
+
+## Choose methods that fit the data
+
+The same task can call for different methods depending on the data. Ordered observations call for attention to timing and seasonality. Geographic observations call for spatial analysis, and connections between entities can be studied as a network. Time-to-event questions about churn or equipment failure also need to account for cases where the event has yet to occur when observation ends. Choose the method based on the question and the evidence the data can provide.

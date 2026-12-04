@@ -13,6 +13,24 @@ export type BlogPost = {
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
   {
+    slug: 'data-analysis-methods',
+    title: {
+      zh: '数据分析方法体系',
+      en: 'A Framework for Data Analysis Methods',
+    },
+    description: {
+      zh: '梳理数据分析的四个阶段和 20 类方法，用销售额下降的例子说明怎样搭配不同方法。',
+      en: 'Understand what methods and evidence different analytical tasks call for, from exploring data to forecasting and making decisions.',
+    },
+    category: { zh: '分析方法', en: 'Analysis Methods' },
+    cover: { src: '/blog/images/data-analysis-methods.webp', width: 1200, height: 600 },
+    date: '2026-12-04',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
     slug: 'osi-semantic-layer',
     title: {
       zh: '看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层',

@@ -188,6 +188,12 @@
 .blog-reading .docs-prose > :first-child {
   margin-top: 0;
 }
+.blog-article-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
 .blog-reading .docs-prose > p {
   margin: 20px 0;
 }
