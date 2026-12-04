@@ -2,6 +2,8 @@
 
 论文交稿前，参考文献表里出现了一篇已撤稿的研究，作者需要回到正文看用法。在引言里把它作为需要复查的前人研究，和在讨论里用它支持自己的结论，需要不同的处理。这份 AVA 案例用真实论文演示怎样找到引用编号、正文位置和期刊公告，再由作者或审稿人判断。
 
+**[点开一条实际核查结果](WALKTHROUGH.md)**。可以分别打开本文的引用段、被引论文的期刊页和撤稿公告。样例清单由 AVA 查询生成。书目和公告库足以核对撤稿状态，被引论文的具体论据需在拿到全文后核对。
+
 把这套方法放到 **120 万条真实引用记录**上复跑。只按旧版名单查 DOI，会将 597,979 对明确发表于撤稿前的引用和 57,798 对顺序未定的引用混在一起。两版公告数据核对还发现了一篇原刊确认撤稿、12 月快照却未按 DOI 命中的论文。 [全量结果与复现](benchmark/README.md) · [期刊原文](https://link.springer.com/article/10.1007/s00500-023-08332-4)
 
 ## 三个问题
@@ -30,7 +32,7 @@
 
 - DOI 是论文的固定编号。程序去掉 DOI 链接的追踪参数和页内定位，保留裸 DOI 里的合法标点，并按规则折叠 ASCII 大小写。 [DOI 规则](https://www-old.doi.org/doi_handbook/2_Numbering.html#2.4)
 - 每个截点保留截至当日的公告。`baseline_order` 对照指定截点和当前快照里首条撤稿公告的日期。同日保留 `same_day`，先后顺序留待核对。更正、关切、撤稿后恢复和直接引用公告分别保留证据。
-- 根据引用编号和正文小节回查上下文。`before_notice_dois` 和 `after_notice_dois` 给出各截点命中的公告 DOI。可以将其接在 `https://doi.org/` 后打开期刊公告。引用的学术用途由作者或审稿人核定。
+- 根据引用编号和正文小节回查上下文。查询提供各截点的公告 DOI、类别、日期和记录编号。可用 [清单生成脚本](render-review.mjs)输出可点击的 Markdown 报告。引用的学术用途由作者或审稿人核定。
 
 ## 在 AVA 中复跑
 
@@ -38,15 +40,20 @@
 
 ### 在 Windows PowerShell 先跑一次公告回放
 
-固定三篇论文的书目，比较 2018-05-01 和 2026-12-02 可查到的公告。结果会显示引言中的 `CR10`，以及由 `check_concern` 变为 `retracted` 的记录和可回到期刊的公告 DOI。
+固定三篇论文的书目，比较 2018-05-01 和 2026-12-02 可查到的公告。报告会指出引言中的第 10 条引用，显示从关切声明到正式撤稿，并附上可打开的期刊公告。对应的查询记录编号为 `CR10`。
 
 ```powershell
 $reviewCsv = Join-Path $env:TEMP "ava-citation-review-$PID.csv"
+$report = Join-Path $env:TEMP "ava-citation-review-$PID.md"
 node prepare.mjs data/references.csv data/notices.csv $reviewCsv --before 2018-05-01 --as-of 2026-12-02
 $demo = npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava source $reviewCsv --engine duckdb | ConvertFrom-Json
-npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava query $demo.datasetId --dsl '@queries/02-review-timeline.sql'
+npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava query $demo.datasetId --dsl '@queries/02-review-timeline.sql' |
+  node render-review.mjs --links data/reading-links.json --out $report
 npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava dispose $demo.datasetId
+$report
 ```
+
+报告保存在命令最后显示的路径。自己的稿件可直接略去 `--links`，正文位置按结构化输入显示。手工核对过的在线段落地址可按 [样例映射](data/reading-links.json) 填写。各期刊的网页锚点可能不同，样例用 PubMed Central 版的 `Par8`，并对照期刊正文。
 
 ### 完整运行
 
@@ -85,7 +92,7 @@ node prepare.mjs my-references.csv retraction_watch.csv review.csv --before 2026
 
 ## 独立复核
 
-1. 打开示范论文的引言，定位第 10 条引用所在段落。再打开参考文献第 10 条，确认 DOI 为 `10.1001/archpedi.162.10.994`。样本 JATS 书目写作 2012，JAMA 原刊记录为 2008。按 DOI 对照能定位公告，交稿时仍值得人工核对书目年份。 [示范论文](https://link.springer.com/article/10.1186/s12966-019-0826-1#Par8) · [JAMA 原刊](https://jamanetwork.com/journals/jamapediatrics/article-abstract/717915)
+1. 打开示范论文的引言，定位第 10 条引用所在段落。再打开参考文献第 10 条，确认 DOI 为 `10.1001/archpedi.162.10.994`。样本 JATS 书目写作 2012，JAMA 原刊记录为 2008。按 DOI 对照能定位公告，交稿时仍值得人工核对书目年份。 [引言段落](https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par8) · [书目第 10 条](https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#CR10) · [JAMA 原刊](https://jamanetwork.com/journals/jamapediatrics/article-abstract/717915)
 2. 对照公告 `17994` 与 `19228`。原刊于 2018-04-13 发出关切声明，2018-09-19 撤稿。审稿人可以把两个公告日期与上述截点直接比较。 [关切声明](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2678473) · [撤稿公告](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2703492)
 3. `node verify.mjs` 从 CSV 独立重算覆盖、状态和正文位置。追加 `--ava-cli /path/to/ava/lib/cli/index.js` 可在 AVA 里核对稿件和真实引用样本。[回归测试](verify.mjs)覆盖撤稿后恢复、同日公告、日期订正和仅旧快照命中。
 

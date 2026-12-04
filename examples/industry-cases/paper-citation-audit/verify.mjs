@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
+import { renderReview } from './render-review.mjs';
 
 const { values } = parseArgs({
   options: { 'ava-cli': { type: 'string' }, 'benchmark-full': { type: 'string' } },
@@ -20,6 +21,7 @@ const benchmarkQuery = '04-retraction-chronology';
 const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
   'check_correction', 'check_notice_citation', emptyStatus];
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const compareNotices = (a, b) => compare(a.notice_date, b.notice_date) || compare(a.record_id, b.record_id);
 
 function read(path) {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -67,9 +69,15 @@ function statusAt(doi, day, snapshot, notices) {
 
   const records = paper.length ? paper : links;
   const targets = [...new Set(links.map((notice) => notice.doi).filter(Boolean))].sort(compare);
+  const matchingEvents = new Map([...paper, ...links].map((notice) => [notice.record_id, notice]));
+  const events = [...matchingEvents.values()].sort(compareNotices).map((notice) => ({
+    notice_date: notice.notice_date, record_id: notice.record_id, notice_type: notice.notice_type,
+    paper_doi: notice.doi, notice_doi: notice.notice_doi,
+  }));
   return {
     state, ids: records.map((notice) => notice.record_id).join(',') || null,
-    noticeDois: [...new Set([...paper, ...links].map((notice) => notice.notice_doi).filter(Boolean))].sort(compare),
+    noticeDois: [...new Set(events.map((notice) => notice.notice_doi).filter(Boolean))].sort(compare),
+    events,
     targets: targets.join(',') || null,
     firstRetraction: paper.find((notice) => notice.notice_type === 'Retraction')?.notice_date ?? null,
     evidence: JSON.stringify([paper, links].map((matches) => matches.map((notice) =>
@@ -93,8 +101,7 @@ function independentResults(rows) {
     }
   }
 
-  const notices = rows.filter((row) => row.kind === 'notice').sort((a, b) =>
-    compare(a.notice_date, b.notice_date) || compare(a.record_id, b.record_id));
+  const notices = rows.filter((row) => row.kind === 'notice').sort(compareNotices);
   const flags = [];
   const affected = new Map();
   for (const [list, entries] of lists) {
@@ -122,8 +129,10 @@ function independentResults(rows) {
         body_locations: [...citationLocations].sort(compare).join(' | ') || null,
         before_snapshot: snapshot, before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
         before_notice_dois: before.noticeDois,
+        before_notice_events: before.events,
         after_date: afterDate, after_status: after.state, after_record_ids: after.ids,
         after_notice_dois: after.noticeDois,
+        after_notice_events: after.events,
         before_first_retraction: before.firstRetraction, after_first_retraction: firstRetraction,
         baseline_order: order, status_changed: before.state !== after.state,
         evidence_changed: before.evidence !== after.evidence,
@@ -162,6 +171,9 @@ assert.deepEqual(independentResults(reality), expected.published_lists);
 const replay = prepareDataset(lists, notices, { before: '2018-05-01', after: asOf });
 const replayResult = independentResults(replay);
 assert.deepEqual(replayResult[noticeQuery], expected.notice_replay);
+const links = JSON.parse(read('data/reading-links.json'));
+const walkthrough = renderReview({ data: replayResult[noticeQuery] }, links);
+assert.equal(walkthrough, read('WALKTHROUGH.md').replaceAll('\r\n', '\n'));
 
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
@@ -169,6 +181,10 @@ const pastedResult = independentResults(pasted);
 assert.equal(pastedResult[noticeQuery][0].after_status, 'retracted');
 assert.equal(pastedResult[noticeQuery][0].body_xref_count, null);
 assert.equal(pastedResult[noticeQuery][0].body_locations, null);
+const doiOnlyReport = renderReview({ data: pastedResult[noticeQuery] }, links);
+assert.match(doiOnlyReport, /未提供可定位的正文段落/);
+assert.match(doiOnlyReport, /https:\/\/doi\.org\/10\.1001\/archpedi\.162\.10\.994/);
+assert.doesNotMatch(doiOnlyReport, /#Par8/);
 
 const [noticeHeader, concern, retraction] = notices.trimEnd().split(/\r?\n/);
 const datedEarlier = [noticeHeader, concern, retraction.replace(/2018-09-19|9\/19\/2018/, '2018-09-18')].join('\n');
@@ -184,6 +200,9 @@ assert.equal(revised.after_first_retraction, '2018-09-19');
 assert.equal(revised.baseline_order, 'same_day');
 assert.equal(revised.status_changed, false);
 assert.equal(revised.evidence_changed, true);
+const revisedReport = renderReview({ data: driftResult[noticeQuery] });
+assert.match(revisedReport, /2018-09-18.*仅较早核查可见/);
+assert.match(revisedReport, /2018-09-19.*仅本次核查可见/);
 
 const removed = prepareDataset(pastedLink, noticeHeader, { ...snapshotOptions, previousNoticeText: notices });
 const removedResult = independentResults(removed);

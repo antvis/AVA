@@ -4,7 +4,7 @@
 
 | 随包文件 | 公开内容和处理 | 来源与署名 |
 | --- | --- | --- |
-| `data/references.csv`、`expected-results.json` 中的稿件结果 | 从三篇公开论文的 JATS 中抽取引用编号、DOI、上线日期和正文引用位置，并汇总标记次数。发布范围为这些字段和衍生核查结果。 | 见下方逐篇署名。 |
+| `data/references.csv`、`expected-results.json` 中的稿件结果、`data/reading-links.json` 和 `WALKTHROUGH.md` | 从三篇公开论文的 JATS 中抽取引用编号、DOI、上线日期和正文引用位置，并汇总标记次数。示例报告补充可复核的原文链接、公告日期和中文上下文说明。发布范围为这些字段和衍生核查结果。 | 见下方逐篇署名。公告元数据来自 Retraction Watch / Crossref。 |
 | `data/notices.csv`、`fixtures/notice-lifecycle.csv` 的公告行 | Retraction Watch 的 DOI、公告类别、公告日和记录编号。公开的是元数据切片。回归夹具中的书目行是为测试编排的输入。 | Retraction Watch / Crossref，CC0。[Crossref 许可说明](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `benchmark/sample.csv`、`benchmark/expected.json` | 从 Dataverse V2 抽样、筛列、计算日期范围，并连到 12 月 Retraction Watch 公告。预期结果包含样本和全量的汇总。 | Nathan M. Thornhill（2026），来源为 OpenCitations、Crossref 和 Retraction Watch，CC BY 4.0。保留作者、上述数据机构、数据集 DOI 和取样改动说明。[Dataverse 原数据](https://doi.org/10.7910/DVN/WT8VOA) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [处理方法](benchmark/README.md) |
 
