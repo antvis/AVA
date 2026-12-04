@@ -37,7 +37,7 @@ paper_matches AS (
     bool_or(n.notice_type = 'Expression of concern') AS has_concern,
     bool_or(n.notice_type = 'Correction') AS has_correction,
     string_agg(n.record_id, ',' ORDER BY n.notice_date, n.record_id) AS paper_record_ids,
-    list([n.record_id, CAST(n.notice_date AS VARCHAR), n.notice_type, n.notice_doi]
+    list([n.record_id, CAST(n.notice_date AS VARCHAR), n.notice_type, n.doi, n.notice_doi]
       ORDER BY n.notice_date, n.record_id) FILTER (WHERE n.record_id IS NOT NULL) AS paper_evidence
   FROM audit_keys AS a
   LEFT JOIN notices AS n
@@ -51,7 +51,7 @@ notice_matches AS (
     a.snapshot,
     string_agg(DISTINCT n.doi, ',' ORDER BY n.doi) AS notice_target_dois,
     string_agg(n.record_id, ',' ORDER BY n.notice_date, n.record_id) AS notice_record_ids,
-    list([n.record_id, CAST(n.notice_date AS VARCHAR), n.notice_type, n.doi]
+    list([n.record_id, CAST(n.notice_date AS VARCHAR), n.notice_type, n.doi, n.notice_doi]
       ORDER BY n.notice_date, n.record_id) AS notice_evidence
   FROM audit_keys AS a
   JOIN notices AS n
@@ -77,6 +77,8 @@ review AS (
     coalesce(p.paper_record_ids, n.notice_record_ids) AS record_ids,
     p.paper_evidence,
     n.notice_evidence,
+    list_sort(list_distinct(list_transform(list_concat(p.paper_evidence, n.notice_evidence),
+      entry -> entry[5]))) AS notice_dois,
     n.notice_target_dois
   FROM paper_matches AS p
   LEFT JOIN notice_matches AS n USING (doi, audit_date, snapshot)
@@ -92,9 +94,11 @@ SELECT
   CAST(b.audit_date AS VARCHAR) AS before_date,
   b.status AS before_status,
   b.record_ids AS before_record_ids,
+  b.notice_dois AS before_notice_dois,
   CAST(a.audit_date AS VARCHAR) AS after_date,
   a.status AS after_status,
   a.record_ids AS after_record_ids,
+  a.notice_dois AS after_notice_dois,
   CAST(b.first_retraction_date AS VARCHAR) AS before_first_retraction,
   CAST(a.first_retraction_date AS VARCHAR) AS after_first_retraction,
   CASE

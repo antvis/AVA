@@ -69,6 +69,7 @@ function statusAt(doi, day, snapshot, notices) {
   const targets = [...new Set(links.map((notice) => notice.doi).filter(Boolean))].sort(compare);
   return {
     state, ids: records.map((notice) => notice.record_id).join(',') || null,
+    noticeDois: [...new Set([...paper, ...links].map((notice) => notice.notice_doi).filter(Boolean))].sort(compare),
     targets: targets.join(',') || null,
     firstRetraction: paper.find((notice) => notice.notice_type === 'Retraction')?.notice_date ?? null,
     evidence: JSON.stringify([paper, links].map((matches) => matches.map((notice) =>
@@ -120,7 +121,9 @@ function independentResults(rows) {
           ? availableCounts.reduce((total, count) => total + count, 0) : null,
         body_locations: [...citationLocations].sort(compare).join(' | ') || null,
         before_snapshot: snapshot, before_date: beforeDate, before_status: before.state, before_record_ids: before.ids,
+        before_notice_dois: before.noticeDois,
         after_date: afterDate, after_status: after.state, after_record_ids: after.ids,
+        after_notice_dois: after.noticeDois,
         before_first_retraction: before.firstRetraction, after_first_retraction: firstRetraction,
         baseline_order: order, status_changed: before.state !== after.state,
         evidence_changed: before.evidence !== after.evidence,
@@ -187,6 +190,7 @@ const removedResult = independentResults(removed);
 const [previousOnly] = removedResult[noticeQuery];
 assert.equal(previousOnly.before_status, 'retracted');
 assert.equal(previousOnly.after_status, emptyStatus);
+assert.deepEqual(previousOnly.after_notice_dois, []);
 assert.equal(previousOnly.evidence_changed, true);
 
 const fixture = [...readTable(read('fixtures/notice-lifecycle.csv')).records()].map((row) => ({
@@ -202,6 +206,7 @@ assert.equal(restored.after_status, 'check_reinstatement');
 const citedNotice = fixtureResult[noticeQuery].find((row) => row.doi === '10.33594/000000268');
 assert.equal(citedNotice.after_status, 'check_notice_citation');
 assert.equal(citedNotice.notice_target_dois, '10.1159/000443123');
+assert.deepEqual(citedNotice.after_notice_dois, ['10.33594/000000268']);
 assert.ok(fixtureResult[noticeQuery].every((row) => row.doi !== '10.3390/app10175872'));
 assert.equal(fixtureResult[coverageQuery][0].duplicate_rows, 3);
 

@@ -16,7 +16,7 @@
 
 ## 数据与口径
 
-[data/references.csv](data/references.csv)保留三篇开放研究论文的完整参考文献表。每行记录论文编号 `list_id`、参考文献编号 `reference_id`、上线日 `list_date`、源文件列出的 DOI，以及正文引用标记次数和出现位置。
+[data/references.csv](data/references.csv)覆盖三篇开放论文的全部 134 条书目。每行提取论文编号 `list_id`、参考文献编号 `reference_id`、上线日 `list_date`、源文件列出的 DOI，以及正文引用标记次数和出现位置。各文件的公开范围、作者和许可见[数据署名表](DATA_LICENSES.md)。
 
 | 论文 | 参考文献数 | 提供可用 DOI | 在正文找到引用标记 | 原文及许可 |
 | --- | ---: | ---: | ---: | --- |
@@ -30,11 +30,25 @@
 
 - DOI 是论文的固定编号。程序去掉 DOI 链接的追踪参数和页内定位，保留裸 DOI 里的合法标点，并按规则折叠 ASCII 大小写。 [DOI 规则](https://www-old.doi.org/doi_handbook/2_Numbering.html#2.4)
 - 每个截点保留截至当日的公告。`baseline_order` 对照指定截点和当前快照里首条撤稿公告的日期。同日保留 `same_day`，先后顺序留待核对。更正、关切、撤稿后恢复和直接引用公告分别保留证据。
-- 根据引用编号和正文小节回查上下文。清单反映所用快照中的公告，引用的学术用途由作者或审稿人核定。
+- 根据引用编号和正文小节回查上下文。`before_notice_dois` 和 `after_notice_dois` 给出各截点命中的公告 DOI。可以将其接在 `https://doi.org/` 后打开期刊公告。引用的学术用途由作者或审稿人核定。
 
 ## 在 AVA 中复跑
 
 在本目录执行，使用 Node.js 22.13 或以上和 AVA 4.0.2。首次安装 AVA 需要联网，之后分析在本地 DuckDB 运行，无需服务密钥。
+
+### 在 Windows PowerShell 先跑一次公告回放
+
+固定三篇论文的书目，比较 2018-05-01 和 2026-12-02 可查到的公告。结果会显示引言中的 `CR10`，以及由 `check_concern` 变为 `retracted` 的记录和可回到期刊的公告 DOI。
+
+```powershell
+$reviewCsv = Join-Path $env:TEMP "ava-citation-review-$PID.csv"
+node prepare.mjs data/references.csv data/notices.csv $reviewCsv --before 2018-05-01 --as-of 2026-12-02
+$demo = npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava source $reviewCsv --engine duckdb | ConvertFrom-Json
+npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava query $demo.datasetId --dsl '@queries/02-review-timeline.sql'
+npm.cmd exec --prefer-offline --yes --package=@antv/ava@4.0.2 -- ava dispose $demo.datasetId
+```
+
+### 完整运行
 
 ```sh
 node prepare.mjs data/references.csv data/notices.csv review.csv --as-of 2026-12-02
@@ -62,7 +76,7 @@ node prepare.mjs data/references.csv data/notices.csv replay.csv --before 2018-0
 node prepare.mjs my-references.csv current-notices.csv review.csv --previous-notices previous-notices.csv --before 2026-12-02 --as-of 2026-12-02
 ```
 
-使用自己的论文时，可以准备带 `DOI` 列的参考文献 CSV，或用可选的 Python 3 标准库脚本从本地 JATS 生成书目和正文位置。用自己下载的完整 Retraction Watch CSV 核查。仅提供 DOI 时，正文位置保持未知。日期可按稿件的核查时间替换。
+使用自己的论文时，可以准备带 `DOI` 列的参考文献 CSV，或用可选的 Python 3 标准库脚本从本地 JATS 生成书目和正文位置。用自己下载的完整 Retraction Watch CSV 核查。对只有 DOI 一列的 CSV，使用 `--before` 指定基准日，结果中的正文位置保持未知。日期可按稿件的核查时间替换。
 
 ```sh
 python3 extract_paper_refs.py my-paper=draft.xml --out my-references.csv
