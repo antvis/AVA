@@ -47,10 +47,8 @@
   z-index: 40;
 }
 .docs-header-inner {
-  max-width: 1440px;
   height: 100%;
   padding: 0 40px;
-  margin: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
