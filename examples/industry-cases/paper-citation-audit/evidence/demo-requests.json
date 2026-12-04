@@ -1,0 +1,31 @@
+[
+  {
+    "id": "tableware-effect",
+    "citing": "plates-2019.xml",
+    "cited": "cochrane-2015.xml",
+    "reference_id": "CR6",
+    "claim": "effect of larger tableware on consumption (d = 0.29)",
+    "citing_paragraph": "Par7",
+    "citing_page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/",
+    "cited_page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/"
+  },
+  {
+    "id": "packaging-rating",
+    "citing": "heavy-2023.xml",
+    "cited": "packaging-2017.xml",
+    "reference_id": "pone.0288956.ref034",
+    "claim": "heavier packages leading to increased judgment of quality, as well as intensity of flavor",
+    "section_hint": "Results",
+    "citing_page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/",
+    "cited_page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5636136/"
+  },
+  {
+    "id": "article-without-full-text",
+    "citing": "plates-2019.xml",
+    "cited": null,
+    "reference_id": "CR10",
+    "claim": "including a study concerning tableware size",
+    "citing_paragraph": "Par8",
+    "citing_page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/"
+  }
+]

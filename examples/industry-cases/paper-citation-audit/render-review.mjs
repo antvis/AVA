@@ -21,6 +21,19 @@ const noticeLabels = {
   Correction: '更正公告',
 };
 
+const evidenceUnavailable = {
+  full_text_missing: '被引论文全文尚未提供。证据段落待核查。',
+  missing_reference_doi: '参考文献缺 DOI。请先确认被引论文的身份。',
+  cited_doi_mismatch: '传入全文的 DOI 与参考文献不一致。请核对论文版本。',
+  no_candidate_passage: '全文里未检索到足够相关的段落。请人工查找。',
+};
+
+const evidenceReasons = {
+  same_point_estimate: '标准化效应量的点估计数值匹配',
+  same_number_in_interval: '同一个数字出现在置信区间边界',
+  text_match: '词语相关，需回看研究对象与指标',
+};
+
 function markdown(value) {
   return String(value).replace(/[\r\n]+/g, ' ').replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/[\\`*_[\]()#!|]/g, '\\$&');
@@ -85,17 +98,50 @@ export function renderReview(result, linkMap = {}) {
   return lines.join('\n');
 }
 
+export function renderEvidence(result) {
+  if (!Array.isArray(result?.data) || result.data.some((row) => !row.case_id || !row.status || !row.reference_id)) {
+    throw new Error('Input must be the JSON response from queries/05-evidence-shortlist.sql.');
+  }
+  const lines = ['# 被引论文的候选证据', '', '逐段核对研究对象、比较条件、指标和数字在文中的含义。', ''];
+  const groups = Map.groupBy(result.data, (row) => row.case_id);
+  for (const [id, candidates] of groups) {
+    const [first] = candidates;
+    lines.push(`## ${markdown(id)}`, '', `**参考文献** ${markdown(first.reference_id)}`, '');
+    const articleLinks = [webLink('回到引用处', first.citation_url), doiLink('打开被引论文', first.cited_doi)];
+    const safeLinks = articleLinks.filter(Boolean);
+    if (safeLinks.length) lines.push(safeLinks.join(' · '), '');
+    if (first.claim) lines.push(`> ${markdown(first.claim)}`, '');
+    if (first.status !== 'candidate') {
+      lines.push(evidenceUnavailable[first.status] ?? '证据段落待核查。', '');
+      continue;
+    }
+    for (const candidate of candidates) {
+      const linkLabel = candidate.anchor_kind === 'paragraph' ? '打开原文段落' : '打开原文小节';
+      const link = webLink(linkLabel, candidate.passage_url);
+      lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
+        evidenceReasons[candidate.match_reason] ?? '待核查', '');
+      if (link) lines.push(link, '');
+      if (candidate.text) lines.push(`> ${markdown(candidate.text)}`, '');
+    }
+  }
+  return lines.join('\n');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { values, positionals } = parseArgs({
-    allowPositionals: true, options: { links: { type: 'string' }, out: { type: 'string' } },
+    allowPositionals: true,
+    options: { links: { type: 'string' }, out: { type: 'string' }, evidence: { type: 'boolean' } },
   });
-  if (positionals.length > 1) throw new Error('Usage: node render-review.mjs [AVA_RESULT.json] [--links LINKS.json] [--out REVIEW.md]');
+  if (positionals.length > 1 || (values.evidence && values.links)) {
+    throw new Error('Usage: node render-review.mjs [AVA_RESULT.json] [--evidence | --links LINKS.json] [--out REVIEW.md]');
+  }
   const inputs = [positionals[0], values.links].filter(Boolean);
   if (values.out && inputs.some((path) => resolve(path) === resolve(values.out))) {
     throw new Error('Output must be different from the input files');
   }
   const loadJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-  const report = renderReview(loadJson(positionals[0] ?? 0), values.links ? loadJson(values.links) : {});
+  const result = loadJson(positionals[0] ?? 0);
+  const report = values.evidence ? renderEvidence(result) : renderReview(result, values.links ? loadJson(values.links) : {});
   if (values.out) writeFileSync(values.out, report, 'utf8');
   else process.stdout.write(report);
 }

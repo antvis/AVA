@@ -7,11 +7,18 @@
 | `data/references.csv`、`expected-results.json` 中的稿件结果、`data/reading-links.json` 和 `WALKTHROUGH.md` | 从三篇公开论文的 JATS 中抽取引用编号、DOI、上线日期和正文引用位置，并汇总标记次数。示例报告补充可复核的原文链接、公告日期和中文上下文说明。发布范围为这些字段和衍生核查结果。 | 见下方逐篇署名。公告元数据来自 Retraction Watch / Crossref。 |
 | `data/notices.csv`、`fixtures/notice-lifecycle.csv` 的公告行 | Retraction Watch 的 DOI、公告类别、公告日和记录编号。公开的是元数据切片。回归夹具中的书目行是为测试编排的输入。 | Retraction Watch / Crossref，CC0。[Crossref 许可说明](https://www.crossref.org/documentation/retrieve-metadata/) · [固定快照](https://gitlab.com/crossref/retraction-watch-data/-/tree/326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `benchmark/sample.csv`、`benchmark/expected.json` | 从 Dataverse V2 抽样、筛列、计算日期范围，并连到 12 月 Retraction Watch 公告。预期结果包含样本和全量的汇总。 | Nathan M. Thornhill（2026），来源为 OpenCitations、Crossref 和 Retraction Watch，CC BY 4.0。保留作者、上述数据机构、数据集 DOI 和取样改动说明。[Dataverse 原数据](https://doi.org/10.7910/DVN/WT8VOA) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [处理方法](benchmark/README.md) |
+| `EVIDENCE.md`、`evidence/demo-requests.json`、`evidence/sample.csv` 与证据定位预期结果 | 用开放论文中的短引文选区定位正文，公开的是中文核查说明、链接、章节名称、DOI、候选分数和汇总。`--metadata-only` 生成随包 CSV。 | 引用论文见下方 `plates-2019` 与 `serving-dishes-2023`。被引论文见下方两项署名。第三方标注数据用于独立测试，公开实验表仅保存汇总计数。[复现与出处](evidence/README.md) |
 
 ## 三篇论文的署名
 
 - `bowls-2013`。Koert van Ittersum、Brian Wansink，2013，*Extraverted Children Are More Biased by Bowl Sizes than Introverts*。PLOS 原文标为 CC BY，许可声明未列版本。 [原文与许可声明](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078224)
 - `plates-2019`。Daina Kosīte、Laura M. König、Katie De-loyde、Ilse Lee、Emily Pechey、Natasha Clarke、Olivia Maynard、Richard W. Morris、Marcus R. Munafò、Theresa M. Marteau、Paul C. Fletcher、Gareth J. Hollands，2019，*Plate size and food consumption: a pre-registered experimental study in a general population sample*。 [原文](https://link.springer.com/article/10.1186/s12966-019-0826-1) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `serving-dishes-2023`。Aner Tal、Amir Grinstein、Mirella Kleijnen，2023，*Weighing heavy: Heavy serving dishes increase food serving*。 [原文](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0288956) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+## 证据定位示例与独立测试的署名
+
+- Gareth J. Hollands 等，2015，*Portion, package or tableware size for changing selection and consumption of food, alcohol and tobacco*，Cochrane Database of Systematic Reviews。随包样例抽取定位符、统计角色及候选分数，复核使用 PMC4579823.2 归档正文。 [原文及作者名单](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Kristina Kampfer、Alexander Leischnig、Björn Sven Ivens、Charles Spence，2017，*Touch-flavor transference: Assessing the effect of packaging weight on gustatory evaluations, desire for food and beverages, and willingness to pay*，PLOS ONE。随包样例抽取定位符和候选分数。 [原文与许可声明](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0186121) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Maria J. Sarol、Shan Ming 等，2024，*Assessing citation integrity in biomedical publications: corpus annotation and NLP models*。使用作者独立标注的测试拆分，复现过程从发布方下载原始语料及标注。 [论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity)
 
 论文和公告原文通过期刊链接查阅。全量基准数据通过原数据仓库下载后可在本地复算。

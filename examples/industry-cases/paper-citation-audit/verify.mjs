@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
-import { renderReview } from './render-review.mjs';
+import { renderEvidence, renderReview } from './render-review.mjs';
 
 const { values } = parseArgs({
   options: { 'ava-cli': { type: 'string' }, 'benchmark-full': { type: 'string' } },
@@ -18,6 +18,7 @@ const coverageQuery = '01-doi-coverage';
 const noticeQuery = '02-review-timeline';
 const gapsQuery = '03-missing-identifiers';
 const benchmarkQuery = '04-retraction-chronology';
+const evidenceQuery = '05-evidence-shortlist';
 const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
   'check_correction', 'check_notice_citation', emptyStatus];
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -175,6 +176,21 @@ const links = JSON.parse(read('data/reading-links.json'));
 const walkthrough = renderReview({ data: replayResult[noticeQuery] }, links);
 assert.equal(walkthrough, read('WALKTHROUGH.md').replaceAll('\r\n', '\n'));
 
+const shortlist = JSON.parse(read('evidence/expected-shortlist.json'));
+const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
+assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
+assert.equal(tableware[0].evidence_rank, 1);
+assert.equal(tableware[0].stemmed_bm25_rank, 3);
+assert.equal(tableware[0].estimate_matches, '0.29');
+assert.equal(tableware[1].interval_only_matches, '0.29');
+assert.equal(shortlist.find((row) => row.case_id === 'packaging-rating').section, 'Results');
+const withoutFullText = shortlist.find((row) => row.case_id === 'article-without-full-text');
+assert.equal(withoutFullText.status, 'full_text_missing');
+assert.equal(withoutFullText.passage_url, null);
+assert.match(renderEvidence({ data: shortlist }), /CD011045-sec-0138/);
+assert.match(renderEvidence({ data: shortlist }), /全文尚未提供/);
+assert.ok([...readTable(read('evidence/sample.csv')).records()].every((row) => !row.claim && !row.text));
+
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
 const pastedResult = independentResults(pasted);
@@ -263,6 +279,8 @@ if (values['ava-cli']) {
     const benchmark = JSON.parse(read('benchmark/expected.json'));
     verifyCsvInAva('chronology benchmark sample', fileURLToPath(new URL('benchmark/sample.csv', import.meta.url)),
       { [benchmarkQuery]: benchmark.sample });
+    verifyCsvInAva('open-paper evidence shortlist', fileURLToPath(new URL('evidence/sample.csv', import.meta.url)),
+      { [evidenceQuery]: shortlist });
     if (values['benchmark-full']) {
       verifyCsvInAva('full chronology benchmark', resolve(values['benchmark-full']), { [benchmarkQuery]: benchmark.full });
     }
