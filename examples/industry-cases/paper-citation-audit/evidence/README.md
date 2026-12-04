@@ -35,14 +35,39 @@ npm exec --offline --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
 
 ## 从 Word 或 PDF 复制一句话
 
-从稿件复制一句待核对的英文主张，从参考文献复制 DOI，再准备被引论文的 JATS XML 或 arXiv HTML。下面用 ReAct 演示。到 [arXiv 的 ReAct 正文](https://arxiv.org/html/2210.03629v3)用浏览器的「仅 HTML」选项保存为 `react-v3.html`。
+从稿件复制一句英文主张，再复制被引论文的 DOI。被引论文有公开 arXiv HTML 时，脚本会取出全文、核对 DOI、识别版本，并直接调用 AVA 生成报告。
+
+先在案例根目录准备 Python 和 AVA。Windows PowerShell 用 `npm.cmd`，macOS 或 Linux 用 `npm`。
+
+```powershell
+python -m pip install -r evidence/requirements.txt
+npm.cmd install --prefix .ava-runtime --no-save --package-lock=false @antv/ava@4.0.2
+```
+
+准备好后，把命令里的句子和 DOI 换成自己的。加 `--out review.md` 可保存报告，也可以直接在终端查看。
+
+```sh
+python review_claim.py "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." 10.48550/arXiv.2210.03629 --out review.md
+```
+
+脚本每次只请求指定论文的公开 HTML，请求使用论文编号，稿件句子在本机交给检索和 AVA。报告带实际版本的原文链接。arXiv 没有可读 HTML 或取文失败时，报告显示「全文待核查」。已有 AVA 可用 `--ava-cli` 指定其 `lib/cli/index.js`。
+
+### 用本地全文
+
+有被引论文的 arXiv HTML 或 JATS XML 时，直接加 `--cited` 和文件路径。可以另加 `--offline`，只用本地文件。该选项也适合仅保留 DOI 与待核查标记的报告。
+
+```sh
+python review_claim.py "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." 10.48550/arXiv.2210.03629 --cited react-v3.html --offline --out review.md
+```
+
+如果需要单独保存候选 CSV，可先在浏览器将 [ReAct 全文](https://arxiv.org/html/2210.03629v3)按「仅 HTML」保存，再运行：
 
 ```sh
 python -m pip install -r evidence/requirements.txt
 python find_evidence.py --claim "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." --doi "10.48550/arxiv.2210.03629" --cited react-v3.html --out evidence-local.csv
 ```
 
-将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选按原表的行列显示。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
+将 `evidence-local.csv` 交给[随包数据的复跑流程](#用随包数据复跑)。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选按原表的行列显示。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
 
 ## 从 JATS 稿件批量核查
 
