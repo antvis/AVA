@@ -22,8 +22,11 @@ Compute complete-pair support, variances, and Pearson correlation separately by 
 DuckDB. Set the illustrative complete-pair support in `params`.
 
 ```sql
-WITH params AS (
-  SELECT 3 AS minimum_pairs
+WITH stratified_pairs AS (
+  SELECT {{entity_id}} AS entity_id, {{stratum}} AS stratum, {{x}} AS x, {{y}} AS y
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{minimum_pairs}} AS minimum_pairs
 ), stats AS (
   SELECT CASE WHEN GROUPING(stratum) = 1 THEN 'overall' ELSE 'stratum' END AS scope,
          stratum, COUNT(*) AS source_n,

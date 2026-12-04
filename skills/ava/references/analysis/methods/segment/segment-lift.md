@@ -22,8 +22,11 @@ Calculate group and complementary success rates, their difference, and their rat
 DuckDB. Set the illustrative minimum denominator in `params`.
 
 ```sql
-WITH params AS (
-  SELECT 30 AS minimum_support
+WITH segment_outcomes AS (
+  SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, CAST({{success}} AS BOOLEAN) AS success
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{minimum_support}} AS minimum_support
 ), grouped AS (
   SELECT segment, COUNT(*) AS group_n, COUNT(*) FILTER (WHERE success) AS group_successes
   FROM segment_outcomes GROUP BY segment

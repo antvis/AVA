@@ -10,7 +10,7 @@ Check whether an aggregate success-rate comparison reverses within every compara
 
 ## Data Requirements
 
-- `stratum_rates(stratum VARCHAR, exposure VARCHAR, successes DOUBLE, eligible DOUBLE)`: additive valid counts for exposure labels `A`/`B`, a common scope, and exhaustive disjoint strata.
+- `stratum_rates(stratum VARCHAR, exposure VARCHAR, successes DOUBLE, eligible DOUBLE)`: additive valid counts for two distinct exposure labels, a common scope, and exhaustive disjoint strata. Bind the labels to reference A and comparison B.
 - Require non-null counts, `0 <= successes <= eligible`, and positive denominators for both exposures in every stratum. Missing support suppresses reversal classification. Exposure is a comparison label, not evidence of random assignment.
 
 ## Analysis Logic
@@ -19,16 +19,23 @@ Compute stratum and overall rate differences. Keep the share of exposure A and B
 
 ## SQL Template
 
-DuckDB.
+DuckDB. Set the two distinct exposure labels. The reported difference is comparison B minus reference A.
 
 ```sql
-WITH grouped AS (
+WITH stratum_rates AS (
+  SELECT {{stratum}} AS stratum, {{exposure}} AS exposure, {{successes}} AS successes,
+         {{eligible}} AS eligible
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{exposure_a}} AS exposure_a, {{exposure_b}} AS exposure_b
+), grouped AS (
   SELECT stratum,
-         SUM(CASE WHEN exposure = 'A' THEN successes ELSE 0 END) AS n_a,
-         SUM(CASE WHEN exposure = 'A' THEN eligible ELSE 0 END) AS d_a,
-         SUM(CASE WHEN exposure = 'B' THEN successes ELSE 0 END) AS n_b,
-         SUM(CASE WHEN exposure = 'B' THEN eligible ELSE 0 END) AS d_b
-  FROM stratum_rates WHERE exposure IN ('A', 'B') GROUP BY stratum
+         SUM(CASE WHEN exposure = p.exposure_a THEN successes ELSE 0 END) AS n_a,
+         SUM(CASE WHEN exposure = p.exposure_a THEN eligible ELSE 0 END) AS d_a,
+         SUM(CASE WHEN exposure = p.exposure_b THEN successes ELSE 0 END) AS n_b,
+         SUM(CASE WHEN exposure = p.exposure_b THEN eligible ELSE 0 END) AS d_b
+  FROM stratum_rates r CROSS JOIN params p
+  WHERE exposure IN (p.exposure_a, p.exposure_b) GROUP BY stratum
 ), differences AS (
   SELECT *, n_a / NULLIF(d_a, 0) AS rate_a, n_b / NULLIF(d_b, 0) AS rate_b,
          n_b / NULLIF(d_b, 0) - n_a / NULLIF(d_a, 0) AS stratum_difference

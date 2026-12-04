@@ -20,13 +20,18 @@ Fix the selected parent filters, partition that population by one remaining dime
 
 ## SQL Template
 
-DuckDB.
+DuckDB. Set `min_parent_net_for_share` to a positive material amount in the metric's unit.
 
 ```sql
-WITH params AS (
-  SELECT '华东' AS selected_region,
-         DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
-         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+WITH metric_facts AS (
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{product}} AS product,
+         {{amount}} AS amount
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{selected_region}} AS VARCHAR) AS selected_region,
+         CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
+         CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end,
+         {{min_parent_net_for_share}} AS min_parent_net_for_share
 ), scoped AS (
   SELECT f.product, f.amount,
          CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
@@ -35,6 +40,13 @@ WITH params AS (
   WHERE f.region IS NOT DISTINCT FROM p.selected_region
     AND ((f.event_date >= p.baseline_start AND f.event_date < p.baseline_end)
       OR (f.event_date >= p.current_start AND f.event_date < p.current_end))
+), parent_totals AS (
+  SELECT SUM(amount) FILTER (WHERE period = 'baseline') AS baseline_amount,
+         SUM(amount) FILTER (WHERE period = 'current') AS current_amount
+  FROM scoped
+), parent AS (
+  SELECT COALESCE(current_amount, 0) - COALESCE(baseline_amount, 0) AS parent_delta
+  FROM parent_totals
 ), children AS (
   SELECT product,
          COUNT(*) FILTER (WHERE period = 'baseline') AS baseline_rows,
@@ -46,12 +58,16 @@ WITH params AS (
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM children
 )
-SELECT *, SUM(delta) OVER () AS parent_delta,
-       delta / NULLIF(SUM(delta) OVER (), 0) AS parent_net_share,
-       ABS(delta) / NULLIF(SUM(ABS(delta)) OVER (), 0) AS parent_movement_share
-FROM changes
-ORDER BY ABS(delta) DESC, product NULLS LAST;
+SELECT c.*, a.parent_delta,
+       CASE WHEN ABS(a.parent_delta) >= p.min_parent_net_for_share
+            THEN c.delta / NULLIF(a.parent_delta, 0) END AS parent_net_share,
+       ABS(c.delta) / NULLIF(SUM(ABS(c.delta)) OVER (), 0) AS parent_movement_share,
+       a.parent_delta - SUM(c.delta) OVER () AS reconciliation_residual
+FROM changes c CROSS JOIN parent a CROSS JOIN params p
+ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 ```
+
+Repeat the same aggregation and comparison for each level. Carry the selected parent filters into `scoped`, including null keys where applicable. Calculate each new level's delta in a CTE after the grouped sums; joined inputs can already contain columns with those aliases.
 
 ## Visualization
 
@@ -109,29 +125,30 @@ ORDER BY ABS(delta) DESC, product NULLS LAST;
     },
     {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFontSize": 15}},
     {"type": "text", "data": {"x": -5.67916, "y": 0.08}, "label": "销售额变化（万元）", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 6.53718, "y": 4.64}, "label": "占父级净变动", "style": {"labelFontSize": 16}},
+    {"type": "text", "data": {"x": 4.6, "y": 4.64}, "label": "变动额", "style": {"labelFontSize": 16}},
+    {"type": "text", "data": {"x": 8.4, "y": 4.64}, "label": "占父级净变动", "style": {"labelFontSize": 16}},
     {"type": "range", "data": {"x": [-12.1115, 0], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {"type": "text", "data": {"x": -16.30207, "y": 4}, "label": "智能手表", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -13.5633, "y": 4}, "label": "−12.11", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 4}, "label": "81.8%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 4.6, "y": 4}, "label": "−12.11", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 8.4, "y": 4}, "label": "81.8%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [-3.136, 0], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {"type": "text", "data": {"x": -16.30207, "y": 3}, "label": "无线耳机", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -4.5878, "y": 3}, "label": "−3.14", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 3}, "label": "21.2%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 4.6, "y": 3}, "label": "−3.14", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 8.4, "y": 3}, "label": "21.2%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [0, 0.6258], "y": [1.74, 2.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
     {"type": "text", "data": {"x": -16.30207, "y": 2}, "label": "移动电源", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 2.0776, "y": 2}, "label": "+0.63", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 2}, "label": "−4.2%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 4.6, "y": 2}, "label": "+0.63", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 8.4, "y": 2}, "label": "−4.2%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [-0.1869, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {"type": "text", "data": {"x": -16.30207, "y": 1}, "label": "充电套装", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -1.6387, "y": 1}, "label": "−0.19", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 6.53718, "y": 1}, "label": "1.3%", "style": {"labelFontSize": 15}}
+    {"type": "text", "data": {"x": 4.6, "y": 1}, "label": "−0.19", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 8.4, "y": 1}, "label": "1.3%", "style": {"labelFontSize": 15}}
   ],
-  "data": [{"x": -18.07256, "y": 0}, {"x": 8.83881, "y": 5}]
+  "data": [{"x": -18.07256, "y": 0}, {"x": 11.2, "y": 5}]
 }
 ```
 
-Use the complete parent path and period in the title or subtitle. Draw children by signed `delta` and label `parent_net_share` beside each row when the parent change is material. Check the child sum against the independently scoped parent. Keep offsetting values visible and show unavailable shares when the net parent change is zero or negligible.
+Use the complete parent path and period in the title or subtitle. Draw children by signed `delta` and check their sum against the independently scoped parent. Format `parent_net_share` as a signed percentage with one decimal in its own column or the evidence table. Leave room between the longest amount label and that column. When the parent net change is below the materiality setting, show the signed amounts and optionally `parent_movement_share`, labeled with its absolute-movement denominator.
 
 ## Interpretation
 

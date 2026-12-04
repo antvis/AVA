@@ -23,24 +23,32 @@ Fit a descriptive least-squares slope against elapsed days for each complete ser
 DuckDB. Set the interval and illustrative cutoffs in `params`.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS start_date, DATE '2026-11-15' AS end_date,
-         7 AS minimum_days, 0.5 AS minimum_slope
+WITH series_daily AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{series}} AS series,
+         CAST({{is_overall}} AS BOOLEAN) AS is_overall, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{start_date}} AS DATE) AS start_date, CAST({{end_date}} AS DATE) AS end_date,
+         {{minimum_days}} AS minimum_days, {{minimum_slope}} AS minimum_slope
 ), scoped AS (
   SELECT d.*, DATE_DIFF('day', p.start_date, d.day) AS day_index
   FROM series_daily d CROSS JOIN params p
   WHERE d.day >= p.start_date AND d.day < p.end_date
 ), stats AS (
-  SELECT series, is_overall, COUNT(value) AS observed_days,
+  SELECT series, is_overall, COUNT(*) AS scoped_rows,
+         COUNT(DISTINCT day) FILTER (WHERE value IS NOT NULL) AS observed_days,
          MIN(day) AS first_day, MAX(day) AS last_day,
          ARG_MIN(value, day) AS first_value, ARG_MAX(value, day) AS last_value,
          REGR_SLOPE(value, day_index) AS raw_slope
   FROM scoped GROUP BY series, is_overall
-), scored AS (
-  SELECT s.*, observed_days = DATE_DIFF('day', p.start_date, p.end_date) AS complete_calendar,
-         CASE WHEN observed_days = DATE_DIFF('day', p.start_date, p.end_date)
-                   AND observed_days >= GREATEST(p.minimum_days, 2) THEN raw_slope END AS daily_slope
+), coverage AS (
+  SELECT s.*, observed_days = DATE_DIFF('day', p.start_date, p.end_date)
+                 AND scoped_rows = observed_days AS complete_calendar
   FROM stats s CROSS JOIN params p
+), scored AS (
+  SELECT c.*, CASE WHEN complete_calendar AND observed_days >= GREATEST(p.minimum_days, 2)
+                   THEN raw_slope END AS daily_slope
+  FROM coverage c CROSS JOIN params p
 ), directions AS (
   SELECT s.*, CASE WHEN daily_slope IS NULL THEN NULL
                    WHEN daily_slope >= p.minimum_slope THEN 1
@@ -173,7 +181,9 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 }
 ```
 
-Plot daily series from the same scope as the slope results. Emphasize the overall series and label the endpoints of the segments selected by `comparison_status` and material slope. Use the 100 reference only when every plotted series starts from a supported positive value on the shared date. Include the raw levels and units alongside indexed results.
+Plot daily series from the same scope as the slope results. Emphasize the overall series and label the endpoints of the segments selected by `comparison_status` and material slope. Index each included series from its positive value on the shared start date. Include the raw levels and units alongside indexed results.
+
+For a segment with an incomplete calendar, show supported raw observations as separate contiguous runs and label the direction as unavailable. Split each run before [binding chart data](../../../visualization.md#build-a-method-chart). Keep the missing dates in the evidence and draw the endpoint comparison for supported series only.
 
 ## Interpretation
 

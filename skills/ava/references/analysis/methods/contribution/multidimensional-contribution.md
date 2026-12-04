@@ -22,9 +22,13 @@ Project the same facts into region, channel, and region × channel partitions. C
 DuckDB.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
-         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+WITH metric_facts AS (
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{channel}} AS channel,
+         {{amount}} AS amount
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
+         CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end
 ), scoped AS (
   SELECT f.region, f.channel, f.amount,
          CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end

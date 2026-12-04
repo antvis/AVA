@@ -22,7 +22,11 @@ Compute revenue/spend (ROAS) where spend is positive. Separately compute profit 
 DuckDB.
 
 ```sql
-WITH costs AS (
+WITH segment_costs AS (
+  SELECT {{segment}} AS segment, {{spend}} AS spend, {{attributed_revenue}} AS attributed_revenue,
+         {{other_cost}} AS other_cost
+  FROM {{source_relation}}
+), costs AS (
   SELECT *, spend + other_cost AS total_cost,
          spend IS NOT NULL AND other_cost IS NOT NULL AND attributed_revenue IS NOT NULL
            AND spend >= 0 AND other_cost >= 0 AS complete_costs

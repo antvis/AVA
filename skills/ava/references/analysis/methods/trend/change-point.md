@@ -10,20 +10,24 @@ Approximate the date of an apparent level shift before choosing a diagnostic win
 
 ## Data Requirements
 
-- `daily_metric(day DATE, value DOUBLE)`: one finite, non-null observation per complete business day with at least 14 days before and after candidate boundaries.
-- Set the half-open candidate dates. The fixed 14-day windows have the same weekday composition. Check holidays, existing trends, promotions, and definition changes separately.
+- `daily_metric(day DATE, value DOUBLE)`: one finite, non-null observation per complete business day with at least the selected number of days before and after candidate boundaries.
+- Set the half-open candidate dates. A 14-day window preserves weekday composition; choose whole weeks where that matters. Check holidays, existing trends, promotions, and definition changes separately.
 
 ## Analysis Logic
 
-For each candidate boundary, compare the mean of the preceding 14 days with the mean of the 14 days beginning at that boundary. Retain only fully observed windows for scoring and rank absolute mean shifts.
+For each candidate boundary, compare the means of equally long windows immediately before and starting on that boundary. Retain only fully observed windows for scoring and rank absolute mean shifts.
 
 ## SQL Template
 
-DuckDB. Edit the candidate dates in `params`. Supply the preceding and following windows in `daily_metric`.
+DuckDB. Set the candidate interval and positive `window_days` for each side. Supply the preceding and following observations in `daily_metric`.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS candidate_start, DATE '2026-11-15' AS candidate_end
+WITH daily_metric AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{candidate_start}} AS DATE) AS candidate_start, CAST({{candidate_end}} AS DATE) AS candidate_end,
+         CAST({{window_days}} AS INTEGER) AS window_days
 ), candidates AS (
   SELECT CAST(g.day AS DATE) AS day
   FROM params,
@@ -34,17 +38,17 @@ WITH params AS (
          COUNT(h.value) FILTER (WHERE h.day >= t.day) AS after_n,
          AVG(h.value) FILTER (WHERE h.day < t.day) AS before_mean,
          AVG(h.value) FILTER (WHERE h.day >= t.day) AS after_mean
-  FROM candidates t
-  LEFT JOIN daily_metric h ON h.day >= t.day - INTERVAL '14 days'
-                         AND h.day < t.day + INTERVAL '14 days'
+  FROM candidates t CROSS JOIN params p
+  LEFT JOIN daily_metric h ON h.day >= t.day - p.window_days * INTERVAL '1 day'
+                         AND h.day < t.day + p.window_days * INTERVAL '1 day'
   GROUP BY t.day
 )
-SELECT *, CASE WHEN before_n = 14 AND after_n = 14 THEN after_mean - before_mean END AS level_shift,
-       CASE WHEN before_n = 14 AND after_n = 14 AND before_mean > 0
+SELECT w.*, CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN after_mean - before_mean END AS level_shift,
+       CASE WHEN before_n = p.window_days AND after_n = p.window_days AND before_mean > 0
             THEN (after_mean - before_mean) / before_mean END AS relative_shift,
-       CASE WHEN before_n = 14 AND after_n = 14 THEN 'retrospective_candidate'
+       CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN 'retrospective_candidate'
             ELSE 'incomplete_window' END AS status
-FROM windows
+FROM windows w CROSS JOIN params p
 ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 ```
 

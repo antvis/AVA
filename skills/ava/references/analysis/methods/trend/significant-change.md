@@ -23,10 +23,13 @@ Compute each period total at overall and group scope. Calculate `delta = current
 DuckDB. Replace the four window dates and the illustrative `minimum_amount_change` in the metric's natural unit.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
-         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end,
-         100.0 AS minimum_amount_change
+WITH metric_facts AS (
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS amount
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
+         CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end,
+         {{minimum_amount_change}} AS minimum_amount_change
 ), scoped AS (
   SELECT f.*,
          CASE WHEN event_date >= baseline_start AND event_date < baseline_end
@@ -96,7 +99,7 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 
 Use the overall row for the headline and both period labels. Draw comparable segment rows by absolute impact, using `absolute_change` for the signed bar and `relative_change` for its adjacent percentage. For a zero or negative baseline, show the absolute movement and an unavailable percentage. Keep missing-period rows in the evidence table.
 
-Set `group` from the signed movement and order the palette by groups actually present after sorting or filtering. Set text anchors from the plotted range, or include each percentage in its row label when space is tight. For a rate question, recompute rates from counts and label the difference in percentage points.
+Set `group` from the signed movement and order the palette by groups actually present after sorting or filtering. Keep the category label to the segment name. Place the formatted percentage at a separate annotation anchor or in the adjacent evidence table. Use a short visible label such as “基期为零” for a true zero baseline where space allows, with the exact baseline and unavailable percentage in the table. For a rate question, recompute rates from counts and label the difference in percentage points.
 
 ## Interpretation
 

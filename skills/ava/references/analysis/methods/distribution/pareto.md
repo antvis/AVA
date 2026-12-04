@@ -23,7 +23,10 @@ Rank grouped nonnegative amounts and accumulate value and segment shares in dete
 DuckDB.
 
 ```sql
-WITH grouped AS (
+WITH segment_facts AS (
+  SELECT {{segment}} AS segment, {{amount}} AS amount
+  FROM {{source_relation}}
+), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), ranked AS (
   SELECT *, ROW_NUMBER() OVER (ORDER BY amount DESC, segment NULLS LAST) AS position,

@@ -16,29 +16,38 @@ Estimate conditional benefit, cost, and net value for an explicitly defined impr
 
 ## Analysis Logic
 
-Hold observed volume fixed and assume targeted entities have the same starting rate as the eligible population unless a scoped targeted baseline is available. Compute `targeted = eligible × adoption_fraction` and `additional successes = targeted × max(target_rate − observed_rate, 0)`. Net value is the additional successes times unit benefit, less targeted entities times unit targeting cost and the fixed cost. Use a separate zero-cost, zero-gain reference for a no-action scenario.
+Establish the observed rate from valid counts. Keep it available when scenario assumptions are incomplete. For a supported scenario, hold observed volume fixed and use the eligible population's starting rate unless a scoped targeted baseline is available. Compute `targeted = eligible × adoption_fraction` and `additional successes = targeted × max(target_rate − observed_rate, 0)`. Net value is the additional successes times unit benefit, less targeted entities times unit targeting cost and the fixed cost. Use a separate zero-cost, zero-gain reference for a no-action scenario.
 
 ## SQL Template
 
 DuckDB.
 
 ```sql
-WITH checked AS (
-  SELECT *, eligible IS NOT NULL AND successes IS NOT NULL AND target_rate IS NOT NULL
-         AND adoption_fraction IS NOT NULL AND unit_benefit IS NOT NULL
-         AND unit_targeting_cost IS NOT NULL AND fixed_cost IS NOT NULL
-         AND eligible > 0 AND successes BETWEEN 0 AND eligible AND target_rate BETWEEN 0 AND 1
-         AND adoption_fraction BETWEEN 0 AND 1 AND unit_benefit >= 0
-         AND unit_targeting_cost >= 0 AND fixed_cost >= 0 AS valid_scenario
+WITH opportunity_segments AS (
+  SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
+         {{target_rate}} AS target_rate, {{adoption_fraction}} AS adoption_fraction,
+         {{unit_benefit}} AS unit_benefit, {{unit_targeting_cost}} AS unit_targeting_cost,
+         {{fixed_cost}} AS fixed_cost
+  FROM {{source_relation}}
+), observed AS (
+  SELECT *, CASE WHEN ISFINITE(eligible) AND ISFINITE(successes)
+                       AND eligible > 0 AND successes BETWEEN 0 AND eligible
+                  THEN successes / eligible END AS observed_rate
   FROM opportunity_segments
+), checked AS (
+  SELECT *, observed_rate IS NOT NULL AND ISFINITE(target_rate) IS TRUE
+         AND ISFINITE(adoption_fraction) IS TRUE AND ISFINITE(unit_benefit) IS TRUE
+         AND ISFINITE(unit_targeting_cost) IS TRUE AND ISFINITE(fixed_cost) IS TRUE
+         AND target_rate BETWEEN 0 AND 1 AND adoption_fraction BETWEEN 0 AND 1 AND unit_benefit >= 0
+         AND unit_targeting_cost >= 0 AND fixed_cost >= 0 AS valid_scenario
+  FROM observed
 ), amounts AS (
   SELECT *, CASE WHEN valid_scenario THEN eligible * adoption_fraction END AS targeted_entities,
          CASE WHEN valid_scenario
-              THEN GREATEST(target_rate - successes / eligible, 0) * eligible * adoption_fraction END AS additional_successes
+              THEN GREATEST(target_rate - observed_rate, 0) * eligible * adoption_fraction END AS additional_successes
   FROM checked
 )
-SELECT *, CASE WHEN valid_scenario THEN successes / eligible END AS observed_rate,
-       additional_successes * unit_benefit AS scenario_benefit,
+SELECT *, additional_successes * unit_benefit AS scenario_benefit,
        CASE WHEN valid_scenario THEN targeted_entities * unit_targeting_cost + fixed_cost END AS scenario_cost,
        additional_successes * unit_benefit - targeted_entities * unit_targeting_cost - fixed_cost AS scenario_net_value
 FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
@@ -100,33 +109,34 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
     },
     {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFontSize": 15}},
     {"type": "text", "data": {"x": 0.48142, "y": 0.08}, "label": "条件净价值（万元）", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 4.36041, "y": 5.64}, "label": "触达率 / 目标率", "style": {"labelFontSize": 16}},
+    {"type": "text", "data": {"x": 3.68, "y": 5.64}, "label": "净价值", "style": {"labelFontSize": 16}},
+    {"type": "text", "data": {"x": 5.18, "y": 5.64}, "label": "触达率 / 目标率", "style": {"labelFontSize": 16}},
     {"type": "range", "data": {"x": [0, 2.4834], "y": [4.74, 5.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
     {"type": "text", "data": {"x": -2.89161, "y": 5}, "label": "成都", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 2.94438, "y": 5}, "label": "+2.48", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.36041, "y": 5}, "label": "70%  /  36%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.68, "y": 5}, "label": "+2.48", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 5.18, "y": 5}, "label": "70%  /  36%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [0, 1.184], "y": [3.74, 4.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
     {"type": "text", "data": {"x": -2.89161, "y": 4}, "label": "杭州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 1.64498, "y": 4}, "label": "+1.18", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.36041, "y": 4}, "label": "60%  /  34%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.68, "y": 4}, "label": "+1.18", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 5.18, "y": 4}, "label": "60%  /  34%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [0, 0.1307], "y": [2.74, 3.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
     {"type": "text", "data": {"x": -2.89161, "y": 3}, "label": "广州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 0.59168, "y": 3}, "label": "+0.13", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.36041, "y": 3}, "label": "55%  /  36%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.68, "y": 3}, "label": "+0.13", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 5.18, "y": 3}, "label": "55%  /  36%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [-0.6205, 0], "y": [1.74, 2.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {"type": "text", "data": {"x": -2.89161, "y": 2}, "label": "苏州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -1.08148, "y": 2}, "label": "−0.62", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.36041, "y": 2}, "label": "50%  /  36%", "style": {"labelFontSize": 15}},
+    {"type": "text", "data": {"x": 3.68, "y": 2}, "label": "−0.62", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 5.18, "y": 2}, "label": "50%  /  36%", "style": {"labelFontSize": 15}},
     {"type": "range", "data": {"x": [-1.561, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
     {"type": "text", "data": {"x": -2.89161, "y": 1}, "label": "北京", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -2.02198, "y": 1}, "label": "−1.56", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.36041, "y": 1}, "label": "35%  /  37%", "style": {"labelFontSize": 15}}
+    {"type": "text", "data": {"x": 3.68, "y": 1}, "label": "−1.56", "style": {"labelFontSize": 17}},
+    {"type": "text", "data": {"x": 5.18, "y": 1}, "label": "35%  /  37%", "style": {"labelFontSize": 15}}
   ],
-  "data": [{"x": -3.45378, "y": 0}, {"x": 5.09123, "y": 6}]
+  "data": [{"x": -3.45378, "y": 0}, {"x": 6.16, "y": 6}]
 }
 ```
 
-Rank `scenario_net_value` around zero and keep losses visible. Put each row’s adoption and target rates beside the value and tie the summary to the supplied benefit and cost assumptions. If the decision depends on those inputs, add the supported scenario or break-even comparison.
+Rank `scenario_net_value` around zero and keep losses visible. Set fixed, separate columns for segment, formatted signed value, and adoption/target rates, with the numeric axis confined to the bars. Leave room for the widest values and headings at the delivery width. Put undefined cases and their reasons in the evidence table or their own labeled rows without bars. Tie the summary to the supplied benefit and cost assumptions, and show the supported scenario or break-even comparison when needed.
 
 ## Interpretation
 

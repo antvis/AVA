@@ -22,8 +22,11 @@ Rank segments, calculate the cumulative value share before each segment, and cla
 DuckDB. Set the illustrative `head_share` in `params`.
 
 ```sql
-WITH params AS (
-  SELECT 0.80 AS head_share
+WITH segment_facts AS (
+  SELECT {{segment}} AS segment, {{amount}} AS amount
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{head_share}} AS head_share
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), ordered AS (

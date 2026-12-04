@@ -29,9 +29,12 @@ Compute quantities and realized unit values in both periods, allocate the two-fa
 DuckDB.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
-         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end
+WITH sales_facts AS (
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{units}} AS units, {{revenue}} AS revenue
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
+         CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end
 ), periods AS (
   SELECT 'baseline' AS period UNION ALL SELECT 'current'
 ), scoped AS (

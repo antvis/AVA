@@ -16,22 +16,27 @@ Rank observed underperformance against a business target or a comparable peer be
 
 ## Analysis Logic
 
-Compute the observed rate, subtract it from the reference rate, and apply a positive gap to the eligible volume. For a peer reference, define comparable cohorts first and pool counts of the other eligible peers. For disjoint segments use `(peer-cohort successes − own successes) / (peer-cohort eligibility − own eligibility)` within that cohort. Require adequate peer support and use null when a reference is unavailable. Retain both the signed gap and conditional volume estimate.
+Compute the observed rate from valid counts. When a reference is available, subtract the observed rate from it and apply a positive gap to eligible volume. For disjoint peer cohorts use `(peer-cohort successes − own successes) / (peer-cohort eligibility − own eligibility)`. Keep the observed rate with its support, and leave the gap and conditional volume unavailable when the reference is unsupported.
 
 ## SQL Template
 
 DuckDB.
 
 ```sql
-WITH checked AS (
-  SELECT *, CASE WHEN eligible IS NOT NULL AND successes IS NOT NULL AND target_rate IS NOT NULL
+WITH segment_targets AS (
+  SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
+         {{target_rate}} AS target_rate
+  FROM {{source_relation}}
+), observed AS (
+  SELECT *, CASE WHEN ISFINITE(eligible) AND ISFINITE(successes)
                        AND eligible > 0 AND successes BETWEEN 0 AND eligible
-                       AND target_rate BETWEEN 0 AND 1
-                  THEN TRUE ELSE FALSE END AS valid_input
+                  THEN successes / eligible END AS observed_rate
   FROM segment_targets
+), checked AS (
+  SELECT *, observed_rate IS NOT NULL AND COALESCE(target_rate BETWEEN 0 AND 1, FALSE) AS valid_input
+  FROM observed
 ), gaps AS (
-  SELECT *, CASE WHEN valid_input THEN successes / eligible END AS observed_rate,
-         CASE WHEN valid_input THEN target_rate - successes / eligible END AS rate_gap
+  SELECT *, CASE WHEN valid_input THEN target_rate - observed_rate END AS rate_gap
   FROM checked
 )
 SELECT *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,

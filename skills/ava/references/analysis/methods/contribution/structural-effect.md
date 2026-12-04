@@ -28,7 +28,12 @@ Recompute group rates and denominator shares from summed counts, allocate rate a
 DuckDB.
 
 ```sql
-WITH grouped AS (
+WITH rate_facts AS (
+  SELECT CASE {{period}} WHEN {{baseline_period}} THEN 'baseline'
+                    WHEN {{current_period}} THEN 'current' END AS period,
+         {{segment}} AS segment, {{successes}} AS successes, {{eligible}} AS eligible
+  FROM {{source_relation}}
+), grouped AS (
   SELECT segment,
          SUM(CASE WHEN period = 'baseline' THEN successes ELSE 0 END) AS n0,
          SUM(CASE WHEN period = 'baseline' THEN eligible ELSE 0 END) AS d0,

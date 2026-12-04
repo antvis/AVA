@@ -15,15 +15,19 @@ Quantify the business-size gap over one or more disjoint, supported anomaly epis
 
 ## Analysis Logic
 
-Sum signed gaps, positive shortfall, and positive excess by episode. Suppress episode amounts if any included cell is missing. Retain cell counts and the baseline total.
+Sum signed gaps, positive shortfall, and positive excess by episode when every cell has both values. Check observed and expected coverage independently so a fully covered side can still be reported when the comparison is unavailable.
 
 ## SQL Template
 
 DuckDB.
 
 ```sql
-WITH grouped AS (
-  SELECT episode_id, COUNT(*) AS cells,
+WITH episode_cells AS (
+  SELECT {{episode_id}} AS episode_id, {{cell_id}} AS cell_id, {{observed}} AS observed,
+         {{expected}} AS expected
+  FROM {{source_relation}}
+), grouped AS (
+  SELECT episode_id, COUNT(*) AS cells, COUNT(observed) AS observed_cells, COUNT(expected) AS expected_cells,
          COUNT(*) FILTER (WHERE observed IS NULL OR expected IS NULL) AS missing_cells,
          SUM(observed) AS observed_total, SUM(expected) AS expected_total,
          SUM(observed - expected) AS raw_gap,
@@ -31,9 +35,9 @@ WITH grouped AS (
          SUM(GREATEST(observed - expected, 0)) AS raw_excess
   FROM episode_cells GROUP BY episode_id
 )
-SELECT episode_id, cells, missing_cells,
-       CASE WHEN missing_cells = 0 THEN observed_total END AS observed_total,
-       CASE WHEN missing_cells = 0 THEN expected_total END AS expected_total,
+SELECT episode_id, cells, observed_cells, expected_cells, missing_cells,
+       CASE WHEN observed_cells = cells THEN observed_total END AS observed_total,
+       CASE WHEN expected_cells = cells THEN expected_total END AS expected_total,
        CASE WHEN missing_cells = 0 THEN raw_gap END AS net_gap,
        CASE WHEN missing_cells = 0 THEN raw_shortfall END AS baseline_shortfall,
        CASE WHEN missing_cells = 0 THEN raw_excess END AS baseline_excess

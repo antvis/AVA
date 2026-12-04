@@ -22,7 +22,10 @@ Describe support, zero share, mean/median, and several quantiles. Compare tails 
 DuckDB.
 
 ```sql
-WITH stats AS (
+WITH entity_metrics AS (
+  SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, {{metric_value}} AS metric_value
+  FROM {{source_relation}}
+), stats AS (
   SELECT segment, COUNT(*) AS entity_rows, COUNT(metric_value) AS observed_n,
          COUNT(*) - COUNT(metric_value) AS missing_n,
          COUNT(*) FILTER (WHERE metric_value = 0) AS zero_n,

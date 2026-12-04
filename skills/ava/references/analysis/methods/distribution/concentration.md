@@ -19,10 +19,15 @@ Calculate each segment's share, rank shares, and sum squared shares. HHI ranges 
 
 ## SQL Template
 
-DuckDB.
+DuckDB. Set `top_n` to the positive number of leading segments whose cumulative share you need.
 
 ```sql
-WITH grouped AS (
+WITH segment_facts AS (
+  SELECT {{segment}} AS segment, {{amount}} AS amount
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{top_n}} AS INTEGER) AS top_n
+), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), shares AS (
   SELECT *, amount / NULLIF(SUM(amount) OVER (), 0) AS share,
@@ -30,10 +35,10 @@ WITH grouped AS (
          COUNT(*) OVER () AS segment_count
   FROM grouped
 ), metrics AS (
-  SELECT *, SUM(share * share) OVER () AS hhi,
+  SELECT s.*, p.top_n, SUM(share * share) OVER () AS hhi,
          MAX(share) OVER () AS top1_share,
-         SUM(CASE WHEN position <= 3 THEN share END) OVER () AS top3_share
-  FROM shares
+         SUM(CASE WHEN position <= p.top_n THEN share END) OVER () AS top_n_share
+  FROM shares s CROSS JOIN params p
 )
 SELECT *, 1.0 / NULLIF(hhi, 0) AS effective_segments,
        CASE WHEN segment_count > 1 THEN (hhi - 1.0 / segment_count) / (1.0 - 1.0 / segment_count) END
@@ -64,7 +69,7 @@ FROM metrics ORDER BY position;
 }
 ```
 
-Plot `share` for the selected ranks and emphasize the head used in the subtitle. Use the full-result HHI, entity count, and top share, with the number of ranks displayed made clear. Compare snapshots on consistent entity definitions and share scales.
+For a positive total, plot `share` for the selected ranks and use `highlight` with the leading rows' color group. Use the full-result HHI, entity count, and top share, with the number of ranks displayed made clear. Use the table to show a zero total and its undefined shares and indices. Compare snapshots on consistent entity definitions and share scales.
 
 ## Interpretation
 

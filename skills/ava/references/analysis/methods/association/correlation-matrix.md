@@ -23,8 +23,11 @@ Join features by entity, retain each unordered feature pair once, and compute Pe
 DuckDB. Set the target's feature label and pair support in `params`. The illustrative floor is the template's minimum for a descriptive coefficient.
 
 ```sql
-WITH params AS (
-  SELECT 'retained' AS target_feature, 3 AS minimum_pairs
+WITH numeric_features AS (
+  SELECT {{entity_id}} AS entity_id, {{feature}} AS feature, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{target_feature}} AS VARCHAR) AS target_feature, {{minimum_pairs}} AS minimum_pairs
 ), pairs AS (
   SELECT a.feature AS feature_x, b.feature AS feature_y, a.value AS x, b.value AS y
   FROM numeric_features a JOIN numeric_features b

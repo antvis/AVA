@@ -22,8 +22,12 @@ Compute each candidate's size and rate and compare it with the disjoint compleme
 DuckDB. Set the illustrative support floor in `params` and adapt the candidate dimensions in `candidates`.
 
 ```sql
-WITH params AS (
-  SELECT 30 AS minimum_support
+WITH entity_outcomes AS (
+  SELECT {{entity_id}} AS entity_id, {{region}} AS region, {{channel}} AS channel,
+         CAST({{success}} AS BOOLEAN) AS success
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{minimum_support}} AS minimum_support
 ), totals AS (
   SELECT COUNT(*) AS population_n, COUNT(*) FILTER (WHERE success) AS population_successes FROM entity_outcomes
 ), candidates AS (

@@ -84,15 +84,16 @@ Each method file covers overview, when to use, data requirements, analysis logic
 
 ### Method Contracts
 
-- Method SQL uses DuckDB and names logical inputs defined in each method's Data Requirements. Map them to actual fields with source CTEs in the same read-only `SELECT` using `tableReference` from `ava schema`, replace illustrative `params` and literals with task values, and adapt to the session dialect. See [Queries](references/queries.md).
-- Keep missing measurements unknown; treat an absent category as zero only when coverage and zero semantics are established. Additive contributions require mutually exclusive, exhaustive groups; recompute ratios from summed numerators and denominators rather than summing or unweighted-averaging rates, and never add distinct users across overlapping groups.
-- Treat exploratory cutoffs, minimum support, and run lengths as disclosed task settings rather than Semantic definitions, and return material derived metrics with their underlying values in the same query where practical.
+- Match the method's input grain and comparison to the confirmed metric. Check the expected dates or groups, usable support, and key uniqueness where they affect the result. Verify the cardinality of any join used in a total.
+- Bind the placeholders in the opening source CTE and `params`. Replace `{{source_relation}}` with the qualified `tableReference` from `ava schema` or a scoped read-only subquery. Replace field placeholders with actual columns or expressions, and parameter placeholders with literals such as `'2026-09-01'` or `30`. Keep the logical column aliases. Check that all placeholders are bound and use the resulting single read-only `SELECT` in the session's SQL dialect. See [Queries](references/queries.md).
+- Keep measured zeros, confirmed absence of activity, and unknown values distinct. Only use zero for an absent group with verified coverage and zero-activity semantics. For known counts, recompute rates from summed numerators and denominators. Reconcile additive contributions over a mutually exclusive, exhaustive partition.
+- State task settings such as materiality, support, and run length. Compute denominators, totals, and ranks for the full comparison scope before selecting rows for display. Retain the values and support behind the comparison.
 
 ### Deliver Findings
 
-Lead with the answer the evidence supports. For each material finding, give the measured change or gap, scope and denominator, business implication, and any limitation that could change the conclusion. Keep the supporting query and result. Label arithmetic attribution, descriptive association, and conditional scenario estimates by what they establish. Tie any next action to the available evidence.
+Verify the result before writing the conclusion. Check coverage and truncation, reconcile identities and partitions against independently scoped totals, and confirm the denominator for each material rate or share. Give signed amounts when a share is undefined or dominated by offsetting changes. Preserve any supported observations when a comparison is unavailable.
 
-When execution is authorized, check the displayed deltas against the executed totals. For each material percentage or share, verify the numerator and denominator at the same scope and label what the denominator includes. Use signed amounts when a share is undefined or obscures offsetting movement. Record query evidence with the conclusion. See [Queries](references/queries.md) and [Reports](references/reports.md). For SQL-only work, return the method sequence, input mapping, SQL, chart mapping, and checks still required. Label the SQL as unexecuted.
+Lead with the supported result, its unit, and what it was compared with. Describe arithmetic allocation, association, or scenario value at the level the evidence supports. Keep the executed query and result behind the claim, and follow the requested output shape. For a report, use [recorded query evidence](references/reports.md). For SQL-only work, label execution status and list the checks needed before interpreting the query.
 
 ## Visualize Results
 

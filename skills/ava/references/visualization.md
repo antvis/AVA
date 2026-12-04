@@ -88,15 +88,13 @@ For result rows `[{"region":"East","total":25},{"region":"West","total":20}]`, m
 
 ## Build a Method Chart
 
-Use the template's primary view for the question it answers, and add a companion view when it supplies evidence for another part of the question. For example, a signed bar shows how much each group changed, and a waterfall shows how those changes add up to the overall movement. Keep the method's essential comparisons and visual cues when adapting the view to the requested format or available evidence.
+Use the selected method's primary view for the question it answers. Add a companion panel when it shows different evidence, such as raw levels next to indexed trends or step losses next to a funnel scenario. Keep scales and units aligned wherever the comparison depends on them.
 
-Run the selected method and keep the result columns that support the requested comparison. Fetch scoped raw points, a companion series, or additional support counts when the method uses them. Compute totals, ranks, thresholds, and denominators at the analysis scope before reducing the rows drawn.
+Bind the view to the verified result for that comparison. Keep full-scope totals, thresholds, and denominators when showing selected rows. Build the plotted values, titles, and annotations from the same result. Include the material support or coverage in the chart or adjacent table. For a series with missing dates or values, plot finite observations and split at gaps. If a date would disappear from a categorical axis, use a numeric elapsed-time axis to preserve the interval.
 
-Build fresh `data`, titles, and data-dependent `annotations` from those results. Keep the method's visual roles such as a dashed reference, a shaded qualifying interval, a focal outline, and distinct colors for signed movement or comparison groups. Derive label anchors and axis or grid bounds for the resulting domain. Coordinate-only scatter rows in diagram examples set the bounds. The intervals, points, and text in `annotations` carry the evidence in those diagrams.
+Derive the domain and label positions from the current data, including any reference mark and label columns. Use short category labels and format amounts, rates, and shares for display while keeping the calculation precision in the evidence. Use `threshold` for a numeric cutoff annotation, and `highlight` for rows in a simple bar or column chart. An annotation tied to a data point needs an observed anchor.
 
-Method templates inherit the GPT-Vis default theme. When the user requests a different theme, set `config.theme` and adapt any explicit series, reference, or annotation colors to the same roles in that theme. Keep those color roles consistent across companion charts and check the contrast of labels drawn over marks.
-
-GPT-Vis 1.4.1 assigns ordinal colors in the order groups appear. When colors represent fixed roles, generate `style.palette` from the final rows in that order. This signed-bar example uses colors from the default theme and palette.
+Method templates inherit the GPT-Vis default theme. Keep color roles consistent across panels and adapt explicit colors when the user asks for another theme. GPT-Vis 1.4.1 assigns ordinal colors in group order, so generate the palette after sorting and filtering.
 
 ```js
 const colorByDirection = { '增加': '#5B6CFF', '减少': '#EF6A6A', '持平': '#667085' };
@@ -104,9 +102,7 @@ const groups = [...new Set(config.data.map((row) => row.group))];
 config.style = { ...config.style, palette: groups.map((group) => colorByDirection[group]) };
 ```
 
-Render each native `gpt-vis` object as `{ "chartType": config.type, "config": config }` through `ava viz --spec`. An array in an example defines companion panels. Render the objects individually, keep them adjacent in the report, and match scales where the panels are meant to be compared. For reports, bind query results with `chartFields` or `chartConfigField` and build the remaining annotation and presentation options from the same recorded evidence. See [Reports](reports.md#assemble-a-report).
-
-Check the rendered chart at its delivery size. The focal conclusion, its decisive reference or denominator, units, and any unavailable evidence that changes the conclusion should be visible with the chart. Use the accompanying table for full rows and supporting figures.
+Render each native object as `{ "chartType": config.type, "config": config }` with `ava viz --spec`. For a report, use `chartFields` or `chartConfigField` to bind the recorded result. Preview at the delivery width and check that the units, comparison, and visible marks agree with the evidence. If a chart cannot show the comparison faithfully, use the verified table and explain the unavailable view.
 
 ## Render and Inspect
 

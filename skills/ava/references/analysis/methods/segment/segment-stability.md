@@ -23,9 +23,13 @@ Align the segment universe to every month, then calculate segment and complement
 DuckDB. Edit the validation months, `minimum_support`, `minimum_periods`, and `minimum_gap` in `params`. The example's gap is two percentage points.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-09-01' AS start_month, DATE '2026-12-01' AS end_month,
-         30 AS minimum_support, 3 AS minimum_periods, 0.02 AS minimum_gap
+WITH segment_period_rates AS (
+  SELECT CAST({{period_start}} AS DATE) AS period_start, {{segment}} AS segment,
+         {{successes}} AS successes, {{eligible}} AS eligible
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{start_month}} AS DATE) AS start_month, CAST({{end_month}} AS DATE) AS end_month,
+         {{minimum_support}} AS minimum_support, {{minimum_periods}} AS minimum_periods, {{minimum_gap}} AS minimum_gap
 ), calendar AS (
   SELECT CAST(g.month AS DATE) AS period_start
   FROM params,

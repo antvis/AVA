@@ -22,11 +22,15 @@ Classify every valid segment using two explicit cutoffs, with equality assigned 
 DuckDB. Set `volume_cutoff` in x units and `performance_cutoff` in y units. The example uses a fractional y rate.
 
 ```sql
-WITH params AS (
-  SELECT 1000.0 AS volume_cutoff, 0.20 AS performance_cutoff
+WITH segment_performance AS (
+  SELECT {{segment}} AS segment, {{volume}} AS volume, {{performance}} AS performance
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{volume_cutoff}} AS volume_cutoff, {{performance_cutoff}} AS performance_cutoff
 )
 SELECT s.*, p.volume_cutoff, p.performance_cutoff,
-       CASE WHEN volume IS NULL OR performance IS NULL OR volume < 0 THEN 'invalid_input'
+       CASE WHEN ISFINITE(volume) IS NOT TRUE OR ISFINITE(performance) IS NOT TRUE
+                  OR volume < 0 THEN 'invalid_input'
             WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'large_underperforming'
             WHEN volume >= p.volume_cutoff THEN 'large_high_performing'
             WHEN performance >= p.performance_cutoff THEN 'small_high_performing'
@@ -76,6 +80,8 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ```
 
 Use `volume_cutoff` and `performance_cutoff` for the crossing lines. Generate the shaded area and its accent color from the priority quadrant in this question. Use consistent quadrant colors and label the supported candidates inside it. Disclose the desirable axis directions.
+
+Set both cutoff lines with the `threshold` property on their `thresholdX` and `thresholdY` annotations. Match the plot units after scaling, and extend the domains to cover both cutoffs and all plotted groups. Keep invalid rows in the evidence table. With no valid points, report the available coverage and cutoffs in the table.
 
 ## Interpretation
 

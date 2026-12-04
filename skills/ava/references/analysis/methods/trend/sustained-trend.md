@@ -12,24 +12,28 @@ Examine whether a recent movement persists in a sufficiently long, evenly spaced
 
 - `daily_metric(day DATE, value DOUBLE)`: one finite value per complete business day in consistent units. Include warm-up history. A rate series must already have been computed with its confirmed denominator. If denominators vary, form rolling rates from their summed numerators and denominators.
 - The display range is half-open. Missing calendar dates and null measurements remain unknown. A true zero requires confirmed coverage.
-- Choose a positive business-unit gap and a positive minimum run length. The fixed seven-day windows below suit a weekly calendar and weight each day equally.
+- Choose a positive window length in days, a positive business-unit gap, and a positive minimum run length. Seven days suit a weekly calendar and weight each day equally. Use equally long windows on both sides.
 
 ## Analysis Logic
 
-Compare the mean of the latest seven days with the mean of the preceding seven days. Each window requires seven observations and has the same weekday composition. Classify each gap as up, down, or below the cutoff. Consecutive same-direction gaps form a run that breaks when the gap becomes small, missing, or opposite. Inspect the underlying levels to see what drove a run.
+Compare the mean of the latest window with the mean of the immediately preceding window. Require one usable observation per day in each window. Use whole weeks when weekday composition matters. Classify each gap as up, down, or below the cutoff. Consecutive same-direction gaps form a run that breaks when the gap becomes small, missing, or opposite. Inspect the underlying levels to see what drove a run.
 
 ## SQL Template
 
-DuckDB. Edit the display period, `minimum_gap`, and `minimum_run` in `params`. The calendar includes enough warm-up for both seven-day windows and the run cutoff.
+DuckDB. Set the display interval, `window_days`, `minimum_gap`, and `minimum_run`. The calendar includes the warm-up for both windows and the run cutoff.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS display_start, DATE '2026-12-01' AS display_end,
-         5.0 AS minimum_gap, 3 AS minimum_run
+WITH daily_metric AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{display_start}} AS DATE) AS display_start, CAST({{display_end}} AS DATE) AS display_end,
+         CAST({{window_days}} AS INTEGER) AS window_days,
+         {{minimum_gap}} AS minimum_gap, {{minimum_run}} AS minimum_run
 ), calendar AS (
   SELECT CAST(g.day AS DATE) AS day
   FROM params,
-       generate_series(display_start - (12 + minimum_run) * INTERVAL '1 day',
+       generate_series(display_start - (2 * window_days + minimum_run - 2) * INTERVAL '1 day',
                        display_end - INTERVAL '1 day', INTERVAL '1 day') AS g(day)
 ), rolling AS (
   SELECT c.day, d.value,
@@ -38,11 +42,13 @@ WITH params AS (
          AVG(d.value) OVER recent AS recent_mean,
          AVG(d.value) OVER prior AS prior_mean
   FROM calendar c LEFT JOIN daily_metric d ON c.day = d.day
-  WINDOW recent AS (ORDER BY c.day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW),
-         prior AS (ORDER BY c.day ROWS BETWEEN 13 PRECEDING AND 7 PRECEDING)
+  CROSS JOIN params p
+  WINDOW recent AS (ORDER BY c.day ROWS BETWEEN (p.window_days - 1) PRECEDING AND CURRENT ROW),
+         prior AS (ORDER BY c.day ROWS BETWEEN (2 * p.window_days - 1) PRECEDING AND p.window_days PRECEDING)
 ), compared AS (
-  SELECT *, CASE WHEN recent_days = 7 AND prior_days = 7 THEN recent_mean - prior_mean END AS window_gap
-  FROM rolling
+  SELECT r.*, CASE WHEN recent_days = p.window_days AND prior_days = p.window_days
+                   THEN recent_mean - prior_mean END AS window_gap
+  FROM rolling r CROSS JOIN params p
 ), directions AS (
   SELECT c.*, CASE WHEN window_gap >= minimum_gap THEN 1
                    WHEN window_gap <= -minimum_gap THEN -1 ELSE 0 END AS direction
@@ -55,13 +61,14 @@ WITH params AS (
   FROM boundaries
 ), persistence AS (
   SELECT *, CASE WHEN direction <> 0 THEN ROW_NUMBER() OVER (PARTITION BY run_id ORDER BY day)
-                 ELSE 0 END AS run_days
+                 ELSE 0 END AS run_days,
+         CASE WHEN direction <> 0 THEN MIN(day) OVER (PARTITION BY run_id) END AS run_start
   FROM runs
 )
 SELECT day, value, recent_days, prior_days,
-       CASE WHEN recent_days = 7 THEN recent_mean END AS recent_mean,
-       CASE WHEN prior_days = 7 THEN prior_mean END AS prior_mean,
-       window_gap, direction, run_days,
+       CASE WHEN recent_days = window_days THEN recent_mean END AS recent_mean,
+       CASE WHEN prior_days = window_days THEN prior_mean END AS prior_mean,
+       window_gap, direction, run_id, run_days, run_start,
        CASE WHEN window_gap IS NOT NULL THEN run_days >= minimum_run END AS sustained_flag
 FROM persistence CROSS JOIN params
 WHERE day >= display_start AND day < display_end
@@ -126,7 +133,9 @@ ORDER BY day;
 }
 ```
 
-Mute daily `value` and emphasize `recent_mean`. Draw `prior_mean` as a dashed reference on the same axis. Shade each supported same-direction run from its observed start, and mark the first day `sustained_flag` becomes true. Use the query gap, window length, and minimum duration in the caption. Break paths at incomplete windows or missing dates.
+Mute daily `value` and emphasize `recent_mean`. Draw `prior_mean` as a dashed reference on the same axis. Use `run_id` and `run_start` to shade the part of each qualifying run in view. Mark its first true `sustained_flag` when that date is in scope. Label a run that already qualifies at the display boundary accordingly. Use the query gap, window length, and minimum duration in the caption.
+
+Split the observed points of each series at its own missing dates or values before forming a path. An incomplete rolling window can coexist with a valid daily observation. Keep that observation and the unknown means in the evidence table. Use the [gap mapping](../../../visualization.md#build-a-method-chart) to show the gap without a null point, an invented anchor, or a line across the break.
 
 ## Interpretation
 

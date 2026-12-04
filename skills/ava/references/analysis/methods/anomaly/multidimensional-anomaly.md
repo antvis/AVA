@@ -22,8 +22,12 @@ Compute each cell's signed baseline gap and standardized screening score, then e
 DuckDB. Set the illustrative threshold and historical support in `params`.
 
 ```sql
-WITH params AS (
-  SELECT 8 AS minimum_history, 3.0 AS score_threshold
+WITH cell_baselines AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{region}} AS region, {{channel}} AS channel, {{value}} AS value,
+         {{baseline}} AS baseline, {{baseline_sd}} AS baseline_sd, {{baseline_n}} AS baseline_n
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{minimum_history}} AS minimum_history, {{score_threshold}} AS score_threshold
 ), scored AS (
   SELECT c.*, CASE WHEN baseline_n >= p.minimum_history THEN value - baseline END AS gap,
          CASE WHEN baseline_n >= p.minimum_history AND baseline_sd > 0

@@ -10,22 +10,26 @@ Screen daily values for unusual departures when a weekly cycle is plausible and 
 
 ## Data Requirements
 
-- `daily_metric(day DATE, value DOUBLE)`: at most one finite value per business date in a consistent unit. Include eight preceding weeks. Use null or no row for unknown days.
+- `daily_metric(day DATE, value DOUBLE)`: at most one finite value per business date in a consistent unit. Include the selected number of preceding weeks. Use null or no row for unknown days.
 - Confirm business-day cutoff, definition stability, and coverage for target and historical dates. Check denominators when the metric is a rate.
-- The example uses eight same-weekday observations and a positive threshold in units of historical standard deviation. Choose a separate business materiality rule.
+- Choose a historical window of at least two weeks and a positive threshold in units of historical standard deviation. Eight matching weekdays provide an illustrative reference. Choose a separate business materiality rule.
 
 ## Analysis Logic
 
-Construct all expected target dates. For each date, estimate the mean and sample standard deviation of the preceding eight matching weekdays. With complete history, compute the screening range as mean ± threshold × standard deviation. Standardize the current gap only when historical variance is positive. A departure from a constant baseline is separately flagged as a descriptive departure. Unknown targets or insufficient history produce an unknown flag.
+Construct all expected target dates. For each date, estimate the mean and sample standard deviation of the same weekdays in the selected prior weeks. With complete history, compute the screening range as mean ± threshold × standard deviation. Standardize the current gap only when historical variance is positive. A departure from a constant baseline is separately flagged as a descriptive departure. Unknown targets or insufficient history produce an unknown flag.
 
 ## SQL Template
 
-DuckDB. Set the display interval and screening threshold in `params`. The display end is exclusive.
+DuckDB. Set the half-open display interval, `history_weeks`, and `screening_threshold`.
 
 ```sql
-WITH params AS (
-  SELECT DATE '2026-11-01' AS display_start, DATE '2026-12-01' AS display_end,
-         3.0 AS screening_threshold
+WITH daily_metric AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{display_start}} AS DATE) AS display_start, CAST({{display_end}} AS DATE) AS display_end,
+         CAST({{history_weeks}} AS INTEGER) AS history_weeks,
+         {{screening_threshold}} AS screening_threshold
 ), calendar AS (
   SELECT CAST(g.day AS DATE) AS day
   FROM params,
@@ -33,17 +37,17 @@ WITH params AS (
 ), historical AS (
   SELECT c.day, t.value, COUNT(h.value) AS baseline_n,
          AVG(h.value) AS history_mean, STDDEV_SAMP(h.value) AS history_sd
-  FROM calendar c
+  FROM calendar c CROSS JOIN params p
   LEFT JOIN daily_metric t ON t.day = c.day
   LEFT JOIN daily_metric h
-    ON h.day >= c.day - INTERVAL '56 days' AND h.day < c.day
+    ON h.day >= c.day - (7 * p.history_weeks) * INTERVAL '1 day' AND h.day < c.day
    AND DATE_DIFF('day', h.day, c.day) % 7 = 0
   GROUP BY c.day, t.value
 ), baselines AS (
   SELECT day, value, baseline_n,
-         CASE WHEN baseline_n = 8 THEN history_mean END AS baseline,
-         CASE WHEN baseline_n = 8 THEN history_sd END AS baseline_sd
-  FROM historical
+         CASE WHEN baseline_n = p.history_weeks THEN history_mean END AS baseline,
+         CASE WHEN baseline_n = p.history_weeks THEN history_sd END AS baseline_sd
+  FROM historical CROSS JOIN params p
 ), scored AS (
   SELECT *, value - baseline AS absolute_gap,
          (value - baseline) / NULLIF(baseline_sd, 0) AS screening_score
@@ -52,11 +56,11 @@ WITH params AS (
 SELECT s.*,
        baseline - p.screening_threshold * baseline_sd AS lower_bound,
        baseline + p.screening_threshold * baseline_sd AS upper_bound,
-       CASE WHEN value IS NULL OR baseline_n <> 8 THEN NULL
+       CASE WHEN value IS NULL OR baseline_n <> p.history_weeks THEN NULL
             WHEN baseline_sd = 0 THEN absolute_gap <> 0
             ELSE ABS(screening_score) >= p.screening_threshold END AS screening_flag,
        CASE WHEN value IS NULL THEN 'missing_observation'
-            WHEN baseline_n <> 8 THEN 'insufficient_history'
+            WHEN baseline_n <> p.history_weeks THEN 'insufficient_history'
             WHEN baseline_sd = 0 AND absolute_gap = 0 THEN 'constant_baseline_unchanged'
             WHEN baseline_sd = 0 THEN 'constant_baseline_departure'
             WHEN ABS(screening_score) >= p.screening_threshold THEN 'screening_flag'

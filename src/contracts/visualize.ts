@@ -7,7 +7,11 @@ const label = z.union([z.string(), z.number()]);
 const number = z.number().describe('Finite JSON number; cast numeric strings in the query');
 const group = z.string().optional();
 const categoryValue = z.looseObject({ category: z.string(), value: number, group });
-const timeValue = z.looseObject({ time: label, value: number, group });
+const timeValue = z.looseObject({
+  time: label,
+  value: number.describe('Observed value. Split each series at missing time points to preserve gaps.'),
+  group,
+});
 const observations = z.array(categoryValue).min(1);
 const treeNode = z.looseObject({
   name: z.string(),
@@ -84,11 +88,38 @@ const theme = z.union([
   ]),
   themeSpec,
 ]);
+const xThreshold = z.union([number, z.string().min(1)]);
+const groupSelector = z.strictObject({ group: z.string() });
+const groupSelection = z.union([groupSelector, z.array(groupSelector).min(1)]);
+const annotation = z
+  .looseObject({ type: z.string().min(1) })
+  .describe('Native annotation. Use threshold for thresholdX/thresholdY, and highlight for ungrouped bars.')
+  .superRefine((value, context) => {
+    const threshold = value.type === 'thresholdX' ? xThreshold : number;
+    if ((value.type === 'thresholdX' || value.type === 'thresholdY') && !threshold.safeParse(value.threshold).success) {
+      context.addIssue({
+        code: 'custom',
+        path: ['threshold'],
+        message:
+          value.type === 'thresholdX'
+            ? 'Set threshold to a finite number or an existing x-axis category.'
+            : 'Set threshold to a finite y-axis number.',
+      });
+    }
+    if (value.type === 'group' && !groupSelection.safeParse(value.data).success) {
+      context.addIssue({
+        code: 'custom',
+        path: ['data'],
+        message: 'Select complete series with data.group or a nonempty array of group selectors.',
+      });
+    }
+  });
 const presentation = {
   title: z.string().optional(),
   subtitle: z.string().optional(),
   theme: theme.optional(),
   style: style.optional(),
+  annotations: z.array(annotation).optional(),
 };
 const axes = { axisXTitle: z.string().optional(), axisYTitle: z.string().optional() };
 const grouped = { stack: z.boolean().optional(), group: z.boolean().optional() };
@@ -241,6 +272,17 @@ const chartSchemas = [
     .strict(),
 ] as const;
 export const vizInputSchema = z.discriminatedUnion('chartType', chartSchemas).superRefine((spec, context) => {
+  if ((spec.chartType === 'bar' || spec.chartType === 'column') && !spec.config.group && !spec.config.stack) {
+    spec.config.annotations?.forEach((item, index) => {
+      if (item.type === 'group') {
+        context.addIssue({
+          code: 'custom',
+          path: ['config', 'annotations', index, 'type'],
+          message: 'Group annotations require a grouped or stacked bar chart. Use highlight to select ungrouped bars.',
+        });
+      }
+    });
+  }
   if (spec.chartType !== 'dual-axes') return;
   const config = spec.config;
   config.series.forEach((series, index) => {

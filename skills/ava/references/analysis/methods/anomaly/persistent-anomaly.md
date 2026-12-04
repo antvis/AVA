@@ -22,8 +22,12 @@ Assign run boundaries on changes of flag, direction, or calendar adjacency. Grou
 DuckDB. Set the illustrative minimum number of consecutive business dates in `params`. The example tests calendar-day adjacency. For a working-day schedule use an explicit calendar index.
 
 ```sql
-WITH params AS (
-  SELECT 3 AS minimum_run
+WITH anomaly_daily AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value, {{baseline}} AS baseline,
+         CAST({{screening_flag}} AS BOOLEAN) AS screening_flag
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{minimum_run}} AS minimum_run
 ), prepared AS (
   SELECT *, screening_flag IS TRUE AND value IS NOT NULL AND baseline IS NOT NULL
             AND value <> baseline AS flagged,
@@ -39,7 +43,7 @@ WITH params AS (
   SELECT *, SUM(new_run) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING) AS run_id FROM boundaries
 ), episodes AS (
   SELECT run_id, direction, MIN(day) AS start_day, MAX(day) AS end_day,
-         COUNT(*) AS flagged_days, AVG(value - baseline) AS mean_daily_gap
+         COUNT(*) AS flagged_days, SUM(value - baseline) AS total_gap, AVG(value - baseline) AS mean_daily_gap
   FROM runs WHERE flagged GROUP BY run_id, direction
 )
 SELECT e.* FROM episodes e CROSS JOIN params p
@@ -168,7 +172,9 @@ ORDER BY flagged_days DESC, start_day;
 }
 ```
 
-Retrieve daily observations and baseline for the same scope as the episode results. Shade `start_day → end_day` by `direction`, with `flagged_days` and the signed mean daily gap. Mark supported isolated flags separately. Use the configured minimum run, and split at coverage gaps.
+Retrieve daily observations and baseline for the same scope as the episode results. Shade `start_day → end_day` by `direction`, and label `flagged_days` and the signed `total_gap` or `mean_daily_gap` with their respective units. Mark supported isolated flags separately.
+
+Check coverage against the expected calendar, even when no episode qualifies. In the evidence table, distinguish an absent date, missing measurement or reference, and an unknown screening flag. Split observation and baseline paths at their own missing values using the [gap mapping](../../../visualization.md#build-a-method-chart). Anchor episode and isolated-flag labels to supported dates.
 
 ## Interpretation
 

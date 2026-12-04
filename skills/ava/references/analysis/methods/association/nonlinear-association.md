@@ -22,8 +22,11 @@ Partition the complete-pair x range into equal-width intervals. Compute support,
 DuckDB. Set the illustrative `bin_count` and `minimum_pairs_per_bin` in `params`.
 
 ```sql
-WITH params AS (
-  SELECT 8 AS bin_count, 10 AS minimum_pairs_per_bin
+WITH paired_metrics AS (
+  SELECT {{entity_id}} AS entity_id, {{x}} AS x, {{y}} AS y
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{bin_count}} AS bin_count, {{minimum_pairs_per_bin}} AS minimum_pairs_per_bin
 ), coverage AS (
   SELECT COUNT(*) AS source_rows,
          COUNT(*) FILTER (WHERE x IS NULL OR y IS NULL) AS excluded_rows,

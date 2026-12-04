@@ -22,13 +22,26 @@ Aggregate each entity in both periods, classify presence before looking at its v
 DuckDB.
 
 ```sql
-WITH entities AS (
+WITH entity_facts AS (
+  SELECT CASE {{period}} WHEN {{baseline_period}} THEN 'baseline'
+                    WHEN {{current_period}} THEN 'current' END AS period,
+         {{entity_id}} AS entity_id, {{amount}} AS amount
+  FROM {{source_relation}}
+), scoped AS (
+  SELECT entity_id, period, amount
+  FROM entity_facts
+  WHERE period IN ('baseline', 'current')
+), totals AS (
+  SELECT COALESCE(SUM(amount) FILTER (WHERE period = 'baseline'), 0) AS baseline_total,
+         COALESCE(SUM(amount) FILTER (WHERE period = 'current'), 0) AS current_total
+  FROM scoped
+), entities AS (
   SELECT entity_id,
          COUNT(*) FILTER (WHERE period = 'baseline') AS baseline_rows,
          COUNT(*) FILTER (WHERE period = 'current') AS current_rows,
          SUM(CASE WHEN period = 'baseline' THEN amount ELSE 0 END) AS baseline_value,
          SUM(CASE WHEN period = 'current' THEN amount ELSE 0 END) AS current_value
-  FROM entity_facts WHERE period IN ('baseline', 'current') GROUP BY entity_id
+  FROM scoped GROUP BY entity_id
 ), labeled AS (
   SELECT *, CASE WHEN baseline_rows = 0 THEN 'current_only'
                  WHEN current_rows = 0 THEN 'baseline_only' ELSE 'existing' END AS population_class
@@ -37,14 +50,23 @@ WITH entities AS (
   SELECT population_class, COUNT(*) AS entities, SUM(baseline_value) AS baseline_value,
          SUM(current_value) AS current_value, SUM(current_value - baseline_value) AS contribution
   FROM labeled GROUP BY population_class
+), classes(step_order, population_class) AS (
+  VALUES (1, 'current_only'), (2, 'baseline_only'), (3, 'existing')
+), complete AS (
+  SELECT k.*, COALESCE(c.entities, 0) AS entities,
+         COALESCE(c.baseline_value, 0) AS baseline_value,
+         COALESCE(c.current_value, 0) AS current_value,
+         COALESCE(c.contribution, 0) AS contribution
+  FROM classes k LEFT JOIN components c USING (population_class)
 )
-SELECT *, SUM(baseline_value) OVER () AS baseline_total,
-       SUM(current_value) OVER () AS current_total,
-       SUM(contribution) OVER () AS net_change,
-       SUM(current_value) OVER () - SUM(baseline_value) OVER ()
-         - SUM(contribution) OVER () AS reconciliation_residual
-FROM components ORDER BY population_class;
+SELECT c.*, t.*,
+       current_total - baseline_total AS net_change,
+       current_total - baseline_total - SUM(contribution) OVER () AS reconciliation_residual
+FROM complete c CROSS JOIN totals t
+ORDER BY step_order;
 ```
+
+The detail query returns the three classes in fixed order, with zero counts and amounts for empty classes in verified complete windows. When a single summary row is requested, aggregate the class result with expressions such as `MAX(entities) FILTER (WHERE population_class = 'current_only') AS entry_n`. Use the same class result for the visualization and the summary.
 
 ## Visualization
 
@@ -69,7 +91,7 @@ FROM components ORDER BY population_class;
 }
 ```
 
-Use `population_class` for class order and `entities` for each step label. Color `contribution` by its actual sign. Bridge the period totals over the reconciled classes. The class labels describe presence in the two scoped periods.
+Use `step_order` for class order and `entities` for each step label. Color `contribution` by its actual sign. Bridge the independently queried period totals over the reconciled classes. The class labels describe presence in the two scoped periods.
 
 ## Interpretation
 
