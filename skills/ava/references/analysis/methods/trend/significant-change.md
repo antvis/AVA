@@ -1,0 +1,82 @@
+# M01 Significant Change / 显著变化分析
+
+## Overview
+
+Find changes large enough to matter to the business. Compare the overall change and segment changes in the original metric unit, using relative change for context.
+
+## When to Use
+
+Compare complete, equivalent periods to identify which movements deserve an explanation.
+
+## Data Requirements
+
+- `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)`: one row per eligible fact. Amounts are finite, non-null, additive, and expressed in consistent units. An unsliced analysis can use a constant segment.
+- Align business timezone, coverage, elapsed duration, and seasonal exposure. Use disjoint half-open windows `[start, end)`. Verify coverage separately from the number of fact rows.
+- A rate requires summed numerator and denominator by group and period. Recompute its rate and compare percentage points. The SQL below measures amounts.
+
+## Analysis Logic
+
+Compute each period total at overall and group scope. Calculate `delta = current − baseline` when both observations exist and `relative_change = delta / baseline` for a positive baseline. Apply a materiality cutoff in the original unit. Rank by absolute delta and retain its sign. Groups with missing periods remain visible for coverage and entry/exit review.
+
+## SQL Template
+
+DuckDB. Replace the four window dates and the illustrative `minimum_amount_change` in the metric's natural unit.
+
+```sql
+WITH params AS (
+  SELECT DATE '2026-11-01' AS baseline_start, DATE '2026-11-08' AS baseline_end,
+         DATE '2026-11-08' AS current_start, DATE '2026-11-15' AS current_end,
+         100.0 AS minimum_amount_change
+), scoped AS (
+  SELECT f.*,
+         CASE WHEN event_date >= baseline_start AND event_date < baseline_end
+              THEN 'baseline' ELSE 'current' END AS period
+  FROM metric_facts f CROSS JOIN params
+  WHERE (event_date >= baseline_start AND event_date < baseline_end)
+     OR (event_date >= current_start AND event_date < current_end)
+), paired AS (
+  SELECT CASE WHEN GROUPING(segment) = 1 THEN 'overall' ELSE 'segment' END AS scope,
+         segment,
+         COUNT(*) FILTER (WHERE period = 'baseline') AS baseline_rows,
+         COUNT(*) FILTER (WHERE period = 'current') AS current_rows,
+         SUM(amount) FILTER (WHERE period = 'baseline') AS baseline_value,
+         SUM(amount) FILTER (WHERE period = 'current') AS current_value
+  FROM scoped
+  GROUP BY GROUPING SETS ((segment), ())
+), changes AS (
+  SELECT *, current_value - baseline_value AS absolute_change
+  FROM paired
+)
+SELECT c.*,
+       CASE WHEN baseline_value > 0 THEN absolute_change / baseline_value END AS relative_change,
+       ABS(absolute_change) > 0 AND ABS(absolute_change) >= minimum_amount_change AS material_change_flag,
+       CASE WHEN baseline_rows = 0 OR current_rows = 0 THEN 'missing_period'
+            WHEN baseline_value = 0 THEN 'zero_baseline'
+            WHEN baseline_value < 0 THEN 'negative_baseline'
+            ELSE 'comparable_after_coverage_check' END AS comparison_status
+FROM changes c CROSS JOIN params
+ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
+```
+
+## Visualization
+
+[![M01 显著变化分析示例](../../../../assets/analysis/m01-significant-change.svg)](../../../../assets/analysis/m01-significant-change.svg)
+
+[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+
+- Use diverging `bar` for comparable segment rows, mapping `segment → category` and `absolute_change → value` along a zero-centered scale. Sort by magnitude, retain signs, and label the largest increases and decreases with units.
+- Show overall baseline/current values as two columns or in a table. Include support, undefined comparisons, and the cutoff in accompanying details.
+
+## Interpretation
+
+Keep the overall row distinct from an unknown segment. Report the absolute movement even when a zero or negative baseline makes relative growth undefined. An observed zero and an empty period have different coverage implications. If coverage and eligibility confirm true zero activity for missing groups, use the contribution or entry/exit methods to account for those groups.
+
+## Limitations
+
+Seasonality, partial periods, or changed definitions can dominate a period comparison. This screening measures business materiality. Statistical significance requires a separate inferential design.
+
+## Follow-up Analysis
+
+- [Sustained Trend](sustained-trend.md) to see when the movement appeared and whether it continued.
+- [Change Contribution](../contribution/change-contribution.md) to reconcile additive group changes to the total.
+- [Structural Effect](../contribution/structural-effect.md) for a weighted rate comparison.

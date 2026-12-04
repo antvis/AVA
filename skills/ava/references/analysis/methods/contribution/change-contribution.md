@@ -1,0 +1,76 @@
+# M05 Change Contribution / 变动贡献分析
+
+## Overview
+
+Find which segments account for an additive metric's observed change. Rank absolute impact while keeping gains and losses visible. This is descriptive attribution, not evidence that a segment caused the change.
+
+## When to Use
+
+Explain an additive total change by region, product, channel, or another exhaustive partition.
+
+## Data Requirements
+
+- `comparison_facts(period VARCHAR, segment VARCHAR, amount DOUBLE)`. Map confirmed comparable windows to `baseline` and `current`.
+- Groups must be mutually exclusive and exhaustive. Amounts are non-null and additive. A null segment is retained as its own group.
+- Both periods must have verified complete coverage. Only then can absence of a segment in one period mean zero, as assumed by the conditional sums below. Do not use this template for overlapping distinct-user counts or rates.
+
+## Analysis Logic
+
+Aggregate each exhaustive segment in both periods, subtract baseline from current, and reconcile the signed deltas to the global change. Compute signed net shares separately from absolute movement and decline-only shares.
+
+## SQL Template
+
+DuckDB.
+
+```sql
+WITH by_segment AS (
+  SELECT segment,
+         SUM(CASE WHEN period = 'baseline' THEN amount ELSE 0 END) AS baseline_value,
+         SUM(CASE WHEN period = 'current' THEN amount ELSE 0 END) AS current_value
+  FROM comparison_facts
+  WHERE period IN ('baseline', 'current')
+  GROUP BY segment
+), changes AS (
+  SELECT *, current_value - baseline_value AS delta FROM by_segment
+), totals AS (
+  SELECT *, SUM(baseline_value) OVER () AS baseline_total,
+         SUM(current_value) OVER () AS current_total,
+         SUM(delta) OVER () AS net_change,
+         SUM(ABS(delta)) OVER () AS absolute_movement,
+         SUM(GREATEST(delta, 0)) OVER () AS gross_gains,
+         SUM(GREATEST(-delta, 0)) OVER () AS gross_losses
+  FROM changes
+)
+SELECT *, delta / NULLIF(net_change, 0) AS net_contribution_share,
+       ABS(delta) / NULLIF(absolute_movement, 0) AS absolute_movement_share,
+       GREATEST(-delta, 0) / NULLIF(gross_losses, 0) AS loss_share,
+       CASE WHEN baseline_value > 0 THEN delta / baseline_value END AS relative_change
+FROM totals
+ORDER BY ABS(delta) DESC, segment NULLS LAST;
+```
+
+## Visualization
+
+[![M05 变动贡献分析示例](../../../../assets/analysis/m05-change-contribution.svg)](../../../../assets/analysis/m05-change-contribution.svg)
+
+[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L5)
+
+- Use `waterfall` to bridge the baseline to current. Start with `{ "category": "Baseline", "value": baseline_total }`, add signed deltas in decreasing order of absolute magnitude, and finish with `{ "category": "Current", "isTotal": true }`. Aggregate every omitted delta into an “Other” step.
+- Set `style.palette` in positive, negative, total order and use neutral totals. Label key offsets and the net change with signed amounts. For longer rankings, use diverging `bar` with `segment → category`, `delta → value`, centered at zero. Keep period values and reconciliation in a table.
+
+## Interpretation
+
+- Reconcile `SUM(delta) = current_total - baseline_total` against independent totals before filtering or taking Top N. An empty result cannot establish a zero total.
+- Signed net shares can be negative or exceed 100%. When gains and losses nearly cancel, use gross gains/losses and absolute movement shares for interpretation.
+- Absolute movement shares sum to one when movement exists, but do not explain the direction of net change. `loss_share` describes the pool of declines only.
+- Never sum contributions computed separately by region, channel, and product. Each partition independently accounts for the same total.
+
+## Limitations
+
+Alternative partitions each explain the same total. Causal attribution requires independent evidence about why the segment values moved.
+
+## Follow-up Analysis
+
+- [Recursive Drill-down](recursive-drilldown.md) to locate the largest material contribution within its parent.
+- [Factor Decomposition](factor-decomposition.md) for an identity such as quantity × realized unit value.
+- [Structural Effect](structural-effect.md) for a weighted ratio.

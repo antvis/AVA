@@ -1,0 +1,95 @@
+# M25 Segment Stability / 群体稳定性分析
+
+## Overview
+
+Test whether a segment's higher or lower performance persists across comparable periods. Compare the gap to the same type of reference in each period and make coverage visible.
+
+## When to Use
+
+Validate a subgroup discovered in an earlier period or check whether an apparent advantage depends on a particular month.
+
+## Data Requirements
+
+- `segment_period_rates(period_start DATE, segment VARCHAR, successes DOUBLE, eligible DOUBLE)`: one row per expected month and disjoint segment, with the same outcome window and a stable group rule. Record a confirmed empty segment as zero successes and zero eligibility. Unknown or incomplete measurements remain null.
+- Set the half-open validation window using first-of-month dates. Freeze the discovery rule before evaluating the selected months. Each row's successes must be between zero and its eligibility.
+- Compare each group with the remaining eligible population in that month. Choose a positive minimum denominator for each side, at least two validation periods, and a positive material gap in fractional rate units.
+
+## Analysis Logic
+
+Align the segment universe to every month, then calculate segment and complement rates for supported rows. Compute the gap in each period. A segment is consistently above or below only when every expected period supports a material gap in the same direction. Keep monthly magnitudes and denominators so the judgment can be checked.
+
+## SQL Template
+
+DuckDB. Edit the validation months, `minimum_support`, `minimum_periods`, and `minimum_gap` in `params`. The example's gap is two percentage points.
+
+```sql
+WITH params AS (
+  SELECT DATE '2026-09-01' AS start_month, DATE '2026-12-01' AS end_month,
+         30 AS minimum_support, 3 AS minimum_periods, 0.02 AS minimum_gap
+), calendar AS (
+  SELECT CAST(g.month AS DATE) AS period_start
+  FROM params,
+       generate_series(start_month, end_month - INTERVAL '1 month', INTERVAL '1 month') AS g(month)
+), scoped AS (
+  SELECT r.* FROM segment_period_rates r JOIN calendar c USING (period_start)
+), segments AS (
+  SELECT DISTINCT segment FROM scoped
+), aligned AS (
+  SELECT c.period_start, s.segment, r.eligible, r.successes,
+         r.successes BETWEEN 0 AND r.eligible AS valid_counts
+  FROM calendar c CROSS JOIN segments s
+  LEFT JOIN scoped r ON r.period_start = c.period_start AND r.segment IS NOT DISTINCT FROM s.segment
+), totals AS (
+  SELECT *, SUM(eligible) OVER per_month AS month_eligible,
+         SUM(successes) OVER per_month AS month_successes,
+         COUNT(*) FILTER (WHERE valid_counts IS NOT TRUE) OVER per_month AS unsupported_segments
+  FROM aligned
+  WINDOW per_month AS (PARTITION BY period_start)
+), rates AS (
+  SELECT t.*, month_eligible - eligible AS reference_eligible,
+         CASE WHEN valid_counts THEN successes / NULLIF(eligible, 0) END AS segment_rate,
+         CASE WHEN unsupported_segments = 0
+              THEN (month_successes - successes) / NULLIF(month_eligible - eligible, 0) END AS reference_rate
+  FROM totals t
+), gaps AS (
+  SELECT r.*, CASE WHEN eligible >= p.minimum_support AND reference_eligible >= p.minimum_support
+                   THEN segment_rate - reference_rate END AS rate_gap
+  FROM rates r CROSS JOIN params p
+), repetitions AS (
+  SELECT g.*, COUNT(*) OVER per_segment AS expected_periods,
+         COUNT(rate_gap) OVER per_segment AS valid_periods,
+         COUNT(*) FILTER (WHERE rate_gap >= p.minimum_gap) OVER per_segment AS above_periods,
+         COUNT(*) FILTER (WHERE rate_gap <= -p.minimum_gap) OVER per_segment AS below_periods
+  FROM gaps g CROSS JOIN params p
+  WINDOW per_segment AS (PARTITION BY segment)
+)
+SELECT r.*, CASE WHEN valid_periods < expected_periods OR valid_periods < p.minimum_periods
+                 THEN 'insufficient_support'
+                 WHEN above_periods = expected_periods THEN 'consistently_above'
+                 WHEN below_periods = expected_periods THEN 'consistently_below'
+                 ELSE 'varies_or_small' END AS stability_status
+FROM repetitions r CROSS JOIN params p
+ORDER BY segment NULLS LAST, period_start;
+```
+
+## Visualization
+
+[![M25 群体稳定性分析示例](../../../../assets/analysis/m25-segment-stability.svg)](../../../../assets/analysis/m25-segment-stability.svg)
+
+[Example data in DuckDB SQL](../../../../assets/analysis/examples.sql#L216)
+
+Use grouped `line` with `period_start → time`, `100 × rate_gap → value`, and `segment → group` for the selected groups. Mark zero and the material gap cutoffs, or state them in the caption when the renderer lacks reference lines. Leave unsupported periods as gaps. Include segment/reference rates and denominators in a table.
+
+## Interpretation
+
+Reconcile each month's group sizes and successes to the eligible population. Check the expected segment universe separately because a group absent from every input month is invisible. Show both the stability status and period-by-period gaps. Use repeated status values once per segment. An unknown complement invalidates the period's comparison, even when the segment's own rate is available.
+
+## Limitations
+
+Repeated observations of the same entities are dependent. Stable differences can coexist with changing group membership and case mix. If composition matters, compare fixed eligible cohorts or track same-ID transitions separately using stable snapshot rules.
+
+## Follow-up Analysis
+
+- [Segment Lift](segment-lift.md) to report multiplicative and absolute differences.
+- [Stratified Association](../association/stratified-association.md) to investigate differences across other relevant groups.
+- [Entry/Exit Decomposition](../contribution/entry-exit-decomposition.md) for additive movement among entering, exiting, and continuing entities.
