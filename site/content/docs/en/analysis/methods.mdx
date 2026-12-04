@@ -1,0 +1,205 @@
+import { Heading } from '../../../../mdx-components';
+
+This catalog covers 13 strategies and 80 methods across P0–P2. Strategies guide what to investigate first and where to go next. Methods describe the data and calculations needed to answer a specific question.
+
+[P0 Exploration and diagnosis](#p0) · [P1 Deeper analysis and validation](#p1) · [P2 Forecasting and decision analysis](#p2)
+
+<Heading as="h2" id="p0">P0 Exploration and diagnosis</Heading>
+
+Open a strategy or method to view its full card. Method cards include data requirements, DuckDB SQL templates, and chart configurations.
+
+<Heading as="h3" id="p0-strategies">Analysis strategies</Heading>
+
+| Strategy | When to use | Analysis path |
+| --- | --- | --- |
+| [Insight Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/insight-discovery.md) | Explore an unfamiliar dataset for meaningful changes and patterns. | Confirm scope and coverage, screen for movements or unusual structure, and validate the most important findings. |
+| [Change Attribution](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/change-attribution.md) | Find where an increase or decline came from. | Confirm the total change, choose a decomposition that fits the metric, and drill into material groups. |
+| [Anomaly Diagnosis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/anomaly-diagnosis.md) | Investigate unusual performance or an alert. | Check coverage, build a comparable baseline, find the affected periods and groups, and measure the gap. |
+| [Opportunity Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/opportunity-discovery.md) | Look for growth headroom, conversion bottlenecks, or efficiency gaps. | Define the eligible population, compare benchmarks or funnel performance, and estimate potential value under explicit assumptions. |
+| [Segment Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/segment-discovery.md) | Find groups with distinctive outcomes that merit follow-up. | Define the outcome, screen groups by support and gap size, and validate in comparable periods or independent samples. |
+| [Driver Analysis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/driver-analysis.md) | Find measured factors associated with an outcome and see how relationships vary across groups. | Check the metric definition and population mix, then compare linear, nonlinear, and stratified associations. |
+
+<Heading as="h3" id="p0-trend">Trends and changes</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M01 Significant Change](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md) | Compare two complete, comparable periods and find movements that exceed a business threshold. | Which movements between two complete, comparable periods are large enough to investigate? |  |
+| [M02 Sustained Trend](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md) | Compare adjacent windows and find runs of meaningful movement in one direction. | Has the recent rise or fall persisted over time? |  |
+| [M03 Trend Divergence](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md) | Compare the direction and slope of overall and group trends over the same period. | Which regions, products, or channels follow a different trend from the overall metric? |  |
+| [M04 Change-point Analysis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md) | Compare averages across complete windows before and after candidate dates to locate a shift. | Around what date did the metric shift from its previous level? |  |
+
+<Heading as="h3" id="p0-contribution">Change contribution and decomposition</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M05 Change Contribution](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md) | Calculate signed changes for disjoint groups and reconcile them to the overall change. | How much did sales rise or fall in each region, and how do those changes add up to the total? |  |
+| [M06 Multidimensional Contribution](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md) | Break down the same change by individual dimensions and their intersections to locate concentrated movements. | Is the overall change concentrated in a particular region and channel combination? |  |
+| [M07 Recursive Drill-down](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md) | Hold the parent population fixed, break it down by another dimension, and reconcile child changes to the parent. | Within the region with the largest change, which channels account for it? |  |
+| [M08 Factor Decomposition](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md) | Break down a confirmed metric identity and allocate the interaction between two factors symmetrically. | How much of the revenue change comes from units sold and realized price per unit? |  |
+| [M09 Structural Effect](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md) | Separate aggregate rate changes into within-group rate changes and changes in group weights. | How much of the overall conversion change comes from shifts in group conversion rates and from changes in the traffic mix? |  |
+| [M10 Entry/Exit Decomposition](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md) | Group entities by presence in each period and calculate the change from entrants, exits, and continuing entities. | How much of the sales change comes from customers seen only this period, only in the baseline, or in both? |  |
+
+<Heading as="h3" id="p0-distribution">Distribution and concentration</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M11 Pareto Analysis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md) | Rank nonnegative amounts, calculate cumulative shares, and count how many entities reach a target share. | How many top-selling products account for 80% of total sales? |  |
+| [M12 Concentration](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md) | Measure concentration using top shares and the sum of squared shares (HHI). | Are sales more reliant on a few customers than in the previous period? |  |
+| [M13 Long-tail Value](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md) | Set a cutoff for the head of the distribution and total the number and value of remaining entities. | How much do long-tail products contribute after excluding the top sellers? |  |
+| [M14 Distribution Patterns](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md) | Use quantiles, the share of zeros, and binned counts to check for skew or long tails. | Does the average hide skew, many zero values, or a long tail? |  |
+
+<Heading as="h3" id="p0-anomaly">Anomaly detection and diagnosis</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M15 Dynamic Baseline](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md) | Construct a rolling reference range from comparable historical dates and measure departures from it. | Was this Monday's order volume outside the typical range for recent Mondays? |  |
+| [M16 Persistent Anomaly](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md) | Join adjacent same-direction departures into episodes and filter by minimum duration. | Has order volume stayed below its daily baseline range for several consecutive days? |  |
+| [M17 Multidimensional Anomaly](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md) | Calculate baseline gaps across disjoint intersections and compare unusualness with absolute impact. | Which combinations of region and channel account for the unusual movement in orders? |  |
+| [M18 Anomaly Impact](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md) | Sum actual-to-baseline gaps across an episode, keeping shortfalls and excesses separate. | How many fewer orders came in during the anomaly than the baseline would suggest? |  |
+
+<Heading as="h3" id="p0-opportunity">Opportunity discovery</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M19 Quadrant Analysis](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md) | Apply thresholds to two business metrics and identify quadrants worth investigating. | Which high-value customer groups have low service coverage? |  |
+| [M20 Benchmark Gap](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md) | Compare an observed rate with a target or peer benchmark and use the eligible population to size the gap. | How many more people would convert in each region at the target rate and current traffic? |  |
+| [M21 Input/Output Efficiency](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md) | Measure output per unit of input consistently and distinguish revenue return from profit-based return. | Under the same accounting definitions, which channels bring in more revenue per dollar spent? |  |
+| [M22 Funnel Bottleneck](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md) | Measure drop-off and conversion across ordered steps, then estimate how one-step improvements could affect completion. | Where do the most people drop out between browsing and paying, and which step could yield more purchases if improved? |  |
+
+<Heading as="h3" id="p0-segment">Segment analysis</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M23 Subgroup Discovery](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md) | Screen groups defined by meaningful attributes, compare outcomes, and validate findings on independent data. | Among groups with enough observations, which user attributes identify unusually high or low conversion rates? |  |
+| [M24 Segment Lift](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md) | Compare a group rate with a named reference as a ratio and a percentage-point difference. | How does a group's conversion rate compare with the reference as a multiple and in percentage points? |  |
+| [M25 Segment Stability](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md) | Compare a group against the same kind of reference across periods and track the gap. | Does this group's conversion advantage hold across comparable periods? |  |
+
+<Heading as="h3" id="p0-association">Association analysis</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M26 Correlation Matrix](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md) | Calculate pairwise Pearson correlations and keep the number of valid pairs used for each. | Which numeric variables are linearly related to average order value, and which are highly correlated with each other? |  |
+| [M27 Nonlinear Association](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md) | Combine a scatterplot with binned outcomes to inspect thresholds, plateaus, or U-shaped relationships. | Is there a threshold, plateau, or U-shaped pattern in how discounts relate to units sold? |  |
+| [M28 Stratified Association](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md) | Compute the direction and strength of an association within each stratum and across all observations. | Does the relationship between discounts and units sold within regions match the overall relationship? |  |
+| [M29 Simpson’s Paradox](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md) | Compare overall and stratum-level differences, then check the effect of composition using common weights. | If A has a higher overall conversion rate than B, is the comparison reversed in every comparable customer group? |  |
+
+<Heading as="h3" id="p0-scenario">Scenario estimation</Heading>
+
+| Method | Description | When to use | Chart |
+| --- | --- | --- | --- |
+| [M30 Opportunity Impact](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md) | Estimate conditional net value given adoption, conversion improvement, unit benefit, and cost. | What net benefit could an improvement bring given the assumed adoption rate, conversion gain, and implementation cost? |  |
+
+<Heading as="h2" id="p1">P1 Deeper analysis and validation</Heading>
+
+Understand user behavior, validate observed differences, and evaluate interventions.
+
+<Heading as="h3" id="p1-strategies">Analysis strategies</Heading>
+
+| Strategy | Core question | Status |
+| --- | --- | --- |
+| Behavior Analysis | What paths, stages, or transitions did users or entities go through? | Coming soon |
+| Hypothesis Validation | How reliable are the observed differences or patterns? | Coming soon |
+| Impact Evaluation | What effect did an intervention or business change have? | Coming soon |
+| Pattern Mining | What hidden structures and combinations appear in the data? | Coming soon |
+
+<Heading as="h3" id="p1-change">Changes and attribution</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M31 Seasonality Analysis | Identify recurring cycles before interpreting changes or anomalies. | Coming soon |
+| M32 Trend Reversal and Momentum | Detect acceleration, deceleration, or reversal in growth. | Coming soon |
+| M33 Price, Volume, and Mix Decomposition | Separate the effects of price, sales volume, and product mix. | Coming soon |
+| M34 Shapley Contribution Decomposition | Allocate contributions across multiple factors and their interactions. | Coming soon |
+| M35 Distribution Drift | Find shifts in the distribution between time periods. | Coming soon |
+| M36 Multimetric Anomaly Co-occurrence | Identify anomalies that occur at the same time across metrics. | Coming soon |
+
+<Heading as="h3" id="p1-behavior">Behavior and lifecycle</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M37 Path Analysis | Find common event sequences and key drop-off points. | Coming soon |
+| M38 Cohort Analysis | Compare lifecycle outcomes across groups that started at different times. | Coming soon |
+| M39 Retention Decay | Find the stages where retention deteriorates. | Coming soon |
+| M40 Churn and Reactivation | Identify churned groups and patterns in their return. | Coming soon |
+| M41 Repurchase and Purchasing Cycles | Measure repeat purchase patterns and time between purchases. | Coming soon |
+| M42 State Transition Analysis | Measure how entities move between lifecycle states. | Coming soon |
+| M43 RFM Segmentation | Group customers by purchase recency, frequency, and monetary value. | Coming soon |
+| M44 Process Duration and Bottleneck Analysis | Find the steps where a business process takes longest or gets blocked. | Coming soon |
+
+<Heading as="h3" id="p1-inference">Statistical inference and validation</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M45 Confidence Interval Analysis | Quantify the uncertainty of a statistical estimate. | Coming soon |
+| M46 Effect Size Analysis | Assess how large a difference is in practical terms. | Coming soon |
+| M47 Mean Difference Testing | Assess differences in means between groups. | Coming soon |
+| M48 Proportion Difference Testing | Assess differences in rates such as conversion or retention. | Coming soon |
+| M49 Categorical Association Testing | Assess whether categorical variables are associated. | Coming soon |
+| M50 Multiple-Group Comparison | Compare several groups while accounting for multiple comparisons. | Coming soon |
+| M51 Distribution Difference Testing | Assess differences across entire distributions. | Coming soon |
+
+<Heading as="h3" id="p1-evaluation">Experiments and impact evaluation</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M52 Before-and-After Analysis | Measure changes before and after an intervention. | Coming soon |
+| M53 A/B Test Analysis | Estimate effects from a randomized controlled experiment. | Coming soon |
+| M54 Stratified Treatment Effect Analysis | Find how an experimental effect varies across groups. | Coming soon |
+| M55 Difference-in-Differences | Estimate an intervention effect when the identifying assumptions hold. | Coming soon |
+
+<Heading as="h3" id="p1-patterns">Advanced patterns and factors</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M56 Lagged Association | Find measures that may lead or lag one another. | Coming soon |
+| M57 Partial Correlation | Explore an association after accounting for other variables. | Coming soon |
+| M58 Multivariable Regression | Examine how several variables jointly relate to an outcome. | Coming soon |
+| M59 Association Rules and Market Basket Analysis | Identify combinations of products, behaviors, or events that occur together. | Coming soon |
+| M60 Clustering and Group Structure | Find potential groups without predefined labels. | Coming soon |
+
+<Heading as="h2" id="p2">P2 Forecasting and decision analysis</Heading>
+
+Forecast outcomes, compare scenarios, and assess decisions under constraints.
+
+<Heading as="h3" id="p2-strategies">Analysis strategies</Heading>
+
+| Strategy | Core question | Status |
+| --- | --- | --- |
+| Forecast Analysis | What might happen next? | Coming soon |
+| Scenario Analysis | How might outcomes change under different assumptions? | Coming soon |
+| Decision Analysis | Which option best fits the goals, risks, and constraints? | Coming soon |
+
+<Heading as="h3" id="p2-forecast">Forecasting</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M61 Trend Extrapolation | Project future values from historical trends. | Coming soon |
+| M62 Seasonal Forecasting | Forecast using both trends and recurring seasonal patterns. | Coming soon |
+| M63 Regression Forecasting | Use related variables to predict an outcome. | Coming soon |
+| M64 Classification and Probability Forecasting | Estimate the probability of events such as churn or conversion. | Coming soon |
+| M65 Demand Forecasting | Estimate future demand from historical observations. | Coming soon |
+| M66 Survival and Time-to-Event Forecasting | Model when events such as churn or equipment failure may occur. | Coming soon |
+| M67 Forecast Backtesting and Error Analysis | Evaluate forecasts on historical periods held out from training. | Coming soon |
+
+<Heading as="h3" id="p2-scenario">Scenarios and uncertainty</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M68 What-if Analysis | Change an input and observe the resulting change in an outcome. | Coming soon |
+| M69 Multi-scenario Analysis | Compare baseline, optimistic, and pessimistic outcomes. | Coming soon |
+| M70 Sensitivity Analysis | Find the assumptions that have the largest impact on results. | Coming soon |
+| M71 Break-even Analysis | Find the conditions under which costs and benefits balance. | Coming soon |
+| M72 Monte Carlo Simulation | Estimate a range of outcomes under uncertainty. | Coming soon |
+| M73 Stress Testing | Assess performance under extreme scenarios. | Coming soon |
+
+<Heading as="h3" id="p2-decision">Decisions and optimization</Heading>
+
+| Method | Purpose | Status |
+| --- | --- | --- |
+| M74 Cost-benefit Analysis | Compare costs, benefits, and net value across options. | Coming soon |
+| M75 Marginal Return Analysis | Find where returns change as additional resources are invested. | Coming soon |
+| M76 Resource Allocation Optimization | Allocate resources within budget or capacity limits. | Coming soon |
+| M77 Multi-criteria Decision Analysis | Rank options using several evaluation criteria. | Coming soon |
+| M78 Multi-objective Trade-off Analysis | Identify trade-offs between competing objectives. | Coming soon |
+| M79 Risk-return Analysis | Compare potential returns with their uncertainty and downside risk. | Coming soon |
+| M80 Decision Tree Analysis | Compare decision paths and their expected outcomes. | Coming soon |

@@ -81,6 +81,12 @@ export const docs = [
     description: 'Choose direct queries or iterative reasoning.',
   },
   {
+    slug: 'analysis/methods',
+    title: 'Analysis methods',
+    group: 'Analysis & visualization',
+    description: 'Find strategies and methods for exploration, validation, forecasting, and decisions.',
+  },
+  {
     slug: 'visualization/overview',
     title: 'Generate visualizations',
     group: 'Analysis & visualization',

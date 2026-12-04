@@ -1,0 +1,205 @@
+import { Heading } from '../../../../mdx-components';
+
+这份文档收录 P0–P2 的 13 个分析策略和 80 种方法。策略说明从哪里开始、根据结果往哪里查。方法说明一个具体问题需要哪些数据，以及怎样计算和解释结果。
+
+[P0 专业洞察与诊断](#p0) · [P1 深度分析与验证](#p1) · [P2 预测与决策分析](#p2)
+
+<Heading as="h2" id="p0">P0 专业洞察与诊断</Heading>
+
+点开策略或方法名称可以查看完整卡片。方法卡片包含数据要求、DuckDB SQL 模板和图表配置。
+
+<Heading as="h3" id="p0-strategies">分析策略</Heading>
+
+| 策略 | 适用场景 | 分析路径 |
+| --- | --- | --- |
+| [主动洞察](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/insight-discovery.md) | 初次查看数据，希望找出值得关注的变化和结构。 | 确认范围和数据覆盖，筛查变化、趋势、集中度或特殊分布，再复核重要发现。 |
+| [变化归因](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/change-attribution.md) | 指标增长或下降，需要定位变动来源。 | 确认总变动，按指标口径选择贡献拆解、因素拆解或结构拆解，再下钻主要分组。 |
+| [异常诊断](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/anomaly-diagnosis.md) | 近期表现异常或收到告警，需要定位时间、范围和规模。 | 检查覆盖，建立可比基线，识别异常区段、定位相关分组并计算影响量。 |
+| [机会发现](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/opportunity-discovery.md) | 需要寻找增长空间、转化瓶颈或效率差距。 | 圈定符合条件的人群，比较基准、漏斗或效率，再用明确假设估算改善价值。 |
+| [群体发现](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/segment-discovery.md) | 需要找出表现特殊、值得进一步研究的客群。 | 定义结果指标，按样本量与差异筛选群体，再用可比周期或独立样本复核。 |
+| [驱动因素](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/driver-analysis.md) | 需要判断哪些因素与目标有关，以及关系在各组是否一致。 | 检查指标计算方式和样本构成，再比较相关、非线性及分层结果。 |
+
+<Heading as="h3" id="p0-trend">趋势与变化</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M01 显著变化分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md) | 比较两个完整、可比周期，找出超过业务阈值的增减。 | 两个完整、可比的周期之间，哪些变动大到值得进一步分析？ |  |
+| [M02 持续趋势分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md) | 比较相邻时间窗口中的指标，识别超出阈值的连续同向变化。 | 最近的上涨或下跌是否持续了一段时间？ |  |
+| [M03 趋势分化分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md) | 在同一时间范围内比较整体与各组的走势和斜率。 | 哪些地区、产品或渠道的走势和整体不同？ |  |
+| [M04 变化点分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md) | 比较候选日期前后两个完整窗口的指标均值，定位水平变化。 | 指标大约从哪天开始偏离此前的水平？ |  |
+
+<Heading as="h3" id="p0-contribution">变动贡献与指标拆解</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M05 变动贡献分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md) | 计算互斥分组的增减额，核对分组变动加总后是否等于整体变动。 | 每个地区的销售额增减了多少，合起来如何解释整体变动？ |  |
+| [M06 多维贡献分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md) | 对同一变动分别按单维及交叉维度拆分，定位被汇总掩盖的组合。 | 整体变动是否集中在某个地区与渠道的组合？ |  |
+| [M07 递归下钻分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md) | 固定上级范围，逐层拆分并核对子级变动之和。 | 找到变化最大的地区后，哪些渠道贡献了该地区的变动？ |  |
+| [M08 指标因素拆解](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md) | 按已确认的指标算式拆分变化，对两个因素的交互作用做对称分摊。 | 销售额的变动中，销量和实际成交单价各贡献了多少？ |  |
+| [M09 结构效应分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md) | 将整体比率的变化拆为组内比率变化与各组分母占比变化。 | 整体转化率的变化中，各组自身转化率和各组流量占比各贡献了多少？ |  |
+| [M10 新增流失存量分解](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md) | 按实体是否在两期出现分组，分别计算新增、流失和续存实体的变动。 | 只在本期出现、只在基期出现、两期都出现的客户分别贡献了多少销售额变动？ |  |
+
+<Heading as="h3" id="p0-distribution">分布与集中度</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M11 帕累托分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md) | 按非负指标从高到低排序，计算累计占比，找出达到目标占比所需的对象数。 | 销售额排在前多少名的商品合计贡献了 80% 的销售额？ |  |
+| [M12 集中度分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md) | 用头部份额和份额平方和（HHI）量化集中程度。 | 销售额是否比上期更依赖少数头部客户？ |  |
+| [M13 长尾价值分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md) | 按累计份额界定头部，汇总其余对象的数量和价值。 | 排除头部商品后，长尾商品合计贡献了多少销售额？ |  |
+| [M14 特殊分布分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md) | 用分位数、零值比例和分箱结果检查偏态、零值聚集与长尾。 | 平均值背后是否有偏态、大量零值或长尾？ |  |
+
+<Heading as="h3" id="p0-anomaly">异常检测与诊断</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M15 动态基线异常检测](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md) | 从可比历史日期构造动态波动区间，再判断当前观测偏离多少。 | 和过去几周的周一相比，这个周一的订单量是否超出常见波动范围？ |  |
+| [M16 持续异常分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md) | 把相邻且同方向的异常连成区段，按最短持续时间筛选。 | 订单量是否已经连续几天低于各自的基线范围？ |  |
+| [M17 多维异常定位](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md) | 按互斥的维度组合计算基线偏差，同时比较异常程度和绝对差额。 | 订单量的异常变动集中在哪些地区与渠道的组合？ |  |
+| [M18 异常影响量分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md) | 汇总异常期间实际值与基线的差额，分别计算短缺和超出。 | 异常期间的实际订单量比基线少了多少？ |  |
+
+<Heading as="h3" id="p0-opportunity">机会发现</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M19 四象限机会分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md) | 用两项业务指标及各自阈值划分象限，筛选值得进一步查看的对象。 | 哪些高价值客群的服务覆盖率仍然偏低？ |  |
+| [M20 基准差距分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md) | 比较实际值与目标或可比基准，结合符合条件的人数估计差距规模。 | 如果各地区达到目标转化率，按当前流量分别能多转化多少人？ |  |
+| [M21 投入产出效率分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md) | 在统一口径下计算单位投入的产出，并区分收入回报和利润回报。 | 按同一核算口径比较，哪些渠道每投入一元带来的收入更高？ |  |
+| [M22 漏斗瓶颈分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md) | 统计有序步骤的流失与转化，估算改善单步对最终转化的影响。 | 从浏览到付款，哪一步流失人数最多，改善哪一步可能带来更多付款？ |  |
+
+<Heading as="h3" id="p0-segment">群体分析</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M23 特殊子群体发现](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md) | 按业务属性筛选差异群体，比较结果率并用独立样本复核。 | 按用户属性划分后，哪些群体样本量足够，转化率也明显偏高或偏低？ |  |
+| [M24 群体 Lift 分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md) | 用比值和百分点差表示群体结果率与指定基准之间的差异。 | 某群体的转化率是基准的多少倍，相差几个百分点？ |  |
+| [M25 群体稳定性分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md) | 在多个可比周期内用同类基准重复比较，检查差距的方向和幅度。 | 这个群体的转化优势在多个可比周期里都成立吗？ |  |
+
+<Heading as="h3" id="p0-association">关联分析</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M26 多变量相关分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md) | 计算数值变量两两之间的 Pearson 相关，并记录各对的有效样本数。 | 哪些数值变量与客单价呈线性关联，哪些变量彼此高度相关？ |  |
+| [M27 非线性关联分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md) | 结合原始散点与分箱后的结果，查看阈值、饱和或 U 形等关系。 | 折扣与销量的关系有没有阈值、饱和或 U 形趋势？ |  |
+| [M28 分层关联分析](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md) | 分别计算各层和整体的相关方向及强度，检查它们是否一致。 | 各地区内部的折扣与销量关系，和汇总后的关系是否一致？ |  |
+| [M29 辛普森悖论检查](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md) | 比较汇总差异与每个可比层的差异，用统一权重复核构成影响。 | A 的总转化率比 B 高时，在每个可比客群里是否都反过来？ |  |
+
+<Heading as="h3" id="p0-scenario">情景估算</Heading>
+
+| 方法 | 描述 | 适用场景 | 配图 |
+| --- | --- | --- | --- |
+| [M30 机会影响量估算](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md) | 在给定采用率、转化提升、单位收益和成本后估算净收益。 | 在给定采用率、转化提升和实施成本的情况下，这项改进可能带来多少净收益？ |  |
+
+<Heading as="h2" id="p1">P1 深度分析与验证</Heading>
+
+理解用户行为，验证观察到的差异，并评估干预效果。
+
+<Heading as="h3" id="p1-strategies">分析策略</Heading>
+
+| 策略 | 核心问题 | 状态 |
+| --- | --- | --- |
+| 行为分析 | 用户或业务对象经历了哪些过程？ | 【即将上线】 |
+| 假设验证 | 观察到的差异或规律是否可靠？ | 【即将上线】 |
+| 效果评估 | 某项业务策略或干预是否有效？ | 【即将上线】 |
+| 模式挖掘 | 数据中存在哪些隐含的结构和组合？ | 【即将上线】 |
+
+<Heading as="h3" id="p1-change">深度变化与归因分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M31 季节性分析 | 识别周期规律，避免错误判断增长或异常 | 【即将上线】 |
+| M32 趋势反转与动能分析 | 识别增长加速、减速及反转 | 【即将上线】 |
+| M33 量价结构分析 PVM | 区分价格、销量、产品组合因素 | 【即将上线】 |
+| M34 Shapley 贡献分解 | 分配多因素及交互项的数值贡献 | 【即将上线】 |
+| M35 分布漂移分析 | 发现不同时期的数据分布变化 | 【即将上线】 |
+| M36 多指标异常共现分析 | 发现同步出现的异常事件 | 【即将上线】 |
+
+<Heading as="h3" id="p1-behavior">行为与生命周期分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M37 路径分析 | 发现典型行为路径与关键流失节点 | 【即将上线】 |
+| M38 同期群分析 Cohort | 比较不同批次群体的生命周期表现 | 【即将上线】 |
+| M39 留存衰减分析 | 定位用户留存恶化的阶段 | 【即将上线】 |
+| M40 流失与回流分析 | 识别流失群体及回流规律 | 【即将上线】 |
+| M41 复购与消费周期分析 | 发现复购规律及用户消费周期 | 【即将上线】 |
+| M42 状态迁移分析 | 分析对象在不同生命周期状态间的转移 | 【即将上线】 |
+| M43 RFM 价值分层 | 基于最近消费、频率及金额识别群体 | 【即将上线】 |
+| M44 流程耗时与瓶颈分析 | 识别业务流程中耗时及阻塞环节 | 【即将上线】 |
+
+<Heading as="h3" id="p1-inference">统计推断与假设验证</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M45 置信区间分析 | 量化统计估计的不确定性 | 【即将上线】 |
+| M46 效应量分析 | 判断差异是否具有实际意义 | 【即将上线】 |
+| M47 均值差异检验 | 验证不同群体的均值差异 | 【即将上线】 |
+| M48 比例差异检验 | 验证转化率、留存率等比例差异 | 【即将上线】 |
+| M49 分类变量关联检验 | 判断分类变量之间的统计关联 | 【即将上线】 |
+| M50 多群体差异分析 | 比较多个群体，处理多重比较问题 | 【即将上线】 |
+| M51 分布差异检验 | 判断差异是否存在于整个分布 | 【即将上线】 |
+
+<Heading as="h3" id="p1-evaluation">实验与效果评估</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M52 干预前后分析 | 观察业务策略实施前后的变化 | 【即将上线】 |
+| M53 A/B 实验分析 | 根据随机对照数据估计实验效果 | 【即将上线】 |
+| M54 分层实验效果分析 | 识别不同群体中的实验效果差异 | 【即将上线】 |
+| M55 双重差分分析 DID | 在满足识别假设时估计干预效果 | 【即将上线】 |
+
+<Heading as="h3" id="p1-patterns">高级模式与因素分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M56 滞后关联分析 | 寻找可能存在的领先、滞后指标 | 【即将上线】 |
+| M57 偏相关分析 | 控制其他变量后探索关联 | 【即将上线】 |
+| M58 多因素回归分析 | 分析多个变量与目标的联合关系 | 【即将上线】 |
+| M59 关联规则与购物篮分析 | 发现商品、行为或事件之间的组合模式 | 【即将上线】 |
+| M60 聚类与群体结构分析 | 发现没有预定义标签的潜在群体结构 | 【即将上线】 |
+
+<Heading as="h2" id="p2">P2 预测与决策分析</Heading>
+
+预测未来表现，比较不同情景，并在约束条件下评估决策。
+
+<Heading as="h3" id="p2-strategies">分析策略</Heading>
+
+| 策略 | 核心问题 | 状态 |
+| --- | --- | --- |
+| 预测分析 | 未来可能发生什么？ | 【即将上线】 |
+| 情景分析 | 改变某个条件后，结果可能如何变化？ | 【即将上线】 |
+| 决策分析 | 给定目标、风险和约束，哪种方案更合适？ | 【即将上线】 |
+
+<Heading as="h3" id="p2-forecast">预测分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M61 趋势外推预测 | 基于历史趋势估算未来表现 | 【即将上线】 |
+| M62 季节性预测 | 综合趋势和季节规律 | 【即将上线】 |
+| M63 回归预测 | 利用相关变量预测目标数值 | 【即将上线】 |
+| M64 分类与概率预测 | 估算流失、转化等事件概率 | 【即将上线】 |
+| M65 需求预测 | 根据历史需求估算未来业务需求 | 【即将上线】 |
+| M66 生存与事件时间预测 | 预测流失、故障等事件发生时间 | 【即将上线】 |
+| M67 预测回测与误差分析 | 检查预测模型的泛化能力 | 【即将上线】 |
+
+<Heading as="h3" id="p2-scenario">情景与不确定性分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M68 What-if 分析 | 修改参数，观察业务指标变化 | 【即将上线】 |
+| M69 多情景分析 | 比较乐观、基准、悲观情景 | 【即将上线】 |
+| M70 敏感性分析 | 发现对结果影响最大的参数 | 【即将上线】 |
+| M71 盈亏平衡分析 | 找出成本与收益的平衡条件 | 【即将上线】 |
+| M72 蒙特卡洛模拟 | 估计不同不确定条件下的结果分布 | 【即将上线】 |
+| M73 压力测试 | 评估极端情景下的业务表现 | 【即将上线】 |
+
+<Heading as="h3" id="p2-decision">决策与优化分析</Heading>
+
+| 方法 | 用途 | 状态 |
+| --- | --- | --- |
+| M74 成本收益分析 | 比较方案的成本、收益与净价值 | 【即将上线】 |
+| M75 边际收益分析 | 寻找投入收益递减或效率变化 | 【即将上线】 |
+| M76 资源配置优化 | 在预算、容量等约束下分配资源 | 【即将上线】 |
+| M77 多准则决策分析 | 综合多个评价指标对方案排序 | 【即将上线】 |
+| M78 多目标权衡分析 | 识别不同目标之间的取舍 | 【即将上线】 |
+| M79 风险收益分析 | 综合潜在收益及不确定性 | 【即将上线】 |
+| M80 决策树分析 | 比较不同决策路径及预期结果 | 【即将上线】 |

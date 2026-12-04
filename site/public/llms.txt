@@ -27,6 +27,7 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [Define data semantics](https://ava.antv.vision/documentation/data/semantic/): Define business context with models, datasets, fields, relationships, and metrics. Includes a worked sales example and links to the API field reference.
 - [Analyze data](https://ava.antv.vision/documentation/analysis/overview/): Ask questions, get suggestions, and translate or execute queries separately.
 - [Analysis strategies](https://ava.antv.vision/documentation/analysis/strategies/): Choose direct analysis or iterative reasoning.
+- [Analysis methods](https://ava.antv.vision/documentation/analysis/methods/): Browse 13 strategies and 80 methods across P0–P2, with use cases and availability.
 - [Generate visualizations](https://ava.antv.vision/documentation/visualization/overview/): Recommend charts and generate GPT-Vis syntax and HTML.
 
 ## Configuration and execution engines
@@ -70,6 +71,7 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [补充业务语义](https://ava.antv.vision/zh/documentation/data/semantic/): 说明业务口径、字段映射与可复用指标，让分析更贴近实际业务。
 - [分析数据](https://ava.antv.vision/zh/documentation/analysis/overview/): 用自然语言提问，获得可检查的查询结果与分析结论。
 - [选择分析策略](https://ava.antv.vision/zh/documentation/analysis/strategies/): 根据问题复杂度，选择直接分析或多步迭代。
+- [分析方法](https://ava.antv.vision/zh/documentation/analysis/methods/): 查阅 P0–P2 的 13 个分析策略和 80 种方法，了解适用场景与建设状态。
 - [生成图表](https://ava.antv.vision/zh/documentation/visualization/overview/): 把分析结果或已有数据转换成合适的图表。
 - [连接模型](https://ava.antv.vision/zh/documentation/configuration/): 配置兼容 OpenAI 的服务、AI Gateway 或 AI SDK 模型。
 - [在浏览器中使用](https://ava.antv.vision/zh/documentation/browser/): 通过浏览器入口使用 JavaScript 引擎，避免引入 Node.js 依赖。
