@@ -50,6 +50,15 @@ function doiLink(label, rawDoi) {
   return doi ? webLink(label, 'https://doi.org/' + encodeURIComponent(doi).replace('%2F', '/')) : '';
 }
 
+function evidenceTable(text) {
+  const [caption, ...rows] = String(text).split('\n');
+  const [headers, ...values] = rows.map((row) => row.split('\t'));
+  if (!headers || headers.length < 2 || !values.length
+    || values.some((row) => row.length !== headers.length)) return null;
+  const line = (cells) => `| ${cells.map(markdown).join(' | ')} |`;
+  return [markdown(caption), '', line(headers), line(headers.map(() => '---')), ...values.map(line), ''];
+}
+
 function datedNotices(row) {
   const items = new Map();
   for (const [cutoff, events] of [['before', row.before_notice_events], ['after', row.after_notice_events]]) {
@@ -124,6 +133,11 @@ export function renderEvidence(result) {
       lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
         number ? `${role} · **${markdown(number)}**` : role, '');
       if (link) lines.push(link, '');
+      const table = candidate.anchor_kind === 'table' && candidate.text && evidenceTable(candidate.text);
+      if (table) {
+        lines.push(...table);
+        continue;
+      }
       const excerpt = candidate.excerpt || candidate.text;
       if (excerpt) {
         const quote = String(excerpt).split('\n').map((line) => `> ${markdown(line)}`).join('\n>\n');

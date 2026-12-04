@@ -1,0 +1,43 @@
+paper,row_label,task,success_pct,source_url
+yao,ReAct (avg),Pick,65,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),Clean,39,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),Heat,83,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),Cool,76,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),Look,55,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),Pick 2,24,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (avg),All,57,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3
+yao,ReAct (best of 6),Pick,92,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),Clean,58,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),Heat,96,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),Cool,86,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),Look,78,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),Pick 2,41,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+yao,ReAct (best of 6),All,71,https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4
+wang,ReAct (avg),Pick,65,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),Clean,39,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),Heat,83,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),Cool,76,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),Look,55,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),Pick 2,24,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (avg),All,57,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2
+wang,ReAct (best of 6),Pick,92,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),Clean,58,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),Heat,96,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),Cool,86,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),Look,78,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),Pick 2,41,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,ReAct (best of 6),All,71,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3
+wang,LTC (avg),Pick,89,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),Clean,91,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),Heat,93,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),Cool,97,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),Look,96,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),Pick 2,67,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (avg),All,90,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10
+wang,LTC (best of 3),Pick,92,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),Clean,97,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),Heat,96,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),Cool,100,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),Look,100,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),Pick 2,76,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11
+wang,LTC (best of 3),All,91,https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11

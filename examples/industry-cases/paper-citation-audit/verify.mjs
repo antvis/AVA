@@ -19,6 +19,8 @@ const noticeQuery = '02-review-timeline';
 const gapsQuery = '03-missing-identifiers';
 const benchmarkQuery = '04-retraction-chronology';
 const evidenceQuery = '05-evidence-shortlist';
+const agentSourceQuery = '07-agent-baseline-source';
+const agentComparisonQuery = '08-agent-baseline-comparison';
 const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
   'check_correction', 'check_notice_citation', emptyStatus];
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -184,6 +186,9 @@ assert.equal(react[0].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.SS0.S
 assert.equal(react[2].anchor_kind, 'table');
 assert.equal(react[2].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1');
 assert.match(renderEvidence({ data: react }), /\[打开原文表格\]/);
+const tableEvidence = renderEvidence({ data: [{ ...react[2], text: 'Table 3\nMethod\tAll\nReAct (avg)\t57' }] });
+assert.match(tableEvidence, /\| Method \| All \|\n\| --- \| --- \|/);
+assert.ok(tableEvidence.includes('| ReAct \\(avg\\) | 57 |'));
 const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
 assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
 assert.equal(tableware[0].citation_binding, 'jats');
@@ -205,6 +210,42 @@ const pastedEvidence = renderEvidence({ data: [{
 assert.match(pastedEvidence, /引文和书目 DOI 由你从稿件中选定/);
 assert.match(pastedEvidence, /> The tableware effect was 0\.29\./);
 assert.match(pastedEvidence, /<summary>查看所在段落<\/summary>/);
+
+const agentExpected = JSON.parse(read('agent-benchmark/expected.json'));
+const scoreKey = (paper, label, task) => JSON.stringify([paper, label, task]);
+const agentScores = new Map([...readTable(read('agent-benchmark/sample.csv')).records()].map(
+  (row) => [scoreKey(row.paper, row.row_label, row.task), row],
+));
+assert.equal(agentScores.size, 42);
+assert.equal(agentExpected[agentSourceQuery].length, 14);
+for (const row of agentExpected[agentSourceQuery]) {
+  const original = agentScores.get(scoreKey('yao', row.row_label, row.task));
+  const cited = agentScores.get(scoreKey('wang', row.row_label, row.task));
+  assert.equal(row.status, 'match');
+  assert.equal(row.source_pct, Number(original.success_pct));
+  assert.equal(row.quoted_pct, row.source_pct);
+  assert.equal(row.quoted_pct, Number(cited.success_pct));
+  assert.equal(row.source_url, original.source_url);
+  assert.equal(row.quoted_url, cited.source_url);
+}
+const agentComparison = agentExpected[agentComparisonQuery];
+assert.equal(agentComparison.length, 7);
+const scoreInWang = (label, task) => Number(agentScores.get(scoreKey('wang', label, task)).success_pct);
+for (const row of agentComparison) {
+  const baselineAvg = scoreInWang('ReAct (avg)', row.task);
+  const baselineBest = scoreInWang('ReAct (best of 6)', row.task);
+  const ltcAvg = scoreInWang('LTC (avg)', row.task);
+  const ltcBest = scoreInWang('LTC (best of 3)', row.task);
+  assert.deepEqual([row.react_avg, row.react_best, row.ltc_avg, row.ltc_best],
+    [baselineAvg, baselineBest, ltcAvg, ltcBest]);
+  assert.deepEqual([row.average_gap_pp, row.best_gap_pp, row.mixed_gap_pp],
+    [ltcAvg - baselineAvg, ltcBest - baselineBest, ltcBest - baselineAvg]);
+  assert.equal(row.status, 'complete');
+}
+const overallAgentScores = agentComparison.find((row) => row.task === 'All');
+assert.deepEqual([overallAgentScores.react_avg, overallAgentScores.react_best,
+  overallAgentScores.ltc_avg, overallAgentScores.ltc_best], [57, 71, 90, 91]);
+assert.deepEqual(agentComparison.filter((row) => row.best_gap_pp === 0).map((row) => row.task), ['Heat', 'Pick']);
 
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
@@ -296,6 +337,8 @@ if (values['ava-cli']) {
       { [benchmarkQuery]: benchmark.sample });
     verifyCsvInAva('open-paper evidence shortlist', fileURLToPath(new URL('evidence/sample.csv', import.meta.url)),
       { [evidenceQuery]: shortlist });
+    verifyCsvInAva('Agent benchmark scores and provenance',
+      fileURLToPath(new URL('agent-benchmark/sample.csv', import.meta.url)), agentExpected);
     if (values['benchmark-full']) {
       verifyCsvInAva('full chronology benchmark', resolve(values['benchmark-full']), { [benchmarkQuery]: benchmark.full });
     }

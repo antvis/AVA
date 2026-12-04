@@ -23,7 +23,7 @@ python -m pip install -r evidence/requirements.txt
 python find_evidence.py --claim "ReAct achieved a 71% overall success rate on ALFWorld with the best of six prompts." --doi "10.48550/arxiv.2210.03629" --cited react-v3.html --out evidence-local.csv
 ```
 
-将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选保留表题、列名和各行数值。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
+将 `evidence-local.csv` 交给上节的 AVA 查询和报告命令。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选按原表的行列显示。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
 
 ## 从 JATS 稿件批量核查
 
@@ -34,11 +34,16 @@ python -m pip install -r evidence/requirements.txt
 python find_evidence.py my-requests.json --papers my-articles --out evidence-local.csv
 ```
 
-用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑全部样例时，将下表的源文件保存到同一个目录，用 `evidence/demo-requests.json` 运行。加 `--metadata-only` 可复现随包 CSV。Agent 例的书目对应关系已手工核过，运行时用 arXiv 页面中的版本标识核对被引全文。
+用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑随包候选时，将 ReAct 的 HTML 与四个 XML 文件保存到同一个目录，用 `evidence/demo-requests.json` 运行。加 `--metadata-only` 可复现随包 CSV。Agent 例的引用对应关系已手工核过，运行时用 arXiv 的版本标识核对被引全文。
+
+## 源文件和版本
+
+重建 [Agent 分数对照表](../EVIDENCE.md#在-ava-中复跑)用前两份 HTML。
 
 | 文件名 | 原文及下载 | 本次输入 SHA-256 |
 | --- | --- | --- |
 | `react-v3.html` | [Yao 等，2023 版本](https://arxiv.org/abs/2210.03629v3) · [HTML](https://arxiv.org/html/2210.03629v3) | `196e152afc40784aac059e66a7ceb06d5e1dcef21fe15ae33d9be5a85474d391` |
+| `ltc-v3.html` | [Wang 等，2024 预印本版本](https://arxiv.org/abs/2310.01444v3) · [HTML](https://arxiv.org/html/2310.01444v3) | `31c0cc8cabccef6de46b65f8610540e8cee9deca03c542351ec938b10c871fb4` |
 | `plates-2019.xml` | [Kosīte 等，2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6714429) | `86b531d43e2c73f8bcd2c32c84ce0878dfecbbde0f0c017174941111333bda08` |
 | `cochrane-2015.xml` | [Hollands 等，2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579823/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4579823) | `bfcd800ce6cdc636d7595ac2161cdbde68ac5c908ecc01a5a92c7f3243ddda5f` |
 | `heavy-2023.xml` | [Tal 等，2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10456203/) · [XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10456203) | `0813936ae445669788a6c3eeb127ce7ea6a1cafc8c01f8c8bdc7818f22a359d0` |

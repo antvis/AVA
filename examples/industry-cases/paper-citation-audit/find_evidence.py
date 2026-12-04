@@ -218,7 +218,8 @@ def html_table_text(table):
     if any(len(row) != len(rows[0]) or any(cell.has_attr("colspan") or cell.has_attr("rowspan") for cell in row)
            for row in rows):
         return ""
-    return "\n".join([html_text(caption), *(" | ".join(map(html_text, row)) for row in rows)])
+    # html_text collapses cell whitespace, so tabs can safely separate cells.
+    return "\n".join([html_text(caption), *("\t".join(map(html_text, row)) for row in rows)])
 
 
 def arxiv_passages(article):

@@ -1,19 +1,59 @@
-# ReAct 在 ALFWorld 上的 71% 是怎么算的？
+# 查清 Agent 论文里的对比分数
 
-ALFWorld 用文字指令考 Agent 能否完成多步任务，例如找到物品并把它放到指定位置。Wang 等人用 ReAct 作对照，表 1 从原论文转录了它的最佳成绩和平均成绩。 [Wang 等人的表 1](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3) · [注明来源的脚注](https://arxiv.org/html/2310.01444v3#S4.SS3.SSS0.Px1.p1.1)
+ALFWorld 用文字指令考 Agent 能否完成多步任务，例如找到物品并把它放到指定位置。Wang 等人的论文报告 LTC 的最佳总成功率为 91%，并引用了 ReAct 的两行成绩。写实验对比时，91% 应该和哪一行比？ [Wang 等人的表 1](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11) · [注明引用来源的脚注](https://arxiv.org/html/2310.01444v3#S4.SS3.SSS0.Px1.p1.1)
 
-## 顺着引文查两处
+## 先核对基线有没有抄对
 
-1. **结果段，AVA 排第 1。** ReAct 在 134 个未见的 ALFWorld 任务上做评测。结果段把 71% 写在表现最好的一次试验上。 [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1) · [评测设定](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px1.p1.1)
-2. **表 3，AVA 排第 3。** 查 `All` 列就能对照两种统计口径。 [ReAct 表 3](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1)
+[来源对照查询](queries/07-agent-baseline-source.sql)按任务和原表行名配对。两行各有六个分项及一个总成绩，**14 个数都与 ReAct 原表一致**。例如 `All` 列的 `ReAct (avg)` 是 57%，`ReAct (best of 6)` 是 71%。两行都保留，后面的比较才看得出口径差异。 [ReAct 表 3](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1) · [Wang 等人的引用行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3)
 
-| 表 3 的行 | ALFWorld 总成功率 |
-| --- | ---: |
-| ReAct (best of 6) · 六套提示中最好的一套 | 71% |
-| ReAct (avg) · 六套提示取平均 | 57% |
+## 再看换一行会差多少
 
-稿件若引用 71%，写明「六套提示中最佳一套」。拿同一个新方法和这两行分别作差，得出的提升幅度会差 14 个百分点。
+[分数比较查询](queries/08-agent-baseline-comparison.sql)在 Wang 等人的表 1 内做减法。总成绩直接取原表 `All` 列，单位是百分点。
+
+| 比法 | LTC | ReAct | 差值 |
+| --- | ---: | ---: | ---: |
+| 平均对平均 | 90% | 57% | +33 |
+| 最佳对最佳 | 91% | 71% | +20 |
+| LTC 最佳对 ReAct 平均 | 91% | 57% | +34 |
+
+把 LTC 的最佳值拿去和 ReAct 的均值比，会比「最佳对最佳」多报 **14 个百分点**。分项也会改写结论。拿取物品的 Pick 和加热物品的 Heat，均值分别相差 24 和 10 个百分点，最佳成绩却各自打平。LTC 的最佳值从三次里选，ReAct 从六套提示里选。表内差值用来核对引用和比较口径。 [LTC 均值行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10) · [LTC 最佳行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11)
+
+最快的独立复核是打开表 1，找到两行 `best` 的 `All` 列，手算 91 − 71 = 20，再到 ReAct 表 3 核对 71 的来源。
+
+## 在 AVA 中复跑
+
+在案例根目录运行，使用 Node.js 22.13 或更新版本。首次使用这个版本时，先联网缓存 AVA 4.0.2。
+
+```powershell
+npm.cmd exec --yes --package=@antv/ava@4.0.2 -- ava --help
+```
+
+缓存好以后，下面的命令在本地查询随包 CSV。
+
+```powershell
+$agentData = npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava source agent-benchmark/sample.csv --engine duckdb | ConvertFrom-Json
+if (-not $agentData.datasetId) { throw 'AVA 未返回 datasetId' }
+try {
+  $sourceCheck = npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava query $agentData.datasetId --dsl '@queries/07-agent-baseline-source.sql' | ConvertFrom-Json
+  $sourceCheck.data | Format-Table task,row_label,source_pct,quoted_pct,status
+  $comparison = npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava query $agentData.datasetId --dsl '@queries/08-agent-baseline-comparison.sql' | ConvertFrom-Json
+  $comparison.data | Format-Table task,average_gap_pp,best_gap_pp,mixed_gap_pp,status
+} finally {
+  npm.cmd exec --offline --yes --package=@antv/ava@4.0.2 -- ava dispose $agentData.datasetId
+}
+```
+
+在 macOS 或 Linux 上可使用同样的 AVA 命令。把 `npm.cmd` 换成 `npm`，将 `source` 返回的 `datasetId` 填入两条 `query` 和最后的 `dispose` 命令。 [两条查询的预期结果](agent-benchmark/expected.json)
+
+[随包 CSV](agent-benchmark/sample.csv)有 42 行，每行对应一篇论文、一条原表记录和一个任务列。`paper` 标明论文，`row_label` 保留原表行名，`success_pct` 是原表成功率，`source_url` 直接跳到该行。重新取数时，把两篇指定版本的 arXiv 正文保存为 HTML，用 [取数脚本](build_agent_scores.py)重建。
+
+```sh
+python -m pip install -r evidence/requirements.txt
+python build_agent_scores.py --react react-v3.html --ltc ltc-v3.html --out agent-scores.csv
+```
+
+本次取数使用的网页版本及 SHA-256 见[来源表](evidence/README.md#源文件和版本)。公开使用范围见[数据署名表](DATA_LICENSES.md)。
 
 ## 查自己的稿件
 
-复制待查的英文主张和参考文献 DOI，把被引论文的 arXiv HTML 或 JATS XML 交给脚本。报告给出候选位置及本地全文中的原句或表格，方便核对。只有 DOI 时，报告保留书目链接并标为「全文待核查」。 [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)
+复制待查的英文主张和参考文献 DOI，把被引论文的 arXiv HTML 或 JATS XML 交给脚本。在这个例子里，候选第 1 条是写明最佳试验及 71% 的结果段，第 3 条是列出均值和最佳值的原表。只有 DOI 时，报告保留书目链接并标为「全文待核查」。 [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1) · [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)
