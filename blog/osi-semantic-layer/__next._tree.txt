@@ -6,4 +6,4 @@
 3:[["children",{"s":{"n":"slug","t":"d","k":"osi-semantic-layer","s":[]},"h":131168,"c":"$Q4"}]]
 2:[["children",{"s":"blog","h":262208,"c":"$Q3"}]]
 1:[["children",{"s":"(en)","h":262192,"c":"$Q2"}]]
-0:{"b":"P7zfPTf6dxDC0bSUuy02Y","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"RH0h2-Yv-i5r2VeNDL4O5","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
