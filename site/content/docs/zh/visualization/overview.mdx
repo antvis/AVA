@@ -38,7 +38,7 @@ const chart = await ava.visualize({
 | `config` | JSON 形式的 GPT-Vis 图表配置。 | 保存、修改配置，或在应用中交给 GPT-Vis 渲染。 |
 | `html` | 包含配置与渲染器初始化代码的独立 HTML 文档。 | 保存为 HTML 文件，再用浏览器打开。 |
 
-生成的 HTML 从 CDN 加载固定版本 GPT-Vis 1.3.1 并调用其渲染器，查看时需要能够访问该 CDN。
+生成的 HTML 从 CDN 加载固定版本 GPT-Vis 1.4.1 并调用其渲染器，查看时需要能够访问该 CDN。
 
 数据为空或没有推荐出图表时，返回 `null`；图表生成出错则抛出错误，不会将错误转换成 `null`。
 

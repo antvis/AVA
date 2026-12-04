@@ -1,6 +1,8 @@
 # Visualization
 
-Verified against the published `@antv/gpt-vis` **1.3.1** package (2026-11-09). Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
+AVA renders with the published `@antv/gpt-vis` **1.4.1** package. Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
+
+Before choosing the chart type for an analysis question, check the [analysis methods](../SKILL.md#methods) for a match. For a match, open its `Visualization` section and use its `gpt-vis` template as the starting point. The field mapping below describes how to render the resulting chart.
 
 ## Spec and Field Mapping
 
@@ -34,7 +36,7 @@ Sankey flows must be acyclic. `config.type` is filled from `chartType`. Put unit
 
 ## Themes and Styles
 
-In 1.3.1, `config.theme` accepts `default`/`light`, `dark`, `academy`, `gpt-vis`, `midnight`, `paper`, `product`, `neon-circuit`, `terra-print`, `mono-signal`, `candy-pop`, `pop`, or `bauhaus`. Use `default` without a style request. For custom branding, pass a complete ThemeSpec object (supported since 1.3.0): required `id` and `label`, optional `description`, `baseTheme`, `tokens`, `style`, and `charts`.
+`config.theme` accepts `default`/`light`, `dark`, `academy`, `gpt-vis`, `midnight`, `paper`, `product`, `neon-circuit`, `terra-print`, `mono-signal`, `candy-pop`, `pop`, or `bauhaus`. Use `default` without a style request. For custom branding, pass a complete ThemeSpec object (supported since 1.3.0): required `id` and `label`, optional `description`, `baseTheme`, `tokens`, `style`, and `charts`.
 
 `id` does not register a custom theme name: reuse the full object in each chart's `config.theme`. Overrides resolve as built-in defaults → `tokens` → theme `style` → `charts[type].style` → chart `config.style`. Nested objects merge; arrays replace. In a report, set each section's `chart.config.theme`.
 
@@ -83,6 +85,24 @@ For result rows `[{"region":"East","total":25},{"region":"West","total":20}]`, m
   }
 }
 ```
+
+## Build a Method Chart
+
+Use the selected method's primary view for the question it answers. Add a companion panel when it shows different evidence, such as raw levels next to indexed trends or step losses next to a funnel scenario. Keep scales and units aligned wherever the comparison depends on them.
+
+Bind the view to the verified result for that comparison. Keep full-scope totals, thresholds, and denominators when showing selected rows. Build the plotted values, titles, and annotations from the same result. Include the material support or coverage in the chart or adjacent table. For a series with missing dates or values, plot finite observations and split at gaps. If a date would disappear from a categorical axis, use a numeric elapsed-time axis to preserve the interval.
+
+Derive the domain and label positions from the current data, including any reference mark and label columns. Use short category labels and format amounts, rates, and shares for display while keeping the calculation precision in the evidence. Use `threshold` for a numeric cutoff annotation, and `highlight` for rows in a simple bar or column chart. An annotation tied to a data point needs an observed anchor.
+
+Method templates inherit the GPT-Vis default theme. Keep color roles consistent across panels and adapt explicit colors when the user asks for another theme. GPT-Vis 1.4.1 assigns ordinal colors in group order, so generate the palette after sorting and filtering.
+
+```js
+const colorByDirection = { '增加': '#5B6CFF', '减少': '#EF6A6A', '持平': '#667085' };
+const groups = [...new Set(config.data.map((row) => row.group))];
+config.style = { ...config.style, palette: groups.map((group) => colorByDirection[group]) };
+```
+
+Render each native object as `{ "chartType": config.type, "config": config }` with `ava viz --spec`. For a report, use `chartFields` or `chartConfigField` to bind the recorded result. Preview at the delivery width and check that the units, comparison, and visible marks agree with the evidence. If a chart cannot show the comparison faithfully, use the verified table and explain the unavailable view.
 
 ## Render and Inspect
 
