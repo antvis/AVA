@@ -1,0 +1,10 @@
+:HL["/_next/static/chunks/18tc5dsvzyyc7.css","style"]
+:HL["/_next/static/chunks/1vn1jqmu76jsd.css","style"]
+:HL["/_next/static/chunks/03cyzgofmacb6.css","style"]
+:HL["/_next/static/chunks/076cma_2xr185.css","style"]
+:HL["/blog/images/data-analysis-methods.webp","image"]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":{"n":"slug","t":"d","k":"data-analysis-methods","s":[]},"h":131168,"c":"$Q4"}]]
+2:[["children",{"s":"blog","h":262208,"c":"$Q3"}]]
+1:[["children",{"s":"(en)","h":262192,"c":"$Q2"}]]
+0:{"b":"P7zfPTf6dxDC0bSUuy02Y","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
