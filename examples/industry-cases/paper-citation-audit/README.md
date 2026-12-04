@@ -1,6 +1,6 @@
 # 科研论文投稿前的引用核查
 
-一篇 Agent 论文报告了 91% 的成功率。引用 ReAct 作对照时，应当用原文哪一行？这个案例用 AVA 对照两篇论文的结果表，再算换一种比较口径会差多少。
+这是 AVA #1130 的行业分析案例，帮作者在交稿前查清稿件中的数字来自哪篇论文、原表哪一行。示例先核对 Wang 等人的论文引用了 ReAct 的哪些分数，再比较不同的取值口径。
 
 **核对基线，再比较实验结果。** ReAct 的 **71%** 是六套提示中的最佳值，**57%** 是均值。AVA 逐格对照来源，查到 14 个引用数值全部相符。用 91% 分别作差，得到 +20 和 +34 个百分点。 [Agent 示例和两条 AVA 查询](EVIDENCE.md)
 
@@ -104,6 +104,8 @@ node prepare.mjs my-references.csv retraction_watch.csv review.csv --before 2026
 2. 对照公告 `17994` 与 `19228`。原刊于 2018-04-13 发出关切声明，2018-09-19 撤稿。审稿人可以把两个公告日期与上述截点直接比较。 [关切声明](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2678473) · [撤稿公告](https://jamanetwork.com/journals/jamapediatrics/fullarticle/2703492)
 3. `node verify.mjs` 从 CSV 独立重算覆盖、状态和正文位置。追加 `--ava-cli /path/to/ava/lib/cli/index.js` 可在 AVA 里核对稿件和真实引用样本。[回归测试](verify.mjs)覆盖撤稿后恢复、同日公告、日期订正和仅旧快照命中。
 
-## AI 使用
+## AI 使用策略报告
 
-Codex 协助提取公开 JATS 书目、编写查询和检索脚本、整理复核文档。逐篇对照源 XML 的引用计数和正文位置，并对照期刊原文与公告。稿件案例用独立 JavaScript 与 AVA 4.0.2 对账，全量公告回放用 Python 与 AVA 的 SQL 双算。证据案例用公开标注测试拆分核对排序，通过实例复核原句是否来自对应全文和段落。
+Codex 协助提取公开 JATS 书目、编写 SQL 和检索脚本、制作浏览器演示。Agent 成绩逐格核对两篇论文原表。引用位置对照原始 XML，稿件结果用 JavaScript 独立对账，公告回放及检索评测用 Python 复算，再与 AVA 4.0.2 的查询输出比较。
+
+试过让词形相似度在全部证据候选中重排。487 条有标注的测试引用中，前十命中从 308 降到 306。最终只在初排前十条内重排，保留原候选范围，并复测首条和前三条的命中数。 [排序评测](evidence/README.md#排序及独立测试)

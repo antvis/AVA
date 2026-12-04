@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>换一行基线，差多少？ · AVA Agent 论文案例</title>
+  <title>论文引用核查 · ReAct 的 57% 和 71%</title>
   <style>
     :root {
       color-scheme: light;
@@ -86,8 +86,8 @@
 <body>
   <main>
     <header>
-      <h1>换一行基线，差多少？</h1>
-      <p>两篇 Agent 论文在 ALFWorld 上的成功率。切换比较口径，再打开原表核对。</p>
+      <h1>引用 ReAct，选哪一行？</h1>
+      <p>Wang 等人的 LTC 论文引用了 ReAct 的两行成绩。用 AVA 对照原表，再算换一种取值口径会差多少。</p>
     </header>
 
     <section class="workbench" aria-label="ALFWorld 实验结果对照">
@@ -136,9 +136,9 @@
 
       <div class="evidence">
         <nav class="sources" aria-label="查询原表">
-          <a id="react-source" href="https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4" target="_blank" rel="noopener noreferrer">ReAct 原表</a>
-          <a id="ltc-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11" target="_blank" rel="noopener noreferrer">LTC 报分行</a>
-          <a id="quoted-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3" target="_blank" rel="noopener noreferrer">Wang 等人引用的 ReAct 行</a>
+          <a id="react-source" href="https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4" target="_blank" rel="noopener noreferrer">ReAct 的原始成绩</a>
+          <a id="ltc-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11" target="_blank" rel="noopener noreferrer">LTC 的实验成绩</a>
+          <a id="quoted-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3" target="_blank" rel="noopener noreferrer">LTC 论文引用的 ReAct 成绩</a>
         </nav>
         <p class="small" id="copy-check"></p>
       </div>
@@ -191,7 +191,7 @@
       const conditions = {
         average: '两边都使用论文表中的平均成功率。',
         best: '最佳值取自 LTC 三次试验、ReAct 六套提示。差值按原表计算。',
-        mixed: '用 LTC 的最佳值减 ReAct 的均值。与最佳对最佳相比，差值变化 ' +
+        mixed: '演示写稿时混用口径。换用 ReAct 的均值后，差值变化 ' +
           signed.format(row.mixed_gap_pp - row.best_gap_pp) + ' 个百分点。'
       };
       byId('condition').textContent = conditions[mode];
