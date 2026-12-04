@@ -32,9 +32,11 @@ flowchart LR
 ### 2.1 数据集来源、引用与许可
 - **本地文件路径**：`data/online-retail/online_retail_oct_nov_2011.csv`（10.8 MB，144,159 行，覆盖 2011-10-01 至 2011-11-30 两个完整自然月，货币单位：英镑 GBP £）。
 - **业务背景**：英国注册线上非实体店零售商（主营独特全场景礼品与家居装饰，兼具英国本土零售与欧洲/海外批发客户）的真实交易明细。
-- **学术引用**：
-  > Chen, Daqing. (2015). *Online Retail*. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33
-- **数据许可证**：Creative Commons Attribution 4.0 International (**CC BY 4.0**)。
+- **数据来源**：[UCI Machine Learning Repository：Online Retail（dataset 352）](https://archive.ics.uci.edu/dataset/352/online+retail)。
+- **学术引用（署名信息）**：Chen, Daqing. (2015). *Online Retail* [Dataset]. UCI Machine Learning Repository. DOI：[10.24432/C5BW33](https://doi.org/10.24432/C5BW33)。
+- **数据许可证**：UCI 官方页面明确标注原始数据采用 [Creative Commons Attribution 4.0 International（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/)许可，[法律文本](https://creativecommons.org/licenses/by/4.0/legalcode)见 Creative Commons 官网。该许可允许为任何目的公开分享和改编，包括在 AVA 官网及公开仓库中公开、复制和分发，但**必须保留署名、提供许可证链接并注明修改**，且不得暗示 UCI 或作者为本案背书。
+- **本次加工/修改声明**：本次对原始数据的加工为按 `InvoiceDate` 筛选 `2011-10-01` 至 `2011-11-30`（含首尾日期）的记录并整理为上述 CSV 子集，共 144,159 行；未向该 CSV 增删字段或改写原始字段值。在此基础上新增了 `queries/` 下的分析 SQL、[results.md](results.md) 和本 README 等分析文档。第 2.3 节及 SQL 中对取消发票、非 `C` 负数量行和零元行的保留、剔除或分层属于分析指标与对账口径，并未从公开 CSV 中删除这些记录。
+- **公开范围与权利声明**：AVA 官网和公开仓库可以公开上述时间窗口的数据子集及新增的 SQL、结果和分析文档。公开与再分发时，须继续保留上述 UCI 来源、作者 Chen, Daqing、DOI、CC BY 4.0 许可证链接和本修改声明；如后续还有修改，应进一步注明修改内容。本案例不主张原始数据的所有权，原始数据的许可与权属不因本次加工或新增分析材料而转移。
 
 ### 2.2 行粒度与字段字典
 - **数据行粒度**：每一行代表一张发票（`InvoiceNo`）下的一条商品或费用明细（`StockCode`）；同一 `InvoiceNo` 可包含多行明细，统计订单数必须使用 `COUNT(DISTINCT InvoiceNo)`。
