@@ -57,7 +57,6 @@ function hasData(data: unknown): boolean {
  */
 export class AVA extends EventEmitter {
   private readonly llmConfig: LLMConfig;
-  private readonly contentLLMConfig: LLMConfig;
   private readonly engineConfig: EngineConfig;
   engine: AnalysisEngine | null = null;
   private dataSchema: Schema | null = null;
@@ -66,8 +65,7 @@ export class AVA extends EventEmitter {
 
   constructor(config: AVAConfig) {
     super();
-    this.llmConfig = config.llm;
-    this.contentLLMConfig = withOutputLanguage(config.llm, config.outputLanguage);
+    this.llmConfig = withOutputLanguage(config.llm, config.outputLanguage);
     this.engineConfig = config.engine ?? { type: 'duckdb' };
   }
 
@@ -286,7 +284,7 @@ export class AVA extends EventEmitter {
         emit: (event: AnalysisEvent) => emit(this, event),
         dataModel: await this.getDataModel(signal),
         engine: this.engine,
-        llm: this.contentLLMConfig,
+        llm: this.llmConfig,
         signal,
       };
       result = await analyze(query, config, runtime);
@@ -406,7 +404,7 @@ export class AVA extends EventEmitter {
     const chartType = await adviseChartType(query, dataInfo, this.llmConfig, signal);
     if (!chartType) return null;
 
-    const config = await generateVisualizationConfig(chartType, data, query, this.contentLLMConfig, signal);
+    const config = await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
     return vizInputSchema.parse({ chartType, config });
   }
 
@@ -434,8 +432,8 @@ export class AVA extends EventEmitter {
       const dataModel = await this.getDataModel(signal);
       // Keep the three-argument call shape when no signal is supplied.
       result = signal
-        ? await generateSuggestions(this.contentLLMConfig, dataModel, count, signal)
-        : await generateSuggestions(this.contentLLMConfig, dataModel, count);
+        ? await generateSuggestions(this.llmConfig, dataModel, count, signal)
+        : await generateSuggestions(this.llmConfig, dataModel, count);
     } catch (error) {
       emit(this, new LifecycleEvent(LifecycleEventType.SUGGEST_END, { error: serializeError(error) }));
 

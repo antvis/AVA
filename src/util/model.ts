@@ -15,7 +15,7 @@ export function languageModel(llm: LLMConfig): Exclude<LanguageModel, string> {
   return createOpenAI({ apiKey: llm.apiKey, baseURL: llm.baseURL }).chat(llm.model);
 }
 
-/** Wrap only models used for human-readable content; execution engines keep their original config. */
+/** Wrap the configured model with the instance-level output language policy. */
 export function withOutputLanguage(llm: LLMConfig, value?: string): LLMConfig {
   const language = normalizeOutputLanguage(value);
   if (!language) return llm;
