@@ -47,6 +47,8 @@ export interface AVAConfig {
   llm: LLMConfig;
   /** Engine selection and options (defaults to the DuckDB engine when omitted) */
   engine?: EngineConfig;
+  /** Language tag for generated human-readable content; omitted preserves legacy behavior. */
+  outputLanguage?: string;
 }
 
 // Data contracts keep input defaults optional and normalized outputs explicit.
@@ -269,6 +271,7 @@ export interface AnalysisRuntime {
   dataModel: DataModel;
   engine: AnalysisEngine;
   llm: LLMConfig;
+  outputLanguage?: string;
   /** Cancels analysis and is forwarded to model requests and engine operations. */
   signal?: AbortSignal;
 }

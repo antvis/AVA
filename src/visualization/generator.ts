@@ -7,6 +7,7 @@
 import { generateText } from 'ai';
 import { z } from 'zod';
 
+import { buildLanguageInstruction } from '../util/language';
 import { languageModel } from '../util/model';
 import { vizInputSchema } from '../contracts';
 
@@ -61,7 +62,8 @@ export async function generateVisualizationConfig(
   data: unknown,
   query: string,
   llmConfig: LLMConfig,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  outputLanguage?: string
 ): Promise<unknown> {
   const chartSchema = vizInputSchema.options.find((schema) => schema.shape.chartType.value === chartType)!;
   const prompt = `你是一个 GPT-Vis 可视化专家。根据图表类型、数据和用户查询，生成对应的 GPT-Vis 配置。
@@ -88,7 +90,7 @@ ${JSON.stringify(z.toJSONSchema(chartSchema.shape.config, { io: 'input' }))}
 
 1. 只使用给定数据，保留数值和单位。数值字段必须是 number，单位可写在标题或标签中
 2. 根据数据特征生成合适的标题，不要设置宽高
-3. 直接输出 JSON，不要生成 HTML、代码块或说明文字`;
+3. 直接输出 JSON，不要生成 HTML、代码块或说明文字${outputLanguage ? `\n\n${buildLanguageInstruction(outputLanguage)}` : ''}`;
 
   const { text } = await generateText({
     model: languageModel(llmConfig),

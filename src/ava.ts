@@ -12,6 +12,7 @@ import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
 import { serializeError } from './util/error';
+import { normalizeOutputLanguage } from './util/language';
 import { throwIfAborted } from './util/abort';
 
 import type { LanguageModelUsage } from 'ai';
@@ -56,6 +57,7 @@ function hasData(data: unknown): boolean {
  */
 export class AVA extends EventEmitter {
   private readonly llmConfig: LLMConfig;
+  private readonly outputLanguage?: string;
   private readonly engineConfig: EngineConfig;
   engine: AnalysisEngine | null = null;
   private dataSchema: Schema | null = null;
@@ -65,6 +67,7 @@ export class AVA extends EventEmitter {
   constructor(config: AVAConfig) {
     super();
     this.llmConfig = config.llm;
+    this.outputLanguage = normalizeOutputLanguage(config.outputLanguage);
     this.engineConfig = config.engine ?? { type: 'duckdb' };
   }
 
@@ -284,6 +287,7 @@ export class AVA extends EventEmitter {
         dataModel: await this.getDataModel(signal),
         engine: this.engine,
         llm: this.llmConfig,
+        ...(this.outputLanguage ? { outputLanguage: this.outputLanguage } : {}),
         signal,
       };
       result = await analyze(query, config, runtime);
@@ -403,7 +407,9 @@ export class AVA extends EventEmitter {
     const chartType = await adviseChartType(query, dataInfo, this.llmConfig, signal);
     if (!chartType) return null;
 
-    const config = await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
+    const config = this.outputLanguage
+      ? await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal, this.outputLanguage)
+      : await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
     return vizInputSchema.parse({ chartType, config });
   }
 
@@ -430,7 +436,9 @@ export class AVA extends EventEmitter {
     try {
       const dataModel = await this.getDataModel(signal);
       // Keep the three-argument call shape when no signal is supplied.
-      result = signal
+      result = this.outputLanguage
+        ? await generateSuggestions(this.llmConfig, dataModel, count, signal, this.outputLanguage)
+        : signal
         ? await generateSuggestions(this.llmConfig, dataModel, count, signal)
         : await generateSuggestions(this.llmConfig, dataModel, count);
     } catch (error) {

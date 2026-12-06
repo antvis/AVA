@@ -4,6 +4,7 @@
 
 import { generateText } from 'ai';
 
+import { buildLanguageInstruction } from '../util/language';
 import { languageModel } from '../util/model';
 import { stringifyDataModel } from '../util/data-model';
 
@@ -16,7 +17,8 @@ export async function generateSuggestions(
   llmConfig: LLMConfig,
   dataModel: DataModel,
   count: number = 3,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  outputLanguage?: string
 ): Promise<SuggestResult[]> {
   const dataModelStr = stringifyDataModel(dataModel);
 
@@ -24,7 +26,7 @@ export async function generateSuggestions(
 
 ${dataModelStr}
 
-IMPORTANT: Detect the language of the dataset (from column names and sample values). You MUST write the "query" and "reason" fields in the SAME language as the dataset. For example, if column names or sample values are in Chinese, write queries and reasons in Chinese; if in English, write in English; if in Japanese, write in Japanese. If the dataset language is ambiguous, default to English.
+${buildLanguageInstruction(outputLanguage, "IMPORTANT: Detect the language of the dataset (from column names and sample values). You MUST write the \"query\" and \"reason\" fields in the SAME language as the dataset. For example, if column names or sample values are in Chinese, write queries and reasons in Chinese; if in English, write in English; if in Japanese, write in Japanese. If the dataset language is ambiguous, default to English.")}
 
 For each suggested query, provide:
 1. The query text (a natural language question that can be analyzed)
