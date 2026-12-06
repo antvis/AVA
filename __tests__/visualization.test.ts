@@ -7,7 +7,10 @@ import { dependencies } from '../package.json';
 import { AVA } from '../src/ava';
 
 vi.mock('ai', () => ({ generateText: vi.fn() }));
-vi.mock('../src/util/model', () => ({ languageModel: vi.fn() }));
+vi.mock('../src/util/model', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/util/model')>()),
+  languageModel: vi.fn(),
+}));
 
 const result = {
   query: 'Compare revenue by city as a chart',
