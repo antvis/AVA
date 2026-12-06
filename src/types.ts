@@ -47,7 +47,7 @@ export interface AVAConfig {
   llm: LLMConfig;
   /** Engine selection and options (defaults to the DuckDB engine when omitted) */
   engine?: EngineConfig;
-  /** Language tag for generated human-readable content; omitted preserves legacy behavior. */
+  /** Language tag for generated human-readable content; omitted lets the model choose from context. */
   outputLanguage?: string;
 }
 
