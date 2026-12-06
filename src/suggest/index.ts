@@ -2,7 +2,8 @@
  * Suggest module for generating recommended analysis queries
  */
 
-import { generateText } from 'ai';
+import { generateText, Output } from 'ai';
+import { z } from 'zod/v4';
 
 import { languageModel } from '../util/model';
 import { stringifyDataModel } from '../util/data-model';
@@ -38,44 +39,21 @@ Consider queries that:
 - Show relations between variables
 - Provide actionable insights
 
-Return ONLY a valid JSON array with ${count} objects, each having "query", "score", and "reason" fields. The array should be sorted by score in descending order.
+Return suggestions sorted by score in descending order.`;
 
-Example format:
-[
-  {
-    "query": "What is the average revenue by region?",
-    "score": 0.95,
-    "reason": "Understanding revenue distribution across regions helps identify high-performing areas and potential growth opportunities"
-  }
-]
-
-Generate the JSON array now.`;
-
-  const { text } = await generateText({
+  const { output } = await generateText({
+    output: Output.array({
+      element: z.object({
+        query: z.string().trim().min(1).describe('An analyzable natural language question.'),
+        score: z.number().min(0).max(1).describe('Value of the analysis.'),
+        reason: z.string().trim().min(1).describe('Why the analysis is valuable.'),
+      }),
+    }),
     model: languageModel(llmConfig),
     maxRetries: llmConfig.maxRetries ?? 3,
     abortSignal: signal,
     prompt,
   });
 
-  try {
-    const jsonMatch = text.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) {
-      throw new Error('No JSON array found in response');
-    }
-
-    const suggestions = JSON.parse(jsonMatch[0]) as SuggestResult[];
-
-    return suggestions
-      .filter((s) => s.query && typeof s.score === 'number' && s.reason)
-      .map((s) => ({
-        query: s.query,
-        score: Math.max(0, Math.min(1, s.score)),
-        reason: s.reason,
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, count);
-  } catch (error) {
-    throw new Error(`Failed to parse suggestions: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  return output.sort((a, b) => b.score - a.score).slice(0, count);
 }
