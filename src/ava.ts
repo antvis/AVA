@@ -12,7 +12,7 @@ import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
 import { serializeError } from './util/error';
-import { normalizeOutputLanguage } from './util/language';
+import { withOutputLanguage } from './util/model';
 import { throwIfAborted } from './util/abort';
 
 import type { LanguageModelUsage } from 'ai';
@@ -57,7 +57,7 @@ function hasData(data: unknown): boolean {
  */
 export class AVA extends EventEmitter {
   private readonly llmConfig: LLMConfig;
-  private readonly outputLanguage?: string;
+  private readonly contentLLMConfig: LLMConfig;
   private readonly engineConfig: EngineConfig;
   engine: AnalysisEngine | null = null;
   private dataSchema: Schema | null = null;
@@ -67,7 +67,7 @@ export class AVA extends EventEmitter {
   constructor(config: AVAConfig) {
     super();
     this.llmConfig = config.llm;
-    this.outputLanguage = normalizeOutputLanguage(config.outputLanguage);
+    this.contentLLMConfig = withOutputLanguage(config.llm, config.outputLanguage);
     this.engineConfig = config.engine ?? { type: 'duckdb' };
   }
 
@@ -286,8 +286,7 @@ export class AVA extends EventEmitter {
         emit: (event: AnalysisEvent) => emit(this, event),
         dataModel: await this.getDataModel(signal),
         engine: this.engine,
-        llm: this.llmConfig,
-        ...(this.outputLanguage ? { outputLanguage: this.outputLanguage } : {}),
+        llm: this.contentLLMConfig,
         signal,
       };
       result = await analyze(query, config, runtime);
@@ -407,9 +406,7 @@ export class AVA extends EventEmitter {
     const chartType = await adviseChartType(query, dataInfo, this.llmConfig, signal);
     if (!chartType) return null;
 
-    const config = this.outputLanguage
-      ? await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal, this.outputLanguage)
-      : await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
+    const config = await generateVisualizationConfig(chartType, data, query, this.contentLLMConfig, signal);
     return vizInputSchema.parse({ chartType, config });
   }
 
@@ -436,11 +433,9 @@ export class AVA extends EventEmitter {
     try {
       const dataModel = await this.getDataModel(signal);
       // Keep the three-argument call shape when no signal is supplied.
-      result = this.outputLanguage
-        ? await generateSuggestions(this.llmConfig, dataModel, count, signal, this.outputLanguage)
-        : signal
-        ? await generateSuggestions(this.llmConfig, dataModel, count, signal)
-        : await generateSuggestions(this.llmConfig, dataModel, count);
+      result = signal
+        ? await generateSuggestions(this.contentLLMConfig, dataModel, count, signal)
+        : await generateSuggestions(this.contentLLMConfig, dataModel, count);
     } catch (error) {
       emit(this, new LifecycleEvent(LifecycleEventType.SUGGEST_END, { error: serializeError(error) }));
 

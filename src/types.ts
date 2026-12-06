@@ -271,7 +271,6 @@ export interface AnalysisRuntime {
   dataModel: DataModel;
   engine: AnalysisEngine;
   llm: LLMConfig;
-  outputLanguage?: string;
   /** Cancels analysis and is forwarded to model requests and engine operations. */
   signal?: AbortSignal;
 }

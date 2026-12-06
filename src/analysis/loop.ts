@@ -11,7 +11,6 @@
  */
 import { generateText } from 'ai';
 
-import { buildLanguageInstruction } from '../util/language';
 import { languageModel } from '../util/model';
 import { stringifyDataModel } from '../util/data-model';
 import { AnalysisEvent, AnalysisEventType, eventPair } from '../event';
@@ -174,7 +173,7 @@ const transcriptPrompt = (transcript: string[]) => {
 /**
  * Explore, refine, execute, and verify SQL before returning an answer.
  */
-export const loopAnalysis: AnalysisStrategy = async (query, config, { dataModel, engine, llm, emit, signal, outputLanguage }) => {
+export const loopAnalysis: AnalysisStrategy = async (query, config, { dataModel, engine, llm, emit, signal }) => {
   let stepId: string | undefined;
   let parentStepIds: string[] = [];
   const emitEvent = (type: AnalysisEventType, data: object, eventId: string) =>
@@ -182,8 +181,7 @@ export const loopAnalysis: AnalysisStrategy = async (query, config, { dataModel,
 
   const language = engine.dialect.id;
   if (!language) throw new Error('Query dialect must provide a non-empty id');
-  const basePrompt = loopPrompt(language, config.includeSummary !== false, engine.dialect.rules) +
-    (outputLanguage ? `\n\n${buildLanguageInstruction(outputLanguage)}` : '');
+  const basePrompt = loopPrompt(language, config.includeSummary !== false, engine.dialect.rules);
   const dataset = stringifyDataModel(dataModel);
   const transcript: string[] = [];
   let sql: string | undefined;
