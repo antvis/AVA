@@ -1,5 +1,4 @@
 import type { Mark } from './analysisStrategyExamples';
-import styles from './AnalysisStrategies.module.css';
 
 export type ChartNote = { mark: Mark; value: string; text: string };
 
@@ -16,7 +15,7 @@ export function Callouts({
     .sort((a, b) => a.xy[0] - b.xy[0]);
 
   return (
-    <g className={styles.callouts}>
+    <g className="pointer-events-none font-[600] [--strategy-text-fill:currentColor] [--strategy-text-size:14px] max-[481px]:[--strategy-text-size:17px] motion-safe:group-data-[presented=true]/strategy:animate-strategy-callout">
       {anchors.map(({ xy: [x, y, color = 'var(--plot-gold)'], text, value }, index) => {
         const left = index === 0;
         const start = left ? 16 : 514;

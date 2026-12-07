@@ -12,6 +12,133 @@
   --color-sidebar: var(--color-field);
 }
 
+/* Analysis strategy showcase */
+@theme {
+  --color-strategy-accent: #247bad;
+  --color-strategy-ink: #1c2025;
+  --color-strategy-muted: #535b62;
+  --color-strategy-control: #f3f4f5;
+  --color-strategy-selection: #8bd3ff;
+  --color-strategy-selection-tint: color-mix(in srgb, var(--color-strategy-selection) 64%, white);
+  --ease-strategy: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --background-image-strategy-stage: linear-gradient(145deg, #f5f8fa, #edf5f8);
+  --background-image-strategy-active-step: linear-gradient(90deg, #e0f3ff 28%, #eaf5fd 62%, transparent);
+  --background-image-strategy-waiting-track: repeating-linear-gradient(to bottom, #a6bed3 0 2px, transparent 2px 5px);
+  --background-image-strategy-conversation: radial-gradient(ellipse at 106% -9%, #f2fdff 0%, #c2f5ff 13%, transparent 47%),
+    radial-gradient(ellipse at -10% 94%, #d3f5ff, transparent 56%),
+    linear-gradient(145deg, #a9e2ff 6%, #71baff 48%, #a7e3fc);
+  --background-image-strategy-reflection: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #f1ffff91 82%, transparent 95%);
+  --background-image-strategy-reply: linear-gradient(135deg, #fffffff5, #f6fcffe3 55%, #eaf8ffeb);
+  --background-image-strategy-chart: linear-gradient(145deg, #233e56, #152b43 62%, #1d3650);
+  --background-image-strategy-tile: linear-gradient(to bottom, #ebedf0 50%, #e3e7ea 50%);
+}
+
+@theme inline {
+  --animate-strategy-progress: strategy-progress 3s linear both paused;
+  --animate-strategy-trace: strategy-progress 580ms cubic-bezier(0.24, 0.66, 0.27, 1) backwards;
+  --animate-strategy-spin: strategy-spin 900ms linear infinite paused;
+  --animate-strategy-rise: strategy-rise 380ms var(--ease-strategy) backwards;
+  --animate-strategy-grow: strategy-grow 430ms var(--ease-strategy) backwards;
+  --animate-strategy-callout: strategy-appear 280ms 160ms ease-out backwards;
+  --animate-strategy-cell: strategy-appear 320ms ease-out backwards;
+  --animate-strategy-flip-away: strategy-flip-away 190ms var(--strategy-flip-delay) ease-in both;
+  --animate-strategy-flip-in: strategy-flip-in 240ms calc(var(--strategy-flip-delay) + 187ms) ease-out both;
+  --animate-strategy-uncover: strategy-uncover 1ms calc(var(--strategy-flip-delay) + 430ms) step-end forwards;
+
+  @keyframes strategy-progress {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes strategy-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes strategy-rise {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes strategy-grow {
+    from {
+      transform: scale(var(--strategy-start-scale));
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes strategy-appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes strategy-flip-away {
+    from {
+      transform: rotateX(0);
+    }
+    to {
+      transform: rotateX(-90deg);
+    }
+  }
+  @keyframes strategy-flip-in {
+    from {
+      transform: rotateX(90deg);
+    }
+    to {
+      transform: rotateX(0);
+    }
+  }
+  @keyframes strategy-uncover {
+    to {
+      visibility: hidden;
+    }
+  }
+}
+
+@utility strategy-tab-indicator {
+  &::before {
+    --track-width: calc((100% - 2 * var(--tab-inset) + var(--tab-gap)) / var(--tab-columns) - var(--tab-gap));
+    --track-height: calc((100% - 2 * var(--tab-inset) + var(--tab-gap)) / var(--tab-rows) - var(--tab-gap));
+    width: var(--track-width);
+    height: var(--track-height);
+    transform: translate(calc(var(--tab-column) * (100% + var(--tab-gap))), calc(var(--tab-row) * (100% + var(--tab-gap))));
+  }
+}
+
+@utility strategy-grid-line {
+  @apply fill-none stroke-1 [stroke:var(--plot-rule)] [stroke-opacity:0.32] [stroke-dasharray:2_5];
+}
+
+@utility strategy-zero-line {
+  @apply fill-none stroke-1 stroke-[#758ca6];
+}
+
+@utility strategy-value-label {
+  --strategy-text-fill: color-mix(in srgb, currentColor 72%, var(--panel-ink));
+}
+
+@utility strategy-reference-label {
+  @apply font-[600] [paint-order:stroke] [stroke:var(--panel-base)] [stroke-width:2.5px] [stroke-linejoin:round];
+  --strategy-text-size: 12px;
+}
+
+@utility strategy-grow-mark {
+  @apply origin-center animate-strategy-grow [transform-box:fill-box];
+}
+
 html {
   /* Prevent vertical overscroll from revealing blank space at the page edges. */
   overscroll-behavior-y: none;

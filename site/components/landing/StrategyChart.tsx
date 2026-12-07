@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { plotColors as colors, type StrategyChart as Chart } from './analysisStrategyExamples';
 import { Callouts, type ChartNote } from './StrategyChartNotes';
 import StrategyComparisonCharts from './StrategyComparisonCharts';
-import styles from './AnalysisStrategies.module.css';
 
 const left = 52;
 const right = 507;
@@ -13,7 +12,7 @@ const height = bottom - top;
 
 function PointGrid() {
   return (
-    <g className={styles.gridLines}>
+    <g className="strategy-grid-line">
       {[0, 1, 2, 3, 4].map((line) => (
         <path key={line} d={`M${left} ${top + (line * height) / 4}H${right}`} />
       ))}
@@ -91,7 +90,7 @@ function ChartMarks({
               strokeDasharray="4 4"
             />
             {chart.band.map((bound, index) => (
-              <text className={styles.referenceLabel} key={bound} x={left + 5} y={y(bound) - 5}>
+              <text className="strategy-reference-label" key={bound} x={left + 5} y={y(bound) - 5}>
                 {label(index ? 'upperBound' : 'lowerBound')} {bound.toLocaleString('en-US')}
               </text>
             ))}
@@ -118,7 +117,7 @@ function ChartMarks({
                     strokeDasharray="3 4"
                   />
                   <text
-                    className={styles.referenceLabel}
+                    className="strategy-reference-label"
                     x={(x(start) + x(start + segment.length - 1)) / 2}
                     y={y(mean) - 9}
                     textAnchor="middle"
@@ -135,7 +134,7 @@ function ChartMarks({
         {chart.series.map(({ values, color = 'blue' }, index) => (
           <g key={index} fill={colors[color]} color={colors[color]}>
             <polyline
-              className={styles.trace}
+              className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
               pathLength="1"
               style={{ animationDelay: `${index * 55}ms` }}
               points={values.map((value, i) => `${x(i)},${y(value)}`).join(' ')}
@@ -147,7 +146,7 @@ function ChartMarks({
             {values.map((value, i) => (
               <circle
                 key={i}
-                className={styles.point}
+                className="[--strategy-start-scale:0.2] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                 style={{ animationDelay: `${60 + (i / (values.length - 1)) * 390}ms` }}
                 cx={x(i)}
                 cy={y(value)}
@@ -203,7 +202,7 @@ function ChartMarks({
           const tick = min + ((max - min) * i) / 4;
           return (
             <g key={i}>
-              <path className={tick === 0 ? styles.zeroLine : styles.gridLines} d={`M${left} ${y(tick)}H${right}`} />
+              <path className={tick === 0 ? 'strategy-zero-line' : 'strategy-grid-line'} d={`M${left} ${y(tick)}H${right}`} />
               <text x={left - 10} y={y(tick) + 4} textAnchor="end">
                 {tick}
               </text>
@@ -222,7 +221,7 @@ function ChartMarks({
                 />
               )}
               <rect
-                className={styles.column}
+                className="[--strategy-start-scale:1,0.01] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                 x={x(i) - half}
                 y={y(Math.max(start, end))}
                 width={2 * half}
@@ -232,7 +231,7 @@ function ChartMarks({
                 style={{ transformOrigin: v < 0 ? 'center top' : 'center bottom', animationDelay: `${90 * i}ms` }}
               />
               <text
-                className={styles.valueLabel}
+                className="strategy-value-label"
                 style={{ color: color(i) }}
                 textAnchor="middle"
                 x={x(i)}
@@ -262,7 +261,7 @@ function ChartMarks({
       chart.values[i] < 0 ? colors.pink : i === chart.highlight ? colors.gold : colors.blue;
     return (
       <>
-        <g className={styles.gridLines}>
+        <g className="strategy-grid-line">
           {[0, 1, 2, 3, 4].map((i) => {
             const tick = min + ((max - min) * i) / 4;
             return <path key={i} d={`M${x(tick)} ${top}V${bottom}`} />;
@@ -294,7 +293,7 @@ function ChartMarks({
                 {label(key)}
               </text>
               <rect
-                className={styles.bar}
+                className="[--strategy-start-scale:0.01,1] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                 style={{
                   transformOrigin: value < 0 ? 'right center' : 'left center',
                   animationDelay: `${index * 50}ms`,
@@ -307,7 +306,7 @@ function ChartMarks({
                 fill={color}
                 opacity={index === chart.highlight ? 1 : 0.84}
               />
-              <text x={chartRight + 13} y={y + 4} className={styles.valueLabel} style={{ color }}>
+              <text x={chartRight + 13} y={y + 4} className="strategy-value-label" style={{ color }}>
                 {value}
                 {chart.suffix}
               </text>
@@ -332,7 +331,7 @@ function ChartMarks({
           const y = 19 + index * 49;
           const color = stages[index];
           return (
-            <g key={key} className={styles.layer} style={{ animationDelay: `${index * 65}ms` }}>
+            <g key={key} className="motion-safe:group-data-[presented=true]/strategy:animate-strategy-rise" style={{ animationDelay: `${index * 65}ms` }}>
               {index < chart.labels.length - 1 && (
                 <path
                   d={`M${center - bar / 2} ${y + 27}h${bar}L${center + next / 2} ${y + 49}h${-next}Z`}
@@ -341,7 +340,7 @@ function ChartMarks({
                 />
               )}
               {index < chart.values.length - 1 && (
-                <text className={styles.conversionLabel} x={center} y={y + 43} textAnchor="middle">
+                <text className="strategy-reference-label [--strategy-text-fill:var(--panel-ink)]" x={center} y={y + 43} textAnchor="middle">
                   ↓ {Number(((chart.values[index + 1] / value) * 100).toFixed(1))}%
                 </text>
               )}
@@ -349,7 +348,7 @@ function ChartMarks({
               <text x="123" y={y + 18} textAnchor="end">
                 {label(key)}
               </text>
-              <text x="459" y={y + 18} className={styles.valueLabel} style={{ color }}>
+              <text x="459" y={y + 18} className="strategy-value-label" style={{ color }}>
                 {value.toLocaleString('en-US')}
               </text>
             </g>
@@ -388,7 +387,7 @@ function ChartMarks({
             <text
               x={x(chart.highlightFrom) + 6}
               y={top + 15}
-              className={styles.valueLabel}
+              className="strategy-value-label"
               style={{ color: colors.mint }}
             >
               ≥ {chart.highlightFrom}
@@ -416,7 +415,7 @@ function ChartMarks({
         {chart.points.map(([a, b], index) => (
           <circle
             key={index}
-            className={styles.point}
+            className="[--strategy-start-scale:0.2] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
             style={{ animationDelay: `${Math.round((a / chart.xMax) * 200)}ms` }}
             cx={x(a)}
             cy={y(b)}
@@ -427,7 +426,7 @@ function ChartMarks({
         ))}
         {chart.guide && (
           <polyline
-            className={styles.trace}
+            className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
             pathLength="1"
             points={chart.guide.map(([a, b]) => `${x(a)},${y(b)}`).join(' ')}
             fill="none"
@@ -475,7 +474,7 @@ function ChartMarks({
       <>
         {[0, 25, 50, 75, 100].map((v) => (
           <g key={v}>
-            <path d={`M${x(v)} ${top}V${bottom}`} className={styles.gridLines} />
+            <path d={`M${x(v)} ${top}V${bottom}`} className="strategy-grid-line" />
             <text x={x(v)} y={211} textAnchor="middle">
               {v}%
             </text>
@@ -494,7 +493,7 @@ function ChartMarks({
             {chart.series.map((values, series) => (
               <g key={series}>
                 <circle
-                  className={styles.point}
+                  className="[--strategy-start-scale:0.2] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                   cx={x(values[i])}
                   cy={y(i)}
                   r="5"
@@ -504,7 +503,7 @@ function ChartMarks({
                   x={x(values[i])}
                   y={y(i) + (series ? 20 : -10)}
                   textAnchor="middle"
-                  className={styles.valueLabel}
+                  className="strategy-value-label"
                   style={{ color: series ? colors.violet : colors.blue }}
                 >
                   {values[i]}%
@@ -539,7 +538,7 @@ function ChartMarks({
         {chart.values.map((v, i) => (
           <g key={i}>
             <rect
-              className={styles.column}
+              className="[--strategy-start-scale:1,0.01] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
               x={left + i * slot + (pareto ? 10 : 1)}
               y={y(v)}
               width={slot - (pareto ? 20 : 2)}
@@ -556,7 +555,7 @@ function ChartMarks({
           <>
             <path d={`M${left} ${y(chart.threshold)}H${right}`} stroke={colors.gold} strokeDasharray="4 4" />
             <polyline
-              className={styles.trace}
+              className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
               pathLength="1"
               points={cumulative.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
               color={colors.gold}
@@ -591,7 +590,7 @@ function ChartMarks({
               {label(chart.rowLabels[i])}
             </text>
             {row.map((v, j) => (
-              <g key={j} className={styles.cell} style={{ animationDelay: `${(i + j) * 50}ms` }}>
+              <g key={j} className="[--strategy-text-fill:var(--panel-ink)] motion-safe:group-data-[presented=true]/strategy:animate-strategy-cell" style={{ animationDelay: `${(i + j) * 50}ms` }}>
                 <rect
                   x={x(j) - cellWidth / 2 + 2}
                   y={y(i) - cellHeight / 2 + 2}
@@ -628,7 +627,7 @@ function ChartMarks({
           {row.map((value, column) => (
             <g
               key={chart.labels[column]}
-              className={styles.cell}
+              className="[--strategy-text-fill:var(--panel-ink)] motion-safe:group-data-[presented=true]/strategy:animate-strategy-cell"
               style={{ animationDelay: `${(index + column) * 33}ms` }}
             >
               {index === 0 && (
@@ -673,7 +672,8 @@ export default function StrategyChart({
     <svg
       viewBox="0 -62 530 291"
       data-chart-type={chart.type}
-      className={styles.plot}
+      className="block h-auto w-full overflow-visible [&_text]:tabular-nums [&_text]:[font-family:var(--font-body)] [&_text]:[fill:var(--strategy-text-fill,var(--panel-muted))]
+        [&_text]:[font-size:var(--strategy-text-size,13px)] max-[481px]:[&_text]:[font-size:var(--strategy-text-size,15px)]"
       role="img"
       aria-label={[title, ...notes.map((note) => `${note.text} · ${note.value}`)].join(' · ')}
     >

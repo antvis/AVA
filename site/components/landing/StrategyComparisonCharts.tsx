@@ -1,6 +1,5 @@
 import { plotColors as colors, type ComparisonChart } from './analysisStrategyExamples';
 import { Callouts, type ChartNote } from './StrategyChartNotes';
-import styles from './AnalysisStrategies.module.css';
 
 const signed = (v: number) => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v);
 
@@ -32,7 +31,7 @@ export default function StrategyComparisonCharts({
       <>
         {[levelMin, levelMax].map((v) => (
           <g key={v}>
-            <path className={styles.gridLines} d={`M52 ${levelY(v)}H509`} />
+            <path className="strategy-grid-line" d={`M52 ${levelY(v)}H509`} />
             <text x="42" y={levelY(v) + 4} textAnchor="end">
               {v}
             </text>
@@ -46,7 +45,7 @@ export default function StrategyComparisonCharts({
           return (
             <g key={index} color={tone}>
               <polyline
-                className={styles.trace}
+                className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
                 points={points.join(' ')}
                 pathLength="1"
                 fill="none"
@@ -56,14 +55,14 @@ export default function StrategyComparisonCharts({
               {values.map((v, i) => (
                 <circle
                   key={i}
-                  className={styles.point}
+                  className="[--strategy-start-scale:0.2] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                   cx={x(i)}
                   cy={levelY(v)}
                   r={i === end ? 3.6 : 2.1}
                   fill={tone}
                 />
               ))}
-              <text className={styles.valueLabel} x={x(end) + 8} y={levelY(values[end]) + 4}>
+              <text className="strategy-value-label" x={x(end) + 8} y={levelY(values[end]) + 4}>
                 {values[end]}
               </text>
             </g>
@@ -71,7 +70,7 @@ export default function StrategyComparisonCharts({
         })}
         {[min, min / 2, 0].map((v) => (
           <g key={v}>
-            <path className={v === 0 ? styles.zeroLine : styles.gridLines} d={`M52 ${y(v)}H509`} />
+            <path className={v === 0 ? 'strategy-zero-line' : 'strategy-grid-line'} d={`M52 ${y(v)}H509`} />
             <text x="42" y={y(v) + 4} textAnchor="end">
               {signed(v)}
             </text>
@@ -80,7 +79,7 @@ export default function StrategyComparisonCharts({
         {deltas.map((v, i) => (
           <g key={chart.labels[i]}>
             <g
-              className={styles.column}
+              className="[--strategy-start-scale:1,0.01] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
               style={{ transformOrigin: v < 0 ? 'center top' : 'center bottom', animationDelay: `${i * 58}ms` }}
             >
               <rect
@@ -95,7 +94,7 @@ export default function StrategyComparisonCharts({
               <path d={`M${x(i) - bar / 2 + 2} ${y(v)}h${bar - 4}`} stroke={color(v)} strokeWidth="2" />
             </g>
             <text
-              className={styles.valueLabel}
+              className="strategy-value-label"
               x={x(i)}
               y={y(v) + (v < 0 ? 22 : -12)}
               textAnchor="middle"
@@ -133,7 +132,7 @@ export default function StrategyComparisonCharts({
             </text>
             <rect x={start} y={y(i) - 13} width={width} height="26" rx="3" fill={colors.violet} fillOpacity=".42" />
             <rect
-              className={styles.bar}
+              className="[--strategy-start-scale:0.01,1] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
               x={start}
               y={y(i) - 13}
               width={(width * v) / 100}
@@ -174,7 +173,7 @@ export default function StrategyComparisonCharts({
     const color = (v: number) => (bullet && v < ref ? colors.pink : colors.blue);
     return (
       <>
-        <text className={styles.valueLabel} style={{ color: colors.gold }} x={x(ref)} y="25" textAnchor="middle">
+        <text className="strategy-value-label" style={{ color: colors.gold }} x={x(ref)} y="25" textAnchor="middle">
           {label(bullet ? chart.targetLabel : chart.referenceLabel)} · {ref}
           {suffix}
         </text>
@@ -187,7 +186,7 @@ export default function StrategyComparisonCharts({
               <>
                 <rect x={x(0)} y={y(i) - 9} width={x(max) - x(0)} height="18" rx="4" fill="var(--plot-track)" />
                 <rect
-                  className={styles.bar}
+                  className="[--strategy-start-scale:0.01,1] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark"
                   x={x(0)}
                   y={y(i) - 5}
                   width={x(v) - x(0)}
@@ -199,18 +198,18 @@ export default function StrategyComparisonCharts({
               </>
             ) : (
               <>
-                <line x1={x(min)} x2={x(max)} y1={y(i)} y2={y(i)} className={styles.gridLines} />
+                <line x1={x(min)} x2={x(max)} y1={y(i)} y2={y(i)} className="strategy-grid-line" />
                 <path
-                  className={styles.trace}
+                  className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
                   pathLength="1"
                   d={`M${x(0)} ${y(i)}H${x(v)}`}
                   stroke={color(v)}
                   strokeWidth="2"
                 />
-                <circle className={styles.point} cx={x(v)} cy={y(i)} r="4" fill={color(v)} />
+                <circle className="[--strategy-start-scale:0.2] motion-safe:group-data-[presented=true]/strategy:strategy-grow-mark" cx={x(v)} cy={y(i)} r="4" fill={color(v)} />
               </>
             )}
-            <text x={x(v)} y={y(i) - 14} textAnchor="middle" className={styles.valueLabel} style={{ color: color(v) }}>
+            <text x={x(v)} y={y(i) - 14} textAnchor="middle" className="strategy-value-label" style={{ color: color(v) }}>
               {v}
               {suffix}
             </text>
@@ -244,7 +243,7 @@ export default function StrategyComparisonCharts({
     <>
       {[0, max / 2, max].map((g) => (
         <g key={g}>
-          <path className={styles.gridLines} d={`M52 ${y(g)}H492`} />
+          <path className="strategy-grid-line" d={`M52 ${y(g)}H492`} />
           <text x="44" y={y(g) + 4} textAnchor="end">
             {extra(g)}
           </text>
@@ -252,7 +251,7 @@ export default function StrategyComparisonCharts({
       ))}
       <polygon points={`${x(0)},171 ${coords} ${x(max)},171`} fill={`url(#${gradient}-gain)`} opacity=".23" />
       <polyline
-        className={styles.trace}
+        className="[stroke-linecap:round] motion-safe:group-data-[presented=true]/strategy:animate-strategy-trace motion-safe:group-data-[presented=true]/strategy:[stroke-dasharray:1]"
         pathLength="1"
         points={coords}
         fill="none"
@@ -268,7 +267,7 @@ export default function StrategyComparisonCharts({
               x={x(g)}
               y={y(g) - 13}
               textAnchor="middle"
-              className={styles.valueLabel}
+              className="strategy-value-label"
               style={{ color: colors.mint }}
             >
               +{extra(g)}
