@@ -42,7 +42,7 @@ await ava.source({
 
 ## seekdb
 
-Connect to a seekdb server through DuckDB with a read-only account. Use the [MySQL connection fields](#mysql), including optional SSH settings.
+AVA connects to a [seekdb](https://www.seekdb.ai/) server in read-only mode through DuckDB. Use a database account with `SELECT` access to the target database.
 
 ```typescript
 await ava.source({
@@ -56,6 +56,17 @@ await ava.source({
   },
 });
 ```
+
+| Field | Type | Required | Meaning / default |
+| --- | --- | --- | --- |
+| `host` | `string` | Yes | Database hostname or IP address. |
+| `port` | `number` | No | SQL port. Defaults to `2881`. |
+| `database` | `string` | Yes | Database to analyze. |
+| `user` | `string` | No | Database username. |
+| `password` | `string` | No | Database password. |
+| `ssh` | `SSHOptions` | No | Connection settings for an optional [SSH tunnel](#ssh-options). |
+
+To connect from the CLI, save the source configuration as JSON and run `ava source @seekdb.json`.
 
 ## PostgreSQL
 
@@ -91,7 +102,7 @@ First, obtain the SSH server's host key fingerprint from its administrator over 
 
 ```typescript
 await ava.source({
-  type: 'mysql', // PostgreSQL: 'postgresql'
+  type: 'mysql', // 'seekdb' and 'postgresql' use the same SSH options.
   options: {
     host: 'db.internal',
     database: 'analytics',

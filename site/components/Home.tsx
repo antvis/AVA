@@ -22,6 +22,7 @@ const SOURCES = [
   ['Text', 'text.svg', '/documentation/data/files/#text'],
   ['SQLite', 'sqlite.svg', '/documentation/data/databases/#sqlite'],
   ['MySQL', 'mysql.svg', '/documentation/data/databases/#mysql'],
+  ['seekdb', 'seekdb.png', '/documentation/data/databases/#seekdb'],
   ['PostgreSQL', 'postgresql.svg', '/documentation/data/databases/#postgresql'],
   ['MongoDB', 'mongodb.svg', '/documentation/data/databases/#mongodb'],
   ['SQL Server', 'sqlserver.svg', '/documentation/data/databases/#sql-server'],

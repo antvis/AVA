@@ -44,7 +44,7 @@ await ava.source({
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
-通过 DuckDB 使用只读账号连接 seekdb 服务端。沿用 [MySQL 连接字段](#mysql)，支持 SSH 隧道。
+AVA 通过 DuckDB 以只读方式连接 [seekdb](https://www.seekdb.ai/) 服务端。连接账号需要有目标数据库的 `SELECT` 权限。
 
 ```typescript
 await ava.source({
@@ -58,6 +58,17 @@ await ava.source({
   },
 });
 ```
+
+| 字段 | 类型 | 必填 | 含义与默认值 |
+| --- | --- | --- | --- |
+| `host` | `string` | 是 | 数据库主机名或 IP 地址。 |
+| `port` | `number` | 否 | SQL 端口，默认 `2881`。 |
+| `database` | `string` | 是 | 要分析的数据库。 |
+| `user` | `string` | 否 | 数据库用户名。 |
+| `password` | `string` | 否 | 数据库密码。 |
+| `ssh` | `SSHOptions` | 否 | 通过 [SSH 隧道](#ssh-options) 连接时填写。 |
+
+在 CLI 中接入时，将数据源配置保存为 JSON 文件，然后运行 `ava source @seekdb.json`。
 
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
@@ -93,7 +104,7 @@ await ava.source({
 
 ```typescript
 await ava.source({
-  type: 'mysql', // PostgreSQL 使用 'postgresql'
+  type: 'mysql', // 'seekdb' 和 'postgresql' 使用相同的 SSH 选项。
   options: {
     host: 'db.internal',
     database: 'analytics',

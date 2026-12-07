@@ -24,7 +24,7 @@ ava source sales.csv customers.json costs.xlsx
 
 Run `ava schema <datasetId>` with the returned ID to see the table names to use in queries. See [Connect multiple sources](/documentation/data/sources/#connect-multiple-sources) for supported sources.
 
-Use `--engine` to select an execution engine. The CLI infers Supabase, ClickHouse, SQL Server, and Snowflake for matching source configurations. The default for other sources is DuckDB. The engine is fixed for the session. Sessions with multiple sources use DuckDB. See [source configurations](/documentation/data/sources/) for connection and reader settings.
+Use `--engine` to select an execution engine. The CLI infers Supabase, ClickHouse, SQL Server, and Snowflake for matching source configurations. The default for other sources, including [seekdb](/documentation/data/databases/#seekdb), is DuckDB. The engine is fixed for the session. Sessions with multiple sources use DuckDB. See [source configurations](/documentation/data/sources/) for connection and reader settings.
 
 ## Reuse saved metadata
 
