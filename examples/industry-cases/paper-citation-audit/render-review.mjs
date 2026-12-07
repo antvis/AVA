@@ -32,6 +32,7 @@ const evidenceReasons = {
   character_fallback: '字形相近的补充候选，请打开段落核对语境',
   local_reranking: '本地语义排序选出的候选，请打开原文核对上下文',
   same_table_percentage: '表格中有同一百分数，请核对适用的行和列',
+  same_table_count: '原表含同一计数，请核对行列和计数单位',
   same_point_estimate: '标准化效应量的点估计数值匹配',
   same_number_in_interval: '同一个数字出现在置信区间边界',
   text_match: '词语相关，需回看研究对象与指标',
@@ -55,11 +56,14 @@ function doiLink(label, rawDoi) {
 
 function evidenceTable(text) {
   const [caption, ...rows] = String(text).split('\n');
-  const [headers, ...values] = rows.map((row) => row.split('\t'));
-  if (!headers || headers.length < 2 || !values.length
-    || values.some((row) => row.length !== headers.length)) return null;
   const line = (cells) => `| ${cells.map(markdown).join(' | ')} |`;
-  return [markdown(caption), '', line(headers), line(headers.map(() => '---')), ...values.map(line), ''];
+  const output = [markdown(caption), ''];
+  for (const panel of rows.join('\n').split('\n\n')) {
+    const [headers, ...values] = panel.split('\n').map((row) => row.split('\t'));
+    if (headers.length < 2 || !values.length || values.some((row) => row.length !== headers.length)) return null;
+    output.push(line(headers), line(headers.map(() => '---')), ...values.map(line), '');
+  }
+  return output;
 }
 
 function datedNotices(row) {
@@ -118,13 +122,13 @@ function appendEvidenceCandidate(lines, candidate) {
   lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
     number ? `${role} · **${markdown(number)}**` : role, '');
   if (candidate.baseline_evidence_rank > candidate.evidence_rank) {
-    const reason = { local_reranking: '本地语义排序', character_fallback: '字形重合' }[candidate.match_reason]
+    const reason = { local_reranking: '本地语义排序', character_fallback: '字形重合', same_table_count: '原表计数及行列词语' }[candidate.match_reason]
       ?? (candidate.table_value ? '表内百分数及行列词语' : '词形相似度');
     lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据${reason}前移。`, '');
   }
   if (candidate.table_value) {
     const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
-    const label = candidate.table_metric ? markdown(candidate.table_metric) : '原表数值';
+    const label = candidate.table_metric === 'count' ? '原表计数' : markdown(candidate.table_metric || '原表数值');
     lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
     if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
     if (candidate.table_match_url !== candidate.passage_url) {

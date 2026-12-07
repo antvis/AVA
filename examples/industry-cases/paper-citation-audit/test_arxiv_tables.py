@@ -4,16 +4,44 @@ import unittest
 
 from bs4 import BeautifulSoup
 
-from arxiv_tables import parse_table, percent_match
+from arxiv_tables import match_table, parse_table
 from find_evidence import normalized, stemmed_terms
 
 
 def match(html, claim):
     table = parse_table(BeautifulSoup(html, "html.parser").table)
-    return percent_match(table, normalized(claim), lambda text: (word for word in stemmed_terms(text) if word.isalpha()))
+    return match_table(table, normalized(claim), lambda text: (word for word in stemmed_terms(text) if word.isalpha()))
 
 
 class TableEvidenceTest(unittest.TestCase):
+    def test_count_and_rate_cells_follow_their_own_panel_headers(self):
+        table = """
+        <table><caption>Web agent benchmark results.</caption>
+        <tr><th></th><th>Shopping</th><th>Recipes</th></tr>
+        <tr><td>Delta</td><td id="shopping">8 (40%)</td><td>3 (15%)</td></tr>
+        <tr><th></th><th>News</th><th>Google</th></tr>
+        <tr><th></th><th></th><th>Search</th></tr>
+        <tr><td>Delta</td><td>2 (10%)</td><td id="search">8 (40%)</td></tr></table>
+        """
+        result = match(table, "Delta achieved a 40% success rate on Google Search.")
+        self.assertEqual((result["table_anchor"], result["table_column"], result["table_value"]),
+                         ("search", "Google / Search", "8 (40%)"))
+        self.assertFalse(match(table, "Delta achieved an 8% success rate on Google Search."))
+        self.assertFalse(match(table, "Delta achieved a 40% success rate."))
+
+    def test_count_columns_are_scoped_and_ignore_hidden_math_annotations(self):
+        table = """
+        <table><caption>Agent benchmark specifications.</caption>
+        <tr><th>Benchmark</th><th># Task Templates</th><th>Success Rate (%)</th></tr>
+        <tr><td>Delta</td><td id="count"><math><semantics><mn>1,230</mn>
+        <annotation encoding="application/x-tex">1,230</annotation></semantics></math></td><td>35</td></tr>
+        <tr><td>Beta</td><td>35</td><td id="beta">60</td></tr></table>
+        """
+        result = match(table, "Delta has 1,230 task templates in the benchmark.")
+        self.assertEqual((result["table_anchor"], result["table_metric"], result["table_value"]), ("count", "count", "1,230"))
+        self.assertFalse(match(table, "Delta has 35 task templates in the benchmark."))
+        self.assertFalse(match(table, "The benchmark has 1,230 episodes."))
+
     def test_paired_scores_follow_documented_order(self):
         table = r"""
         <table><caption>Agent results. “A/B” indicates that both “progress rate” and “success rate” are reported.</caption>

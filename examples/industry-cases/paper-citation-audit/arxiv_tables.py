@@ -8,6 +8,12 @@ from itertools import takewhile
 
 NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 PERCENT = re.compile(rf"(?<![\w.+-])({NUMBER})\s*(?:\\?%|percent\b)", re.I)
+INTEGER = r"(?:\d{1,3}(?:,\d{3})+|\d+)"
+COUNT_WITH_RATE = re.compile(rf"{INTEGER}\s*\(\s*({NUMBER})\s*(?:\\?%|percent)\s*\)", re.I)
+COUNT_NOUN = r"task templates?|tasks?|episodes?|examples?|questions?"
+COUNT_CLAIM = re.compile(rf"(?<![\w.,+-])({INTEGER})\s+({COUNT_NOUN})\b", re.I)
+COUNT_HEADER = re.compile(rf"(?:#\s*(?:of\s+)?|\b(?:count|number) of\s+)({COUNT_NOUN})\b", re.I)
+COUNT_CELL = re.compile(INTEGER)
 SPREAD = rf"±\s*{NUMBER}\s*(?:\\?%)?"
 NUMERIC_CELL = re.compile(rf"({NUMBER})\s*(\\?%)?(?:\s*(?:{SPREAD}|\(\s*{SPREAD}\s*\)))?")
 SPREAD_CELL = re.compile(SPREAD)
@@ -33,6 +39,12 @@ def html_text(node):
     return " ".join(node.get_text().split()) if node else ""
 
 
+def table_text(node):
+    # MathML also contains the same expression as an invisible TeX annotation.
+    return " ".join("".join(part for part in node.strings
+                            if not part.find_parent(["annotation", "annotation-xml"])).split())
+
+
 @dataclass(frozen=True)
 class Cell:
     text: str
@@ -40,16 +52,25 @@ class Cell:
 
 
 @dataclass(frozen=True)
-class Table:
-    caption: str
+class TablePanel:
     headers: tuple[str, ...]
     rows: tuple[tuple[Cell, ...], ...]
 
     @property
     def text(self):
-        return "\n".join((self.caption, "\t".join(self.headers), *(
+        return "\n".join(("\t".join(self.headers), *(
             "\t".join(cell.text for cell in row) for row in self.rows
         )))
+
+
+@dataclass(frozen=True)
+class Table:
+    caption: str
+    panels: tuple[TablePanel, ...]
+
+    @property
+    def text(self):
+        return f"{self.caption}\n" + "\n\n".join(panel.text for panel in self.panels)
 
 
 def table_grid(source_rows):
@@ -66,7 +87,7 @@ def table_grid(source_rows):
             width = int(node.get("colspan", 1))
             if rows < 1 or width < 1 or column + width > MAX_COLUMNS or row_index + rows > len(source_rows):
                 raise ValueError("invalid table span")
-            cell = Cell(html_text(node), node.get("id") or row.get("id") or "")
+            cell = Cell(table_text(node), node.get("id") or row.get("id") or "")
             for index in range(column, column + width):
                 if index in occupied:
                     raise ValueError("overlapping table cells")
@@ -100,6 +121,35 @@ def header_depth(source_rows, grid):
     return depth
 
 
+def table_panel(headers, rows):
+    columns = tuple(" / ".join(dict.fromkeys(cell.text for cell in column if cell.text))
+                    for column in zip(*headers))
+    return TablePanel(columns, tuple(rows))
+
+
+def table_panels(grid, header_count):
+    headers, rows, panels = list(grid[:header_count]), [], []
+    for row in grid[header_count:]:
+        labels = {cell.text for cell in row if cell.text}
+        min_labels = 1 if panels and not rows else 2
+        if len(labels) < min_labels:
+            continue
+        # A blank stub with multiple text-only columns can start a new
+        # header block inside the same table, after the first data rows.
+        new_header = not row[0].text and not any(NUMBER_START.match(label) or numeric_values(label)
+                                                for label in labels)
+        if new_header and (rows or panels):
+            if rows:
+                panels.append(table_panel(headers, rows))
+                headers, rows = [], []
+            headers.append(row)
+        else:
+            rows.append(row)
+    if rows:
+        panels.append(table_panel(headers, rows))
+    return tuple(panels)
+
+
 def parse_table(table):
     if table.find("table"):
         return None
@@ -115,11 +165,10 @@ def parse_table(table):
         grid = table_grid(source_rows)
     except ValueError:
         return None
-    header_count = header_depth(source_rows, grid)
-    headers = tuple(" / ".join(dict.fromkeys(cell.text for cell in column if cell.text))
-                    for column in zip(*grid[:header_count]))
-    rows = tuple(row for row in grid[header_count:] if len({cell.text for cell in row if cell.text}) > 1)
-    return Table(html_text(caption), headers, rows) if len(headers) >= 2 and rows else None
+    if len(grid[0]) < 2:
+        return None
+    panels = table_panels(grid, header_depth(source_rows, grid))
+    return Table(table_text(caption), panels) if panels else None
 
 
 def metric_name(text):
@@ -132,12 +181,17 @@ def numeric_text(text):
 
 
 def numeric_values(text):
-    parts = tuple(NUMERIC_CELL.fullmatch(part.strip()) for part in numeric_text(text).split("/"))
+    text = numeric_text(text)
+    if count_rate := COUNT_WITH_RATE.fullmatch(text):
+        text = count_rate[1] + "%"
+    if COUNT_CELL.fullmatch(text):
+        text = text.replace(",", "")
+    parts = tuple(NUMERIC_CELL.fullmatch(part.strip()) for part in text.split("/"))
     return parts if len(parts) <= 2 and all(parts) else ()
 
 
-def row_labels(table, row, values):
-    return tuple((header, cell.text) for header, cell, parsed in zip(table.headers, row, values)
+def row_labels(headers, row, values):
+    return tuple((header, cell.text) for header, cell, parsed in zip(headers, row, values)
                  if cell.text and not parsed and not SPREAD_CELL.fullmatch(numeric_text(cell.text)))
 
 
@@ -145,57 +199,79 @@ def scope_terms(text, tokenize):
     return set(tokenize(text)) | {label.lower() for label in LABEL.findall(text) if any(ch.isdigit() for ch in label)}
 
 
-def percent_match(table, claim, tokenize):
-    targets = {Decimal(value) for value in PERCENT.findall(claim)}
-    if not targets:
-        return {}
+def panel_matches(panel, caption, claim, tokenize, percentages, counts):
     claim_words = scope_terms(claim, tokenize)
-    caption_words = claim_words.intersection(tokenize(table.caption))
+    caption_words = claim_words.intersection(tokenize(caption))
     requested = {metric_name(metric) for metric in METRIC.findall(claim)}
     metric_words = set(tokenize(METRIC_WORDS))
-    caption_pair = PAIR_IN_CAPTION.search(table.caption)
-    data = [(row, tuple(numeric_values(cell.text) for cell in row)) for row in table.rows]
+    caption_pair = PAIR_IN_CAPTION.search(caption)
+    data = [(row, tuple(numeric_values(cell.text) for cell in row)) for row in panel.rows]
     matches = []
-    for column, header in enumerate(table.headers):
-        if OTHER_UNIT.search(header):
+    for column, header in enumerate(panel.headers):
+        count_header = COUNT_HEADER.search(header)
+        if count_header:
+            target_counts = counts.get(count_header[1].casefold().rstrip("s"), set())
+            if not target_counts:
+                continue
+        elif not percentages or OTHER_UNIT.search(header):
             continue
         column_words = claim_words & scope_terms(header, tokenize)
         pair = METRIC_PAIR.search(header) or caption_pair
         metrics = tuple(metric_name(metric) for metric in pair.groups()) if pair else ()
         header_metrics = {metric_name(metric) for metric in METRIC.findall(header)}
-        scale_is_percent = UNIT.search(header) or UNIT.search(table.caption)
-        if not scale_is_percent and RATE.search(f"{header} {table.caption}"):
+        scale_is_percent = UNIT.search(header) or UNIT.search(caption)
+        if not scale_is_percent and RATE.search(f"{header} {caption}"):
             scale_is_percent = any(1 < Decimal(value[1]) <= 100 for _, values in data for value in values[column])
         for row, values in data:
             options = values[column]
             role = ""
-            if len(options) == 2 and len(set(metrics)) == 2 and len(requested) == 1 and requested.issubset(metrics):
+            if count_header:
+                raw_count = numeric_text(row[column].text)
+                if not COUNT_CELL.fullmatch(raw_count) or int(raw_count.replace(",", "")) not in target_counts:
+                    continue
+                role, value = "count", options[0]
+            elif len(options) == 2 and len(set(metrics)) == 2 and len(requested) == 1 and requested.issubset(metrics):
                 role = next(iter(requested))
                 value = options[metrics.index(role)]
             elif len(options) == 1 and (not header_metrics or not requested or requested & header_metrics):
                 value = options[0]
             else:
                 continue
-            if Decimal(value[1]) not in targets or not (value[2] or scale_is_percent):
+            if not count_header and (Decimal(value[1]) not in percentages or not (value[2] or scale_is_percent)):
                 continue
-            labels = row_labels(table, row, values)
+            labels = row_labels(panel.headers, row, values)
             row_words = claim_words & scope_terms(" ".join(text for _, text in labels), tokenize)
+            if count_header and not row_words:
+                continue
             scoped = row_words | column_words
             scope_matches = len(scoped - metric_words)
             if scope_matches and len(scoped | caption_words) >= 2:
                 strength = len(scoped | caption_words) + len(scoped)
+                paired = role and len(options) == 2
                 matches.append((scope_matches, strength, len(row_words), {
                     "table_match": strength,
                     "table_scope_matches": scope_matches,
                     "table_row": " · ".join(f"{label} {text}".strip() for label, text in labels),
                     "table_column": header,
-                    "table_value": (value[1] + ("%" if value[2] else "")) if role else numeric_text(row[column].text),
+                    "table_value": (value[1] + ("%" if value[2] else "")) if paired else numeric_text(row[column].text),
                     "table_metric": role,
                     "table_paired_values": " · ".join(
                         f"{metric} {part[1]}" + ("%" if part[2] else "") for metric, part in zip(metrics, options)
-                    ) if role else "",
+                    ) if paired else "",
                     "table_anchor": row[column].anchor,
                 }))
+    return matches
+
+
+def match_table(table, claim, tokenize):
+    percentages = {Decimal(value) for value in PERCENT.findall(claim)}
+    counts = {}
+    for value, noun in COUNT_CLAIM.findall(claim):
+        counts.setdefault(noun.casefold().rstrip("s"), set()).add(int(value.replace(",", "")))
+    if not percentages and not counts:
+        return {}
+    matches = [hit for panel in table.panels
+               for hit in panel_matches(panel, table.caption, claim, tokenize, percentages, counts)]
     if not matches:
         return {}
     best = max(matches, key=lambda match: match[:3])

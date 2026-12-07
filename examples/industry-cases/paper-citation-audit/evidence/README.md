@@ -213,3 +213,42 @@ python verify_agent_evidence.py --papers agent-papers --expected evidence/agent-
 python -m unittest test_arxiv_tables
 python verify_agent_evidence.py --papers table-papers --labels evidence/table-scope-holdout.json --expected evidence/table-scope-expected.json
 ```
+
+## 重复表头下的数值核查
+
+WebVoyager 表 1 的两组列在同一张表里，第二组才有 Google Search。人工评估下 WebVoyager 在这一列是 `16 (80%)`，自动评估下是 `17 (85%)`。报告按当前表头定位到 80% 所在的单元格，并展示同格的 16 次成功。BrowserGym 把任务模板数和成功率分开，针对 VisualWebArena 的 910 条模板，报告链接到计数列。表内数学式按页面可见字符参与匹配。 [WebVoyager 原表](https://arxiv.org/html/2401.13919v2#S5.T1.2.1.10.6) · [BrowserGym 原表](https://arxiv.org/html/2412.05467v1#S4.T1.5.4.2)
+
+修复前后用同一组 [8 条开发用例](agent-table-dev.json)复核。五条有人工单元格标注，精确直达从 1/5 到 4/5，默认模式和 CPU 模式一致。剩下一条是表中未显式标单位的 39.1 分，报告给出候选表。
+
+## 四篇独立留出论文的定位
+
+先写好 [16 条待查句和原文位置](agent-external-holdout.json)，再跑固定的上一版和本版。四篇论文均未用于选择上述解析规则或模型权重。其中八条有目标单元格，另八条标到原文段落。命中位置与命中单元格分别计数。 [逐条排名](agent-external-expected.json)
+
+| 排序 | 证据进首条 | 证据进前三 | 证据进前十 | 直达单元格 |
+| --- | ---: | ---: | ---: | ---: |
+| 默认 | 9/16 | 11/16 | 12/16 | 3/8 |
+| 可选 CPU | 9/16 | 14/16 | 16/16 | 3/8 |
+
+两个版本在这组留出数据上的逐条结果相同。CPU 排序多找回四条前十证据，其中三条进入前三。AgentBench 表里的无百分号数值、Voyager 的试验分数，以及 Tree of Thoughts 的检索宽度限定仍会影响单元格定位。
+
+多篇候选的生物医学开发集中，255 条里有 159 条的前三候选已经来自正确论文，137 条命中正确证据。增加相邻句语义得分，最好只多命中一条。强行分散到更多论文时，前三或前十命中下降。本次保留原有排序设置，测试拆分的多篇候选前三仍为 213/487。
+
+保存下列完整 HTML 到同一目录，文件名用版本号加 `.html`。
+
+| 用途 | 论文 | 版本及来源 |
+| --- | --- | --- |
+| 开发 | WebVoyager | [2401.13919v2 HTML](https://arxiv.org/html/2401.13919v2) · [书目](https://arxiv.org/abs/2401.13919v2) |
+| 开发 | The BrowserGym Ecosystem for Web Agent Research | [2412.05467v1 HTML](https://arxiv.org/html/2412.05467v1) · [书目](https://arxiv.org/abs/2412.05467v1) |
+| 留出 | AssistantBench | [2407.15711v2 HTML](https://arxiv.org/html/2407.15711v2) · [书目](https://arxiv.org/abs/2407.15711v2) |
+| 留出 | AgentBench | [2308.03688v3 HTML](https://arxiv.org/html/2308.03688v3) · [书目](https://arxiv.org/abs/2308.03688v3) |
+| 留出 | Tree of Thoughts | [2305.10601v2 HTML](https://arxiv.org/html/2305.10601v2) · [书目](https://arxiv.org/abs/2305.10601v2) |
+| 留出 | Voyager | [2305.16291v2 HTML](https://arxiv.org/html/2305.16291v2) · [书目](https://arxiv.org/abs/2305.16291v2) |
+
+准备前文规定的 Python 依赖和 AVA 后，从案例根目录运行。第二条使用可选的本地 MiniLM。
+
+```sh
+python verify_agent_evidence.py --papers new-agent-papers --labels evidence/agent-external-holdout.json --expected evidence/agent-external-expected.json
+python verify_agent_evidence.py --papers new-agent-papers --labels evidence/agent-external-holdout.json --expected evidence/agent-external-expected.json --reranker-model local-minilm
+```
+
+把 `--labels` 改为 `evidence/agent-table-dev.json` 并省略 `--expected`，可单独复跑开发案例。用相同命令在 [上一版案例目录](https://github.com/cai-56/AVA/tree/342fdebaa79d33246d11cab6c2c60edd9158e5e7/examples/industry-cases/paper-citation-audit) 复核历史结果时，`--labels` 与 `--papers` 使用绝对路径，并省略 `--expected`。

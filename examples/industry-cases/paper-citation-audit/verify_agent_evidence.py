@@ -80,6 +80,10 @@ def summarize(labels, response):
 
 def evaluate(papers, ava_cli, baseline=None, label_path=DEFAULT_LABELS, reranker=None):
     labels, cases = read_cases(papers, label_path)
+    # Each case returns up to ten ranks and one interval-only match.
+    max_rows = 11 * len(cases)
+    if max_rows > 10000:
+        raise ValueError("Split these labels into smaller files to fit AVA's 10,000-row query limit")
     with TemporaryDirectory(prefix="ava-agent-evaluation-") as temporary:
         work = Path(temporary)
         records = work / "current.csv"
@@ -87,7 +91,7 @@ def evaluate(papers, ava_cli, baseline=None, label_path=DEFAULT_LABELS, reranker
                 for row in prepare_case(case, papers, include_text=False, reranker=reranker))
         write_csv(records, rows)
         sql_file = ROOT / "queries/05-evidence-shortlist.sql"
-        result = {"current": summarize(labels, json.loads(query_csv(ava_cli, records, sql_file))["data"])}
+        result = {"current": summarize(labels, json.loads(query_csv(ava_cli, records, sql_file, max_rows=max_rows))["data"])}
         if baseline:
             request = work / "requests.json"
             request.write_text(json.dumps(cases), encoding="utf-8")
@@ -102,7 +106,7 @@ def evaluate(papers, ava_cli, baseline=None, label_path=DEFAULT_LABELS, reranker
                 raise ValueError("--baseline does not have a supported shortlist query")
             sql = work / "baseline.sql"
             sql.write_text(old_sql, encoding="utf-8")
-            result["baseline"] = summarize(labels, json.loads(query_csv(ava_cli, baseline_csv, sql))["data"])
+            result["baseline"] = summarize(labels, json.loads(query_csv(ava_cli, baseline_csv, sql, max_rows=max_rows))["data"])
     return result
 
 
@@ -120,6 +124,8 @@ def main():
         result = evaluate(options.papers.resolve(), options.ava_cli.resolve(), options.baseline, options.labels, reranker)
         if options.expected:
             expected = json.loads(options.expected.read_text(encoding="utf-8"))
+            if "default" in expected:
+                expected = expected["cpu" if reranker else "default"]
             if any(expected.get(method) != data for method, data in result.items()):
                 raise ValueError("Agent evidence results differ from the recorded ranks")
         print(json.dumps(result, indent=2))

@@ -68,6 +68,7 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
   CASE WHEN status = 'candidate' THEN stemmed_bm25_rank END AS stemmed_bm25_rank,
   CASE
     WHEN status <> 'candidate' THEN status
+    WHEN table_match > 0 AND table_metric = 'count' THEN 'same_table_count'
     WHEN table_match > 0 THEN 'same_table_percentage'
     WHEN estimate_matches IS NOT NULL THEN 'same_point_estimate'
     WHEN interval_only_matches IS NOT NULL THEN 'same_number_in_interval'

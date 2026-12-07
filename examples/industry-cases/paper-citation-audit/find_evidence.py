@@ -17,7 +17,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 import snowballstemmer
 from bs4 import BeautifulSoup
 
-from arxiv_tables import Table, html_text, parse_table, percent_match
+from arxiv_tables import Table, html_text, match_table, parse_table
 from evidence_reranker import EvidenceReranker
 from extract_paper_refs import element_text, reference_doi
 
@@ -347,7 +347,7 @@ def prepare_case(case, directory, include_text, reranker=None):
         return (word for word in stemmed_terms(text) if word.isalpha())
 
     for ordinal, (passage, features) in enumerate(zip(candidates, ranked_input), 1):
-        table_features = percent_match(passage.table, normalized(claim), scope_words) if passage.table else {}
+        table_features = match_table(passage.table, normalized(claim), scope_words) if passage.table else {}
         if table_features:
             anchor = table_features.pop("table_anchor") or passage.paragraph_id
             table_features["table_match_url"] = page_link(cited_page, anchor)

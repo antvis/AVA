@@ -205,6 +205,11 @@ assert.match(tableEvidence, /打开原表对应位置/);
 assert.match(tableEvidence, /<summary>展开整张表<\/summary>/);
 assert.match(tableEvidence, /\| Method \| All \|\n\| --- \| --- \|/);
 assert.ok(tableEvidence.includes('| ReAct \\(avg\\) | 57 |'));
+const repeatedHeaders = renderEvidence({ data: [{
+  ...averageTable, text: 'Results\nModel\tShopping\nAgent\t8 (40%)\n\nModel\tGoogle / Search\nAgent\t8 (40%)',
+}] });
+assert.match(repeatedHeaders, /\| Model \| Shopping \|\n\| --- \| --- \|/);
+assert.match(repeatedHeaders, /\| Model \| Google \/ Search \|\n\| --- \| --- \|/);
 const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
 assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
 assert.equal(tableware[0].citation_binding, 'jats');

@@ -62,13 +62,14 @@ def run_node(script, *arguments, input_text=None):
     return result.stdout
 
 
-def query_csv(ava_cli, candidates, sql):
+def query_csv(ava_cli, candidates, sql, *, max_rows=None):
     source = json.loads(run_node(ava_cli, "source", str(candidates), "--engine", "duckdb"))
     dataset = source.get("datasetId")
     if not dataset:
         raise ValueError("AVA source did not return a dataset ID")
     try:
-        return run_node(ava_cli, "query", dataset, "--dsl", f"@{sql}")
+        limits = () if max_rows is None else ("--max-rows", str(max_rows), "--max-result-bytes", "8388608")
+        return run_node(ava_cli, "query", dataset, "--dsl", f"@{sql}", *limits)
     finally:
         run_node(ava_cli, "dispose", dataset)
 
