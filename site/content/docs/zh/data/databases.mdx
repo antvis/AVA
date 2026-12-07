@@ -4,7 +4,9 @@ import { Heading } from '../../../../mdx-components';
 
 <Heading as="h2" id="sqlite">SQLite</Heading>
 
-<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> 是嵌入式关系数据库，AVA 可以只读打开本地 SQLite 文件。</p>
+<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> 是嵌入式关系数据库，直接在应用进程中运行，通常把整个数据库保存在一个文件里。桌面和移动应用常用它在设备上保存数据。</p>
+
+AVA 通过 DuckDB 以只读方式打开本地 SQLite 文件，你可以用 SQL 分析其中的表。
 
 ```typescript
 await ava.source({
@@ -19,7 +21,9 @@ await ava.source({
 
 <Heading as="h2" id="mysql">MySQL</Heading>
 
-<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> 是通用关系数据库，AVA 连接指定的数据库后会发现其中的表。</p>
+<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> 是开源的通用关系数据库，网站和业务应用常用它存储订单、账户和内容等业务数据。</p>
+
+AVA 通过 DuckDB 的 MySQL 扩展只读连接指定数据库，发现其中的表并提供 SQL 查询。
 
 ```typescript
 await ava.source({
@@ -44,7 +48,9 @@ await ava.source({
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
-<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> 是面向混合检索的数据库，AVA 通过 DuckDB 只读连接其服务端。</p>
+<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> 是基于 OceanBase 引擎的搜索数据库，可以在同一条 SQL 中结合向量检索、全文检索和关系查询。</p>
+
+AVA 通过 DuckDB 的 MySQL 扩展只读连接 seekdb 服务端，将其中的表用于 SQL 分析。
 
 ```typescript
 await ava.source({
@@ -70,7 +76,9 @@ await ava.source({
 
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
-<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> 是对象关系数据库，AVA 会发现所选 schema 中的表。</p>
+<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> 是开源的对象关系数据库，支持自定义数据类型和函数，也可通过 PostGIS 等扩展处理空间数据。</p>
+
+AVA 通过 DuckDB 只读连接 PostgreSQL，并在所选 schema 中发现可访问的表。
 
 ```typescript
 await ava.source({
@@ -130,7 +138,9 @@ await ava.source({
 
 <Heading as="h2" id="mongodb">MongoDB</Heading>
 
-<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> 是文档数据库，AVA 可以读取指定数据库中的集合。</p>
+<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> 是文档数据库，以集合组织 BSON 文档。同一个集合中的文档可以有不同字段，适合保存结构会变化的记录。</p>
+
+AVA 将指定数据库中的集合映射为可用 SQL 查询的视图，DuckDB 扩展根据抽样文档推断视图的列。
 
 ```typescript
 await ava.source({
@@ -159,7 +169,9 @@ await ava.source({
 
 <Heading as="h2" id="sql-server">SQL Server</Heading>
 
-<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> 是微软的关系数据库，AVA 使用 SQL Server 身份验证连接指定的数据库。</p>
+<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> 是微软的关系数据库，适用于事务处理和数据分析，使用 Transact-SQL（T-SQL）查询数据。</p>
+
+AVA 使用 SQL Server 身份验证接入，在服务器上对账号可访问的表和视图执行只读 T-SQL 查询。
 
 ```typescript
 const ava = new AVA({
@@ -194,7 +206,9 @@ await ava.source({
 
 <Heading as="h2" id="supabase">Supabase</Heading>
 
-<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> 是基于 PostgreSQL 的后端平台，AVA 通过 Management API 对项目数据库执行只读查询。</p>
+<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> 是以 PostgreSQL 为核心的后端开发平台，每个项目都有自己的 PostgreSQL 数据库，还可以使用身份认证和文件存储等服务。</p>
+
+AVA 通过 Supabase Management API 发现所选项目数据库中的表，并执行只读 PostgreSQL 查询。
 
 ```typescript
 const ava = new AVA({
@@ -217,7 +231,9 @@ await ava.source({
 
 <Heading as="h2" id="clickhouse">ClickHouse</Heading>
 
-<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> 是面向实时分析的列式数据库，AVA 直接在 ClickHouse 上执行 SQL 查询。</p>
+<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> 是面向实时分析的列式数据库，适合对大量事件日志、时序数据等做聚合查询。</p>
+
+AVA 使用 ClickHouse 官方客户端，在指定数据库中发现表，并在服务端执行只读 SQL 查询。
 
 ```typescript
 const ava = new AVA({
@@ -305,7 +321,9 @@ await ava.source({
 
 <Heading as="h2" id="snowflake">Snowflake</Heading>
 
-<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> 是云数据仓库，AVA 可在 Node.js 中查询指定 schema 下的表和视图。</p>
+<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> 是用于数据仓储和分析的云数据平台，数据存储与查询算力分开，由虚拟仓库提供查询所需的计算资源。</p>
+
+AVA 的 Node.js 引擎使用配置的仓库和角色，查询指定 schema 中有权限读取的表和视图。
 
 <Heading as="h3" id="snowflake-permissions">权限</Heading>
 

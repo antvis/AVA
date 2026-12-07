@@ -2,7 +2,9 @@ Pass the connection settings for your database to `ava.source()`. See the [data 
 
 ## SQLite
 
-<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> is an embedded relational database that AVA opens in read-only mode from a local file.</p>
+<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> is an embedded relational database that runs inside an application and typically keeps its data in a single file. It is a common choice for local applications and portable datasets.</p>
+
+AVA opens a local SQLite file in read-only mode through DuckDB and makes its tables available for SQL analysis.
 
 ```typescript
 await ava.source({
@@ -17,7 +19,9 @@ await ava.source({
 
 ## MySQL
 
-<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> is a general-purpose relational database whose tables AVA can discover.</p>
+<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> is an open-source, general-purpose relational database. Websites and business applications often use it to store operational data such as orders, accounts, and content.</p>
+
+AVA connects to the selected database in read-only mode through DuckDB’s MySQL extension. It discovers tables so you can analyze them with SQL.
 
 ```typescript
 await ava.source({
@@ -42,7 +46,9 @@ await ava.source({
 
 ## seekdb
 
-<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> is a hybrid search database that AVA connects to via DuckDB in read-only mode.</p>
+<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> is a search database built on the OceanBase engine. It can combine vector search, full-text search, and relational queries in one SQL statement.</p>
+
+AVA connects to a seekdb server in read-only mode through DuckDB’s MySQL extension and makes its tables available for SQL analysis.
 
 ```typescript
 await ava.source({
@@ -68,7 +74,9 @@ await ava.source({
 
 ## PostgreSQL
 
-<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> is an object-relational database, and AVA discovers tables in the configured schema.</p>
+<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> is an open-source object-relational database that supports user-defined types and functions. Extensions such as PostGIS let it work with spatial data.</p>
+
+AVA connects through DuckDB in read-only mode and discovers tables in the configured schema.
 
 ```typescript
 await ava.source({
@@ -128,7 +136,9 @@ Fields inside `options.ssh`:
 
 ## MongoDB
 
-<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> is a document database, and AVA reads collections from the database you select.</p>
+<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> is a document database that groups BSON documents into collections. Documents in the same collection can have different fields, which suits records with varying structures.</p>
+
+AVA exposes collections from the selected database as views for SQL queries. The DuckDB extension samples documents to infer the available columns.
 
 ```typescript
 await ava.source({
@@ -157,7 +167,9 @@ await ava.source({
 
 ## SQL Server
 
-<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> is Microsoft's relational database, which AVA connects to with SQL authentication.</p>
+<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> is Microsoft's relational database engine for transactional and analytical workloads. It uses Transact-SQL (T-SQL) as its query language.</p>
+
+AVA connects using SQL Server authentication and runs read-only T-SQL on the server against the tables and views the account can access.
 
 ```typescript
 const ava = new AVA({
@@ -192,7 +204,9 @@ Grant `SELECT` and `VIEW DEFINITION` permissions to the SQL login.
 
 ## Supabase
 
-<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> is a PostgreSQL backend platform that AVA queries read-only via the Management API.</p>
+<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> is a backend platform that provides a PostgreSQL database for each project, alongside services such as authentication and file storage.</p>
+
+AVA uses the Supabase Management API to discover tables and run read-only PostgreSQL queries in the selected project.
 
 ```typescript
 const ava = new AVA({
@@ -215,7 +229,9 @@ await ava.source({
 
 ## ClickHouse
 
-<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> is a columnar database for real-time analytics, and AVA runs SQL queries directly on it.</p>
+<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> is a columnar database for real-time analytics. Its storage layout suits aggregations over large datasets such as event logs and time series.</p>
+
+AVA uses the official ClickHouse client to run read-only SQL on the server and discover tables in the configured database.
 
 ```typescript
 const ava = new AVA({
@@ -303,7 +319,9 @@ Zstd compression requires Node.js 22.15 or newer in this client. Response compre
 
 ## Snowflake
 
-<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> is a cloud data warehouse, and AVA can query tables and views in one schema from Node.js.</p>
+<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> is a cloud data platform for warehousing and analytics. It separates data storage from the virtual warehouses that provide compute for queries.</p>
+
+AVA’s Node.js engine uses the selected warehouse and role to query accessible tables and views in one schema.
 
 ### Permissions
 
