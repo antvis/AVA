@@ -475,6 +475,7 @@
   list-style: none;
 }
 .docs-prose .docs-method-card {
+  scroll-margin-top: 112px;
   display: flex;
   flex-direction: column;
   gap: 10px;
