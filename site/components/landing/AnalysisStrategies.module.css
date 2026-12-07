@@ -1,4 +1,13 @@
 .section {
+  --ink: #262843;
+  --muted: #565e71;
+  --accent: #5049ba;
+  --complete: #24736a;
+  --plot-iris: #575cda;
+  --plot-coral: #d34f68;
+  --plot-teal: #087f76;
+  --plot-amber: #c86b23;
+  --plot-rule: #9299b0;
   --settle: cubic-bezier(0.22, 1, 0.36, 1);
   max-width: var(--home-width);
   margin-inline: auto;
@@ -17,6 +26,13 @@
 .heading h2 {
   max-width: 690px;
   text-wrap: balance;
+}
+
+.intro a {
+  color: var(--accent);
+}
+.intro a:hover {
+  color: var(--ink);
 }
 
 .intro p {
@@ -58,7 +74,7 @@
   gap: var(--tab-gap);
   padding: var(--inset);
   border-radius: 999px;
-  background: #f0f1f3;
+  background: #f1f1fa;
 }
 
 .strategies::before {
@@ -71,7 +87,7 @@
   transform: translate(calc(var(--column) * (100% + var(--tab-gap))), calc(var(--row) * (100% + var(--tab-gap))));
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 2px 6px #2023331c;
+  box-shadow: 0 2px 6px #4b4a881c;
   pointer-events: none;
 }
 
@@ -93,10 +109,10 @@
   flex-shrink: 0;
 }
 .strategies button:hover {
-  color: #1b1c20;
+  color: var(--accent);
 }
 .strategies button[aria-pressed='true'] {
-  color: #1b1c20;
+  color: var(--accent);
   font-weight: 650;
 }
 
@@ -106,11 +122,11 @@
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  color: #373942;
-  background: #f0f1f3;
+  color: var(--accent);
+  background: #f1f1fa;
 }
 .playback:hover {
-  background: #e5e7eb;
+  background: #e8e6fb;
 }
 
 .stage {
@@ -119,8 +135,8 @@
   display: grid;
   grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
   border-radius: 32px;
-  background: #f5f5f7;
-  box-shadow: 0 14px 40px -26px #25273540;
+  background: radial-gradient(ellipse at 3% 0%, #e7e5ff, transparent 64%), #f4f6fd;
+  box-shadow: 0 18px 52px -30px #514a9d55, 0 3px 12px #49457e0c;
 }
 .workflow {
   min-width: 0;
@@ -129,14 +145,14 @@
 }
 .question p {
   margin: 0 0 7px;
-  color: #62646e;
+  color: var(--accent);
   font-size: 12px;
   font-weight: 550;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
 }
 .question h3 {
   margin: 0;
-  color: #1d1d20;
+  color: var(--ink);
   font-size: clamp(22px, 2.1vw, 27px);
   line-height: 1.18;
   font-weight: 650;
@@ -159,10 +175,10 @@
   content: '';
   position: absolute;
   left: 9.5px;
-  top: 10px;
-  bottom: -9px;
+  top: 18px;
+  bottom: -2px;
   width: 1px;
-  background: #d4d5da;
+  background: #c7c8df;
 }
 .stageMarker {
   position: absolute;
@@ -171,31 +187,30 @@
   width: 20px;
   height: 20px;
   display: block;
-  color: #a1a5b0;
-  background: #f5f5f7;
+  color: #737991;
 }
 .pipeline li[data-state='complete'] > .stageMarker {
-  color: #477469;
+  color: var(--complete);
 }
 .pipeline li[data-state='complete']::before {
   background: #9cbdb3;
 }
 .pipeline li[data-state='current'] > .stageMarker {
-  color: #327abd;
+  color: var(--accent);
 }
 .pipeline li[data-state='waiting']::before {
   background: repeating-linear-gradient(to bottom, #c6c8d0 0 2px, transparent 2px 5px);
 }
 .pipeline strong {
   display: block;
-  color: #31333a;
+  color: var(--ink);
   font-weight: 650;
   font-size: 14px;
   line-height: 1.4;
 }
 .pipeline p {
   margin: 3px 0 0;
-  color: #60636e;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -215,29 +230,29 @@
   min-height: 26px;
   padding: 3px 7px;
   border-radius: 999px;
-  color: #294560;
+  color: #3f4665;
   font-size: 13px;
   font-weight: 650;
   line-height: 1.25;
   text-align: start;
 }
 .choices button:hover {
-  background: #e8e9ed;
-  color: #1d1d20;
+  background: #e9e8f7;
+  color: var(--ink);
 }
 .choices button[aria-pressed='true'] {
-  color: #154b82;
-  background: #dfebf6;
+  color: #41359b;
+  background: #dfdcff;
   font-weight: 650;
 }
 .choices svg {
   flex-shrink: 0;
 }
 .choices button[data-state='waiting'] svg {
-  color: #a1a5ad;
+  color: #777e94;
 }
 .choices button[data-state='complete'] svg {
-  color: #477469;
+  color: var(--complete);
 }
 .sheen {
   position: absolute;
@@ -246,13 +261,13 @@
   pointer-events: none;
 }
 .section button:focus-visible {
-  outline: 2px solid #236aab;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .progress {
   stroke-dasharray: 1;
-  animation: progress 4s linear both paused;
+  animation: progress 3s linear both paused;
 }
 .progress[data-running='true'] {
   animation-play-state: running;
@@ -266,13 +281,14 @@
   min-width: 0;
   margin: 0;
   padding: calc(var(--panel-padding) + 2px) var(--panel-padding);
-  color: #f5f6fa;
-  background: radial-gradient(ellipse at 88% 0%, #303849 0%, transparent 67%), #1a1e28;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 100% 0%, #ffe6dba8, transparent 46%),
+    linear-gradient(145deg, #fff 28%, #f9faff 100%);
 }
 
 .chartHeader h4 {
   margin: 0;
-  color: #f4f7fd;
+  color: #323465;
   font-size: clamp(22px, 2vw, 28px);
   font-weight: 650;
   line-height: 1.2;
@@ -281,7 +297,7 @@
 }
 .chartHeader p {
   margin: 6px 0 18px;
-  color: #b8cbe0;
+  color: #4d546e;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.45;
@@ -294,7 +310,7 @@
   justify-content: space-between;
   gap: 4px 10px;
   margin: 0 0 8px;
-  color: #bdcddf;
+  color: var(--muted);
   font-size: 11.5px;
   line-height: 1.4;
 }
@@ -303,7 +319,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
-  color: #c4d0de;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -321,16 +337,16 @@
   width: 11px;
   height: 2px;
   border-radius: 1px;
-  background: #65a9fb;
+  background: var(--plot-iris);
   content: '';
 }
 
 .legend span[data-color='pink']::before {
-  background: #f17ab6;
+  background: var(--plot-coral);
 }
 
 .legend span[data-color='mint']::before {
-  background: #48d4b2;
+  background: var(--plot-teal);
 }
 
 .plot {
@@ -341,30 +357,36 @@
 }
 
 .plot text {
-  fill: #b9c9dd;
+  fill: var(--muted);
   font-family: var(--font-body);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .callouts {
-  color: #ffda91;
+  color: #964518;
   pointer-events: none;
 }
 .callouts [data-secondary='true'] {
-  color: #bfdaef;
+  color: #485b79;
+}
+.plot .cell text {
+  fill: var(--ink);
+}
+.plot .valueLabel {
+  fill: color-mix(in srgb, currentColor 72%, var(--ink));
 }
 .plot .referenceLabel,
 .plot .conversionLabel {
   font-size: 12px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: #222937;
+  stroke: #fff;
   stroke-width: 2.5px;
   stroke-linejoin: round;
 }
 .plot .conversionLabel {
-  fill: #dceafa;
+  fill: var(--ink);
 }
 .plot .callouts text {
   fill: currentColor;
@@ -373,14 +395,14 @@
 }
 .gridLines {
   fill: none;
-  stroke: #8c96ad;
-  stroke-opacity: 0.18;
+  stroke: var(--plot-rule);
+  stroke-opacity: 0.25;
   stroke-width: 1;
 }
 
 .finding {
   margin-top: 17px;
-  color: #e0e3eb;
+  color: #40465d;
   font-size: 14px;
   line-height: 1.55;
   text-wrap: pretty;
@@ -416,7 +438,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .sheen {
-    background: linear-gradient(110deg, transparent 16%, #c0dafa75 36%, #ffffffd9 52%, #c3e2f573 65%, transparent 84%);
+    background: linear-gradient(110deg, transparent 16%, #c3bbfa85 36%, #fffffff2 52%, #d6d1fa88 65%, transparent 84%);
     animation: sweep 1.8s ease-in-out infinite paused;
   }
   .sheen[data-playing='true'] {

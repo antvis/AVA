@@ -678,21 +678,27 @@
     },
     "strategies": {
       "insight-discovery": {
+        "context": "Weekly business review",
         "question": "Which changes deserve a closer look?"
       },
       "change-attribution": {
+        "context": "Month-end performance review",
         "question": "What contributed to the change?"
       },
       "anomaly-diagnosis": {
+        "context": "Order monitoring",
         "question": "Does this deviation need investigation?"
       },
       "opportunity-discovery": {
+        "context": "Growth budget review",
         "question": "Where is there room to improve?"
       },
       "segment-discovery": {
+        "context": "Customer segmentation",
         "question": "Which groups warrant attention?"
       },
       "driver-analysis": {
+        "context": "Marketing effectiveness review",
         "question": "Which factors are associated with the outcome?"
       }
     },
@@ -998,7 +1004,6 @@
         "finding": "Holding starts fixed, moving from 56% to 61% would add 125 payments. A controlled test can check the realized lift."
       }
     },
-    "scope": "{phases} stages · {methods} available methods",
     "playState": {
       "complete": "Viewed",
       "current": "Current",

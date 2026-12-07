@@ -682,21 +682,27 @@
     },
     "strategies": {
       "insight-discovery": {
+        "context": "经营周会",
         "question": "数据里有哪些值得追问的变化？"
       },
       "change-attribution": {
+        "context": "月末业绩复盘",
         "question": "指标的涨跌来自哪里？"
       },
       "anomaly-diagnosis": {
+        "context": "订单波动排查",
         "question": "这次波动需要排查吗？"
       },
       "opportunity-discovery": {
+        "context": "增长预算评审",
         "question": "哪里有值得投入的改善空间？"
       },
       "segment-discovery": {
+        "context": "客群运营",
         "question": "哪些用户群体值得关注？"
       },
       "driver-analysis": {
+        "context": "营销策略评估",
         "question": "哪些因素与结果有关？"
       }
     },
@@ -1002,7 +1008,6 @@
         "finding": "当结账人数不变，付款率由 56% 提至 61% 对应多 125 笔付款。实际增量可通过对照实验验证。"
       }
     },
-    "scope": "{phases} 个阶段 · {methods} 种可选方法",
     "playState": {
       "complete": "已浏览",
       "current": "当前",

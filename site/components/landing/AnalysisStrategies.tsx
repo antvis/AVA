@@ -31,7 +31,7 @@ function StageMarker({ state, running, advance }: { state: PlayState; running: b
     <svg className={styles.stageMarker} viewBox="0 0 20 20" aria-hidden="true">
       {state === 'current' ? (
         <>
-          <circle cx="10" cy="10" r="7.5" fill="none" stroke="#cad9ed" strokeWidth="1.8" />
+          <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeOpacity=".23" strokeWidth="1.8" />
           <circle
             className={styles.progress}
             data-running={running}
@@ -225,9 +225,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
         >
           <div className={styles.workflow}>
             <div className={styles.question} key={strategy.id}>
-              <p>
-                {t('scope', { phases: strategy.stages.length, methods: new Set(methods.map(({ id }) => id)).size })}
-              </p>
+              {t.has(`${strategyKey}.context`) && <p>{t(`${strategyKey}.context`)}</p>}
               <h3>{t.has(`${strategyKey}.question`) ? t(`${strategyKey}.question`) : strategy.name}</h3>
             </div>
             <ol className={styles.pipeline} aria-label={t('methodPipeline')}>

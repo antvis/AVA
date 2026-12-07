@@ -2,7 +2,12 @@ import { useId } from 'react';
 import type { StrategyChart as Chart, Mark } from './analysisStrategyExamples';
 import styles from './AnalysisStrategies.module.css';
 
-const colors = { blue: '#65a9fb', pink: '#f17ab6', mint: '#48d4b2', gold: '#f9cc74' };
+const colors = {
+  blue: 'var(--plot-iris)',
+  pink: 'var(--plot-coral)',
+  mint: 'var(--plot-teal)',
+  gold: 'var(--plot-amber)',
+};
 const left = 52;
 const right = 507;
 const top = 18;
@@ -55,7 +60,7 @@ function Callouts({
               strokeLinecap="round"
             />
             <circle cx={x} cy={y} r="7" fill="currentColor" opacity=".16" />
-            <circle cx={x} cy={y} r="3.4" fill="currentColor" stroke="#202633" strokeWidth="1.4" />
+            <circle cx={x} cy={y} r="3.4" fill="currentColor" stroke="#fff" strokeWidth="1.4" />
             <text x={start} y="-22" textAnchor={index === 0 ? 'start' : 'end'}>
               {text}
             </text>
@@ -125,12 +130,13 @@ function ChartMarks({
               y={y(chart.band[1])}
               width={width}
               height={y(chart.band[0]) - y(chart.band[1])}
-              fill="#65a9fb"
+              fill={colors.blue}
               opacity="0.14"
             />
             <path
               d={`M${left} ${y(chart.band[0])}H${right} M${left} ${y(chart.band[1])}H${right}`}
-              stroke="#739ac8"
+              stroke={colors.blue}
+              strokeOpacity=".55"
               strokeDasharray="4 4"
             />
             {chart.band.map((bound, index) => (
@@ -172,7 +178,7 @@ function ChartMarks({
                 cy={y(value)}
                 fill={chart.band && (value < chart.band[0] || value > chart.band[1]) ? colors.pink : undefined}
                 r={i === marker ? 5 : 2.8}
-                stroke={i === marker ? '#142031' : undefined}
+                stroke={i === marker ? '#fff' : undefined}
                 strokeWidth="1.8"
               />
             ))}
@@ -218,7 +224,9 @@ function ChartMarks({
           const value = start === 0 ? total : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
           return (
             <g key={key}>
-              {!last && <path d={`M${x + 23} ${y(total)}h${slot - 46}`} stroke="#7990ae" strokeDasharray="3 3" />}
+              {!last && (
+                <path d={`M${x + 23} ${y(total)}h${slot - 46}`} stroke="var(--plot-rule)" strokeDasharray="3 3" />
+              )}
               <rect
                 className={styles.column}
                 style={{
@@ -232,7 +240,13 @@ function ChartMarks({
                 rx="1.5"
                 fill={color}
               />
-              <text x={x} y={y(Math.max(start, total)) - 8} textAnchor="middle" style={{ fill: color }}>
+              <text
+                x={x}
+                y={y(Math.max(start, total)) - 8}
+                textAnchor="middle"
+                className={styles.valueLabel}
+                style={{ color }}
+              >
                 {value}
               </text>
               <text x={x} y={213} textAnchor="middle">
@@ -260,7 +274,7 @@ function ChartMarks({
             return <path key={i} d={`M${x(tick)} ${top}V${bottom}`} />;
           })}
         </g>
-        <path d={`M${x(0)} ${top}V${bottom}`} stroke="#52647d" />
+        <path d={`M${x(0)} ${top}V${bottom}`} stroke="var(--plot-rule)" />
         {chart.labels.map((key, index) => {
           const value = chart.values[index];
           const y = top + (index + 0.5) * slot;
@@ -282,9 +296,9 @@ function ChartMarks({
                 height={22}
                 rx="3"
                 fill={color}
-                opacity={index === chart.highlight ? 1 : 0.7}
+                opacity={index === chart.highlight ? 1 : 0.84}
               />
-              <text x={chartRight + 13} y={y + 4} style={{ fill: color }}>
+              <text x={chartRight + 13} y={y + 4} className={styles.valueLabel} style={{ color }}>
                 {value}
                 {chart.suffix}
               </text>
@@ -325,7 +339,7 @@ function ChartMarks({
               <text x="123" y={y + 18} textAnchor="end">
                 {label(key)}
               </text>
-              <text x="459" y={y + 18} style={{ fill: color }}>
+              <text x="459" y={y + 18} className={styles.valueLabel} style={{ color }}>
                 {value.toLocaleString('en-US')}
               </text>
             </g>
@@ -358,7 +372,12 @@ function ChartMarks({
               strokeDasharray="3 4"
               opacity=".7"
             />
-            <text x={x(chart.highlightFrom) + 6} y={top + 15} style={{ fill: colors.mint }}>
+            <text
+              x={x(chart.highlightFrom) + 6}
+              y={top + 15}
+              className={styles.valueLabel}
+              style={{ color: colors.mint }}
+            >
               ≥ {chart.highlightFrom}
               {chart.xSuffix}
             </text>
@@ -376,7 +395,7 @@ function ChartMarks({
             />
             <path
               d={`M${x(chart.xMax / 2)} ${top}V${bottom} M${left} ${y(50)}H${right}`}
-              stroke="#8192ac"
+              stroke="var(--plot-rule)"
               strokeDasharray="4 4"
             />
           </g>
@@ -390,7 +409,7 @@ function ChartMarks({
             cy={y(b)}
             r={index === chart.highlight ? 7 : 3.8}
             fill={index === chart.highlight ? colors.gold : colors.blue}
-            opacity={index === chart.highlight ? 1 : 0.72}
+            opacity={index === chart.highlight ? 1 : 0.82}
           />
         ))}
         {chart.guide && (
@@ -453,7 +472,11 @@ function ChartMarks({
             <text x="108" y={y(i) + 5} textAnchor="end">
               {label(key)}
             </text>
-            <path d={`M${x(chart.series[0][i])} ${y(i)}H${x(chart.series[1][i])}`} stroke="#879ab0" strokeWidth="3" />
+            <path
+              d={`M${x(chart.series[0][i])} ${y(i)}H${x(chart.series[1][i])}`}
+              stroke="var(--plot-rule)"
+              strokeWidth="3"
+            />
             {chart.series.map((values, series) => (
               <g key={series}>
                 <circle
@@ -467,7 +490,8 @@ function ChartMarks({
                   x={x(values[i])}
                   y={y(i) + (series ? 20 : -10)}
                   textAnchor="middle"
-                  style={{ fill: series ? colors.pink : colors.blue }}
+                  className={styles.valueLabel}
+                  style={{ color: series ? colors.pink : colors.blue }}
                 >
                   {values[i]}%
                 </text>
@@ -554,9 +578,9 @@ function ChartMarks({
                   height="56"
                   rx="4"
                   fill={colors.pink}
-                  opacity={0.13 + (0.55 * Math.abs(v)) / max}
+                  opacity={0.1 + (0.36 * Math.abs(v)) / max}
                 />
-                <text x={x(j)} y={y(i) + 5} textAnchor="middle" style={{ fill: '#fff' }}>
+                <text x={x(j)} y={y(i) + 5} textAnchor="middle">
                   {v}
                 </text>
               </g>
@@ -593,9 +617,9 @@ function ChartMarks({
                 height="37"
                 rx="4"
                 fill={value < 0 ? colors.pink : colors.blue}
-                opacity={0.13 + Math.abs(value) * 0.44}
+                opacity={0.1 + Math.abs(value) * 0.38}
               />
-              <text x={171 + column * 91} y={56 + index * 42} textAnchor="middle" style={{ fill: '#f3f7ff' }}>
+              <text x={171 + column * 91} y={56 + index * 42} textAnchor="middle">
                 {value.toFixed(2)}
               </text>
             </g>
