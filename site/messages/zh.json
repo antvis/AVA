@@ -676,7 +676,9 @@
       "highIntent": "高意向",
       "planA": "方案 A",
       "planB": "方案 B",
-      "unitsIndex": "销量指数"
+      "unitsIndex": "销量指数",
+      "lowerBound": "下限",
+      "upperBound": "上限"
     },
     "strategies": {
       "insight-discovery": {
@@ -938,7 +940,7 @@
       },
       "M22": {
         "question": "已经走到结账的用户，还有多少没有付款？",
-        "chartTitle": "移动端购买漏斗（人数）",
+        "chartTitle": "移动端购买漏斗（人数，箭头标出上一步转化率）",
         "note1": "2,500 人开始结账",
         "note2": "1,400 人完成付款",
         "finding": "结账后有 1,100 人流失，付款率为 56%。可先核对支付失败和主动退出分别占多少。"
@@ -1000,6 +1002,11 @@
         "finding": "当结账人数不变，付款率由 56% 提至 61% 对应多 125 笔付款。实际增量可通过对照实验验证。"
       }
     },
-    "scope": "{phases} 个阶段 · {methods} 种可选方法"
+    "scope": "{phases} 个阶段 · {methods} 种可选方法",
+    "playState": {
+      "complete": "已浏览",
+      "current": "当前",
+      "waiting": "待浏览"
+    }
   }
 }

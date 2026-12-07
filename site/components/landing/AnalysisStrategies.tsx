@@ -17,11 +17,61 @@ const strategyIcons: Record<string, string> = {
   'driver-analysis': 'M4 7h6m4 0h6M4 17h10m4 0h2 M10 4v6m6 4v6',
 };
 
+type Position = { strategy: number; step: number; seen: number[] };
+type PlayState = 'complete' | 'current' | 'waiting';
+
+function visitMethod(current: Position, step: number): Position {
+  if (step === current.step) return current;
+  const seen = current.seen.includes(current.step) ? current.seen : [...current.seen, current.step];
+  return { ...current, step, seen };
+}
+
+function StageMarker({ state, running, advance }: { state: PlayState; running: boolean; advance: () => void }) {
+  return (
+    <svg className={styles.stageMarker} viewBox="0 0 20 20" aria-hidden="true">
+      {state === 'current' ? (
+        <>
+          <circle cx="10" cy="10" r="7.5" fill="none" stroke="#cad9ed" strokeWidth="1.8" />
+          <circle
+            className={styles.progress}
+            data-running={running}
+            onAnimationEnd={advance}
+            cx="10"
+            cy="10"
+            r="7.5"
+            pathLength="1"
+            transform="rotate(-90 10 10)"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx="10" cy="10" r="3.2" fill="currentColor" />
+        </>
+      ) : state === 'complete' ? (
+        <>
+          <circle cx="10" cy="10" r="6.4" fill="currentColor" />
+          <path
+            d="m7.2 10 1.9 2 3.8-4.1"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      ) : (
+        <circle cx="10" cy="10" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      )}
+    </svg>
+  );
+}
+
 export default function AnalysisStrategies({ strategies }: { strategies: SkillStrategy[] }) {
   const t = useTranslations('AnalysisStrategies');
   const stageRef = useRef<HTMLDivElement>(null);
   const playRef = useRef<HTMLButtonElement>(null);
-  const [position, setPosition] = useState({ strategy: 0, step: 0 });
+  const [position, setPosition] = useState<Position>({ strategy: 0, step: 0, seen: [] });
   const [autoplay, setAutoplay] = useState(true);
   const [visible, setVisible] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
@@ -29,6 +79,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const strategy = strategies[position.strategy];
   const methods = strategy.stages.flatMap((phase) => phase.methods);
   const method = methods[position.step];
+  const currentPhase = strategy.stages.findIndex((phase) => phase.methods.includes(method));
   const illustration = methodCharts[method.id];
   const methodKey = `methods.${method.id}`;
   const strategyKey = `strategies.${strategy.id}`;
@@ -71,15 +122,19 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
         current.step + 1 <
         strategies[current.strategy].stages.reduce((count, phase) => count + phase.methods.length, 0)
       ) {
-        return { ...current, step: current.step + 1 };
+        return visitMethod(current, current.step + 1);
       }
-      return { strategy: (current.strategy + 1) % strategies.length, step: 0 };
+      return { strategy: (current.strategy + 1) % strategies.length, step: 0, seen: [] };
     });
   }
 
   function select(next: { step: number; strategy?: number }) {
     setAutoplay(false);
-    setPosition((current) => ({ ...current, ...next }));
+    setPosition((current) =>
+      next.strategy === undefined
+        ? visitMethod(current, next.step)
+        : { strategy: next.strategy, step: next.step, seen: [] }
+    );
   }
 
   return (
@@ -176,28 +231,67 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
               <h3>{t.has(`${strategyKey}.question`) ? t(`${strategyKey}.question`) : strategy.name}</h3>
             </div>
             <ol className={styles.pipeline} aria-label={t('methodPipeline')}>
-              {strategy.stages.map((phase) => {
-                const active = phase.methods.includes(method);
+              {strategy.stages.map((phase, index) => {
+                const active = index === currentPhase;
+                const complete = phase.methods.length
+                  ? phase.methods.every((option) => position.seen.includes(methods.indexOf(option)))
+                  : index < currentPhase;
+                const state: PlayState = active ? 'current' : complete ? 'complete' : 'waiting';
                 const key = `stages.${phase.key}`;
                 return (
-                  <li key={phase.key} data-active={active}>
-                    <strong>{t.has(`${key}.title`) ? t(`${key}.title`) : phase.heading}</strong>
+                  <li key={phase.key} data-state={state} aria-current={active ? 'step' : undefined}>
+                    <StageMarker
+                      key={active ? position.step : state}
+                      state={state}
+                      running={running}
+                      advance={advance}
+                    />
+                    <strong>
+                      {t.has(`${key}.title`) ? t(`${key}.title`) : phase.heading}
+                      <span className={styles.srOnly}> · {t(`playState.${state}`)}</span>
+                    </strong>
+                    {(active || !phase.methods.length) && t.has(`${key}.guidance`) && <p>{t(`${key}.guidance`)}</p>}
                     {phase.methods.length > 0 && (
                       <div className={styles.choices}>
-                        {phase.methods.map((option) => (
-                          <button
-                            type="button"
-                            key={option.id}
-                            aria-pressed={option === method}
-                            aria-controls="analysis-strategy-evidence"
-                            onClick={() => select({ step: methods.indexOf(option) })}
-                          >
-                            {option.name}
-                          </button>
-                        ))}
+                        {phase.methods.map((option) => {
+                          const step = methods.indexOf(option);
+                          const selected = step === position.step;
+                          const status: PlayState = selected
+                            ? 'current'
+                            : position.seen.includes(step)
+                            ? 'complete'
+                            : 'waiting';
+                          return (
+                            <button
+                              type="button"
+                              key={option.id}
+                              aria-pressed={selected}
+                              data-state={status}
+                              aria-description={t(`playState.${status}`)}
+                              aria-controls="analysis-strategy-evidence"
+                              onClick={() => select({ step })}
+                            >
+                              <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+                                {status === 'complete' ? (
+                                  <path
+                                    d="m1.5 5 2.1 2.1 4.9-5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                ) : (
+                                  <circle cx="5" cy="5" r={selected ? 2.8 : 1.6} fill="currentColor" />
+                                )}
+                              </svg>
+                              {option.name}
+                              {selected && <span className={styles.sheen} data-playing={running} aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
-                    {(active || !phase.methods.length) && t.has(`${key}.guidance`) && <p>{t(`${key}.guidance`)}</p>}
                   </li>
                 );
               })}
@@ -209,8 +303,8 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
               <>
                 <div key={method.id}>
                   <div className={styles.chartHeader}>
-                    <span>{method.name}</span>
-                    <h4>{t(`${methodKey}.question`)}</h4>
+                    <h4>{method.name}</h4>
+                    <p>{t(`${methodKey}.question`)}</p>
                   </div>
                   <div className={styles.chartMeta}>
                     <span>{t(`${methodKey}.chartTitle`)}</span>
@@ -248,14 +342,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                 <a href={method.href}>{method.name} ↗</a>
               </figcaption>
             )}
-            <span className={styles.progressTrack} aria-hidden="true">
-              <span
-                key={`${strategy.id}-${position.step}`}
-                className={styles.progress}
-                data-running={running}
-                onAnimationEnd={advance}
-              />
-            </span>
           </figure>
           <span className={styles.srOnly} aria-live={autoplay ? 'off' : 'polite'} aria-atomic="true">
             {method.name}

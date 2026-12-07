@@ -672,7 +672,9 @@
       "highIntent": "High intent",
       "planA": "Plan A",
       "planB": "Plan B",
-      "unitsIndex": "Units sold index"
+      "unitsIndex": "Units sold index",
+      "lowerBound": "Lower",
+      "upperBound": "Upper"
     },
     "strategies": {
       "insight-discovery": {
@@ -934,7 +936,7 @@
       },
       "M22": {
         "question": "How many checkout starts never turn into payments?",
-        "chartTitle": "Mobile purchase funnel (people)",
+        "chartTitle": "Mobile purchase funnel (people and step-to-step conversion)",
         "note1": "2,500 start checkout",
         "note2": "1,400 complete payment",
         "finding": "Of 2,500 checkout starts, 1,100 did not pay. At 56% completion, separate payment failures from voluntary exits."
@@ -996,6 +998,11 @@
         "finding": "Holding starts fixed, moving from 56% to 61% would add 125 payments. A controlled test can check the realized lift."
       }
     },
-    "scope": "{phases} stages · {methods} available methods"
+    "scope": "{phases} stages · {methods} available methods",
+    "playState": {
+      "complete": "Viewed",
+      "current": "Current",
+      "waiting": "Upcoming"
+    }
   }
 }

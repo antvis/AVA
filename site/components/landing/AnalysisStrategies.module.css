@@ -150,7 +150,7 @@
 }
 .pipeline li {
   position: relative;
-  padding: 0 0 14px 17px;
+  padding: 0 0 14px 24px;
 }
 .pipeline li:last-child {
   padding-bottom: 0;
@@ -158,25 +158,33 @@
 .pipeline li:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: 3px;
-  top: 9px;
+  left: 9.5px;
+  top: 10px;
   bottom: -9px;
   width: 1px;
   background: #d4d5da;
 }
-.pipeline li::after {
-  content: '';
+.stageMarker {
   position: absolute;
-  left: 1px;
-  top: 7px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #afb1b9;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  display: block;
+  color: #a1a5b0;
+  background: #f5f5f7;
 }
-.pipeline li[data-active='true']::after {
-  background: #2567a5;
-  box-shadow: 0 0 0 3px #dbe6f1;
+.pipeline li[data-state='complete'] > .stageMarker {
+  color: #477469;
+}
+.pipeline li[data-state='complete']::before {
+  background: #9cbdb3;
+}
+.pipeline li[data-state='current'] > .stageMarker {
+  color: #327abd;
+}
+.pipeline li[data-state='waiting']::before {
+  background: repeating-linear-gradient(to bottom, #c6c8d0 0 2px, transparent 2px 5px);
 }
 .pipeline strong {
   display: block;
@@ -186,8 +194,8 @@
   line-height: 1.4;
 }
 .pipeline p {
-  margin: 5px 0 0;
-  color: #61636c;
+  margin: 3px 0 0;
+  color: #60636e;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -195,14 +203,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 5px;
-  margin: 3px 0 0 -7px;
+  margin: 6px 0 0 -7px;
 }
 .choices button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
   min-height: 26px;
   padding: 3px 7px;
   border-radius: 999px;
-  color: #465462;
-  font-size: 12px;
+  color: #294560;
+  font-size: 13px;
+  font-weight: 650;
   line-height: 1.25;
   text-align: start;
 }
@@ -211,34 +226,34 @@
   color: #1d1d20;
 }
 .choices button[aria-pressed='true'] {
-  color: #174c80;
+  color: #154b82;
   background: #dfebf6;
   font-weight: 650;
+}
+.choices svg {
+  flex-shrink: 0;
+}
+.choices button[data-state='waiting'] svg {
+  color: #a1a5ad;
+}
+.choices button[data-state='complete'] svg {
+  color: #477469;
+}
+.sheen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 .section button:focus-visible {
   outline: 2px solid #236aab;
   outline-offset: 2px;
 }
 
-.progressTrack {
-  position: absolute;
-  right: var(--panel-padding);
-  bottom: 12px;
-  width: 48px;
-  height: 2px;
-  border-radius: 999px;
-  background: #ffffff20;
-  overflow: hidden;
-}
 .progress {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: left;
-  background: #b7c8dd;
-  animation: progress 6500ms linear both paused;
+  stroke-dasharray: 1;
+  animation: progress 4s linear both paused;
 }
-
 .progress[data-running='true'] {
   animation-play-state: running;
 }
@@ -255,18 +270,21 @@
   background: radial-gradient(ellipse at 88% 0%, #303849 0%, transparent 67%), #1a1e28;
 }
 
-.chartHeader span {
-  color: #acc7e3;
-  font-size: 12px;
-  font-weight: 550;
-}
 .chartHeader h4 {
-  margin: 5px 0 20px;
-  color: #f5f8fc;
-  font-size: clamp(20px, 1.9vw, 27px);
-  line-height: 1.23;
-  font-weight: 600;
+  margin: 0;
+  color: #f4f7fd;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 650;
+  line-height: 1.2;
   letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.chartHeader p {
+  margin: 6px 0 18px;
+  color: #b8cbe0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 .chartMeta {
@@ -333,6 +351,21 @@
   color: #ffda91;
   pointer-events: none;
 }
+.callouts [data-secondary='true'] {
+  color: #bfdaef;
+}
+.plot .referenceLabel,
+.plot .conversionLabel {
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #222937;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.plot .conversionLabel {
+  fill: #dceafa;
+}
 .plot .callouts text {
   fill: currentColor;
   font-size: 14px;
@@ -367,14 +400,28 @@
 
 @keyframes progress {
   from {
-    transform: scaleX(0);
+    stroke-dashoffset: 1;
   }
   to {
-    transform: scaleX(1);
+    stroke-dashoffset: 0;
   }
 }
-
+@keyframes sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .sheen {
+    background: linear-gradient(110deg, transparent 16%, #c0dafa75 36%, #ffffffd9 52%, #c3e2f573 65%, transparent 84%);
+    animation: sweep 1.8s ease-in-out infinite paused;
+  }
+  .sheen[data-playing='true'] {
+    animation-play-state: running;
+  }
   .strategies::before {
     transition: transform 430ms var(--settle);
   }
@@ -550,7 +597,8 @@
     --panel-padding: 14px;
     padding-block: 22px 25px;
   }
-  .chartHeader h4 {
+  .chartHeader p {
+    font-size: 14px;
     margin-bottom: 12px;
   }
   .legend {

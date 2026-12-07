@@ -34,25 +34,28 @@ function Callouts({
 }) {
   // Keep text in a dedicated gutter so labels never cover the data they explain.
   const anchors = notes
-    .map(({ mark: [index, series = 0], text }) => ({ xy: point(index, series), text }))
+    .map(({ mark: [index, series = 0], text }, order) => ({ xy: point(index, series), text, order }))
     .sort((a, b) => a.xy[0] - b.xy[0]);
   return (
     <g className={styles.callouts}>
-      {anchors.map(({ xy: [x, y], text }, index) => {
+      {anchors.map(({ xy: [x, y], text, order }, index) => {
         const start = index === 0 ? 16 : 514;
         const elbow = x + (index === 0 ? -8 : 8);
         const stem = Math.max(start - 95, Math.min(start + 95, elbow));
         const rail = index === 0 ? -14 : -10;
         return (
-          <g key={text}>
+          <g key={text} data-secondary={order > 0}>
             <path
               d={`M${stem} -18 V${rail} H${elbow} L${x} ${y}`}
               fill="none"
               stroke="currentColor"
               strokeOpacity="0.48"
-              strokeWidth="1.2"
+              strokeWidth="1"
+              strokeLinejoin="round"
+              strokeLinecap="round"
             />
-            <circle cx={x} cy={y} r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <circle cx={x} cy={y} r="7" fill="currentColor" opacity=".16" />
+            <circle cx={x} cy={y} r="3.4" fill="currentColor" stroke="#202633" strokeWidth="1.4" />
             <text x={start} y="-22" textAnchor={index === 0 ? 'start' : 'end'}>
               {text}
             </text>
@@ -90,7 +93,22 @@ function ChartMarks({
             </text>
           );
         })}
-        {chart.range && (
+        {chart.range && chart.series.length === 2 && (
+          <polygon
+            fill={colors.pink}
+            opacity=".17"
+            points={[
+              ...chart.series[0].values.map((v, i) => [x(i), y(v)]).slice(chart.range[0], chart.range[1] + 1),
+              ...chart.series[1].values
+                .map((v, i) => [x(i), y(v)])
+                .slice(chart.range[0], chart.range[1] + 1)
+                .reverse(),
+            ]
+              .map(([a, b]) => a + ',' + b)
+              .join(' ')}
+          />
+        )}
+        {chart.range && chart.series.length === 1 && (
           <rect
             x={x(chart.range[0]) - 8}
             y={top}
@@ -115,6 +133,11 @@ function ChartMarks({
               stroke="#739ac8"
               strokeDasharray="4 4"
             />
+            {chart.band.map((bound, index) => (
+              <text className={styles.referenceLabel} key={bound} x={left + 5} y={y(bound) - 5}>
+                {label(index ? 'upperBound' : 'lowerBound')} {bound.toLocaleString('en-US')}
+              </text>
+            ))}
           </g>
         )}
         {chart.series.length === 1 && !chart.band && (
@@ -147,6 +170,7 @@ function ChartMarks({
                 style={{ animationDelay: `${60 + (i / (values.length - 1)) * 390}ms` }}
                 cx={x(i)}
                 cy={y(value)}
+                fill={chart.band && (value < chart.band[0] || value > chart.band[1]) ? colors.pink : undefined}
                 r={i === marker ? 5 : 2.8}
                 stroke={i === marker ? '#142031' : undefined}
                 strokeWidth="1.8"
@@ -292,6 +316,11 @@ function ChartMarks({
                   opacity="0.16"
                 />
               )}
+              {index < chart.values.length - 1 && (
+                <text className={styles.conversionLabel} x={center} y={y + 43} textAnchor="middle">
+                  ↓ {Number(((chart.values[index + 1] / value) * 100).toFixed(1))}%
+                </text>
+              )}
               <rect x={center - bar / 2} y={y} width={bar} height="27" rx="4" fill={color} opacity="0.84" />
               <text x="123" y={y + 18} textAnchor="end">
                 {label(key)}
@@ -313,6 +342,28 @@ function ChartMarks({
     return (
       <>
         <PointGrid />
+        {chart.highlightFrom !== undefined && (
+          <g>
+            <rect
+              x={x(chart.highlightFrom)}
+              y={top}
+              width={right - x(chart.highlightFrom)}
+              height={height}
+              fill={colors.mint}
+              opacity=".08"
+            />
+            <path
+              d={`M${x(chart.highlightFrom)} ${top}V${bottom}`}
+              stroke={colors.mint}
+              strokeDasharray="3 4"
+              opacity=".7"
+            />
+            <text x={x(chart.highlightFrom) + 6} y={top + 15} style={{ fill: colors.mint }}>
+              ≥ {chart.highlightFrom}
+              {chart.xSuffix}
+            </text>
+          </g>
+        )}
         {chart.highlight !== undefined && (
           <g>
             <rect
@@ -353,6 +404,9 @@ function ChartMarks({
             strokeLinejoin="round"
           />
         )}
+        {chart.guide?.map(([a, b]) => (
+          <circle key={a} cx={x(a)} cy={y(b)} r="3" fill={colors.gold} />
+        ))}
         {[0, 50, 100].map((tick) => (
           <g key={tick}>
             <text x={left - 8} y={y(tick) + 4} textAnchor="end">

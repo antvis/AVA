@@ -22,6 +22,7 @@ export type StrategyChart =
       y: string;
       highlight?: number;
       guide?: [number, number][];
+      highlightFrom?: number;
     }
   | { type: 'pareto'; labels: string[]; values: number[]; threshold: number }
   | { type: 'histogram'; labels: string[]; values: number[] }
@@ -363,6 +364,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
       ],
       x: 'discount',
       xMax: 40,
+      highlightFrom: 24,
       xSuffix: '%',
       y: 'unitsIndex',
     },
