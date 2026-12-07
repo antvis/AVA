@@ -8,14 +8,20 @@ it('installs the MySQL extension before loading it and attaching the source read
   const source = await loadMySQL({ host: 'localhost', database: 'analytics' });
   const conn = {
     run: vi.fn().mockResolvedValue(undefined),
-    runAndReadAll: vi.fn().mockResolvedValue({ getRowObjectsJson: () => [] }),
+    runAndReadAll: vi.fn().mockResolvedValue({ getRowObjectsJson: () => [{ table_name: 'orders' }] }),
   };
 
   await source.register(conn);
 
   expect(conn.run).toHaveBeenNthCalledWith(1, 'INSTALL mysql');
   expect(conn.run).toHaveBeenNthCalledWith(2, 'LOAD mysql');
-  expect(conn.run).toHaveBeenLastCalledWith(expect.stringContaining('(TYPE mysql, READ_ONLY)'));
+  expect(conn.run).toHaveBeenNthCalledWith(
+    3,
+    'ATTACH \'host=localhost port=3306 database=analytics\' AS "mysql_source" (TYPE mysql, READ_ONLY)'
+  );
+  expect(conn.run).toHaveBeenLastCalledWith(
+    'CREATE OR REPLACE VIEW "orders" AS SELECT * FROM "mysql_source"."analytics"."orders"'
+  );
 });
 
 describe.skipIf(process.env.AVA_MYSQL_TEST !== '1')('loaders/mysql', () => {

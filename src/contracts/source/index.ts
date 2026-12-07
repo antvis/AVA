@@ -9,6 +9,7 @@ import { csvSourceSchema } from './csv';
 import { jsonSourceSchema } from './json';
 import { textSourceSchema } from './text';
 import { mysqlSourceSchema } from './mysql';
+import { seekdbSourceSchema } from './seekdb';
 import { mongodbSourceSchema } from './mongodb';
 import { postgresqlSourceSchema } from './postgresql';
 import { supabaseSourceSchema } from './supabase';
@@ -42,6 +43,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   jsonSourceSchema.extend(sourceFields),
   textSourceSchema.extend(sourceFields),
   mysqlSourceSchema.extend(sourceFields),
+  seekdbSourceSchema.extend(sourceFields),
   mongodbSourceSchema.extend(sourceFields),
   postgresqlSourceSchema.extend(sourceFields),
   supabaseSourceSchema.extend(sourceFields),

@@ -107,6 +107,7 @@ export type CSVSourceOptions = DataSourceOptions<'csv'>;
 export type JsonSourceOptions = DataSourceOptions<'json'>;
 export type TextSourceOptions = DataSourceOptions<'text'>;
 export type MySQLSourceOptions = DataSourceOptions<'mysql'>;
+export type SeekDBSourceOptions = DataSourceOptions<'seekdb'>;
 export type MongoDBSourceOptions = DataSourceOptions<'mongodb'>;
 export type PostgreSQLSourceOptions = DataSourceOptions<'postgresql'>;
 export type SupabaseSourceOptions = DataSourceOptions<'supabase'>;

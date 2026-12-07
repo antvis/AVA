@@ -146,6 +146,10 @@ Feishu Bitable:
   Dates use the time zone of the base unless the config sets timeZone.
   Docx and Sheets links are not supported.
 
+seekdb:
+  Pass a "seekdb" config via @file or stdin. Use read-only database credentials.
+  The default port is 2881. Queries use the DuckDB engine.
+
 Snowflake:
   Pass a "snowflake" config via @file or stdin (see snowflake.json below).
   Queries run in Snowflake on the given warehouse. Discovery covers one schema

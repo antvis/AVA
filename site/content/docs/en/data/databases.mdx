@@ -40,6 +40,23 @@ await ava.source({
 | `password` | `string`     | No       | Database password; omitted if not supplied. |
 | `ssh`      | `SSHOptions` | No       | Optional [SSH tunnel](#ssh-options).        |
 
+## seekdb
+
+Connect to a seekdb server through DuckDB with a read-only account. Use the [MySQL connection fields](#mysql), including optional SSH settings.
+
+```typescript
+await ava.source({
+  type: 'seekdb',
+  options: {
+    host: '127.0.0.1',
+    port: 2881,
+    database: 'analytics',
+    user: 'reader',
+    password: process.env.SEEKDB_PASSWORD,
+  },
+});
+```
+
 ## PostgreSQL
 
 Connect to a database and discover its tables.
@@ -68,7 +85,7 @@ await ava.source({
 
 ## SSH options
 
-To reach MySQL or PostgreSQL through a bastion, add `ssh` under `options`. The database `host` and `port` must be reachable from the bastion.
+To reach MySQL, seekdb, or PostgreSQL through a bastion, add `ssh` under `options`. The database `host` and `port` must be reachable from the bastion.
 
 First, obtain the SSH server's host key fingerprint from its administrator over a trusted channel. The administrator can read it on the server with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`. Use the `SHA256:...` value in your connection configuration:
 
