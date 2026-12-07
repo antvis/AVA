@@ -79,7 +79,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const [autoplay, setAutoplay] = useState(true);
   const [visible, setVisible] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const strategy = strategies[position.strategy];
   const methods = strategy.stages.flatMap((phase) => phase.methods);
   const method = methods[position.step];
@@ -95,7 +94,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
       text: t(`${methodKey}.note${i + 1}`),
     })) ?? [];
   const strategyKey = `strategies.${strategy.id}`;
-  const running = autoplay && visible && !hovered;
+  const running = autoplay && visible;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -143,7 +142,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   function selectStrategy(index: number) {
     setPosition({ strategy: index, step: 0, seen: [] });
     setReplay((previous) => previous + 1);
-    setHovered(false);
     setAutoplay(!window.matchMedia(reducedMotionQuery).matches);
   }
 
@@ -237,15 +235,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
           </button>
         </div>
 
-        <div
-          className={styles.stage}
-          id="analysis-strategy-stage"
-          ref={stageRef}
-          onPointerMove={(event) => {
-            if (!hovered && event.pointerType === 'mouse') setHovered(true);
-          }}
-          onPointerLeave={() => setHovered(false)}
-        >
+        <div className={styles.stage} id="analysis-strategy-stage" ref={stageRef}>
           <div key={strategyRun} className={styles.workflow}>
             <div className={styles.question}>
               {t.has(`${strategyKey}.context`) && <p>{t(`${strategyKey}.context`)}</p>}
@@ -292,7 +282,13 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                               aria-controls="analysis-strategy-evidence"
                               onClick={() => selectMethod(step)}
                             >
-                              <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+                              <svg
+                                viewBox="0 0 10 10"
+                                width="10"
+                                height="10"
+                                aria-hidden="true"
+                                data-running={selected && running}
+                              >
                                 {status === 'complete' ? (
                                   <path
                                     d="m1.5 5 2.1 2.1 4.9-5"
@@ -303,11 +299,10 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                                     strokeLinejoin="round"
                                   />
                                 ) : (
-                                  <circle cx="5" cy="5" r={selected ? 2.8 : 1.6} fill="currentColor" />
+                                  <circle cx="5" cy="5" r={selected ? 3.4 : 1.6} pathLength="1" fill="currentColor" />
                                 )}
                               </svg>
                               {option.name}
-                              {selected && <span className={styles.sheen} data-playing={running} aria-hidden="true" />}
                             </button>
                           );
                         })}
