@@ -569,6 +569,7 @@
 }
 
 .finding {
+  min-block-size: 2lh;
   margin-top: 14px;
   color: var(--panel-ink);
   font-size: 14px;
