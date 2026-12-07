@@ -18,6 +18,7 @@ import snowballstemmer
 from bs4 import BeautifulSoup
 
 from arxiv_tables import Table, html_text, parse_table, percent_match
+from evidence_reranker import EvidenceReranker
 from extract_paper_refs import element_text, reference_doi
 
 
@@ -39,8 +40,9 @@ FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
     "section", "passage_id", "passage_url", "anchor_kind", "text", "excerpt", "bm25", "matched_words",
     "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
-    "section_match", "is_gold", "char_similarity", "table_match", "table_scope_matches", "table_row", "table_column",
-    "table_value", "table_metric", "table_paired_values", "table_match_url", "rank_limit",
+    "section_match", "is_gold", "char_similarity", "character_fallback", "reranker_score",
+    "table_match", "table_scope_matches", "table_row", "table_column", "table_value", "table_metric", "table_paired_values",
+    "table_match_url", "rank_limit",
 )
 
 
@@ -138,6 +140,14 @@ def scores(claim, word_index, stem_index):
             "word_matches": word_features["matched_words"],
             "char_similarity": similarity,
         }
+
+
+def mark_character_fallback(rows):
+    """Let a one-word match fill spare slots if its wording is also close."""
+    peak = max((row["char_similarity"] for row in rows), default=0.0)
+    cutoff = max(0.12, 0.35 * peak)
+    for row in rows:
+        row["character_fallback"] = int(row["matched_words"] == 1 and row["char_similarity"] >= cutoff)
 
 
 def evidence_sentence(text, claim_words, features):
@@ -285,7 +295,7 @@ def bind_citation(case, directory, claim):
     }
 
 
-def prepare_case(case, directory, include_text):
+def prepare_case(case, directory, include_text, reranker=None):
     claim = " ".join(case["claim"].split())
     if not claim:
         raise ValueError(f"{case['id']}: provide the part of the citing sentence you want to check")
@@ -324,7 +334,10 @@ def prepare_case(case, directory, include_text):
         return
     texts = [passage.text for passage in candidates]
     ranked_input = list(scores(claim, PassageIndex(texts, terms), PassageIndex(texts)))
-    if not any(row["matched_words"] >= 2 for row in ranked_input):
+    mark_character_fallback(ranked_input)
+    if reranker:
+        reranker.apply(claim, texts, ranked_input, known_paper=True)
+    if not any(row["matched_words"] >= 2 or row["character_fallback"] or "reranker_score" in row for row in ranked_input):
         yield {**citation, "status": "no_candidate_passage"}
         return
     section_hint = case.get("section_hint", "").casefold()
@@ -367,6 +380,7 @@ def main():
     parser.add_argument("--papers", type=Path, help="directory for article files, defaults to the request file directory")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--metadata-only", action="store_true", help="omit full-text excerpts and claims from CSV output")
+    parser.add_argument("--reranker-model", type=Path, help="directory of the optional local CPU model")
     args = parser.parse_args()
     if args.requests:
         if any((args.claim, args.doi, args.cited, args.cited_page)):
@@ -387,8 +401,12 @@ def main():
         sources.append(args.requests)
     if any(args.out.resolve() == path.resolve() for path in sources):
         parser.error("Output must be different from the input files")
-    rows = [row for case in cases for row in prepare_case(case, directory, not args.metadata_only)]
-    write_csv(args.out, rows)
+    try:
+        reranker = EvidenceReranker(args.reranker_model) if args.reranker_model else None
+        rows = [row for case in cases for row in prepare_case(case, directory, not args.metadata_only, reranker)]
+        write_csv(args.out, rows)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
     print(f"Prepared {len(rows)} evidence rows from {len(cases)} selected claims")
 
 

@@ -29,6 +29,8 @@ const evidenceUnavailable = {
 };
 
 const evidenceReasons = {
+  character_fallback: '字形相近的补充候选，请打开段落核对语境',
+  local_reranking: '本地语义排序选出的候选，请打开原文核对上下文',
   same_table_percentage: '表格中有同一百分数，请核对适用的行和列',
   same_point_estimate: '标准化效应量的点估计数值匹配',
   same_number_in_interval: '同一个数字出现在置信区间边界',

@@ -13,7 +13,9 @@
 | [引文定位样本](evidence/sample.csv)、[查询选区](evidence/demo-requests.json)、[定位参考结果](evidence/expected-shortlist.json) | 499 行候选定位元数据及缺全文记录，含 DOI、链接、小节和排名分数，公开 CSV 由 `--metadata-only` 生成。匹配的表格保留短行列标签和数值。查询选区单独保存样例短句。 | 按下方 Agent 论文及相关回归用例涉及的论文逐篇署名。[复现与出处](evidence/README.md) |
 | [Agent 证据定位标注](evidence/agent-holdout.json)、[逐条排名](evidence/agent-holdout-expected.json) | 15 条自行改写的待查句、论文版本、人工核对的表格或段落锚点、两版命中排名。 | 本案例的标注及查询按 AVA 仓库许可发布。五篇原文的作者、版本及许可见[复现说明](evidence/README.md#五篇-agent-论文的定位检查)，全文保留原发布页链接。 |
 | [Agent 表格单元格标注](evidence/table-scope-holdout.json)、[逐条结果](evidence/table-scope-expected.json) | 四篇论文的 12 条自行编写的待查句和精确单元格锚点，以及旧版与新版的匹配结果。 | 本案例的标注及查询按 AVA 仓库许可发布，论文作者、版本和许可见[单元格检查](evidence/README.md#四篇新论文的单元格检查)。全文在原发布页查阅。 |
-| [排序测试汇总](evidence/benchmark-expected.json)、[补充拆分汇总](evidence/benchmark-extra-expected.json) | 公开三个拆分的命中数和总数。原始标注和语料通过发布仓库获取。 | Maria J. Sarol、Shan Ming 等（2024）。[论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity) |
+| [排序测试汇总](evidence/benchmark-expected.json)、[补充拆分汇总](evidence/benchmark-extra-expected.json)、[CPU 排序汇总](evidence/benchmark-reranker-expected.json) | 汇总命中数、总数和前三命中的变化。原始标注和语料通过发布仓库获取。 | Maria J. Sarol、Shan Ming 等（2024）。[论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity) |
+
+可选的 MiniLM 模型文件单独从公开模型页下载，适用 Apache 2.0 许可。 [模型卡](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) · [下载与校验](evidence/README.md#可选的本地语义排序)
 
 论文全文、公告全文和原始标注语料在官网可用原发布页面的链接查阅。全量引用基准可从 Dataverse 下载复算。[`fixtures/notice-lifecycle.csv`](fixtures/notice-lifecycle.csv)供回归测试，官网案例中的两条实际公告见上表。
 

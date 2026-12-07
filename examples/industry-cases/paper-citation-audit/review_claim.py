@@ -12,6 +12,7 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
+from evidence_reranker import EvidenceReranker
 from find_evidence import doi, load_arxiv_html, prepare_case, write_csv
 
 
@@ -72,7 +73,7 @@ def query_csv(ava_cli, candidates, sql):
         run_node(ava_cli, "dispose", dataset)
 
 
-def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline):
+def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline, reranker=None):
     with TemporaryDirectory(prefix="ava-citation-review-") as temporary:
         work = Path(temporary)
         arxiv = ARXIV_DOI.fullmatch(cited_doi)
@@ -86,7 +87,7 @@ def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline):
         case = {"id": "my-draft", "claim": claim, "cited_doi": cited_doi,
                 "cited": cited, "cited_page": cited_page}
         candidates = work / "candidates.csv"
-        write_csv(candidates, prepare_case(case, work, include_text=True))
+        write_csv(candidates, prepare_case(case, work, include_text=True, reranker=reranker))
         sql = ROOT / "queries" / "05-evidence-shortlist.sql"
         evidence = query_csv(ava_cli, candidates, sql)
         report = run_node(ROOT / "render-review.mjs", "--evidence", input_text=evidence)
@@ -102,6 +103,7 @@ def main():
     parser.add_argument("--cited", type=Path, help="local arXiv HTML or JATS XML")
     parser.add_argument("--cited-page", help="public article URL for a local JATS file")
     parser.add_argument("--offline", action="store_true", help="use local files only")
+    parser.add_argument("--reranker-model", type=Path, help="directory of the optional local CPU model")
     parser.add_argument("--ava-cli", type=Path, default=DEFAULT_AVA, help="AVA cli/index.js")
     parser.add_argument("--out", type=Path, help="write Markdown to a file")
     args = parser.parse_args()
@@ -117,7 +119,8 @@ def main():
     if args.out and args.out.resolve() in {cited, ava_cli}:
         parser.error("The report path must differ from the input file and AVA CLI")
     try:
-        report = build_report(args.claim, cited_doi, cited, args.cited_page, ava_cli, args.offline)
+        reranker = EvidenceReranker(args.reranker_model) if args.reranker_model else None
+        report = build_report(args.claim, cited_doi, cited, args.cited_page, ava_cli, args.offline, reranker)
         if args.out:
             args.out.write_text(report, encoding="utf-8")
         else:

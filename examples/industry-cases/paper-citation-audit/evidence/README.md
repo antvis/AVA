@@ -69,6 +69,24 @@ python find_evidence.py --claim "Across all six prompts, ReAct averaged a 57% ov
 
 将 `evidence-local.csv` 交给[随包数据的复跑流程](#用随包数据复跑)。程序核对全文身份，arXiv 链接自动带上版本及原文锚点。报告先显示命中的原句，所在段落可以展开。表格候选按原表的行列显示。手头只有书目时，省略 `--cited`，报告会标为「全文待核查」。
 
+### 可选的本地语义排序
+
+英文主张和原文用词差别较大时，可以加 `--reranker-model`。程序先用词和字形缩小范围，再用 MiniLM 比较待查句和最多 32 个候选。AVA 保留优先匹配的原表、点估计和两条靠前的词面候选，报告仍给出可点开的原文位置。语义得分衡量相关性，是否支持主张还要读上下文。
+
+实测环境为 Windows x64、Python 3.13 和 CPU。案例根目录安装可选依赖：
+
+```sh
+python -m pip install -r evidence/requirements-rerank.txt
+```
+
+将 [tokenizer.json](https://modelscope.cn/models/cross-encoder/ms-marco-MiniLM-L6-v2/resolve/dfe110805e8bb9e0c94e44e514e29e82125a61ef/tokenizer.json) 和 [model_quint8_avx2.onnx](https://modelscope.cn/models/cross-encoder/ms-marco-MiniLM-L6-v2/resolve/dfe110805e8bb9e0c94e44e514e29e82125a61ef/onnx/model_quint8_avx2.onnx) 保存到同一个本地目录，例如 `local-minilm`，共约 24 MB。脚本校验[两个文件的 SHA-256](../evidence_reranker.py)。 [模型卡与 Apache 2.0 许可](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)
+
+```sh
+python review_claim.py "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." 10.48550/arXiv.2210.03629 --cited react-v3.html --offline --reranker-model local-minilm --out review.md
+```
+
+`find_evidence.py` 也接受这个选项。准备好文件后，模型在本机 CPU 运行，无需 GPU、API 密钥或推理服务。
+
 ## 从 JATS 稿件批量核查
 
 把引用论文和被引论文的 JATS 文件放在同一目录。按 [样例请求](demo-requests.json)填 `reference_id`，从引用段复制需要查证的子句到 `claim`。如果同样文字多处出现，可填 `citing_paragraph` 指定位置。程序检查该段确实包含对应的 XML 引用，并比对书目和被引全文的 DOI。`section_hint` 可选，例如核查实际测量结果时填 `Results`。网页保留 JATS 锚点时，可以填 `citing_page` 和 `cited_page`。段落缺锚点时，报告显示小节链接和可在其中查找的原句。
@@ -78,7 +96,7 @@ python -m pip install -r evidence/requirements.txt
 python find_evidence.py my-requests.json --papers my-articles --out evidence-local.csv
 ```
 
-用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑随包候选时，将 ReAct 的 HTML 与四个 XML 文件保存到同一个目录，用 `evidence/demo-requests.json` 运行。加 `--metadata-only` 可复现随包 CSV。Agent 例的引用对应关系已手工核过，运行时用 arXiv 的版本标识核对被引全文。
+用 `evidence-local.csv` 替换上节的 `evidence/sample.csv` 再执行三条 AVA 命令。复跑随包候选时，将 ReAct 的 HTML 与四个 XML 文件保存到同一个目录，用 `evidence/demo-requests.json` 运行。`--metadata-only` 会重建同样的 499 行候选元数据，新生成的 CSV 另有排序字段。Agent 例的引用对应关系已手工核过，运行时用 arXiv 的版本标识核对被引全文。
 
 ## 源文件和版本
 
@@ -95,9 +113,11 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 ## 排序及独立测试
 
-索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 表格展开合并单元格，保留分组列和并排表的共用表注。命中同一百分数时，AVA 优先显示模型、任务或分组列与待查句更吻合的候选。表头或表注明确说明 `A/B` 的顺序且句子只问其中一个指标时，报告标出对应的值。`18.3 (±3.47)` 用 18.3 匹配，报告保留误差供读者核对。表内多个位置同等吻合时，读者可打开整表检查。图片表和嵌套表需回原文查看。
+索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。优先考察命中至少两个词干的候选。单词干候选需要达到字形重合门槛，只在前面还有空位时补入。arXiv LaTeXML 表格展开合并单元格，保留分组列和并排表的共用表注。命中同一百分数时，AVA 优先显示模型、任务或分组列与待查句更吻合的候选。表头或表注明确说明 `A/B` 的顺序且句子只问其中一个指标时，报告标出对应的值。`18.3 (±3.47)` 用 18.3 匹配，报告保留误差供读者核对。表内多个位置同等吻合时，读者可打开整表检查。图片表和嵌套表需回原文查看。
 
 AVA 先按所选小节、点估计匹配和词干 BM25 初排。段落的词形重排限于原前十条。同一优先级里，把 BM25 和 3–5 字符片段的余弦相似度按各自的前十峰值缩放，再用 `BM25 + 0.25 × 字符相似度` 排序。格式清楚且命中行列的百分数表格可以前移到这个窗口内。报告会保留初排位置。
+
+开启本地模型后，先按点估计和词面分选出最多 32 条。混合排序给予归一化词面分和 `sigmoid(logit / 2)` 各一半权重。明确的小节、表格和点估计优先，原有两条靠前的词面候选也在各自优先级内优先。共享词干少于两个时，多篇候选用 logit −6、指定单篇用 −10 作为门槛。未进入语义排序的字形补充仍可填空位。
 
 旧样例保留作回归。餐具例把 SMD 点估计 0.29 与另一项结果的置信区间下界 0.29 分开，包装例检查小节优先，另有一条检查缺全文状态。 [回归预期](expected-shortlist.json)
 
@@ -108,18 +128,35 @@ AVA 先按所选小节、点估计匹配和词干 BM25 初排。段落的词形�
 | 原词 BM25 | 106/487 | 187/487 | 287/487 |
 | 词干 BM25 | 106/487 | 193/487 | 308/487 |
 | 词干 BM25 加点估计优先 | 106/487 | 193/487 | 308/487 |
-| 前十内按词形重排 | 114/487 | 195/487 | 308/487 |
+| 旧版前十内按词形重排 | 114/487 | 195/487 | 308/487 |
+| 当前默认排序 | 115/487 | 196/487 | 312/487 |
+| 可选 CPU 语义排序 | 115/487 | 213/487 | 342/487 |
 
-词形重排让首条净增 8 次命中，其中 12 条新命中、4 条退步。前 3 净增 2 次命中。窗口大小用 `dev` 拆分对比，前 3 从 120 增至 126（255 条有标注）。固定规则后再跑作者发布的 `train` 拆分，前 3 从 653 增至 663（1,699 条有标注）。这项评估以生物医学标注句为单位，Agent 示例另外与两篇论文原文对照。
+在同一批 487 条有标注的引用上，CPU 排序比旧版多 27 条进入前三，也有 9 条原来命中的引用跌出前三。净增 18 条，命中率从 40.0% 到 43.7%。作者发布的测试拆分曾用于观察旧版窗口的取舍。CPU 模型的候选窗口、权重和门槛在开发集确定，本轮固定后再复跑测试拆分。开发集的前三从 126 到 137（255 条）。
 
-本轮复跑了 606 条引文。三项命中数仍是 114、195 和 308。旧测试集曾用于判断重排窗口，保留这些数作为回归基线。
+日常核查通常已经有被引论文的 DOI。用同一测试拆分逐个评估有标注的「主张 × 被引论文」组合，只在指定论文的候选句里排序。770 组来自原标注中的论文与主张配对，其中同一主张可能对应多篇论文。
 
-下载[固定版本 ZIP](https://codeload.github.com/ScienceNLP-Lab/Citation-Integrity/zip/e9823957bb263db9ae402351b76d88ff1a723712)后，运行如下命令。Python 读取原始标注重算，再用 AVA 的 [06 查询](../queries/06-evidence-benchmark.sql)逐列对账。公开仓库内保存统计和复现脚本，原始语料从发布方下载。
+| 指定被引论文 | 前 1 | 前 3 | 前 10 |
+| --- | ---: | ---: | ---: |
+| 旧版前十内按词形重排 | 439/770 | 565/770 | 598/770 |
+| 当前默认排序 | 460/770 | 601/770 | 638/770 |
+| 可选 CPU 语义排序 | 500/770 | 684/770 | 736/770 |
+
+指定论文时，CPU 排序新增 123 组前三命中，有 4 组跌出前三。这项结果以已知正确被引论文为前提，检索目标是找到至少一条人工标注的证据句。标注也包括与主张有出入的证据。Agent 表格和段落位置另跑下方两组原文回归。开启 CPU 排序后，15 条待查句的前三命中和 12 个目标单元格的直达结果均通过。
+
+下载[固定版本 ZIP](https://codeload.github.com/ScienceNLP-Lab/Citation-Integrity/zip/e9823957bb263db9ae402351b76d88ff1a723712)后，运行如下命令。Python 读取原始标注重算。AVA 用 [06 查询](../queries/06-evidence-benchmark.sql)核对默认及历史排序，用报告实际使用的 [05 查询](../queries/05-evidence-shortlist.sql)核对 CPU 排序。仓库保存汇总统计和复现脚本，原始语料从发布方下载。
 
 ```sh
 python verify_evidence.py citation-integrity.zip --out evidence-evaluation.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-expected.json
 python verify_evidence.py citation-integrity.zip --split dev --out evidence-dev.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
 python verify_evidence.py citation-integrity.zip --split train --out evidence-train.csv --ava-cli /path/to/ava/lib/cli/index.js --expected evidence/benchmark-extra-expected.json
+```
+
+按前文准备 `local-minilm` 后，可分别复跑多篇候选和指定论文的 CPU 排序。两条命令也可加 `--split dev` 对照开发集。
+
+```sh
+python verify_evidence.py citation-integrity.zip --out evidence-cpu.csv --ava-cli /path/to/ava/lib/cli/index.js --reranker-model local-minilm --expected evidence/benchmark-reranker-expected.json
+python verify_evidence.py citation-integrity.zip --known-paper --out evidence-known.csv --ava-cli /path/to/ava/lib/cli/index.js --reranker-model local-minilm --expected evidence/benchmark-reranker-expected.json
 ```
 
 ## 五篇 Agent 论文的定位检查

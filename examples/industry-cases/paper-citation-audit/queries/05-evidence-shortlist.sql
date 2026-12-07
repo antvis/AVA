@@ -10,6 +10,8 @@ WITH source_rows AS (
     CAST(matched_words AS BIGINT) AS matched_words, CAST(word_matches AS BIGINT) AS word_matches,
     CAST(word_bm25 AS DOUBLE) AS word_bm25, CAST(section_match AS BIGINT) AS section_match,
     try_cast(source_row->>'char_similarity' AS DOUBLE) AS char_similarity,
+    coalesce(try_cast(source_row->>'character_fallback' AS BIGINT) = 1 AND matched_words = 1, false) AS character_fallback,
+    try_cast(source_row->>'reranker_score' AS DOUBLE) AS reranker_score,
     coalesce(try_cast(source_row->>'table_match' AS BIGINT), 0) AS table_match,
     coalesce(try_cast(source_row->>'table_scope_matches' AS BIGINT), 0) AS table_scope_matches,
     source_row->>'table_row' AS table_row, source_row->>'table_column' AS table_column,
@@ -24,26 +26,40 @@ WITH source_rows AS (
   WHERE word_matches >= 2
 ), baseline AS (
   SELECT *,
-    row_number() OVER (PARTITION BY case_id ORDER BY section_match DESC, estimate_priority DESC,
+    coalesce(matched_words < 2, false) AS below_lexical_cutoff,
+    row_number() OVER (PARTITION BY case_id ORDER BY below_lexical_cutoff, section_match DESC, estimate_priority DESC,
       bm25 DESC, ordinal) AS baseline_evidence_rank,
     row_number() OVER (PARTITION BY case_id ORDER BY bm25 DESC, ordinal) AS stemmed_bm25_rank,
     row_number() OVER (PARTITION BY case_id, interval_only_matches IS NOT NULL
-      ORDER BY bm25 DESC, ordinal) AS interval_rank
+      ORDER BY below_lexical_cutoff, bm25 DESC, ordinal) AS interval_rank
   FROM inputs
-  WHERE status <> 'candidate' OR matched_words >= 2
+  WHERE status <> 'candidate' OR matched_words >= 2 OR character_fallback OR reranker_score IS NOT NULL
 ), peaks AS (
   SELECT *,
-    max(bm25) FILTER (WHERE baseline_evidence_rank <= 10) OVER (PARTITION BY case_id) AS peak_bm25,
-    max(char_similarity) FILTER (WHERE baseline_evidence_rank <= 10) OVER (PARTITION BY case_id) AS peak_chars
+    max(bm25) FILTER (WHERE baseline_evidence_rank <= 10 AND NOT below_lexical_cutoff) OVER (PARTITION BY case_id) AS peak_bm25,
+    max(char_similarity) FILTER (WHERE baseline_evidence_rank <= 10 AND NOT below_lexical_cutoff) OVER (PARTITION BY case_id) AS peak_chars
   FROM baseline
-), ranked AS (
+), lexical AS (
   SELECT *,
+    bool_or(reranker_score IS NOT NULL) OVER (PARTITION BY case_id) AS use_reranker,
     row_number() OVER (PARTITION BY case_id ORDER BY
+      below_lexical_cutoff, NOT character_fallback, CASE WHEN character_fallback THEN char_similarity END DESC NULLS LAST,
+      CASE WHEN character_fallback THEN bm25 END DESC NULLS LAST,
       section_match DESC, table_scope_matches DESC, table_match DESC, baseline_evidence_rank > 10, estimate_priority DESC,
       CASE WHEN baseline_evidence_rank <= 10 THEN
         coalesce(bm25 / nullif(peak_bm25, 0), 0) + 0.25 * coalesce(char_similarity / nullif(peak_chars, 0), 0)
-      END DESC NULLS LAST, baseline_evidence_rank) AS evidence_rank
+      END DESC NULLS LAST, baseline_evidence_rank) AS lexical_rank
   FROM peaks
+), ranked AS (
+  SELECT *,
+    row_number() OVER (PARTITION BY case_id ORDER BY
+      CASE WHEN use_reranker THEN section_match END DESC NULLS LAST,
+      CASE WHEN use_reranker THEN table_scope_matches END DESC NULLS LAST,
+      CASE WHEN use_reranker THEN table_match END DESC NULLS LAST,
+      CASE WHEN use_reranker THEN estimate_priority END DESC NULLS LAST,
+      CASE WHEN use_reranker AND NOT below_lexical_cutoff AND lexical_rank <= 2 THEN lexical_rank END NULLS LAST,
+      reranker_score DESC NULLS LAST, CASE WHEN reranker_score IS NOT NULL THEN ordinal END, lexical_rank) AS evidence_rank
+  FROM lexical
 )
 SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, status,
   CASE WHEN status = 'candidate' THEN evidence_rank END AS evidence_rank,
@@ -55,6 +71,8 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
     WHEN table_match > 0 THEN 'same_table_percentage'
     WHEN estimate_matches IS NOT NULL THEN 'same_point_estimate'
     WHEN interval_only_matches IS NOT NULL THEN 'same_number_in_interval'
+    WHEN reranker_score IS NOT NULL AND (below_lexical_cutoff OR evidence_rank <> lexical_rank) THEN 'local_reranking'
+    WHEN character_fallback THEN 'character_fallback'
     ELSE 'text_match'
   END AS match_reason,
   section, passage_id, passage_url, anchor_kind, text, excerpt, table_row, table_column, table_value, table_match_url,
@@ -63,5 +81,5 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
 FROM ranked
 LEFT JOIN exact_ranks USING (case_id, ordinal)
 WHERE status <> 'candidate' OR evidence_rank <= rank_limit
-  OR (interval_only_matches IS NOT NULL AND interval_rank = 1)
+  OR (NOT below_lexical_cutoff AND interval_only_matches IS NOT NULL AND interval_rank = 1)
 ORDER BY case_id, evidence_rank;

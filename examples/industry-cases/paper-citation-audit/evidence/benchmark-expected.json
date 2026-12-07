@@ -34,5 +34,14 @@
     "top1": 114,
     "top3": 195,
     "top10": 308
+  },
+  {
+    "method": "stemmed_bm25_with_roles_and_chars_and_fallback",
+    "claims": 606,
+    "labelled_claims": 487,
+    "without_evidence_labels": 119,
+    "top1": 115,
+    "top3": 196,
+    "top10": 312
   }
 ]

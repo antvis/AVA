@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
+from evidence_reranker import EvidenceReranker
 from find_evidence import load_arxiv_html, prepare_case, write_csv
 from review_claim import DEFAULT_AVA, ROOT, query_csv
 
@@ -77,12 +78,13 @@ def summarize(labels, response):
     return {**report, "cases": cases}
 
 
-def evaluate(papers, ava_cli, baseline=None, label_path=DEFAULT_LABELS):
+def evaluate(papers, ava_cli, baseline=None, label_path=DEFAULT_LABELS, reranker=None):
     labels, cases = read_cases(papers, label_path)
     with TemporaryDirectory(prefix="ava-agent-evaluation-") as temporary:
         work = Path(temporary)
         records = work / "current.csv"
-        rows = ({**row, "rank_limit": 10} for case in cases for row in prepare_case(case, papers, include_text=False))
+        rows = ({**row, "rank_limit": 10} for case in cases
+                for row in prepare_case(case, papers, include_text=False, reranker=reranker))
         write_csv(records, rows)
         sql_file = ROOT / "queries/05-evidence-shortlist.sql"
         result = {"current": summarize(labels, json.loads(query_csv(ava_cli, records, sql_file))["data"])}
@@ -111,9 +113,11 @@ def main():
     parser.add_argument("--baseline", type=Path, help="case directory from commit 82be60ec or 2ea5d8c")
     parser.add_argument("--labels", type=Path, default=DEFAULT_LABELS, help="citation and evidence anchors to verify")
     parser.add_argument("--expected", type=Path, help="recorded results JSON")
+    parser.add_argument("--reranker-model", type=Path, help="directory of the optional local CPU model")
     options = parser.parse_args()
     try:
-        result = evaluate(options.papers.resolve(), options.ava_cli.resolve(), options.baseline, options.labels)
+        reranker = EvidenceReranker(options.reranker_model) if options.reranker_model else None
+        result = evaluate(options.papers.resolve(), options.ava_cli.resolve(), options.baseline, options.labels, reranker)
         if options.expected:
             expected = json.loads(options.expected.read_text(encoding="utf-8"))
             if any(expected.get(method) != data for method, data in result.items()):
