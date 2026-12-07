@@ -317,51 +317,53 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                 <figure className={styles.replyBubble}>
                   <h4>{method.name}</h4>
                   <NoteValues notes={notes} />
-                  <div className={styles.chartMeta}>
-                    <span>{t(`${methodKey}.chartTitle`)}</span>
-                    <div className={styles.legend}>
-                      {illustration.chart.type === 'line' &&
-                        illustration.chart.series.map(
-                          ({ label, color }) =>
-                            label && (
-                              <span key={label} style={{ '--swatch': plotColors[color ?? 'blue'] } as CSSProperties}>
-                                {t(`chartLabels.${label}`)}
-                              </span>
-                            )
+                  <div className={styles.chartSurface}>
+                    <div className={styles.chartMeta}>
+                      <span>{t(`${methodKey}.chartTitle`)}</span>
+                      <div className={styles.legend}>
+                        {illustration.chart.type === 'line' &&
+                          illustration.chart.series.map(
+                            ({ label, color }) =>
+                              label && (
+                                <span key={label} style={{ '--swatch': plotColors[color ?? 'blue'] } as CSSProperties}>
+                                  {t(`chartLabels.${label}`)}
+                                </span>
+                              )
+                          )}
+                        {illustration.chart.type === 'variance' && (
+                          <>
+                            <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
+                              {t('chartLabels.previous')}
+                            </span>
+                            <span>{t('chartLabels.current')}</span>
+                          </>
                         )}
-                      {illustration.chart.type === 'variance' && (
-                        <>
-                          <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
-                            {t('chartLabels.previous')}
-                          </span>
-                          <span>{t('chartLabels.current')}</span>
-                        </>
-                      )}
-                      {illustration.chart.type === 'composition' &&
-                        illustration.chart.parts.map((key, i) => (
-                          <span
-                            key={key}
-                            style={{ '--swatch': i ? plotColors.violet : plotColors.mint } as CSSProperties}
-                          >
-                            {t(`chartLabels.${key}`)}
-                          </span>
-                        ))}
-                      {illustration.chart.type === 'dumbbell' && (
-                        <>
-                          <span>{t('chartLabels.planA')}</span>
-                          <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
-                            {t('chartLabels.planB')}
-                          </span>
-                        </>
-                      )}
+                        {illustration.chart.type === 'composition' &&
+                          illustration.chart.parts.map((key, i) => (
+                            <span
+                              key={key}
+                              style={{ '--swatch': i ? plotColors.violet : plotColors.mint } as CSSProperties}
+                            >
+                              {t(`chartLabels.${key}`)}
+                            </span>
+                          ))}
+                        {illustration.chart.type === 'dumbbell' && (
+                          <>
+                            <span>{t('chartLabels.planA')}</span>
+                            <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
+                              {t('chartLabels.planB')}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
+                    <StrategyChart
+                      chart={illustration.chart}
+                      label={(key) => t(`chartLabels.${key}`)}
+                      title={t(`${methodKey}.chartTitle`)}
+                      notes={notes}
+                    />
                   </div>
-                  <StrategyChart
-                    chart={illustration.chart}
-                    label={(key) => t(`chartLabels.${key}`)}
-                    title={t(`${methodKey}.chartTitle`)}
-                    notes={notes}
-                  />
                   <figcaption className={styles.finding}>{t(`${methodKey}.finding`)}</figcaption>
                 </figure>
               </div>

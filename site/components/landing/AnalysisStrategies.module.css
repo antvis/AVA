@@ -400,17 +400,8 @@
 }
 
 .conversation {
-  --plot-blue: #57a4ff;
-  --plot-pink: #ff67c5;
-  --plot-mint: #39f5b4;
-  --plot-violet: #b39cff;
-  --plot-gold: #ffc64f;
-  --plot-rule: #637a97;
-  --plot-track: #223046;
-  --plot-field: #131b28;
-  --panel-ink: #f2f6ff;
-  --panel-muted: #bfcee6;
-  --panel-base: #0d121b;
+  --panel-ink: #173752;
+  --panel-muted: #476279;
   --panel-padding: clamp(14px, 1.75vw, 24px);
   isolation: isolate;
   position: relative;
@@ -419,9 +410,9 @@
   min-width: 0;
   padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 106% -9%, #d1e7ef 0%, #9abcce 13%, transparent 47%),
-    radial-gradient(ellipse at -10% 94%, #86a9ba, transparent 56%),
-    linear-gradient(145deg, #6b8ca4 6%, #53758a 48%, #7497ab);
+  background: radial-gradient(ellipse at 106% -9%, #f2fdff 0%, #c2f5ff 13%, transparent 47%),
+    radial-gradient(ellipse at -10% 94%, #d3f5ff, transparent 56%),
+    linear-gradient(145deg, #a9e2ff 6%, #71baff 48%, #a7e3fc);
 }
 .conversation::before {
   content: '';
@@ -429,7 +420,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #bbeaff39 82%, transparent 95%);
+  background: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #f1ffff91 82%, transparent 95%);
 }
 .exchange {
   min-width: 0;
@@ -442,8 +433,8 @@
   margin: 0;
   padding: 10px 17px;
   border-radius: 20px 20px 5px 20px;
-  background: linear-gradient(130deg, #e3f2f8, #c6e2f0);
-  color: #17384f;
+  background: linear-gradient(130deg, #1167ca, #2452bc);
+  color: #fff;
   font-size: 14px;
   font-weight: 540;
   line-height: 1.45;
@@ -454,7 +445,7 @@
   margin: 0 clamp(4px, 1vw, 14px) 0 0;
   padding: clamp(16px, 1.7vw, 24px);
   border-radius: 7px 23px 23px 23px;
-  background: linear-gradient(135deg, #2d4457df, #24394beb 55%, #293f51e5);
+  background: linear-gradient(135deg, #fffffff5, #f6fcffe3 55%, #eaf8ffeb);
   backdrop-filter: blur(12px);
 }
 .replyBubble h4 {
@@ -473,12 +464,12 @@
   margin: 15px 0 16px;
 }
 .noteValues > div + div {
-  border-left: 1px solid #344153;
+  border-left: 1px solid #bfd8e9;
   padding-left: 22px;
 }
 .noteValues strong {
   display: block;
-  color: #f4f7ff;
+  color: #165191;
   font-size: clamp(21px, 2.3vw, 34px);
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -491,7 +482,7 @@
   align-items: baseline;
   gap: 5px;
   margin-top: 5px;
-  color: #b9c8dd;
+  color: var(--panel-muted);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -499,7 +490,7 @@
   width: 12px;
   height: 12px;
   flex: none;
-  fill: #d7e1f1;
+  fill: currentColor;
   align-self: center;
 }
 .noteGlyph {
@@ -510,13 +501,29 @@
   stroke: #758ca6;
   stroke-width: 1;
 }
+.chartSurface {
+  --plot-blue: #57a4ff;
+  --plot-pink: #ff67c5;
+  --plot-mint: #39f5b4;
+  --plot-violet: #b39cff;
+  --plot-gold: #ffc64f;
+  --plot-rule: #637a97;
+  --plot-track: #223046;
+  --plot-field: #131b28;
+  --panel-ink: #f2f6ff;
+  --panel-muted: #bfcee6;
+  --panel-base: #0d121b;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #233e56, #152b43 62%, #1d3650);
+  color: var(--panel-ink);
+}
 .chartMeta {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 10px;
-  margin: 0 0 8px;
+  padding: 12px 14px 0;
   color: var(--panel-muted);
   font-size: 11.5px;
   line-height: 1.4;
@@ -553,8 +560,6 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  background: linear-gradient(155deg, #19243588, #131b2820);
-  border-radius: 8px;
 }
 
 .plot text {
@@ -598,8 +603,6 @@
 
 .finding {
   margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #60738d40;
   color: var(--panel-ink);
   font-size: 14px;
   line-height: 1.55;
