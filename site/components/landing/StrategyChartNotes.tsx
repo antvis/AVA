@@ -3,28 +3,6 @@ import styles from './AnalysisStrategies.module.css';
 
 export type ChartNote = { mark: Mark; value: string; text: string };
 
-function Glyph({ index }: { index: number }) {
-  return index === 0 ? <circle r="3.4" /> : <path d="M0 -4.2 4.2 0 0 4.2 -4.2 0Z" />;
-}
-
-export function NoteValues({ notes }: { notes: ChartNote[] }) {
-  return (
-    <div className={styles.noteValues}>
-      {notes.map(({ value, text }, i) => (
-        <div key={i}>
-          <strong>{value}</strong>
-          <span>
-            <svg viewBox="-7 -7 14 14" aria-hidden="true">
-              <Glyph index={i} />
-            </svg>
-            {text}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Callouts({
   notes,
   point,
@@ -32,17 +10,46 @@ export function Callouts({
   notes: ChartNote[];
   point: (index: number, series: number) => [number, number, string?];
 }) {
+  // Reserve a gutter above the plot for labels so they don't cover the data.
+  const anchors = notes
+    .map(({ mark: [index, series = 0], text, value }) => ({ xy: point(index, series), text, value }))
+    .sort((a, b) => a.xy[0] - b.xy[0]);
+
   return (
     <g className={styles.callouts}>
-      {notes.map(({ mark: [i, series = 0], text, value }, order) => {
-        const [x, y, color = 'var(--plot-gold)'] = point(i, series);
+      {anchors.map(({ xy: [x, y, color = 'var(--plot-gold)'], text, value }, index) => {
+        const left = index === 0;
+        const start = left ? 16 : 514;
+        const elbow = x + (left ? -8 : 8);
+        const stem = Math.max(start - 95, Math.min(start + 95, elbow));
+        const rail = left ? -12 : -8;
         return (
-          <g key={order} transform={`translate(${x} ${y})`} color={color}>
-            <title>{`${text} · ${value}`}</title>
-            <circle r="7.4" fill="var(--plot-field)" stroke="currentColor" strokeWidth="1.3" />
-            <g className={styles.noteGlyph}>
-              <Glyph index={order} />
-            </g>
+          <g key={index} style={{ color }}>
+            <path
+              d={`M${stem} -16V${rail}H${elbow}L${x} ${y}`}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity=".62"
+              strokeWidth="1"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <circle
+              cx={x}
+              cy={y}
+              r="7"
+              fill="currentColor"
+              fillOpacity=".12"
+              stroke="currentColor"
+              strokeOpacity=".56"
+            />
+            <circle cx={x} cy={y} r="3.4" fill="currentColor" stroke="var(--panel-base)" strokeWidth="1.4" />
+            <text x={start} y="-41" textAnchor={left ? 'start' : 'end'}>
+              {text}
+              <tspan x={start} y="-21">
+                {value}
+              </tspan>
+            </text>
           </g>
         );
       })}

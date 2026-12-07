@@ -7,7 +7,6 @@ import type { SkillStrategy } from '../../lib/analysis-skill';
 import { methodCharts, plotColors } from './analysisStrategyExamples';
 import StrategyChart from './StrategyChart';
 import StrategyScoreboard from './StrategyScoreboard';
-import { NoteValues } from './StrategyChartNotes';
 import styles from './AnalysisStrategies.module.css';
 
 const strategyIcons: Record<string, string> = {
@@ -316,7 +315,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                 <p className={styles.promptBubble}>{t(`${methodKey}.question`)}</p>
                 <figure className={styles.replyBubble}>
                   <h4>{method.name}</h4>
-                  <NoteValues notes={notes} />
                   <div className={styles.chartSurface}>
                     <div className={styles.chartMeta}>
                       <span>{t(`${methodKey}.chartTitle`)}</span>

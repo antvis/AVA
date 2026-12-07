@@ -671,7 +671,7 @@ export default function StrategyChart({
   const gradient = useId();
   return (
     <svg
-      viewBox="0 -11 530 240"
+      viewBox="0 -62 530 291"
       data-chart-type={chart.type}
       className={styles.plot}
       role="img"
