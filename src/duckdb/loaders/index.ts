@@ -47,6 +47,8 @@ export async function loadSource(
       return loadExcel(config.options);
     case 'mysql':
       return loadMySQL(config.options, attachAlias);
+    case 'seekdb':
+      return loadMySQL({ ...config.options, port: config.options.port ?? 2881 }, attachAlias ?? 'seekdb_source');
     case 'mongodb':
       return loadMongoDB(config.options, attachAlias);
     case 'postgresql':

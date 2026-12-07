@@ -42,6 +42,26 @@ await ava.source({
 | `password` | `string` | 否 | 数据库密码，不提供则省略。 |
 | `ssh` | `SSHOptions` | 否 | 可选的 [SSH 隧道](#ssh-options)。 |
 
+<Heading as="h2" id="seekdb">seekdb</Heading>
+
+通过 DuckDB 使用只读账号连接 seekdb 服务端。沿用 [MySQL 连接字段](#mysql)，支持 SSH 隧道，默认端口为 `2881`。
+
+```typescript
+await ava.source({
+  type: 'seekdb',
+  options: {
+    host: '127.0.0.1',
+    database: 'analytics',
+    user: 'reader',
+    password: process.env.SEEKDB_PASSWORD,
+  },
+});
+```
+
+在 CLI 中，将配置保存为 JSON，再运行 `ava source @seekdb.json`。查询使用 DuckDB SQL。为兼容 seekdb V1.4.1 的 `ENUM` 字符串比较，DuckDB 会在本地过滤该数据集中所有使用 MySQL 协议的数据源。带过滤条件的查询可能传输更多数据。
+
+只接入一个 seekdb 数据源时，可通过 `mysql_query('seekdb_source', ...)` 将向量检索等原生只读查询交给 seekdb 执行。
+
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
 连接数据库并发现其中的表。
@@ -70,7 +90,7 @@ await ava.source({
 
 <Heading as="h2" id="ssh-options">SSH 选项</Heading>
 
-通过跳板机访问 MySQL 或 PostgreSQL 时，在 `options` 中添加 `ssh`。数据库的 `host` 和 `port` 应填写跳板机能够访问的地址与端口。
+通过跳板机访问 MySQL、seekdb 或 PostgreSQL 时，在 `options` 中添加 `ssh`。数据库的 `host` 和 `port` 应填写跳板机能够访问的地址与端口。
 
 先通过可信渠道向 SSH 服务器管理员获取主机密钥指纹。管理员可在服务器上运行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`，将输出中的 `SHA256:...` 值填入连接配置：
 

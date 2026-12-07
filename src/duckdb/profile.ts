@@ -20,6 +20,15 @@ export function logicalType(nativeType: string): LogicalType {
   return 'unknown';
 }
 
+function seekdbLogicalType(nativeType: string): LogicalType {
+  // The MySQL scanner exposes TINYINT(1) as BOOLEAN by default.
+  if (/^tinyint\(1\)$/i.test(nativeType)) return 'boolean';
+  const type = nativeType.replace(/\(\d+\)(?= unsigned$|$)/i, '').replace(/ unsigned$/i, '');
+  if (/^mediumint$/i.test(type)) return 'numeric';
+  if (/^datetime$/i.test(type)) return 'date';
+  return logicalType(type);
+}
+
 interface ExpressionContext {
   readonly table: string;
   readonly column?: string;
@@ -119,7 +128,8 @@ export async function profileTables(
   connection: DuckDBConnection,
   schema: Schema,
   options: ParsedProfileOptions,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  seekdbNamespaces?: ReadonlySet<string | undefined>
 ): Promise<Profile> {
   const metrics = options.metrics.map((metric) => ({ metric, definition: resolveMetric(metric, BUILTIN_METRICS) }));
   const profiles: Profile['models'] = [];
@@ -158,8 +168,9 @@ export async function profileTables(
     };
 
     addMetrics(profile.metrics);
+    const resolveLogicalType = seekdbNamespaces?.has(tableReference.schema) ? seekdbLogicalType : logicalType;
     profile.columns = table.columns.map((column) => {
-      const field = { ...column, logicalType: logicalType(column.type) };
+      const field = { ...column, logicalType: resolveLogicalType(column.type) };
       const metrics = {};
       addMetrics(metrics, field);
       return { name: field.name, properties: { logicalType: field.logicalType }, metrics };

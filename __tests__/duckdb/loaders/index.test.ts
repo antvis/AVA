@@ -2,8 +2,9 @@
  * Unit tests for src/duckdb/loaders/index.ts
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 
+import { sourceInputSchema } from '../../../src/contracts';
 import { loadSource } from '../../../src/duckdb/loaders';
 import { getLLMConfig } from '../../test-utils';
 
@@ -34,5 +35,23 @@ describe('loaders/index', () => {
     expect(typeof source.register).toBe('function');
     expect(typeof source.getSchema).toBe('function');
     expect(typeof source.cleanup).toBe('function');
+  });
+
+  it.each([
+    [undefined, 2881],
+    [12881, 12881],
+  ])('attaches seekdb read-only with port %s resolved to %s', async (port, expectedPort) => {
+    const config = sourceInputSchema.parse({ type: 'seekdb', options: { host: '127.0.0.1', database: 'sales', port } });
+    source = await loadSource(config, getLLMConfig());
+    const conn = {
+      run: vi.fn().mockResolvedValue(undefined),
+      runAndReadAll: vi.fn().mockResolvedValue({ getRowObjectsJson: () => [] }),
+    };
+
+    await source.register(conn);
+
+    expect(conn.run).toHaveBeenCalledWith(
+      `ATTACH 'host=127.0.0.1 port=${expectedPort} database=sales' AS "seekdb_source" (TYPE mysql, READ_ONLY)`
+    );
   });
 });

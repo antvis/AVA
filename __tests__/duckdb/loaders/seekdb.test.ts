@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+
+import { AVA } from '../../../src';
+
+// Seed __tests__/datasets/seekdb/init.sql and set AVA_SEEKDB_TEST_PORT to the instance's SQL port.
+describe.skipIf(!process.env.AVA_SEEKDB_TEST_PORT)('loaders/seekdb', () => {
+  it('loads native metadata and profiles a seekdb source joined with local rows', async () => {
+    const ava = new AVA({ llm: { model: 'unused' } });
+    const options = {
+      host: '127.0.0.1',
+      port: Number(process.env.AVA_SEEKDB_TEST_PORT),
+      database: 'ava_seekdb_test',
+      user: 'ava_test',
+      password: 'ava_test_password',
+    };
+
+    try {
+      await ava.source([
+        { type: 'seekdb', name: 'sales', options },
+        { type: 'json', name: 'tags', options: { data: [{ order_id: 1001, label: 'gift' }] } },
+      ]);
+      const schema = await ava.schema();
+      expect(schema.models.find(({ name }) => name === 'sales.orders')).toMatchObject({
+        primaryKey: 'id',
+        columns: expect.arrayContaining([expect.objectContaining({ name: 'status', type: "enum('pending','paid')" })]),
+      });
+      expect(schema.relationships).toContainEqual(
+        expect.objectContaining({ models: ['sales.orders', 'sales.customers'], joinType: 'MANY_TO_ONE' })
+      );
+
+      const result = await ava.query(
+        `SELECT t.label, SUM(o.amount) AS total
+         FROM sales.orders o JOIN tags.data t ON o.id = t.order_id
+         WHERE o.status = 'paid' GROUP BY t.label`
+      );
+      expect(result.data).toEqual([{ label: 'gift', total: 19.9 }]);
+
+      const { models } = await ava.profile();
+      const orders = models.find(({ name }) => name === 'sales.orders');
+      expect(orders?.metrics).toEqual({ row_count: 2 });
+      expect(orders?.columns.find(({ name }) => name === 'id')).toMatchObject({
+        properties: { logicalType: 'numeric' },
+        metrics: { mean: 1001.5 },
+      });
+      expect(orders?.columns.find(({ name }) => name === 'customer_id')).toMatchObject({
+        properties: { logicalType: 'numeric' },
+        metrics: { distinct_count: 2 },
+      });
+      expect(orders?.columns.find(({ name }) => name === 'placed_at')).toMatchObject({
+        properties: { logicalType: 'date' },
+        metrics: { min: Date.UTC(2024, 2, 1, 9, 0, 0, 123) },
+      });
+      expect(orders?.columns.find(({ name }) => name === 'expedited')).toMatchObject({
+        properties: { logicalType: 'boolean' },
+        metrics: { distinct_count: 2 },
+      });
+      expect(
+        models.find(({ name }) => name === 'sales.customers')?.columns.find(({ name }) => name === 'name')
+      ).toMatchObject({
+        properties: { logicalType: 'string' },
+        metrics: { distinct_count: 2 },
+      });
+
+      await ava.source({ type: 'mysql', options });
+      const setting = await ava.query("SELECT current_setting('mysql_enable_filter_pushdown') AS enabled");
+      expect(setting.data).toEqual([{ enabled: true }]);
+    } finally {
+      await ava.dispose();
+    }
+  }, 30000);
+});
