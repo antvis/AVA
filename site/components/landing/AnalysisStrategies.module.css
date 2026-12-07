@@ -238,8 +238,11 @@
   font-weight: 550;
   line-height: 1.2;
 }
-.strategies button svg {
+.strategyIcon {
   flex-shrink: 0;
+}
+.strategies button[aria-pressed='true'] .strategyIcon {
+  filter: saturate(1.45);
 }
 .strategies button:hover,
 .strategies button[aria-pressed='true'] {
@@ -782,9 +785,9 @@
     font-size: 11.5px;
     padding-inline: 3px;
   }
-  .strategies button svg {
-    width: 13px;
-    height: 13px;
+  .strategyIcon {
+    width: 17px;
+    height: 17px;
   }
   .playback {
     flex-basis: 36px;
@@ -820,8 +823,9 @@
   }
 }
 @media (max-width: 375px) {
-  .strategies button svg {
-    display: none;
+  .strategies button {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

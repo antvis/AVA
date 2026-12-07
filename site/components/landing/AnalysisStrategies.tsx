@@ -9,13 +9,19 @@ import StrategyChart from './StrategyChart';
 import StrategyScoreboard from './StrategyScoreboard';
 import styles from './AnalysisStrategies.module.css';
 
-const strategyIcons: Record<string, string> = {
-  'change-attribution': 'M3 5h4v6H3z M10 8h4v4h-4z M17 11h4v7h-4z M7 8h3m4 3h3',
-  'insight-discovery': 'm3 16 5-6 4 3 8-8 M15 5h5v5',
-  'anomaly-diagnosis': 'M2 12h5l3-7 4 14 3-7h5',
-  'opportunity-discovery': 'M4 4h16l-6 7v6l-4 3v-9z',
-  'segment-discovery': 'M14 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Zm7 0a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Z',
-  'driver-analysis': 'M4 7h6m4 0h6M4 17h10m4 0h2 M10 4v6m6 4v6',
+const strategyIcons: Partial<Record<string, string>> = {
+  'change-attribution':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-PCUSp9ulvcAAAAAFiAAAAgAegfkAQ/original',
+  'insight-discovery':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*j24dRJGwV_QAAAAAFSAAAAgAegfkAQ/original',
+  'anomaly-diagnosis':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*A2uETLdKddoAAAAAGOAAAAgAegfkAQ/original',
+  'opportunity-discovery':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*YW5wRJDmFwYAAAAAFhAAAAgAegfkAQ/original',
+  'segment-discovery':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*zNOWTqCvA6YAAAAAHJAAAAgAegfkAQ/original',
+  'driver-analysis':
+    'https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*N4KuSYLii8wAAAAAF7AAAAgAegfkAQ/original',
 };
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -200,19 +206,15 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                 aria-controls="analysis-strategy-stage"
                 onClick={() => selectStrategy(index)}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="17"
-                  height="17"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={strategyIcons[id]} />
-                </svg>
+                {strategyIcons[id] ? (
+                  <img
+                    className={styles.strategyIcon}
+                    src={strategyIcons[id]}
+                    alt=""
+                    width="22"
+                    height="22"
+                  />
+                ) : null}
                 <span>{name}</span>
               </button>
             ))}
