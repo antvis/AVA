@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { StrategyChart as Chart } from './analysisStrategyExamples';
+import type { StrategyChart as Chart, Mark } from './analysisStrategyExamples';
 import styles from './AnalysisStrategies.module.css';
 
 const colors = { blue: '#65a9fb', pink: '#f17ab6', mint: '#48d4b2', gold: '#f9cc74' };
@@ -23,7 +23,57 @@ function PointGrid() {
   );
 }
 
-function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: string) => string; gradient: string }) {
+export type ChartNote = { mark: Mark; text: string };
+
+function Callouts({
+  notes,
+  point,
+}: {
+  notes: ChartNote[];
+  point: (index: number, series: number) => [number, number];
+}) {
+  // Keep text in a dedicated gutter so labels never cover the data they explain.
+  const anchors = notes
+    .map(({ mark: [index, series = 0], text }) => ({ xy: point(index, series), text }))
+    .sort((a, b) => a.xy[0] - b.xy[0]);
+  return (
+    <g className={styles.callouts}>
+      {anchors.map(({ xy: [x, y], text }, index) => {
+        const start = index === 0 ? 16 : 514;
+        const elbow = x + (index === 0 ? -8 : 8);
+        const stem = Math.max(start - 95, Math.min(start + 95, elbow));
+        const rail = index === 0 ? -14 : -10;
+        return (
+          <g key={text}>
+            <path
+              d={`M${stem} -18 V${rail} H${elbow} L${x} ${y}`}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.48"
+              strokeWidth="1.2"
+            />
+            <circle cx={x} cy={y} r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <text x={start} y="-22" textAnchor={index === 0 ? 'start' : 'end'}>
+              {text}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function ChartMarks({
+  chart,
+  label,
+  gradient,
+  notes,
+}: {
+  chart: Chart;
+  label: (key: string) => string;
+  gradient: string;
+  notes: ChartNote[];
+}) {
   if (chart.type === 'line') {
     const [min, max] = chart.domain;
     const x = (index: number) => left + 8 + (index * (width - 16)) / (chart.labels.length - 1);
@@ -40,6 +90,16 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             </text>
           );
         })}
+        {chart.range && (
+          <rect
+            x={x(chart.range[0]) - 8}
+            y={top}
+            width={x(chart.range[1]) - x(chart.range[0]) + 16}
+            height={height}
+            fill={colors.pink}
+            opacity="0.1"
+          />
+        )}
         {chart.band && (
           <g>
             <rect
@@ -104,6 +164,7 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             {label(key)}
           </text>
         ))}
+        <Callouts notes={notes} point={(i, series) => [x(i), y(chart.series[series].values[i])]} />
       </>
     );
   }
@@ -156,6 +217,7 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             </g>
           );
         })}
+        <Callouts notes={notes} point={(i) => [left + (i + 0.5) * slot, y((totals[i - 1] + totals[i]) / 2)]} />
       </>
     );
   }
@@ -205,6 +267,7 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             </g>
           );
         })}
+        <Callouts notes={notes} point={(i) => [x(chart.values[i]), top + (i + 0.5) * slot]} />
       </>
     );
   }
@@ -212,50 +275,66 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
   if (chart.type === 'funnel') {
     const center = 285;
     const span = (value: number) => (value / chart.values[0]) * 290;
-    return chart.labels.map((key, index) => {
-      const value = chart.values[index];
-      const next = span(chart.values[index + 1]);
-      const bar = span(value);
-      const y = 19 + index * 49;
-      const color = [colors.blue, colors.blue, colors.gold, colors.mint][index];
-      return (
-        <g key={key} className={styles.layer} style={{ animationDelay: `${index * 65}ms` }}>
-          {index < chart.labels.length - 1 && (
-            <path
-              d={`M${center - bar / 2} ${y + 27}h${bar}L${center + next / 2} ${y + 49}h${-next}Z`}
-              fill={color}
-              opacity="0.16"
-            />
-          )}
-          <rect x={center - bar / 2} y={y} width={bar} height="27" rx="4" fill={color} opacity="0.84" />
-          <text x="123" y={y + 18} textAnchor="end">
-            {label(key)}
-          </text>
-          <text x="459" y={y + 18} style={{ fill: color }}>
-            {value.toLocaleString('en-US')}
-          </text>
-        </g>
-      );
-    });
+    return (
+      <>
+        {chart.labels.map((key, index) => {
+          const value = chart.values[index];
+          const next = span(chart.values[index + 1]);
+          const bar = span(value);
+          const y = 19 + index * 49;
+          const color = [colors.blue, colors.blue, colors.gold, colors.mint][index];
+          return (
+            <g key={key} className={styles.layer} style={{ animationDelay: `${index * 65}ms` }}>
+              {index < chart.labels.length - 1 && (
+                <path
+                  d={`M${center - bar / 2} ${y + 27}h${bar}L${center + next / 2} ${y + 49}h${-next}Z`}
+                  fill={color}
+                  opacity="0.16"
+                />
+              )}
+              <rect x={center - bar / 2} y={y} width={bar} height="27" rx="4" fill={color} opacity="0.84" />
+              <text x="123" y={y + 18} textAnchor="end">
+                {label(key)}
+              </text>
+              <text x="459" y={y + 18} style={{ fill: color }}>
+                {value.toLocaleString('en-US')}
+              </text>
+            </g>
+          );
+        })}
+        <Callouts notes={notes} point={(i) => [center + ((i % 2 ? 1 : -1) * span(chart.values[i])) / 2, 32 + i * 49]} />
+      </>
+    );
   }
 
   if (chart.type === 'scatter') {
-    const x = (value: number) => left + (value / 100) * width;
+    const x = (value: number) => left + (value / chart.xMax) * width;
     const y = (value: number) => bottom - (value / 100) * height;
     return (
       <>
         <PointGrid />
         {chart.highlight !== undefined && (
           <g>
-            <rect x={x(50)} y={y(50)} width={width / 2} height={height / 2} fill={colors.gold} opacity="0.1" />
-            <path d={`M${x(50)} ${top}V${bottom} M${left} ${y(50)}H${right}`} stroke="#8192ac" strokeDasharray="4 4" />
+            <rect
+              x={x(chart.xMax / 2)}
+              y={y(50)}
+              width={width / 2}
+              height={height / 2}
+              fill={colors.gold}
+              opacity="0.1"
+            />
+            <path
+              d={`M${x(chart.xMax / 2)} ${top}V${bottom} M${left} ${y(50)}H${right}`}
+              stroke="#8192ac"
+              strokeDasharray="4 4"
+            />
           </g>
         )}
         {chart.points.map(([a, b], index) => (
           <circle
             key={index}
             className={styles.point}
-            style={{ animationDelay: `${Math.round((a / 100) * 200)}ms` }}
+            style={{ animationDelay: `${Math.round((a / chart.xMax) * 200)}ms` }}
             cx={x(a)}
             cy={y(b)}
             r={index === chart.highlight ? 7 : 3.8}
@@ -274,65 +353,232 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             strokeLinejoin="round"
           />
         )}
-        <text x={left} y="12">
+        {[0, 50, 100].map((tick) => (
+          <g key={tick}>
+            <text x={left - 8} y={y(tick) + 4} textAnchor="end">
+              {tick}
+            </text>
+            <text x={x((tick / 100) * chart.xMax)} y={206} textAnchor="middle">
+              {(tick / 100) * chart.xMax}
+              {chart.xSuffix}
+            </text>
+          </g>
+        ))}
+        <text x={left} y="8">
           {label(chart.y)}
         </text>
-        <text x={right} y="213" textAnchor="end">
+        <text x={right} y="222" textAnchor="end">
           {label(chart.x)}
         </text>
+        <Callouts
+          notes={notes}
+          point={(i, series) => {
+            const [a, b] = (series && chart.guide ? chart.guide : chart.points)[i];
+            return [x(a), y(b)];
+          }}
+        />
       </>
     );
   }
 
-  return chart.rows.map((row, index) => (
-    <g key={chart.labels[index]}>
-      <text x="114" y={56 + index * 42} textAnchor="end">
-        {label(chart.labels[index])}
-      </text>
-      {row.map((value, column) => (
-        <g key={chart.labels[column]} className={styles.cell} style={{ animationDelay: `${(index + column) * 33}ms` }}>
-          {index === 0 && (
-            <text x={171 + column * 91} y="19" textAnchor="middle">
-              {label(chart.labels[column])}
+  if (chart.type === 'dumbbell') {
+    const x = (v: number) => 126 + v * 3.65;
+    const y = (i: number) => 38 + i * 58;
+    return (
+      <>
+        {[0, 25, 50, 75, 100].map((v) => (
+          <g key={v}>
+            <path d={`M${x(v)} ${top}V${bottom}`} className={styles.gridLines} />
+            <text x={x(v)} y={211} textAnchor="middle">
+              {v}%
             </text>
-          )}
-          <rect
-            x={129 + column * 91}
-            y={33 + index * 42}
-            width="84"
-            height="37"
-            rx="4"
-            fill={value < 0 ? colors.pink : colors.blue}
-            opacity={0.13 + Math.abs(value) * 0.44}
-          />
-          <text x={171 + column * 91} y={56 + index * 42} textAnchor="middle" style={{ fill: '#f3f7ff' }}>
-            {value.toFixed(2)}
+          </g>
+        ))}
+        {chart.labels.map((key, i) => (
+          <g key={key}>
+            <text x="108" y={y(i) + 5} textAnchor="end">
+              {label(key)}
+            </text>
+            <path d={`M${x(chart.series[0][i])} ${y(i)}H${x(chart.series[1][i])}`} stroke="#879ab0" strokeWidth="3" />
+            {chart.series.map((values, series) => (
+              <g key={series}>
+                <circle
+                  className={styles.point}
+                  cx={x(values[i])}
+                  cy={y(i)}
+                  r="5"
+                  fill={series ? colors.pink : colors.blue}
+                />
+                <text
+                  x={x(values[i])}
+                  y={y(i) + (series ? 20 : -10)}
+                  textAnchor="middle"
+                  style={{ fill: series ? colors.pink : colors.blue }}
+                >
+                  {values[i]}%
+                </text>
+              </g>
+            ))}
+          </g>
+        ))}
+        <Callouts notes={notes} point={(i, series) => [x(chart.series[series][i]), y(i)]} />
+      </>
+    );
+  }
+
+  if (chart.type === 'pareto' || chart.type === 'histogram') {
+    const pareto = chart.type === 'pareto';
+    const max = pareto ? 100 : Math.ceil(Math.max(...chart.values) / 10) * 10;
+    const slot = width / chart.values.length;
+    const x = (i: number) => left + (i + 0.5) * slot;
+    const y = (value: number) => bottom - (value / max) * height;
+    const cumulative = chart.values.reduce<number[]>((a, v) => [...a, (a.at(-1) ?? 0) + v], []);
+    return (
+      <>
+        <PointGrid />
+        {[0, 0.5, 1].map((f) => (
+          <text key={f} x={left - 9} y={y(max * f) + 4} textAnchor="end">
+            {max * f}%
           </text>
+        ))}
+        {chart.values.map((v, i) => (
+          <g key={i}>
+            <rect
+              className={styles.column}
+              x={left + i * slot + (pareto ? 10 : 1)}
+              y={y(v)}
+              width={slot - (pareto ? 20 : 2)}
+              height={bottom - y(v)}
+              fill={colors.blue}
+              style={{ transformOrigin: 'bottom', animationDelay: `${i * 40}ms` }}
+            />
+            <text x={x(i)} y={214} textAnchor="middle">
+              {chart.labels[i]}
+            </text>
+          </g>
+        ))}
+        {pareto && (
+          <>
+            <path d={`M${left} ${y(chart.threshold)}H${right}`} stroke={colors.gold} strokeDasharray="4 4" />
+            <polyline
+              className={styles.trace}
+              pathLength="1"
+              points={cumulative.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+              stroke={colors.gold}
+              strokeWidth="2.6"
+              fill="none"
+            />
+          </>
+        )}
+        <Callouts notes={notes} point={(i) => [x(i), y(pareto ? cumulative[i] : chart.values[i])]} />
+      </>
+    );
+  }
+
+  if (chart.type === 'heatmap') {
+    const x = (i: number) => 180 + 115 * i;
+    const y = (i: number) => 68 + 70 * i;
+    const max = Math.max(...chart.rows.flat().map(Math.abs));
+    return (
+      <>
+        {chart.labels.map((k, i) => (
+          <text key={k} x={x(i)} y="24" textAnchor="middle">
+            {label(k)}
+          </text>
+        ))}
+        {chart.rows.map((row, i) => (
+          <g key={i}>
+            <text x="111" y={y(i) + 5} textAnchor="end">
+              {label(chart.rowLabels[i])}
+            </text>
+            {row.map((v, j) => (
+              <g className={styles.cell} key={j}>
+                <rect
+                  x={x(j) - 54}
+                  y={y(i) - 28}
+                  width="108"
+                  height="56"
+                  rx="4"
+                  fill={colors.pink}
+                  opacity={0.13 + (0.55 * Math.abs(v)) / max}
+                />
+                <text x={x(j)} y={y(i) + 5} textAnchor="middle" style={{ fill: '#fff' }}>
+                  {v}
+                </text>
+              </g>
+            ))}
+          </g>
+        ))}
+        <Callouts notes={notes} point={(column, row) => [x(column) - 38, y(row) - 12]} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {chart.rows.map((row, index) => (
+        <g key={chart.labels[index]}>
+          <text x="114" y={56 + index * 42} textAnchor="end">
+            {label(chart.labels[index])}
+          </text>
+          {row.map((value, column) => (
+            <g
+              key={chart.labels[column]}
+              className={styles.cell}
+              style={{ animationDelay: `${(index + column) * 33}ms` }}
+            >
+              {index === 0 && (
+                <text x={171 + column * 91} y="19" textAnchor="middle">
+                  {label(chart.labels[column])}
+                </text>
+              )}
+              <rect
+                x={129 + column * 91}
+                y={33 + index * 42}
+                width="84"
+                height="37"
+                rx="4"
+                fill={value < 0 ? colors.pink : colors.blue}
+                opacity={0.13 + Math.abs(value) * 0.44}
+              />
+              <text x={171 + column * 91} y={56 + index * 42} textAnchor="middle" style={{ fill: '#f3f7ff' }}>
+                {value.toFixed(2)}
+              </text>
+            </g>
+          ))}
         </g>
       ))}
-    </g>
-  ));
+      <Callouts notes={notes} point={(col, row) => [141 + col * 91, 42 + row * 42]} />
+    </>
+  );
 }
 
 export default function StrategyChart({
   chart,
   label,
   title,
+  notes,
 }: {
   chart: Chart;
   label: (key: string) => string;
   title: string;
+  notes: ChartNote[];
 }) {
   const gradient = useId();
   return (
-    <svg viewBox="0 0 530 226" className={styles.plot} role="img" aria-label={title}>
+    <svg
+      viewBox="0 -47 530 273"
+      className={styles.plot}
+      role="img"
+      aria-label={[title, ...notes.map((note) => note.text)].join(' · ')}
+    >
       <defs>
         <linearGradient id={gradient} x2="0%" y2="100%">
           <stop stopColor={colors.blue} stopOpacity="0.28" />
           <stop offset="100%" stopColor={colors.blue} stopOpacity="0.025" />
         </linearGradient>
       </defs>
-      <ChartMarks chart={chart} label={label} gradient={gradient} />
+      <ChartMarks chart={chart} label={label} gradient={gradient} notes={notes} />
     </svg>
   );
 }

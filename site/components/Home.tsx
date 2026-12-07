@@ -9,6 +9,7 @@ import DemoChat from '../ai/ui/demo/DemoChat';
 import Integrate from './landing/Integrate';
 import FeatureCards from './landing/FeatureCards';
 import AnalysisStrategies from './landing/AnalysisStrategies';
+import { getSkillStrategies } from '../lib/analysis-skill';
 import Ecosystem from './landing/Ecosystem';
 import TrustedAnalytics from './landing/TrustedAnalytics';
 import styles from '../app/home.module.css';
@@ -93,7 +94,7 @@ export default function Home({ locale }: { locale: Locale }) {
           <FeatureCards />
         </section>
 
-        <AnalysisStrategies />
+        <AnalysisStrategies strategies={getSkillStrategies(locale)} />
 
         <section id="data" className={styles.dataSection} aria-labelledby="data-title">
           <div className={styles.dataCopy}>
