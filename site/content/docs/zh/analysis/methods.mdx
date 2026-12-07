@@ -5,18 +5,18 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
 
 常见分析任务、方法分类与应用场景见[《数据分析方法体系》](/blog/data-analysis-methods/)。
 
-<Heading as="h2" id="choose-a-strategy">按问题选择策略</Heading>
+<Heading as="h2" id="choose-a-playbook">按问题选择策略</Heading>
 
 | 要回答的问题 | 分析策略 | 从哪里开始 |
 | --- | --- | --- |
-| 数据里有哪些值得关注的现象？ | [主动洞察](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/insight-discovery.md) | 确认范围和数据覆盖，筛查变化、趋势、集中度或特殊分布，再复核重要发现。 [分布与集中度](#distribution)、[趋势与变化](#trends) |
-| 指标为什么涨了或跌了？ | [变化归因](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/change-attribution.md) | 确认总变动，按指标口径选择贡献拆解、因素拆解或结构拆解，再下钻主要分组。 [变化归因与指标拆解](#attribution)、[趋势与变化](#trends) |
-| 最近的表现偏离正常范围了吗？ | [异常诊断](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/anomaly-diagnosis.md) | 检查覆盖，建立可比基线，识别异常区段、定位相关分组并计算影响量。 [异常检测与诊断](#anomalies) |
-| 哪些客群表现与其他群体不同？ | [群体发现](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/segment-discovery.md) | 定义结果指标，按样本量与差异筛选群体，再用可比周期或独立样本复核。 [群体与用户行为](#behavior) |
-| 哪些因素与留存或转化有关？ | [驱动因素](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/driver-analysis.md) | 检查指标计算方式和样本构成，再比较相关、非线性及分层结果。 [关联分析与模式挖掘](#relationships) |
+| 数据里有哪些值得关注的现象？ | [主动洞察](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/insight-discovery.md) | 确认范围和数据覆盖，筛查变化、趋势、集中度或特殊分布，再复核重要发现。 [分布与集中度](#distribution)、[趋势与变化](#trends) |
+| 指标为什么涨了或跌了？ | [变化归因](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/change-attribution.md) | 确认总变动，按指标口径选择贡献拆解、因素拆解或结构拆解，再下钻主要分组。 [变化归因与指标拆解](#attribution)、[趋势与变化](#trends) |
+| 最近的表现偏离正常范围了吗？ | [异常诊断](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/anomaly-diagnosis.md) | 检查覆盖，建立可比基线，识别异常区段、定位相关分组并计算影响量。 [异常检测与诊断](#anomalies) |
+| 哪些客群表现与其他群体不同？ | [群体发现](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/segment-discovery.md) | 定义结果指标，按样本量与差异筛选群体，再用可比周期或独立样本复核。 [群体与用户行为](#behavior) |
+| 哪些因素与留存或转化有关？ | [驱动因素](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/driver-analysis.md) | 检查指标计算方式和样本构成，再比较相关、非线性及分层结果。 [关联分析与模式挖掘](#relationships) |
 | 商品、事件或用户是否存在潜在组合？ | 模式挖掘 | [关联分析与模式挖掘](#relationships) |
 | 用户通常怎么走，在哪一步退出？ | 行为分析 | [群体与用户行为](#behavior)、[增长与转化](#growth) |
-| 哪里还有增长或效率改善的空间？ | [机会发现](https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/strategies/opportunity-discovery.md) | 圈定符合条件的人群，比较基准、漏斗或效率，再用明确假设估算改善价值。 [增长与转化](#growth)、[情景与不确定性](#scenarios) |
+| 哪里还有增长或效率改善的空间？ | [机会发现](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/opportunity-discovery.md) | 圈定符合条件的人群，比较基准、漏斗或效率，再用明确假设估算改善价值。 [增长与转化](#growth)、[情景与不确定性](#scenarios) |
 | 观察到的差异能否经受检验？ | 假设验证 | [统计推断](#inference) |
 | 某项业务调整带来了什么效果？ | 效果评估 | [实验与效果评估](#evaluation) |
 | 未来的销量或需求可能是多少？ | 预测分析 | [预测分析](#forecasting) |

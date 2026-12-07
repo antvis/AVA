@@ -189,7 +189,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
             description={t('description')}
             align="left"
           />
-          <SectionLink href="/documentation/analysis/methods/#choose-a-strategy">{t('exploreMethods')}</SectionLink>
+          <SectionLink href="/documentation/analysis/methods/#choose-a-playbook">{t('exploreMethods')}</SectionLink>
         </div>
         <StrategyScoreboard strategies={strategies} />
       </div>
