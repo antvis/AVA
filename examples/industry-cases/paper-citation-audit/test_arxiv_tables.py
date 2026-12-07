@@ -20,6 +20,22 @@ def match(html, claim):
 
 
 class TableEvidenceTest(unittest.TestCase):
+    def test_count_over_total_with_explicit_percentage(self):
+        table = """
+        <table><caption>Question outcomes under the two-hour limit.</caption>
+        <thead><tr><th>Total questions in campaign</th><th>1,255∗</th></tr></thead>
+        <tbody>
+        <tr><td>Solved by human</td><td id="solved">367 / 1,255 (29.2%)</td></tr>
+        <tr><td>Human timeout</td><td>888 / 1,255 (70.8%)</td></tr></tbody></table>
+        """
+        claim = "In the two-hour evaluation, human solvers answered 29.2% of questions."
+        hit = match(table, claim)
+        self.assertEqual((hit["table_anchor"], hit["table_row"], hit["table_column"], hit["table_value"]),
+                         ("solved", "Solved by human", "", "367 / 1,255 (29.2%)"))
+        self.assertIn("Total questions in campaign\t1,255∗",
+                      parse_table(BeautifulSoup(table, "html.parser").table).text)
+        self.assertFalse(match(table, claim.replace("29.2%", "367%")))
+
     def test_trial_fraction_needs_denominator_and_documented_metric(self):
         table = r"""
         <table class="ltx_tabular" id="transfer"><caption>Transfer results. Fractions count successful trials.</caption>

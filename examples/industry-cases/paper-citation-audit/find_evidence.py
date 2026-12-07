@@ -35,6 +35,9 @@ INTERVAL = re.compile(rf"\b(?:ci|confidence interval)\s*[:=,]?\s*\[?\s*({NUMBER}
 SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=["“(]*[A-Z])')
 MINUS = str.maketrans(dict.fromkeys("−‐‑–—", "-"))
 ARXIV_WATERMARK = re.compile(r"arXiv:(\d{4}\.\d{4,5})(v[1-9]\d*)(?:\s|$)")
+ARXIV_APPENDIX = re.compile(r"^A[1-9]\d*(?:\.|$)")
+MAIN_RESULTS = re.compile(r"\bmain(?:\s+[\w-]+){0,2}\s+(?:results?|table)\b", re.I)
+SUPPLEMENTARY = re.compile(r"\b(?:appendix|appendices|supplement(?:ary|al)?(?:\s+material)?)\b", re.I)
 STEMMER = snowballstemmer.stemmer("english")
 FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
@@ -345,10 +348,19 @@ def prepare_case(case, directory, include_text, reranker=None):
     def scope_words(text):
         return (word for word in stemmed_terms(text) if word.isalpha())
 
-    table_matches = {}
     search_claim = normalized(claim)
-    for ordinal, passage in enumerate(candidates, 1):
-        if passage.table and (hit := match_table(passage.table, search_claim, scope_words)):
+    main_results = (is_arxiv and not section_hint and bool(MAIN_RESULTS.search(search_claim))
+                    and not SUPPLEMENTARY.search(search_claim))
+    table_matches = {}
+    main_tables = set()
+    for ordinal, (passage, features) in enumerate(zip(candidates, ranked_input), 1):
+        if not passage.table or (main_results and ARXIV_APPENDIX.match(passage.section_id)):
+            continue
+        if main_results and features["matched_words"] >= 2 and MAIN_RESULTS.search(passage.section):
+            scope = set(scope_words(passage.text)) - set(scope_words(passage.section))
+            if len(scope & claim_words) >= 2:
+                main_tables.add(ordinal)
+        if hit := match_table(passage.table, search_claim, scope_words):
             anchor = hit.pop("table_anchor") or passage.paragraph_id
             table_matches[ordinal] = {**hit, "table_match_url": page_link(cited_page, anchor)}
     if not table_matches and not any(
@@ -364,7 +376,9 @@ def prepare_case(case, directory, include_text, reranker=None):
             "passage_id": passage.paragraph_id or passage.section_id,
             "passage_url": page_link(cited_page, passage.paragraph_id or passage.section_id),
             "anchor_kind": passage.kind if passage.paragraph_id else "section" if passage.section_id else "",
-            "section_match": int(bool(section_hint) and passage.section.casefold() == section_hint),
+            "section_match": int(
+                ordinal in main_tables or (bool(section_hint) and passage.section.casefold() == section_hint)
+            ),
             "text": passage.text if include_text else "",
             "excerpt": (evidence_sentence(passage.text, claim_words, features)
                         if include_text and passage.kind == "paragraph" else ""),

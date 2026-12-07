@@ -10,7 +10,10 @@ from itertools import takewhile
 NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 PERCENT = re.compile(rf"(?<![\w.+-])({NUMBER})\s*(?:\\?%|percent\b)", re.I)
 INTEGER = r"(?:\d{1,3}(?:,\d{3})+|\d+)"
-COUNT_WITH_RATE = re.compile(rf"{INTEGER}\s*\(\s*({NUMBER})\s*(?:\\?%|percent)\s*\)", re.I)
+COUNT_WITH_RATE = re.compile(
+    rf"{INTEGER}(?:\s*[/⁄]\s*(?P<total>{INTEGER}))?\s*"
+    rf"\(\s*(?P<percent>{NUMBER})\s*(?:\\?%|percent)\s*\)", re.I
+)
 COUNT_NOUN = r"task templates?|tasks?|episodes?|examples?|questions?"
 COUNT_CLAIM = re.compile(rf"(?<![\w.,+-])({INTEGER})\s+({COUNT_NOUN})\b", re.I)
 COUNT_HEADER = re.compile(rf"(?:#\s*(?:of\s+)?|\b(?:count|number) of\s+)({COUNT_NOUN})\b", re.I)
@@ -121,6 +124,15 @@ def table_grid(source_rows):
 
 def header_depth(source_rows, grid):
     explicit = sum(1 for _ in takewhile(lambda row: row.find_parent("thead"), source_rows))
+    first = grid[0]
+    # Some summaries put the overall count in thead and use it as a denominator below.
+    if explicit <= 1 and len(first) == 2 and first[0].text.casefold().startswith("total "):
+        total = numeric_text(first[1].text).rstrip(" *∗†‡")
+        rates = (COUNT_WITH_RATE.fullmatch(numeric_text(row[1].text)) for row in grid[1:])
+        if COUNT_CELL.fullmatch(total) and any(
+            rate and rate["total"] and rate["total"].replace(",", "") == total.replace(",", "") for rate in rates
+        ):
+            return 0
     if explicit:
         return explicit
     # LaTeXML also emits grouped headings as ordinary cells outside a thead.
@@ -141,7 +153,7 @@ def header_depth(source_rows, grid):
 
 def table_panel(headers, rows):
     columns = tuple(" / ".join(dict.fromkeys(cell.text for cell in column if cell.text))
-                    for column in zip(*headers))
+                    for column in zip(*headers)) or ("",) * len(rows[0])
     return TablePanel(columns, tuple(rows))
 
 
@@ -202,7 +214,7 @@ def numeric_text(text):
 def numeric_values(text):
     text = numeric_text(text)
     if count_rate := COUNT_WITH_RATE.fullmatch(text):
-        text = count_rate[1] + "%"
+        text = count_rate["percent"] + "%"
     if COUNT_CELL.fullmatch(text):
         text = text.replace(",", "")
     parts = tuple(NUMERIC_CELL.fullmatch(part.strip()) for part in text.split("/"))

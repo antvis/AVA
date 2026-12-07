@@ -263,3 +263,28 @@ python verify_agent_evidence.py --papers new-agent-papers --labels evidence/agen
 ```
 
 把 `--labels` 改为 `evidence/agent-table-dev.json` 并省略 `--expected`，可单独复跑开发案例。用相同命令在 [上一版案例目录](https://github.com/cai-56/AVA/tree/342fdebaa79d33246d11cab6c2c60edd9158e5e7/examples/industry-cases/paper-citation-audit) 复核历史结果时，`--labels` 与 `--papers` 使用绝对路径，并省略 `--expected`。
+
+## 新增四篇论文的定位复测
+
+先固定四篇此前未用于选规则的论文及 20 条自写待查句。每篇标出三个目标单元格和两条方法段落。输入包含待查句和被引 DOI。首轮比较 `9cd87c59` 和 `1c89ab8`，两个版本在各自模式下逐条结果相同。修复首轮发现的问题后，用相同标注复跑。 [固定标注](agent-usecase-holdout.json) · [首轮与回归逐条结果](agent-usecase-expected.json)
+
+| 阶段 | 模式 | 首条 | 前三 | 前十 | 直达单元格 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 首轮 | 默认和可选 CPU | 17/20 | 19/20 | 20/20 | 7/12 |
+| 回归 | 默认和可选 CPU | 18/20 | 20/20 | 20/20 | 8/12 |
+
+Mind2Web 主表的跨领域逐步成功率为 39.6，附录的多随机种子实验也报告了 39.6。待查句明确提到主结果时，报告优先列出相关主表，附录留作上下文。BrowseComp 把成功数、总题数和百分数写在同一格，报告可直达 `367 / 1,255 (29.2%)`，并保留原表的总题数行。四个待核位置涉及未明确标单位的成功率和 F1 原始分数，报告提供候选表供人工核对。 [Mind2Web 主表](https://arxiv.org/html/2306.06070v3#S4.T2.8.1.8.12) · [Mind2Web 附录](https://arxiv.org/html/2306.06070v3#A4.T5.2.4.4) · [BrowseComp 原表](https://arxiv.org/html/2504.12516v1#S3.T2.6.3.2)
+
+保存下面的完整 HTML，文件名用版本号加 `.html`。
+
+| 论文 | 版本 |
+| --- | --- |
+| SWE-bench，Jimenez 等 | [2310.06770v3 HTML](https://arxiv.org/html/2310.06770v3) · [书目](https://arxiv.org/abs/2310.06770v3) |
+| Mind2Web，Deng 等 | [2306.06070v3 HTML](https://arxiv.org/html/2306.06070v3) · [书目](https://arxiv.org/abs/2306.06070v3) |
+| PaperBench，Starace 等 | [2504.01848v3 HTML](https://arxiv.org/html/2504.01848v3) · [书目](https://arxiv.org/abs/2504.01848v3) |
+| BrowseComp，Wei 等 | [2504.12516v1 HTML](https://arxiv.org/html/2504.12516v1) · [书目](https://arxiv.org/abs/2504.12516v1) |
+
+```sh
+python verify_agent_evidence.py --papers four-agent-papers --labels evidence/agent-usecase-holdout.json --expected evidence/agent-usecase-expected.json
+python verify_agent_evidence.py --papers four-agent-papers --labels evidence/agent-usecase-holdout.json --expected evidence/agent-usecase-expected.json --reranker-model local-minilm
+```

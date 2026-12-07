@@ -14,6 +14,7 @@
 | [Agent 证据定位标注](evidence/agent-holdout.json)、[逐条排名](evidence/agent-holdout-expected.json) | 15 条自行改写的待查句、论文版本、人工核对的表格或段落锚点、两版命中排名。 | 本案例的标注及查询按 AVA 仓库许可发布。五篇原文的作者、版本及许可见[复现说明](evidence/README.md#五篇-agent-论文的定位检查)，全文保留原发布页链接。 |
 | [Agent 表格单元格标注](evidence/table-scope-holdout.json)、[逐条结果](evidence/table-scope-expected.json) | 四篇论文的 12 条自行编写的待查句和精确单元格锚点，以及旧版与新版的匹配结果。 | 本案例的标注及查询按 AVA 仓库许可发布，论文作者、版本和许可见[单元格检查](evidence/README.md#四篇新论文的单元格检查)。全文在原发布页查阅。 |
 | [新增布局开发标注](evidence/agent-table-dev.json)、[留出定位标注](evidence/agent-external-holdout.json)、[逐条排名](evidence/agent-external-expected.json) | 自行编写的待查句、人工定位锚点和评测汇总。 | 本案例标注按 AVA 仓库许可发布。[六篇论文的书目及固定版本](evidence/README.md#四篇独立留出论文的定位)保留原文链接。 |
+| [四篇论文的定位标注](evidence/agent-usecase-holdout.json)、[首轮和回归结果](evidence/agent-usecase-expected.json) | 20 条自行编写的待查句、论文版本、锚点及定位排名。 | 本案例标注按 AVA 仓库许可发布。Jimenez 等、Deng 等、Starace 等、Wei 等的论文链接和版本见[复测说明](evidence/README.md#新增四篇论文的定位复测)。 |
 | [排序测试汇总](evidence/benchmark-expected.json)、[补充拆分汇总](evidence/benchmark-extra-expected.json)、[CPU 排序汇总](evidence/benchmark-reranker-expected.json) | 汇总命中数、总数和前三命中的变化。原始标注和语料通过发布仓库获取。 | Maria J. Sarol、Shan Ming 等（2024）。[论文](https://doi.org/10.1093/bioinformatics/btae420) · [发布仓库](https://github.com/ScienceNLP-Lab/Citation-Integrity) |
 
 可选的 MiniLM 模型文件单独从公开模型页下载，适用 Apache 2.0 许可。 [模型卡](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) · [下载与校验](evidence/README.md#可选的本地语义排序)
