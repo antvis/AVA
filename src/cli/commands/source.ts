@@ -52,6 +52,11 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
           'Only GitHub repository links are supported: https://github.com/<owner>/<repo>, or its /issues or /pulls page.'
         );
       }
+      if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only Figma Design or FigJam file links are supported: https://www.figma.com/design|file|proto|board/<key>/<name>.'
+        );
+      }
       throw new Error('Cannot infer the source type. Pass --type.');
     }
     input =

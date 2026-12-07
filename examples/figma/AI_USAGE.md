@@ -7,7 +7,7 @@ AI assistance was used to inspect issue #1015 and the repository's existing Duck
 ## Guardrails
 
 - Ground the implementation in the existing `DataSourceConfig` → loader → DuckDB flow used by GitHub and Notion; do not introduce a new remote SQL engine or agent framework.
-- Read the official Figma REST API documentation before implementing field conversion; do not infer node, comment, or version shapes from third-party SDKs.
+- Read the official Figma REST API documentation before implementing field conversion; do not infer node, comment, or version shapes.
 - Permit only three read endpoints inside the connector: file JSON, comments, and version history. Do not expose comment posting, file editing, deletion, or an arbitrary request surface to the analysis model.
 - Treat the fetched response as untrusted input. Validate required fields, reject duplicate IDs, bound response and snapshot sizes, and fail closed instead of loading partial data.
 - Keep the fixture synthetic and checked in. Do not include credentials, real file keys, or private source records in tracked artifacts. Redact the configured token from diagnostics.
