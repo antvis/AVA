@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const githubTableSchema = z.enum(['issues', 'pull_requests', 'star_history']);
+export const githubTableSchema = z.enum(['issues', 'pull_requests', 'star_history', 'releases', 'repository']);
 export type GitHubTableName = z.infer<typeof githubTableSchema>;
 
 export const githubOptionsSchema = z

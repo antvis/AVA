@@ -70,6 +70,12 @@ export class GitHubClient {
     this.deadline = clock.now() + timeoutMs;
   }
 
+  /** Read a non-paginated resource from the same API as the lists. */
+  async readResource(path: string): Promise<unknown> {
+    const { body } = await this.get(new URL(`${API}${path}`));
+    return body;
+  }
+
   /** Consume each page before requesting the next one. A callback can return false to stop. */
   async forEachItem(
     path: string,
@@ -180,7 +186,9 @@ export class GitHubClient {
         await this.wait(1000 * 2 ** transient++, url);
         continue;
       }
-      throw Object.assign(new Error(message), { status: response.status });
+      throw Object.assign(new Error(`GitHub GET ${describe(url)} failed (HTTP ${response.status}). ${message}`), {
+        status: response.status,
+      });
     }
   }
 

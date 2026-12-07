@@ -6,6 +6,7 @@ export type GitHubCell = string | number | boolean | string[] | null;
 export type GitHubRow = Record<string, GitHubCell>;
 type IssueRow = GitHubRow & { number: number; state: 'open' | 'closed'; updated_at: string };
 export type StarHistoryRow = { star_date: string; star_count: number };
+export type ReleaseRow = GitHubRow & { id: number; published_at: string };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -87,14 +88,40 @@ export const githubTables: Record<GitHubTableName, GitHubTable> = {
     primaryKey: 'star_date',
     columns: [column('star_date', 'DATE', true), column('star_count', 'BIGINT', true)],
   },
+  releases: {
+    primaryKey: 'id',
+    columns: [
+      column('id', 'BIGINT', true),
+      column('tag_name', 'VARCHAR', true),
+      column('name', 'VARCHAR'),
+      column('published_at', 'TIMESTAMP', true),
+      column('is_prerelease', 'BOOLEAN', true),
+      column('html_url', 'VARCHAR'),
+    ],
+  },
+  repository: {
+    primaryKey: 'id',
+    columns: [
+      column('id', 'BIGINT', true),
+      column('full_name', 'VARCHAR', true),
+      column('created_at', 'TIMESTAMP', true),
+      column('stargazers_count', 'BIGINT', true),
+      column('forks_count', 'BIGINT', true),
+      column('html_url', 'VARCHAR'),
+    ],
+  },
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function invalid(): never {
-  throw new GitHubError('GitHub returned an invalid issue or pull request; nothing was loaded.');
+function invalid(record = 'issue or pull request'): never {
+  throw new GitHubError(`GitHub returned an invalid ${record}; nothing was loaded.`);
+}
+
+function nonnegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 function text(value: unknown): string | null {
@@ -111,10 +138,10 @@ function names(values: unknown, key: string): string[] {
 }
 
 /** An ISO 8601 time as a UTC `YYYY-MM-DD HH:MM:SS` TIMESTAMP, matching GitHub search qualifiers. */
-export function utc(value: unknown): string | null {
+export function utc(value: unknown, record?: string): string | null {
   if (value === null || value === undefined) return null;
   const time = typeof value === 'string' ? Date.parse(value) : NaN;
-  if (Number.isNaN(time)) invalid();
+  if (Number.isNaN(time)) invalid(record);
   return new Date(time).toISOString().slice(0, 19).replace('T', ' ');
 }
 
@@ -161,25 +188,19 @@ export function convertItem(
   };
 }
 
-function invalidStarWeek(): never {
-  throw new GitHubError('GitHub returned an invalid star history week; nothing was loaded.');
-}
-
 /** GitHub sends seven daily buckets starting at the Unix timestamp of the week. */
 export function convertStarWeek(raw: unknown): StarHistoryRow[] {
-  if (!isObject(raw)) invalidStarWeek();
+  if (!isObject(raw)) invalid('star history week');
   const { week, days, total } = raw;
   if (
-    typeof week !== 'number' ||
-    !Number.isSafeInteger(week) ||
-    week < 0 ||
+    !nonnegativeInteger(week) ||
     !Array.isArray(days) ||
     days.length !== 7 ||
-    days.some((count) => !Number.isSafeInteger(count) || count < 0) ||
-    !Number.isSafeInteger(total) ||
+    !days.every(nonnegativeInteger) ||
+    !nonnegativeInteger(total) ||
     days.reduce((sum, count) => sum + count, 0) !== total
   ) {
-    invalidStarWeek();
+    invalid('star history week');
   }
 
   const start = new Date(week * 1000);
@@ -187,9 +208,53 @@ export function convertStarWeek(raw: unknown): StarHistoryRow[] {
   if (start.getUTCDay() === 6) start.setUTCDate(start.getUTCDate() + 1);
   start.setUTCHours(0, 0, 0, 0);
   const lastYear = new Date(start.getTime() + 6 * DAY_MS).getUTCFullYear();
-  if (start.getUTCDay() !== 0 || lastYear > 9999) invalidStarWeek();
+  if (start.getUTCDay() !== 0 || lastYear > 9999) invalid('star history week');
   return days.map((starCount, offset) => ({
     star_date: new Date(start.getTime() + offset * DAY_MS).toISOString().slice(0, 10),
     star_count: starCount,
   }));
+}
+
+/** Keep published releases so the table has the same scope for readers and maintainers. */
+export function convertRelease(raw: unknown): ReleaseRow | undefined {
+  if (!isObject(raw)) invalid('release');
+  if (raw.draft === true) return undefined;
+  const { id, draft, prerelease } = raw;
+  const tag = text(raw.tag_name);
+  const publishedAt = utc(raw.published_at, 'release');
+  if (!nonnegativeInteger(id) || draft !== false || typeof prerelease !== 'boolean' || !tag || !publishedAt) {
+    invalid('release');
+  }
+  return {
+    id,
+    tag_name: tag,
+    name: text(raw.name),
+    published_at: publishedAt,
+    is_prerelease: prerelease,
+    html_url: text(raw.html_url),
+  };
+}
+
+export function convertRepository(raw: unknown): GitHubRow {
+  if (!isObject(raw)) invalid('repository');
+  const { id, stargazers_count, forks_count } = raw;
+  const fullName = text(raw.full_name);
+  const createdAt = utc(raw.created_at, 'repository');
+  if (
+    !nonnegativeInteger(id) ||
+    !fullName ||
+    !createdAt ||
+    !nonnegativeInteger(stargazers_count) ||
+    !nonnegativeInteger(forks_count)
+  ) {
+    invalid('repository');
+  }
+  return {
+    id,
+    full_name: fullName,
+    created_at: createdAt,
+    stargazers_count,
+    forks_count,
+    html_url: text(raw.html_url),
+  };
 }

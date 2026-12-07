@@ -4,9 +4,9 @@ import { getDuckDBSchema } from '../util/schema';
 
 import { GitHubClient, GitHubError } from './github/client';
 import { githubSince, parseRepository } from './github/config';
-import { convertItem, convertStarWeek, githubTables, utc } from './github/convert';
+import { convertItem, convertRelease, convertRepository, convertStarWeek, githubTables, utc } from './github/convert';
 
-import type { GitHubColumn, GitHubRow, StarHistoryRow } from './github/convert';
+import type { GitHubColumn, GitHubRow, ReleaseRow, StarHistoryRow } from './github/convert';
 import type { GitHubTableName } from '../../contracts/source/github';
 import type { DuckDBConnection, GitHubSourceOptions, LoadedSource } from '../../types';
 
@@ -107,6 +107,17 @@ async function readStarHistory(client: GitHubClient, repository: string, since?:
   return [...rows.values()];
 }
 
+async function readReleases(client: GitHubClient, repository: string, since?: string): Promise<ReleaseRow[]> {
+  const cutoff = utc(since);
+  const rows = new Map<number, ReleaseRow>();
+  await client.forEachItem(`/repos/${repository}/releases`, {}, (item) => {
+    const row = convertRelease(item);
+    // GitHub does not guarantee publication-time ordering across pages.
+    if (row && (!cutoff || row.published_at >= cutoff)) rows.set(row.id, row);
+  });
+  return [...rows.values()];
+}
+
 /** Read the selected tables for a GitHub repository. */
 export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSource> {
   const options = githubOptionsSchema.parse(input);
@@ -115,7 +126,13 @@ export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSour
   const tableNames = options.tables ?? githubTableSchema.options;
   const since = options.since === undefined ? undefined : githubSince(options.since);
   const client = new GitHubClient(options.token, options.timeoutMs ?? 60000);
-  const rows: Record<GitHubTableName, GitHubRow[]> = { issues: [], pull_requests: [], star_history: [] };
+  const rows: Record<GitHubTableName, GitHubRow[]> = {
+    issues: [],
+    pull_requests: [],
+    star_history: [],
+    releases: [],
+    repository: [],
+  };
 
   if (tableNames.includes('issues') || tableNames.includes('pull_requests')) {
     const items = await readIssueItems(client, repository, tableNames, since, options.maxRecords ?? 10000);
@@ -123,6 +140,12 @@ export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSour
   }
   if (tableNames.includes('star_history')) {
     rows.star_history = await readStarHistory(client, repository, since);
+  }
+  if (tableNames.includes('releases')) {
+    rows.releases = await readReleases(client, repository, since);
+  }
+  if (tableNames.includes('repository')) {
+    rows.repository = [convertRepository(await client.readResource(`/repos/${repository}`))];
   }
   return {
     register: async (conn, namespace) => {

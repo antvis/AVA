@@ -20,12 +20,22 @@ afterEach(() => {
 });
 
 const repository = 'acme/widgets';
-const issuesPath = `/repos/${repository}/issues`;
-const historyPath = `/repos/${repository}/stargazers/history`;
+const repositoryPath = `/repos/${repository}`;
+const issuesPath = `${repositoryPath}/issues`;
+const historyPath = `${repositoryPath}/stargazers/history`;
+const releasesPath = `${repositoryPath}/releases`;
 const start = Date.parse('2026-11-01T00:00:00Z');
 const nextPage = (page: number) => `<https://api.github.com/repositories/1/issues?page=${page}>; rel="next"`;
 const nextHistoryPage = (page: number) =>
   `<https://api.github.com/repositories/1/stargazers/history?per_page=30&page=${page}>; rel="next"`;
+const repositoryInfo = {
+  id: 4_000_000_001,
+  full_name: repository,
+  created_at: '2020-01-02T07:32:48Z',
+  stargazers_count: 42,
+  forks_count: 12,
+  html_url: `https://github.com/${repository}`,
+};
 
 function mockFetch(...responses: (Response | Error)[]) {
   const fetchMock = vi.fn<typeof fetch>(async () => {
@@ -51,6 +61,18 @@ function item(number: number, fields: Record<string, unknown> = {}) {
 
 function starWeek(start: string, days: number[]) {
   return { week: Date.parse(start) / 1000, total: days.reduce((sum, count) => sum + count, 0), days };
+}
+
+function release(id: number, fields: Record<string, unknown> = {}) {
+  return {
+    id,
+    tag_name: `v1.0.${id}`,
+    name: null,
+    draft: false,
+    prerelease: false,
+    published_at: '2026-11-01T00:00:00Z',
+    ...fields,
+  };
 }
 
 describe('GitHub transport', () => {
@@ -198,7 +220,7 @@ describe('GitHub transport', () => {
 
   it('uses the status code when a non-JSON response has no message', async () => {
     const { fetch, list } = client([new Response('<html>', { status: 403 })]);
-    await expect(list()).rejects.toMatchObject({ message: 'HTTP 403', status: 403 });
+    await expect(list()).rejects.toMatchObject({ message: expect.stringContaining('HTTP 403'), status: 403 });
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -231,7 +253,7 @@ describe('GitHub SDK source', () => {
     return ava.source({ type: 'github', options: { repository, ...options } });
   }
 
-  it('loads all three typed tables by default', async () => {
+  it('loads all five typed tables by default', async () => {
     const issue = item(1, {
       state: 'closed',
       state_reason: 'completed',
@@ -250,17 +272,21 @@ describe('GitHub SDK source', () => {
     const fetch = mockFetch(
       Response.json([issue], { headers: { link: nextPage(2) } }),
       Response.json([merged, draft, closed]),
-      Response.json([starWeek('2026-09-06', [4, 2, 0, 0, 1, 0, 2])])
+      Response.json([starWeek('2026-09-06', [4, 2, 0, 0, 1, 0, 2])]),
+      Response.json([release(1)]),
+      Response.json(repositoryInfo)
     );
     await load();
     expect(fetch.mock.calls[0][1]?.headers).not.toHaveProperty('Authorization');
 
     const { models } = await ava.schema();
-    expect(models.map(({ name, primaryKey }) => [name, primaryKey])).toEqual([
-      ['issues', 'number'],
-      ['pull_requests', 'number'],
-      ['star_history', 'star_date'],
-    ]);
+    expect(Object.fromEntries(models.map(({ name, primaryKey }) => [name, primaryKey]))).toEqual({
+      issues: 'number',
+      pull_requests: 'number',
+      star_history: 'star_date',
+      releases: 'id',
+      repository: 'id',
+    });
     expect(models[0].columns).toContainEqual({ name: 'state', type: "ENUM('closed', 'open')", notNull: true });
     expect(models[0].columns).toContainEqual({ name: 'labels', type: 'VARCHAR[]', notNull: false });
     const issues = await ava.query('SELECT number, state_reason, assignees, labels, comments FROM issues');
@@ -280,7 +306,7 @@ describe('GitHub SDK source', () => {
       { number: 3, is_draft: true, is_merged: false },
       { number: 4, state: 'closed', is_merged: false, merged_at: null },
     ]);
-    expect(models[2].columns).toEqual([
+    expect(models.find(({ name }) => name === 'star_history')?.columns).toEqual([
       { name: 'star_date', type: 'DATE', notNull: true },
       { name: 'star_count', type: 'BIGINT', notNull: true },
     ]);
@@ -328,6 +354,47 @@ describe('GitHub SDK source', () => {
     ]);
   });
 
+  it('reads published releases across pages and applies since to publication time', async () => {
+    const next = 'https://api.github.com/repositories/1/releases?per_page=100&page=2';
+    const fetch = mockFetch(
+      Response.json(
+        [release(1, { published_at: '2026-10-31T23:59:59Z' }), release(2, { draft: true, published_at: null })],
+        { headers: { link: `<${next}>; rel="next"` } }
+      ),
+      Response.json([release(3), release(4, { prerelease: true, published_at: '2026-11-03T12:00:00Z' })])
+    );
+
+    await load({ tables: ['releases'], since: '2026-11-01T08:00:00+08:00' });
+
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      `https://api.github.com${releasesPath}?per_page=100`,
+      next,
+    ]);
+    expect((await ava.schema()).models.map(({ name }) => name)).toEqual(['releases']);
+    const { data } = await ava.query(
+      'SELECT tag_name, published_at::DATE::VARCHAR AS day, is_prerelease FROM releases ORDER BY published_at'
+    );
+    expect(data).toEqual([
+      { tag_name: 'v1.0.3', day: '2026-11-01', is_prerelease: false },
+      { tag_name: 'v1.0.4', day: '2026-11-03', is_prerelease: true },
+    ]);
+  });
+
+  it('loads only the current repository snapshot with a single request', async () => {
+    const fetch = mockFetch(Response.json(repositoryInfo));
+
+    await load({ tables: ['repository'], since: '2099-01-01' });
+
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([`https://api.github.com${repositoryPath}`]);
+    expect((await ava.schema()).models.map(({ name }) => name)).toEqual(['repository']);
+    const { data } = await ava.query(
+      'SELECT id::VARCHAR AS id, full_name, created_at::DATE::VARCHAR AS day, stargazers_count, forks_count FROM repository'
+    );
+    expect(data).toEqual([
+      { id: '4000000001', full_name: repository, day: '2020-01-02', stargazers_count: 42, forks_count: 12 },
+    ]);
+  });
+
   it('keeps old open items and counts a duplicate only once at maxRecords', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(start);
     const fetch = mockFetch(
@@ -364,8 +431,8 @@ describe('GitHub SDK source', () => {
     expect((await ava.query('SELECT number, state FROM issues')).data).toEqual([{ number: 1, state: 'open' }]);
   });
 
-  it('creates queryable, typed tables for an empty repository', async () => {
-    mockFetch(Response.json([]), Response.json([]));
+  it('creates queryable tables for a repository with no activity', async () => {
+    mockFetch(Response.json([]), Response.json([]), Response.json([]), Response.json(repositoryInfo));
     await load();
     expect((await ava.schema()).models[1].columns).toContainEqual({
       name: 'merged_at',
@@ -374,9 +441,10 @@ describe('GitHub SDK source', () => {
     });
     const result = await ava.query(
       `SELECT (SELECT count(*) FROM issues) AS issues, (SELECT count(*) FROM pull_requests) AS pulls,
-        (SELECT count(*) FROM star_history) AS star_days`
+        (SELECT count(*) FROM star_history) AS star_days, (SELECT count(*) FROM releases) AS release_count,
+        (SELECT count(*) FROM repository) AS repository_count`
     );
-    expect(result.data).toEqual([{ issues: 0, pulls: 0, star_days: 0 }]);
+    expect(result.data).toEqual([{ issues: 0, pulls: 0, star_days: 0, release_count: 0, repository_count: 1 }]);
   });
 
   it('rejects invalid configuration before fetching', async () => {
@@ -402,9 +470,22 @@ describe('GitHub SDK source', () => {
     await expect(load({ tables: ['star_history'] })).rejects.toThrow('GitHub returned an invalid star history week');
   });
 
-  it('forwards an upstream error message and status without retrying', async () => {
-    const fetch = mockFetch(Response.json({ message: 'Not Found' }, { status: 404 }));
-    await expect(load()).rejects.toMatchObject({ name: 'Error', message: 'Not Found', status: 404 });
+  it.each([
+    { table: 'releases', body: [release(1, { published_at: null })], message: 'invalid release' },
+    { table: 'repository', body: { ...repositoryInfo, forks_count: -1 }, message: 'invalid repository' },
+  ] as const)('rejects malformed $table data', async ({ table, body, message }) => {
+    mockFetch(Response.json(body));
+    await expect(load({ tables: [table] })).rejects.toThrow(message);
+  });
+
+  it('identifies a forbidden releases request without retrying', async () => {
+    const fetch = mockFetch(Response.json({ message: 'Resource not accessible by token' }, { status: 403 }));
+    await expect(load({ tables: ['releases'] })).rejects.toMatchObject({
+      status: 403,
+      message: expect.stringContaining(
+        `GET ${releasesPath}?per_page=100 failed (HTTP 403). Resource not accessible by token`
+      ),
+    });
     expect(fetch).toHaveBeenCalledOnce();
   });
 });
@@ -424,7 +505,7 @@ describe('GitHub CLI source', () => {
     vi.stubEnv('GH_TOKEN', 'gh-token');
     const config = {
       type: 'github',
-      options: { repository: 'antvis/AVA', tables: ['star_history'], token: 'config-token' },
+      options: { repository: 'antvis/AVA', tables: ['star_history', 'releases', 'repository'], token: 'config-token' },
     };
     const directory = await mkdtemp(join(tmpdir(), 'ava-github-cli-'));
     try {
