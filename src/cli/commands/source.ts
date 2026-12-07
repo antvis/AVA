@@ -2,6 +2,7 @@ import { resolve } from 'path';
 
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
+import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
@@ -41,6 +42,9 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
   } else if (isGitHubRepositoryUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitHub repository link.');
     input = { type: 'github', options: { repository: dataset } };
+  } else if (isFigmaFileUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
+    input = { type: 'figma', options: { file: dataset } };
   } else {
     const type = option(options, 'type') ?? inferFileSourceType(dataset);
     if (!type) {
@@ -51,14 +55,15 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
       }
       throw new Error('Cannot infer the source type. Pass --type.');
     }
-    input = type === 'github' ? { type, options: { repository: dataset } } : { type, options: { path: dataset } };
+    input =
+      type === 'github'
+        ? { type, options: { repository: dataset } }
+        : type === 'figma'
+          ? { type, options: { file: dataset } }
+          : { type, options: { path: dataset } };
   }
 
   const config = sourceInputSchema.parse(input);
-
-  if (config.type === 'notion' && engine !== undefined && engine !== 'duckdb') {
-    throw new Error('Notion sources require the duckdb engine.');
-  }
 
   if (
     'path' in config.options &&
@@ -77,6 +82,11 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     if (token) config.options.token = token;
   }
 
+  if (config.type === 'figma' && config.options.token === undefined) {
+    const token = process.env.FIGMA_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   return config;
 }
 
@@ -92,6 +102,8 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
   }
 
   if (engine !== undefined && engine !== 'duckdb') {
+    if (sources.some(({ type }) => type === 'notion')) throw new Error('Notion sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'figma')) throw new Error('Figma sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
@@ -125,7 +137,7 @@ Arguments:
 
 Options:
   -t, --type <type>  Set the type for all file paths, file URLs, or repository names.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, figma.
                     With github, dataset is owner/name.
                     Cannot be used with @file, stdin configs, Feishu or GitHub repository URLs.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
@@ -171,6 +183,7 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -198,6 +211,7 @@ Examples:
   ava source @snowflake.json
   ava source @langfuse.json
   ava source https://github.com/antvis/AVA
+  ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:
   Pass a "sqlserver" config via @file or stdin; its engine is selected automatically.
@@ -286,4 +300,19 @@ Langfuse (Node.js / DuckDB):
   Use only when all reported usageDetails.total values in the window count tokens.
   AVA copies them to total_tokens without detecting or converting units.
   A load exceeding maxRecords (default 10000) fails without returning partial data.
+
+Figma (Node.js / DuckDB):
+  A figma.com/design|file|proto|board link is detected automatically; a file key
+  or branch key works with --type figma. The node-id query parameter is ignored:
+  the whole file is loaded. Reads these tables (read-only):
+    file_info, pages, nodes, components, component_sets, styles, comments, versions.
+  Set FIGMA_TOKEN to a personal or plan access token with file_content:read,
+  file_comments:read and file_versions:read. The token's user must have access
+  to the file. Viewer/Collaborator seats have very low file-request limits; use
+  a Dev or Full seat for repeated loads.
+  figma.json:
+    { "type": "figma", "options": { "file": "https://www.figma.com/design/<key>/<name>" } }
+  Comment and version reads can be disabled with includeComments:false and
+  includeVersions:false. Node, comment and version counts fail rather than
+  silently truncating. This is a load-time snapshot, not live synchronization.
 `;
