@@ -42,7 +42,7 @@ await ava.source({
 
 ## seekdb
 
-AVA connects to a [seekdb](https://www.seekdb.ai/) server in read-only mode through DuckDB. Use a database account with `SELECT` access to the target database.
+AVA connects to a [seekdb](https://www.seekdb.ai/) server in read-only mode through DuckDB.
 
 ```typescript
 await ava.source({
@@ -65,8 +65,6 @@ await ava.source({
 | `user` | `string` | No | Database username. |
 | `password` | `string` | No | Database password. |
 | `ssh` | `SSHOptions` | No | Connection settings for an optional [SSH tunnel](#ssh-options). |
-
-To connect from the CLI, save the source configuration as JSON and run `ava source @seekdb.json`.
 
 ## PostgreSQL
 

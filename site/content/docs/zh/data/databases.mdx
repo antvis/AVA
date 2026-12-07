@@ -44,7 +44,7 @@ await ava.source({
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
-AVA 通过 DuckDB 以只读方式连接 [seekdb](https://www.seekdb.ai/) 服务端。连接账号需要有目标数据库的 `SELECT` 权限。
+AVA 通过 DuckDB 以只读方式连接 [seekdb](https://www.seekdb.ai/) 服务端。
 
 ```typescript
 await ava.source({
@@ -67,8 +67,6 @@ await ava.source({
 | `user` | `string` | 否 | 数据库用户名。 |
 | `password` | `string` | 否 | 数据库密码。 |
 | `ssh` | `SSHOptions` | 否 | 通过 [SSH 隧道](#ssh-options) 连接时填写。 |
-
-在 CLI 中接入时，将数据源配置保存为 JSON 文件，然后运行 `ava source @seekdb.json`。
 
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
