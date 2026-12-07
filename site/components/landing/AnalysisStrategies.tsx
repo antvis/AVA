@@ -85,6 +85,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const [autoplay, setAutoplay] = useState(true);
   const [visible, setVisible] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
+  const [workflowExpanded, setWorkflowExpanded] = useState(false);
   const strategy = strategies[position.strategy];
   const methods = strategy.stages.flatMap((phase) => phase.methods);
   const method = methods[position.step];
@@ -240,10 +241,26 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
         <div className={styles.stage} id="analysis-strategy-stage" ref={stageRef}>
           <div key={strategyRun} className={styles.workflow}>
             <div className={styles.question}>
-              {t.has(`${strategyKey}.context`) && <p>{t(`${strategyKey}.context`)}</p>}
+              <div className={styles.questionMeta}>
+                {t.has(`${strategyKey}.context`) && <p>{t(`${strategyKey}.context`)}</p>}
+                <button
+                  type="button"
+                  className={styles.workflowToggle}
+                  aria-controls="analysis-strategy-workflow"
+                  aria-expanded={workflowExpanded}
+                  onClick={() => setWorkflowExpanded((expanded) => !expanded)}
+                >
+                  {t(workflowExpanded ? 'collapseWorkflow' : 'expandWorkflow')}
+                </button>
+              </div>
               <h3>{t.has(`${strategyKey}.question`) ? t(`${strategyKey}.question`) : strategy.name}</h3>
             </div>
-            <ol className={styles.pipeline} aria-label={t('methodPipeline')}>
+            <ol
+              className={styles.pipeline}
+              id="analysis-strategy-workflow"
+              aria-label={t('methodPipeline')}
+              data-expanded={workflowExpanded}
+            >
               {strategy.stages.map((phase, index) => {
                 const active = index === currentPhase;
                 const complete = phase.methods.length

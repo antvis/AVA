@@ -48,6 +48,7 @@ export default function StrategyScoreboard({ strategies }: { strategies: SkillSt
           <dt>{label}</dt>
           <dd>
             <span className={styles.srOnly}>{value}</span>
+            <span className={styles.compactScore} aria-hidden="true">{value}</span>
             <FlipTile value={value === '∞' ? value : value.padStart(2, '0')} />
           </dd>
         </div>

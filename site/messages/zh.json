@@ -608,6 +608,8 @@
     "pause": "暂停自动轮播",
     "play": "开启自动轮播",
     "methodPipeline": "分析方法流水线",
+    "expandWorkflow": "查看完整流程",
+    "collapseWorkflow": "收起流程",
     "scoreboard": {
       "strategies": "分析策略",
       "methods": "分析方法",

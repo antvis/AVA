@@ -604,6 +604,8 @@
     "pause": "Pause autoplay",
     "play": "Start autoplay",
     "methodPipeline": "Analysis method pipeline",
+    "expandWorkflow": "Show all steps",
+    "collapseWorkflow": "Collapse workflow",
     "scoreboard": {
       "strategies": "Strategies",
       "methods": "Methods",
