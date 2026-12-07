@@ -1,4 +1,5 @@
 import { GitHubError } from './client';
+import { utcSecond } from './config';
 
 import type { GitHubTableName } from '../../../contracts/source/github';
 
@@ -18,7 +19,7 @@ export interface GitHubColumn {
 }
 
 interface GitHubTable {
-  primaryKey: string;
+  primaryKey: GitHubColumn;
   columns: GitHubColumn[];
 }
 
@@ -30,12 +31,11 @@ const category = (name: string, values: readonly string[], notNull = false): Git
   values,
 });
 
-const identity = [
-  column('number', 'INTEGER', true),
-  column('title', 'VARCHAR'),
-  category('state', ['closed', 'open'], true),
-];
-const people = [
+const issueNumber = column('number', 'INTEGER', true);
+const resourceId = column('id', 'BIGINT', true);
+const htmlUrl = column('html_url', 'VARCHAR');
+const summary = [column('title', 'VARCHAR'), category('state', ['closed', 'open'], true)];
+const activityColumns = [
   column('author', 'VARCHAR'),
   category('author_association', [
     'COLLABORATOR',
@@ -51,8 +51,6 @@ const people = [
   column('assignees', 'VARCHAR[]'),
   column('labels', 'VARCHAR[]'),
   column('comments', 'INTEGER'),
-];
-const times = [
   column('created_at', 'TIMESTAMP', true),
   column('updated_at', 'TIMESTAMP', true),
   column('closed_at', 'TIMESTAMP'),
@@ -60,52 +58,48 @@ const times = [
 
 export const githubTables: Record<GitHubTableName, GitHubTable> = {
   issues: {
-    primaryKey: 'number',
+    primaryKey: issueNumber,
     columns: [
-      ...identity,
+      ...summary,
       category('state_reason', ['completed', 'duplicate', 'not_planned', 'reopened']),
-      ...people,
-      ...times,
-      column('html_url', 'VARCHAR'),
+      ...activityColumns,
+      htmlUrl,
     ],
   },
   // A merged pull request is closed. is_merged distinguishes merges from other closures.
   pull_requests: {
-    primaryKey: 'number',
+    primaryKey: issueNumber,
     columns: [
-      ...identity,
+      ...summary,
       column('is_draft', 'BOOLEAN'),
       column('is_merged', 'BOOLEAN'),
-      ...people,
-      ...times,
+      ...activityColumns,
       column('merged_at', 'TIMESTAMP'),
-      column('html_url', 'VARCHAR'),
+      htmlUrl,
     ],
   },
   star_history: {
-    primaryKey: 'star_date',
-    columns: [column('star_date', 'DATE', true), column('star_count', 'BIGINT', true)],
+    primaryKey: column('star_date', 'DATE', true),
+    columns: [column('star_count', 'BIGINT', true)],
   },
   releases: {
-    primaryKey: 'id',
+    primaryKey: resourceId,
     columns: [
-      column('id', 'BIGINT', true),
       column('tag_name', 'VARCHAR', true),
       column('name', 'VARCHAR'),
       column('published_at', 'TIMESTAMP', true),
       column('is_prerelease', 'BOOLEAN', true),
-      column('html_url', 'VARCHAR'),
+      htmlUrl,
     ],
   },
   repository: {
-    primaryKey: 'id',
+    primaryKey: resourceId,
     columns: [
-      column('id', 'BIGINT', true),
       column('full_name', 'VARCHAR', true),
       column('created_at', 'TIMESTAMP', true),
       column('stargazers_count', 'BIGINT', true),
       column('forks_count', 'BIGINT', true),
-      column('html_url', 'VARCHAR'),
+      htmlUrl,
     ],
   },
 };
@@ -135,12 +129,11 @@ function names(values: unknown, key: string): string[] {
   });
 }
 
-/** An ISO 8601 time as a UTC `YYYY-MM-DD HH:MM:SS` TIMESTAMP, matching GitHub search qualifiers. */
-export function utc(value: unknown, record?: string): string | null {
+function utc(value: unknown, record?: string): string | null {
   if (value === null || value === undefined) return null;
   const time = typeof value === 'string' ? Date.parse(value) : NaN;
   if (Number.isNaN(time)) invalid(record);
-  return new Date(time).toISOString().slice(0, 19).replace('T', ' ');
+  return utcSecond(time);
 }
 
 /** Convert an item of the issues endpoint, which lists pull requests as issues with a pull_request field. */

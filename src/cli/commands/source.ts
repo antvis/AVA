@@ -5,6 +5,7 @@ import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
+import { githubTableSchema } from '../../contracts/source/github';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -229,8 +230,8 @@ snowflake.json:
 
 GitHub (Node.js / DuckDB):
   A github.com repository link, or its /issues or /pulls page, is detected automatically;
-  owner/name works with --type github. Loads issues, pull_requests, star_history,
-  releases, and repository by default.
+  owner/name works with --type github. The default tables are
+  ${githubTableSchema.options.join(', ')}.
   Public repositories need no token, but unauthenticated requests share 60 per hour per IP.
   Choose tables via @file or stdin. Example github.json for comparing releases and stars
     { "type": "github", "options": { "repository": "antvis/AVA", "tables": ["releases", "star_history"] } }

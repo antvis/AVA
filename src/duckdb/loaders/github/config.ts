@@ -47,6 +47,11 @@ export function isGitHubRepositoryUrl(input: string): boolean {
   }
 }
 
+/** Canonical UTC timestamps for GitHub queries and timestamp columns. */
+export function utcSecond(time: number): string {
+  return new Date(time).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 /** Normalize `since` to GitHub's `YYYY-MM-DDTHH:MM:SSZ`; dates and timestamps without an offset are UTC. */
 export function githubSince(value: string): string {
   const input = value.trim();
@@ -58,5 +63,5 @@ export function githubSince(value: string): string {
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw invalid;
   const time = Date.parse(/T/i.test(input) && !match[4] ? `${input}Z` : input);
   if (Number.isNaN(time)) throw invalid;
-  return new Date(time).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return utcSecond(time);
 }

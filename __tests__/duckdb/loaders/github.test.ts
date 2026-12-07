@@ -218,7 +218,10 @@ describe('GitHub transport', () => {
 
   it('uses the status code when a non-JSON response has no message', async () => {
     const { fetch, list } = client([new Response('<html>', { status: 403 })]);
-    await expect(list()).rejects.toMatchObject({ message: expect.stringContaining('HTTP 403'), status: 403 });
+    await expect(list()).rejects.toMatchObject({
+      message: `GitHub GET ${issuesPath}?per_page=100&state=all failed (HTTP 403).`,
+      status: 403,
+    });
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -352,14 +355,21 @@ describe('GitHub SDK source', () => {
     ]);
   });
 
-  it('reads published releases across pages and applies since to publication time', async () => {
+  it('deduplicates published releases across pages and applies since to publication time', async () => {
     const next = 'https://api.github.com/repositories/1/releases?per_page=100&page=2';
     const fetch = mockFetch(
       Response.json(
-        [release(1, { published_at: '2026-10-31T23:59:59Z' }), release(2, { draft: true, published_at: null })],
+        [
+          release(1, { published_at: '2026-10-31T23:59:59Z' }),
+          release(2, { draft: true, published_at: null }),
+          release(3),
+        ],
         { headers: { link: `<${next}>; rel="next"` } }
       ),
-      Response.json([release(3), release(4, { prerelease: true, published_at: '2026-11-03T12:00:00Z' })])
+      Response.json([
+        release(3, { name: 'Updated release', published_at: '2026-10-31T17:00:00.500-07:00' }),
+        release(4, { prerelease: true, published_at: '2026-11-03T12:00:00Z' }),
+      ])
     );
 
     await load({ tables: ['releases'], since: '2026-11-01T08:00:00+08:00' });
@@ -370,11 +380,11 @@ describe('GitHub SDK source', () => {
     ]);
     expect((await ava.schema()).models.map(({ name }) => name)).toEqual(['releases']);
     const { data } = await ava.query(
-      'SELECT tag_name, published_at::DATE::VARCHAR AS day, is_prerelease FROM releases ORDER BY published_at'
+      'SELECT tag_name, name, published_at::DATE::VARCHAR AS day, is_prerelease FROM releases ORDER BY published_at'
     );
     expect(data).toEqual([
-      { tag_name: 'v1.0.3', day: '2026-11-01', is_prerelease: false },
-      { tag_name: 'v1.0.4', day: '2026-11-03', is_prerelease: true },
+      { tag_name: 'v1.0.3', name: 'Updated release', day: '2026-11-01', is_prerelease: false },
+      { tag_name: 'v1.0.4', name: null, day: '2026-11-03', is_prerelease: true },
     ]);
   });
 
