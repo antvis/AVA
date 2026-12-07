@@ -12,7 +12,7 @@
         "first_anchor": "S5.T2.2",
         "row_rank": 1,
         "linked_anchor": "S5.T2.2.8.5",
-        "linked_column": "SR {}_{\\textrm{AC}}"
+        "linked_column": "SRAC"
       },
       {
         "id": "webarena-unachievable",
@@ -20,7 +20,7 @@
         "first_anchor": "S5.T2.2",
         "row_rank": 1,
         "linked_anchor": "S5.T2.2.4.6",
-        "linked_column": "SR {}_{\\textrm{UA}}"
+        "linked_column": "SRUA"
       },
       {
         "id": "webarena-early-stop",
@@ -76,7 +76,7 @@
         "first_anchor": "A4.T4.2",
         "row_rank": 1,
         "linked_anchor": "A4.T4.2.7.3",
-        "linked_column": "Score in % ( \\uparrow ) / Level 2"
+        "linked_column": "Score in % (↑) / Level 2"
       },
       {
         "id": "gaia-validation",

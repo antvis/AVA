@@ -4,11 +4,11 @@
   "default": {
     "current": {
       "claims": 16,
-      "top1": 9,
-      "top3": 11,
+      "top1": 12,
+      "top3": 12,
       "top10": 12,
-      "table_rows_found": 3,
-      "table_cells_found": 3,
+      "table_rows_found": 6,
+      "table_cells_found": 6,
       "cases": [
         {
           "id": "assistantbench-seeds",
@@ -64,10 +64,12 @@
         },
         {
           "id": "tot-breadth-five",
-          "gold_rank": 6,
-          "first_anchor": "S3.I3.i1.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.F3.fig1.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.F3.fig1.1.6.2",
+          "linked_column": "Success",
+          "cell_rank": 1
         },
         {
           "id": "tot-crosswords-oracle",
@@ -90,17 +92,23 @@
         },
         {
           "id": "voyager-diamond-tier",
-          "gold_rank": 2,
-          "first_anchor": "S3.SS3.p3.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S3.T1.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S3.T1.5.1.6.5",
+          "linked_column": "Diamond Tool",
+          "linked_metric": "trial_fraction",
+          "cell_rank": 1
         },
         {
           "id": "voyager-autogpt-compass",
-          "gold_rank": 3,
-          "first_anchor": "A2.SS4.SSS3.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S3.T2.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S3.T2.5.1.5.5",
+          "linked_column": "Compass",
+          "linked_metric": "trial_fraction",
+          "cell_rank": 1
         },
         {
           "id": "voyager-fresh-world",
@@ -118,11 +126,11 @@
   "cpu": {
     "current": {
       "claims": 16,
-      "top1": 9,
-      "top3": 14,
+      "top1": 12,
+      "top3": 15,
       "top10": 16,
-      "table_rows_found": 3,
-      "table_cells_found": 3,
+      "table_rows_found": 6,
+      "table_cells_found": 6,
       "cases": [
         {
           "id": "assistantbench-seeds",
@@ -178,10 +186,12 @@
         },
         {
           "id": "tot-breadth-five",
-          "gold_rank": 3,
-          "first_anchor": "S3.I3.i1.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.F3.fig1.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.F3.fig1.1.6.2",
+          "linked_column": "Success",
+          "cell_rank": 1
         },
         {
           "id": "tot-crosswords-oracle",
@@ -204,17 +214,23 @@
         },
         {
           "id": "voyager-diamond-tier",
-          "gold_rank": 2,
-          "first_anchor": "S3.SS3.p3.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S3.T1.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S3.T1.5.1.6.5",
+          "linked_column": "Diamond Tool",
+          "linked_metric": "trial_fraction",
+          "cell_rank": 1
         },
         {
           "id": "voyager-autogpt-compass",
-          "gold_rank": 4,
-          "first_anchor": "A2.SS4.SSS3.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S3.T2.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S3.T2.5.1.5.5",
+          "linked_column": "Compass",
+          "linked_metric": "trial_fraction",
+          "cell_rank": 1
         },
         {
           "id": "voyager-fresh-world",
@@ -227,6 +243,237 @@
           "first_anchor": "S2.I2.i3.p1.1"
         }
       ]
+    }
+  },
+  "first_holdout": {
+    "commit": "9cd87c59c4401a8949ad03404e8d5a82a00f3727",
+    "default": {
+      "current": {
+        "claims": 16,
+        "top1": 9,
+        "top3": 11,
+        "top10": 12,
+        "table_rows_found": 3,
+        "table_cells_found": 3,
+        "cases": [
+          {
+            "id": "assistantbench-seeds",
+            "gold_rank": 1,
+            "first_anchor": "S5.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T3.2.4.2",
+            "linked_column": "Accuracy",
+            "cell_rank": 1
+          },
+          {
+            "id": "assistantbench-stable",
+            "gold_rank": 1,
+            "first_anchor": "A1.T12.2",
+            "row_rank": 1,
+            "linked_anchor": "A1.T12.2.7.3",
+            "linked_column": "Accuracy",
+            "cell_rank": 1
+          },
+          {
+            "id": "assistantbench-types",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS4.p1.1"
+          },
+          {
+            "id": "assistantbench-abstain",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS4.p3.1"
+          },
+          {
+            "id": "agentbench-gpt4-householding",
+            "gold_rank": null,
+            "first_anchor": "S4.SS2.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "agentbench-gpt35-householding",
+            "gold_rank": null,
+            "first_anchor": "S4.SS2.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "agentbench-overall-weights",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS1.p11.1"
+          },
+          {
+            "id": "agentbench-turn-budget",
+            "gold_rank": null,
+            "first_anchor": "A2.I3.i2.p1.1"
+          },
+          {
+            "id": "tot-breadth-five",
+            "gold_rank": 6,
+            "first_anchor": "S3.I3.i1.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "tot-crosswords-oracle",
+            "gold_rank": 1,
+            "first_anchor": "S4.F5.fig2.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.F5.fig2.1.6.3",
+            "linked_column": "Success Rate (%) / Word",
+            "cell_rank": 1
+          },
+          {
+            "id": "tot-difficult-puzzles",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS1.p2.1"
+          },
+          {
+            "id": "tot-plan-then-write",
+            "gold_rank": null,
+            "first_anchor": "S4.SS2.p3.1"
+          },
+          {
+            "id": "voyager-diamond-tier",
+            "gold_rank": 2,
+            "first_anchor": "S3.SS3.p3.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "voyager-autogpt-compass",
+            "gold_rank": 3,
+            "first_anchor": "A2.SS4.SSS3.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "voyager-fresh-world",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS3.p5.1"
+          },
+          {
+            "id": "voyager-feedback",
+            "gold_rank": 1,
+            "first_anchor": "S2.I2.i3.p1.1"
+          }
+        ]
+      }
+    },
+    "cpu": {
+      "current": {
+        "claims": 16,
+        "top1": 9,
+        "top3": 14,
+        "top10": 16,
+        "table_rows_found": 3,
+        "table_cells_found": 3,
+        "cases": [
+          {
+            "id": "assistantbench-seeds",
+            "gold_rank": 1,
+            "first_anchor": "S5.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T3.2.4.2",
+            "linked_column": "Accuracy",
+            "cell_rank": 1
+          },
+          {
+            "id": "assistantbench-stable",
+            "gold_rank": 1,
+            "first_anchor": "A1.T12.2",
+            "row_rank": 1,
+            "linked_anchor": "A1.T12.2.7.3",
+            "linked_column": "Accuracy",
+            "cell_rank": 1
+          },
+          {
+            "id": "assistantbench-types",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS4.p1.1"
+          },
+          {
+            "id": "assistantbench-abstain",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS4.p3.1"
+          },
+          {
+            "id": "agentbench-gpt4-householding",
+            "gold_rank": 3,
+            "first_anchor": "S4.SS2.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "agentbench-gpt35-householding",
+            "gold_rank": 3,
+            "first_anchor": "S4.SS2.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "agentbench-overall-weights",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS1.p11.1"
+          },
+          {
+            "id": "agentbench-turn-budget",
+            "gold_rank": 3,
+            "first_anchor": "A2.I3.i2.p1.1"
+          },
+          {
+            "id": "tot-breadth-five",
+            "gold_rank": 3,
+            "first_anchor": "S3.I3.i1.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "tot-crosswords-oracle",
+            "gold_rank": 1,
+            "first_anchor": "S4.F5.fig2.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.F5.fig2.1.6.3",
+            "linked_column": "Success Rate (%) / Word",
+            "cell_rank": 1
+          },
+          {
+            "id": "tot-difficult-puzzles",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS1.p2.1"
+          },
+          {
+            "id": "tot-plan-then-write",
+            "gold_rank": 6,
+            "first_anchor": "S4.SS2.p3.1"
+          },
+          {
+            "id": "voyager-diamond-tier",
+            "gold_rank": 2,
+            "first_anchor": "S3.SS3.p3.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "voyager-autogpt-compass",
+            "gold_rank": 4,
+            "first_anchor": "A2.SS4.SSS3.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "voyager-fresh-world",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS3.p5.1"
+          },
+          {
+            "id": "voyager-feedback",
+            "gold_rank": 1,
+            "first_anchor": "S2.I2.i3.p1.1"
+          }
+        ]
+      }
     }
   }
 }

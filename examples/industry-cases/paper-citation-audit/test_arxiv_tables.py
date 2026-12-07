@@ -1,19 +1,60 @@
 """Regressions for ambiguous numeric cells and repeated percentages."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
 from arxiv_tables import match_table, parse_table
-from find_evidence import normalized, stemmed_terms
+from find_evidence import arxiv_passages, load_arxiv_html, normalized, stemmed_terms
+
+
+def scope_words(text):
+    return (word for word in stemmed_terms(text) if word.isalpha())
 
 
 def match(html, claim):
     table = parse_table(BeautifulSoup(html, "html.parser").table)
-    return match_table(table, normalized(claim), lambda text: (word for word in stemmed_terms(text) if word.isalpha()))
+    return match_table(table, normalized(claim), scope_words)
 
 
 class TableEvidenceTest(unittest.TestCase):
+    def test_trial_fraction_needs_denominator_and_documented_metric(self):
+        table = r"""
+        <table class="ltx_tabular" id="transfer"><caption>Transfer results. Fractions count successful trials.</caption>
+        <tr><th>Agent</th><th>Compass</th><th>Bucket</th></tr>
+        <tr><td>Delta</td><td id="compass">30 (<math alttext="\nicefrac{{2}}{{3}}">
+        <semantics><mrow><mn>𝟐</mn><mo>/</mo><mn>𝟑</mn></mrow>
+        <annotation encoding="application/x-tex">\nicefrac{{2}}{{3}}</annotation></semantics>
+        </math>)</td><td>31 (1/3)</td></tr>
+        <tr><td>Beta</td><td>28 (1/3)</td><td>29 (2/3)</td></tr></table>
+        """
+        claim = "Delta made a compass in two out of three transfer attempts."
+        with tempfile.TemporaryDirectory() as directory:
+            paper = Path(directory) / "paper.html"
+            paper.write_text(f'<div id="watermark-tr">arXiv:2301.12345v1</div>'
+                             f'<article class="ltx_document">{table}</article>', encoding="utf-8")
+            article, _, _ = load_arxiv_html(paper)
+        passage, = arxiv_passages(article)
+        hit = match_table(passage.table, normalized(claim), scope_words)
+        self.assertEqual((hit["table_anchor"], hit["table_metric"]), ("compass", "trial_fraction"))
+        self.assertFalse(match(table, "Delta made a compass in two out of four trials."))
+        self.assertFalse(match(table.replace("Fractions count successful trials.", ""), claim))
+        self.assertFalse(match(table, "Delta made a compass in two out of three questions."))
+
+    def test_explicit_search_setting_disambiguates_the_same_value(self):
+        table = """
+        <table><caption>Game of 24 results.</caption>
+        <tr><th>Method</th><th>Success</th></tr>
+        <tr><td>ToT (b=1)</td><td id="greedy">74%</td></tr>
+        <tr><td>ToT (b=5)</td><td id="wide"><math><munder accentunder="true">
+        <mrow><mn>74</mn><mo>%</mo></mrow><mo>¯</mo></munder></math></td></tr></table>
+        """
+        claim = "On Game of 24, Tree of Thoughts reached 74% success when b = 5."
+        self.assertEqual(match(table, claim)["table_anchor"], "wide")
+        self.assertFalse(match(table, claim.replace("b = 5", "b = 2")))
+
     def test_count_and_rate_cells_follow_their_own_panel_headers(self):
         table = """
         <table><caption>Web agent benchmark results.</caption>

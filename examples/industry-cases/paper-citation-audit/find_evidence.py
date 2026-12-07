@@ -227,6 +227,8 @@ def load_arxiv_html(path):
     if not article or not identity:
         raise ValueError(f"Expected an arXiv HTML article with a version watermark in {path}")
     for formula in article.select("math"):
+        if formula.find_parent(["table", "figcaption"]):
+            continue  # The table reader uses visible MathML, including the displayed trial fractions.
         tex = formula.get("alttext") or html_text(formula.find("annotation", encoding="application/x-tex"))
         if tex:
             formula.replace_with(f" {tex} ")
@@ -337,22 +339,28 @@ def prepare_case(case, directory, include_text, reranker=None):
     mark_character_fallback(ranked_input)
     if reranker:
         reranker.apply(claim, texts, ranked_input, known_paper=True)
-    if not any(row["matched_words"] >= 2 or row["character_fallback"] or "reranker_score" in row for row in ranked_input):
-        yield {**citation, "status": "no_candidate_passage"}
-        return
     section_hint = case.get("section_hint", "").casefold()
     claim_words = set(stemmed_terms(claim))
 
     def scope_words(text):
         return (word for word in stemmed_terms(text) if word.isalpha())
 
+    table_matches = {}
+    search_claim = normalized(claim)
+    for ordinal, passage in enumerate(candidates, 1):
+        if passage.table and (hit := match_table(passage.table, search_claim, scope_words)):
+            anchor = hit.pop("table_anchor") or passage.paragraph_id
+            table_matches[ordinal] = {**hit, "table_match_url": page_link(cited_page, anchor)}
+    if not table_matches and not any(
+        row["matched_words"] >= 2 or row["character_fallback"] or "reranker_score" in row for row in ranked_input
+    ):
+        yield {**citation, "status": "no_candidate_passage"}
+        return
+
     for ordinal, (passage, features) in enumerate(zip(candidates, ranked_input), 1):
-        table_features = match_table(passage.table, normalized(claim), scope_words) if passage.table else {}
-        if table_features:
-            anchor = table_features.pop("table_anchor") or passage.paragraph_id
-            table_features["table_match_url"] = page_link(cited_page, anchor)
         yield {
-            **citation, **features, **table_features, "status": "candidate", "ordinal": ordinal, "section": passage.section,
+            **citation, **features, **table_matches.get(ordinal, {}),
+            "status": "candidate", "ordinal": ordinal, "section": passage.section,
             "passage_id": passage.paragraph_id or passage.section_id,
             "passage_url": page_link(cited_page, passage.paragraph_id or passage.section_id),
             "anchor_kind": passage.kind if passage.paragraph_id else "section" if passage.section_id else "",

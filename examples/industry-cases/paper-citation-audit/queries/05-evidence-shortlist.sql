@@ -33,7 +33,7 @@ WITH source_rows AS (
     row_number() OVER (PARTITION BY case_id, interval_only_matches IS NOT NULL
       ORDER BY below_lexical_cutoff, bm25 DESC, ordinal) AS interval_rank
   FROM inputs
-  WHERE status <> 'candidate' OR matched_words >= 2 OR character_fallback OR reranker_score IS NOT NULL
+  WHERE status <> 'candidate' OR matched_words >= 2 OR table_match > 0 OR character_fallback OR reranker_score IS NOT NULL
 ), peaks AS (
   SELECT *,
     max(bm25) FILTER (WHERE baseline_evidence_rank <= 10 AND NOT below_lexical_cutoff) OVER (PARTITION BY case_id) AS peak_bm25,
@@ -43,7 +43,8 @@ WITH source_rows AS (
   SELECT *,
     bool_or(reranker_score IS NOT NULL) OVER (PARTITION BY case_id) AS use_reranker,
     row_number() OVER (PARTITION BY case_id ORDER BY
-      below_lexical_cutoff, NOT character_fallback, CASE WHEN character_fallback THEN char_similarity END DESC NULLS LAST,
+      below_lexical_cutoff AND table_match = 0,
+      NOT character_fallback, CASE WHEN character_fallback THEN char_similarity END DESC NULLS LAST,
       CASE WHEN character_fallback THEN bm25 END DESC NULLS LAST,
       section_match DESC, table_scope_matches DESC, table_match DESC, baseline_evidence_rank > 10, estimate_priority DESC,
       CASE WHEN baseline_evidence_rank <= 10 THEN
@@ -69,6 +70,7 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
   CASE
     WHEN status <> 'candidate' THEN status
     WHEN table_match > 0 AND table_metric = 'count' THEN 'same_table_count'
+    WHEN table_match > 0 AND table_metric = 'trial_fraction' THEN 'same_table_trial_fraction'
     WHEN table_match > 0 THEN 'same_table_percentage'
     WHEN estimate_matches IS NOT NULL THEN 'same_point_estimate'
     WHEN interval_only_matches IS NOT NULL THEN 'same_number_in_interval'

@@ -40,7 +40,7 @@
         "first_anchor": "S5.T3.2.1",
         "row_rank": 1,
         "linked_anchor": "S5.T3.2.1.6.5",
-        "linked_column": "Success Rate ( \\uparrow ) / Overall",
+        "linked_column": "Success Rate (↑) / Overall",
         "cell_rank": 1
       },
       {
@@ -49,7 +49,7 @@
         "first_anchor": "S6.T4.2.1",
         "row_rank": 1,
         "linked_anchor": "S6.T4.2.1.3.3",
-        "linked_column": "SR ( \\uparrow )",
+        "linked_column": "SR (↑)",
         "cell_rank": 1
       },
       {
@@ -58,7 +58,7 @@
         "first_anchor": "A2.T5.2",
         "row_rank": 1,
         "linked_anchor": "A2.T5.2.6.5",
-        "linked_column": "Success Rate ( \\uparrow ) / Shopping",
+        "linked_column": "Success Rate (↑) / Shopping",
         "cell_rank": 1
       },
       {
