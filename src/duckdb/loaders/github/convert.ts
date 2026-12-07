@@ -2,11 +2,9 @@ import { GitHubError } from './client';
 
 import type { GitHubTableName } from '../../../contracts/source/github';
 
-export type GitHubCell = string | number | boolean | string[] | null;
+type GitHubCell = string | number | boolean | string[] | null;
 export type GitHubRow = Record<string, GitHubCell>;
 type IssueRow = GitHubRow & { number: number; state: 'open' | 'closed'; updated_at: string };
-export type StarHistoryRow = { star_date: string; star_count: number };
-export type ReleaseRow = GitHubRow & { id: number; published_at: string };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -19,7 +17,7 @@ export interface GitHubColumn {
   values?: readonly string[];
 }
 
-export interface GitHubTable {
+interface GitHubTable {
   primaryKey: string;
   columns: GitHubColumn[];
 }
@@ -189,7 +187,7 @@ export function convertItem(
 }
 
 /** GitHub sends seven daily buckets starting at the Unix timestamp of the week. */
-export function convertStarWeek(raw: unknown): StarHistoryRow[] {
+export function convertStarWeek(raw: unknown) {
   if (!isObject(raw)) invalid('star history week');
   const { week, days, total } = raw;
   if (
@@ -216,7 +214,7 @@ export function convertStarWeek(raw: unknown): StarHistoryRow[] {
 }
 
 /** Keep published releases so the table has the same scope for readers and maintainers. */
-export function convertRelease(raw: unknown): ReleaseRow | undefined {
+export function convertRelease(raw: unknown) {
   if (!isObject(raw)) invalid('release');
   if (raw.draft === true) return undefined;
   const { id, draft, prerelease } = raw;

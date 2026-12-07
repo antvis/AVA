@@ -89,9 +89,7 @@ describe('GitHub transport', () => {
     });
     const list = async (state = 'all') => {
       const items: unknown[] = [];
-      await github.forEachItem(issuesPath, { state }, (entry) => {
-        items.push(entry);
-      });
+      for await (const item of github.items(issuesPath, { state })) items.push(item);
       return items;
     };
     return { fetch, list, waits };
@@ -232,7 +230,7 @@ describe('GitHub transport', () => {
           new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
       )
     );
-    await expect(new GitHubClient(undefined, 20).forEachItem(issuesPath, {}, () => {})).rejects.toThrow(
+    await expect(new GitHubClient(undefined, 20).items(issuesPath).next()).rejects.toThrow(
       'GitHub loading exceeded timeoutMs (20 ms)'
     );
   });

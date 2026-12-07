@@ -6,7 +6,7 @@ import { GitHubClient, GitHubError } from './github/client';
 import { githubSince, parseRepository } from './github/config';
 import { convertItem, convertRelease, convertRepository, convertStarWeek, githubTables, utc } from './github/convert';
 
-import type { GitHubColumn, GitHubRow, ReleaseRow, StarHistoryRow } from './github/convert';
+import type { GitHubColumn, GitHubRow } from './github/convert';
 import type { GitHubTableName } from '../../contracts/source/github';
 import type { DuckDBConnection, GitHubSourceOptions, LoadedSource } from '../../types';
 
@@ -47,53 +47,57 @@ async function createTable(
   ]);
 }
 
-async function readIssueItems(
+type ActivityRows = Record<'issues' | 'pull_requests', GitHubRow[]>;
+type TableReader = (client: GitHubClient, repository: string, since?: string) => Promise<GitHubRow[]>;
+
+async function readActivity(
   client: GitHubClient,
   repository: string,
   tables: GitHubTableName[],
   since: string | undefined,
   maxRecords: number
-) {
+): Promise<ActivityRows> {
   const cutoff = utc(since);
   const path = `/repos/${repository}/issues`;
-  const tooMany = `${repository} has more than ${maxRecords} issues and pull requests${
-    since ? ` that are open or updated since ${since}` : ''
-  }`;
-
-  // Convert immediately so only the selected fields survive pagination. A repeated item
-  // keeps its later state, including an item that closed between the two scans.
-  const records = new Map<number, NonNullable<ReturnType<typeof convertItem>>>();
-  const append = (item: unknown) => {
-    const record = convertItem(item, tables);
-    if (!record) return;
-    if (cutoff && record.row.state === 'closed' && record.row.updated_at < cutoff) {
-      records.delete(record.row.number);
-      return;
-    }
-    records.set(record.row.number, record);
-    if (records.size > maxRecords) {
-      throw new GitHubError(`${tooMany}. Set a later "since", or raise "maxRecords".`);
-    }
-  };
-
+  const all: Record<string, string> = { state: 'all' };
+  const queries = [all];
   if (since) {
-    // Start one second earlier so GitHub's strict cutoff also covers the first request's second.
+    // Overlap the open and updated scans to catch changes made while reading.
     const startedAt = githubSince(new Date(Date.now() - 1000).toISOString());
-    await client.forEachItem(path, { state: 'open' }, append);
-    // Fetch both states to catch an item reopened after the first scan.
-    await client.forEachItem(path, { state: 'all', since: since < startedAt ? since : startedAt }, append);
-  } else {
-    await client.forEachItem(path, { state: 'all' }, append);
+    all.since = since < startedAt ? since : startedAt;
+    queries.unshift({ state: 'open' });
   }
 
-  return records.values();
+  const records = new Map<number, NonNullable<ReturnType<typeof convertItem>>>();
+  for (const query of queries) {
+    for await (const item of client.items(path, query)) {
+      const record = convertItem(item, tables);
+      if (!record) continue;
+      const { number, state, updated_at } = record.row;
+      if (cutoff && state === 'closed' && updated_at < cutoff) {
+        records.delete(number);
+        continue;
+      }
+      records.set(number, record);
+      if (records.size > maxRecords) {
+        const period = since ? ` that are open or updated since ${since}` : '';
+        throw new GitHubError(
+          `${repository} has more than ${maxRecords} issues and pull requests${period}. Set a later "since", or raise "maxRecords".`
+        );
+      }
+    }
+  }
+
+  const rows: ActivityRows = { issues: [], pull_requests: [] };
+  for (const { table, row } of records.values()) rows[table].push(row);
+  return rows;
 }
 
-async function readStarHistory(client: GitHubClient, repository: string, since?: string): Promise<StarHistoryRow[]> {
+async function readStarHistory(client: GitHubClient, repository: string, since?: string): Promise<GitHubRow[]> {
   const sinceDate = since?.slice(0, 10);
   const today = new Date(Date.now()).toISOString().slice(0, 10);
-  const rows = new Map<string, StarHistoryRow>();
-  await client.forEachItem(`/repos/${repository}/stargazers/history`, { per_page: '30' }, (item) => {
+  const rows = new Map<string, GitHubRow>();
+  for await (const item of client.items(`/repos/${repository}/stargazers/history`, { per_page: '30' })) {
     const days = convertStarWeek(item);
     for (const day of days) {
       // The current week can include zero-count placeholders for future days.
@@ -102,21 +106,29 @@ async function readStarHistory(client: GitHubClient, repository: string, since?:
       rows.set(day.star_date, day);
     }
     // History is ordered from newest to oldest, including within a page.
-    return !sinceDate || days[0].star_date > sinceDate;
-  });
+    if (sinceDate && days[0].star_date <= sinceDate) break;
+  }
   return [...rows.values()];
 }
 
-async function readReleases(client: GitHubClient, repository: string, since?: string): Promise<ReleaseRow[]> {
+async function readReleases(client: GitHubClient, repository: string, since?: string): Promise<GitHubRow[]> {
   const cutoff = utc(since);
-  const rows = new Map<number, ReleaseRow>();
-  await client.forEachItem(`/repos/${repository}/releases`, {}, (item) => {
+  const rows = new Map<number, GitHubRow>();
+  for await (const item of client.items(`/repos/${repository}/releases`)) {
     const row = convertRelease(item);
-    // GitHub does not guarantee publication-time ordering across pages.
+    // Publication dates can be out of order across pages.
     if (row && (!cutoff || row.published_at >= cutoff)) rows.set(row.id, row);
-  });
+  }
   return [...rows.values()];
 }
+
+const tableReaders: Record<Exclude<GitHubTableName, keyof ActivityRows>, TableReader> = {
+  star_history: readStarHistory,
+  releases: readReleases,
+  repository: async (client: GitHubClient, repository: string) => [
+    convertRepository(await client.read(`/repos/${repository}`)),
+  ],
+};
 
 /** Read the selected tables for a GitHub repository. */
 export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSource> {
@@ -126,30 +138,19 @@ export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSour
   const tableNames = options.tables ?? githubTableSchema.options;
   const since = options.since === undefined ? undefined : githubSince(options.since);
   const client = new GitHubClient(options.token, options.timeoutMs ?? 60000);
-  const rows: Record<GitHubTableName, GitHubRow[]> = {
-    issues: [],
-    pull_requests: [],
-    star_history: [],
-    releases: [],
-    repository: [],
-  };
-
-  if (tableNames.includes('issues') || tableNames.includes('pull_requests')) {
-    const items = await readIssueItems(client, repository, tableNames, since, options.maxRecords ?? 10000);
-    for (const { table, row } of items) rows[table].push(row);
-  }
-  if (tableNames.includes('star_history')) {
-    rows.star_history = await readStarHistory(client, repository, since);
-  }
-  if (tableNames.includes('releases')) {
-    rows.releases = await readReleases(client, repository, since);
-  }
-  if (tableNames.includes('repository')) {
-    rows.repository = [convertRepository(await client.readResource(`/repos/${repository}`))];
+  const data = new Map<GitHubTableName, GitHubRow[]>();
+  let activity: ActivityRows | undefined;
+  for (const table of tableNames) {
+    if (table === 'issues' || table === 'pull_requests') {
+      activity ??= await readActivity(client, repository, tableNames, since, options.maxRecords ?? 10000);
+      data.set(table, activity[table]);
+    } else {
+      data.set(table, await tableReaders[table](client, repository, since));
+    }
   }
   return {
     register: async (conn, namespace) => {
-      for (const table of tableNames) await createTable(conn, table, rows[table], namespace);
+      for (const [table, rows] of data) await createTable(conn, table, rows, namespace);
       return tableNames;
     },
     getSchema: (conn, namespace) => getDuckDBSchema(conn, tableNames, namespace),
