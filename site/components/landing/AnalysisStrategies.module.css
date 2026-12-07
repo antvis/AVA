@@ -36,8 +36,7 @@
   padding: 10px 14px 8px;
   margin: 0;
   border-radius: 18px;
-  background: linear-gradient(150deg, #fafcfe 5%, #e1ebf1 52%, #f5fafd);
-  box-shadow: inset 0 1px 1px white, inset 0 -1px 1px #b8cbd780, 0 7px 20px -14px #234556;
+  background: #f2f6f8;
 }
 .scoreboard > div {
   display: flex;
@@ -59,11 +58,11 @@
 }
 .flipTile {
   --tile-height: 48px;
-  --tile-skin: linear-gradient(167deg, #334b5e, #233747 49%, #162c3d 51%, #294556);
+  --tile-skin: linear-gradient(to bottom, #e3edf2 50%, #dae7ee 50%);
   position: relative;
   display: block;
   height: var(--tile-height);
-  color: #f2fbff;
+  color: #243e50;
   background: var(--tile-skin);
   border-radius: 8px;
   font: 580 34px / var(--tile-height) var(--font-body), sans-serif;
@@ -71,10 +70,9 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
   perspective: 300px;
-  box-shadow: inset 0 1px 1px #7896a6, 0 1px 1px #ffffff;
 }
 .scoreboard > div:last-child .flipTile {
-  color: #a7e4ff;
+  color: var(--home-blue);
   font-size: 42px;
 }
 .flipTile::after {
@@ -84,8 +82,7 @@
   top: 50%;
   inset-inline: 0;
   height: 1px;
-  background: #0c1926b0;
-  box-shadow: 0 1px 0 #d7edff21;
+  background: #3d697828;
 }
 .scoreFace {
   display: block;
@@ -218,7 +215,6 @@
   transform: translate(calc(var(--column) * (100% + var(--tab-gap))), calc(var(--row) * (100% + var(--tab-gap))));
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 2px 6px #2346551c;
   pointer-events: none;
 }
 
@@ -266,8 +262,7 @@
   display: grid;
   grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
   border-radius: 32px;
-  background: linear-gradient(155deg, #fff 6%, #f3f9fc 72%, #e8f5fc);
-  box-shadow: 0 18px 52px -30px #23465550, 0 3px 12px #2346550c;
+  background: linear-gradient(145deg, #f5f8fa, #edf5f8);
 }
 .workflow {
   min-width: 0;
@@ -417,24 +412,12 @@
   --panel-muted: #bfcee6;
   --panel-base: #0d121b;
   --panel-padding: clamp(14px, 1.75vw, 24px);
-  isolation: isolate;
-  position: relative;
   display: grid;
   align-content: center;
   min-width: 0;
   padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 106% -9%, #9cbfca 0%, #4b7b92 13%, transparent 47%),
-    radial-gradient(ellipse at -10% 94%, #335a72, transparent 56%),
-    linear-gradient(145deg, #152c40 6%, #122738 48%, #203b51);
-}
-.conversation::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #bbeaff39 82%, transparent 95%);
+  background: radial-gradient(ellipse at 100% 0%, #416176, transparent 64%), #25394a;
 }
 .exchange {
   min-width: 0;
@@ -447,9 +430,8 @@
   margin: 0;
   padding: 10px 17px;
   border-radius: 20px 20px 5px 20px;
-  background: linear-gradient(145deg, #e0f6ffff, #b6def2f2 58%, #9cc6e4);
+  background: linear-gradient(130deg, #e3f2f8, #c6e2f0);
   color: #17384f;
-  box-shadow: inset 0 1px 1px #fff9, 0 3px 12px #0c24333b;
   font-size: 14px;
   font-weight: 540;
   line-height: 1.45;
@@ -460,9 +442,8 @@
   margin: 0 clamp(4px, 1vw, 14px) 0 0;
   padding: clamp(16px, 1.7vw, 24px);
   border-radius: 7px 23px 23px 23px;
-  background: linear-gradient(130deg, #203248ea, #0e1928ec 48%, #101e2eeb);
-  box-shadow: inset 0 1px 1px #c9eaff43, inset 1px 0 #c3ebff14, 0 7px 23px -15px #031222;
-  backdrop-filter: blur(16px) saturate(120%);
+  background: linear-gradient(135deg, #172938e8, #142333ed);
+  backdrop-filter: blur(12px);
 }
 .replyBubble h4 {
   margin: 0;
@@ -573,7 +554,6 @@
 
 .trace {
   stroke-linecap: round;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 40%, transparent));
 }
 .callouts {
   pointer-events: none;
@@ -653,7 +633,7 @@
 
   .strategies button,
   .choices button {
-    transition: color 180ms, background-color 180ms, box-shadow 240ms;
+    transition: color 180ms, background-color 180ms;
   }
 
   .playback:active {
