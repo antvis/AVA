@@ -1,14 +1,19 @@
 import { Heading } from '../../../../../mdx-components';
 
-每个 GitHub 数据源读取一个仓库，提供 `issues` 和 `pull_requests` 两张表。
+每个 GitHub 数据源通过 `api.github.com` 的 REST API 读取一个仓库，默认加载以下五张表。
 
-| 数据 | 可读取的信息 |
-| --- | --- |
-| Issue 和 Pull Request | 编号、标题、状态、作者（含与仓库的关系、是否为机器人）、负责人、标签、评论数、创建时间、更新时间、关闭时间和链接。 |
-| Issue | 关闭原因或重新打开的状态。 |
-| Pull Request | 是否为草稿、是否已合并、合并时间。 |
+| 表 | GitHub REST 接口 | 可读取的信息 |
+| --- | --- | --- |
+| `issues` 和 `pull_requests` | `GET /repos/{owner}/{repo}/issues` | 编号、标题、状态、作者（含与仓库的关系、是否为机器人）、负责人、标签、评论数、创建时间、更新时间、关闭时间和链接。Issue 包含关闭原因，PR 包含草稿状态、是否已合并和合并时间。 |
+| `star_history` | `GET /repos/{owner}/{repo}/stargazers/history` | 按日提供 `star_date`（DATE，主键）和 `star_count`（BIGINT）。 |
+| `releases` | `GET /repos/{owner}/{repo}/releases` | 每个已发布版本一行，含已发布的预发布版本。提供 `id`、`tag_name`、`name`、`published_at`、`is_prerelease` 和 `html_url`。 |
+| `repository` | `GET /repos/{owner}/{repo}` | 每个数据源一行，提供 `id`、`full_name`、`created_at`、`stargazers_count`、`forks_count` 和 `html_url`。Star 和 Fork 数量为加载时的当前值。 |
 
-公开仓库可以直接读取。读取私有仓库需要有相应权限的 GitHub 令牌。
+公开仓库可以直接读取。读取私有仓库时，GitHub 令牌需要有所选资源的读取权限。使用细粒度令牌读取 `releases` 时，需要开启 **Contents 的读取权限**。 [GitHub Releases 接口](https://docs.github.com/en/rest/releases/releases#list-releases)
+
+AVA 返回完整读取成功的表，Issue 和 PR 共用一次资源读取。可用 `ava.schema()` 或 `ava schema <datasetId>` 查看实际加载的表。所选接口全部读取失败时，数据源才会报错。
+
+Star 历史把当前仍保留的 Star 按添加日期分组。取消 Star 后，下次加载时会扣减原日期的计数。日期边界以 GitHub 的分桶为准，保留计数为 0 的日期。 [GitHub Star 历史接口](https://docs.github.com/en/rest/activity/starring#get-repository-star-history)
 
 <Heading as="h2" id="github-options">连接参数</Heading>
 
@@ -18,6 +23,22 @@ import { Heading } from '../../../../../mdx-components';
 | --- | --- | --- |
 | `repository` | `string` | 必填。填写 `owner/name` 或 GitHub 仓库链接。 |
 | `token` | `string` | GitHub 令牌。省略时，CLI 依次读取 `GH_TOKEN` 和 `GITHUB_TOKEN`。 |
-| `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭记录，以及从该时间起更新过的已关闭记录。 |
-| `maxRecords` | `number` | Issue 和 Pull Request 去重后的总数上限。默认 10,000，取值为 1 至 100,000 的整数。 |
+| `tables` | `string[]` | 从上面的五张表中选择一张或多张，表名不可重复。省略时加载全部。 |
+| `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭的 Issue 和 PR、从该时间起更新过的已关闭记录，以及从该时间起发布的 Release。Star 历史从对应的 UTC 日期开始，包含当天。仓库概况始终取加载时的快照。 |
+| `maxRecords` | `number` | 所选表中 Issue 和 Pull Request 去重后的总数上限。默认 10,000，取值为 1 至 100,000 的整数。 |
 | `timeoutMs` | `number` | 读取时限，包含重试和限流等待。默认 60,000 毫秒，取值为 1 至 110,000 的整数。 |
+
+要对照版本发布时间和 Star 历史，可将下面的配置传给 SDK，或保存为 `github.json` 后运行 `ava source @github.json`。
+
+```json
+{
+  "type": "github",
+  "options": {
+    "repository": "antvis/AVA",
+    "tables": ["releases", "star_history"],
+    "since": "2026-01-01"
+  }
+}
+```
+
+比较多个仓库的当前 Star 和 Fork 数时，可给每个仓库配置单独的 `name`，并指定 `tables: ["repository"]`。加载后通过 `<数据源名称>.repository` 查询各自的快照。

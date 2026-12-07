@@ -1,12 +1,17 @@
-Each GitHub source reads one repository and exposes two tables, `issues` and `pull_requests`.
+Each GitHub source reads one repository through the REST API at `api.github.com`. It loads all five tables by default.
 
-| Data | What you can read |
-| --- | --- |
-| Issues and pull requests | Number, title, status, author (including their relationship to the repository and whether they are a bot), assignees, labels, comment count, creation, update and closure times, and the link. |
-| Issues | Closure reason or an indication that the issue was reopened. |
-| Pull requests | Draft status, whether it was merged, and when it was merged. |
+| Table | GitHub REST endpoint | What you can read |
+| --- | --- | --- |
+| `issues` and `pull_requests` | `GET /repos/{owner}/{repo}/issues` | Number, title, status, author and their relationship to the repository, whether the author is a bot, assignees, labels, comment count, timestamps, and link. Issues include closure reason. Pull requests include draft and merge status and the merge time. |
+| `star_history` | `GET /repos/{owner}/{repo}/stargazers/history` | One row per GitHub calendar day with `star_date` (DATE, primary key) and `star_count` (BIGINT). |
+| `releases` | `GET /repos/{owner}/{repo}/releases` | One row per published release, including prereleases that have been published. Fields include `id`, `tag_name`, `name`, `published_at`, `is_prerelease`, and `html_url`. |
+| `repository` | `GET /repos/{owner}/{repo}` | One row per source with `id`, `full_name`, `created_at`, `stargazers_count`, `forks_count`, and `html_url`. The counts are current at the time of loading. |
 
-Public repositories can be read directly. For a private repository, use a GitHub token with read access.
+Public repositories can be read directly. For a private repository, grant your GitHub token read access to the selected resources. A fine-grained token needs **Contents: read** for `releases`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases)
+
+AVA returns the tables whose endpoint reads complete. Issues and pull requests share one read. Use `ava.schema()` or `ava schema <datasetId>` to see the available tables. If all selected endpoint reads fail, loading fails with an error.
+
+Star history groups currently held stars by the day they were added. Removing a star decreases the count for its original day on a later load. GitHub determines the day boundaries and includes days with zero stars. [GitHub star history API](https://docs.github.com/en/rest/activity/starring#get-repository-star-history)
 
 ## Connection options
 
@@ -16,6 +21,22 @@ In the SDK or a CLI `@file` configuration, set `type` to `github` and put these 
 | --- | --- | --- |
 | `repository` | `string` | Required. Use `owner/name` or a GitHub repository URL. |
 | `token` | `string` | GitHub token. If omitted, the CLI checks `GH_TOKEN` first, then `GITHUB_TOKEN`. |
-| `since` | `string` | Optional ISO 8601 date or timestamp. Keeps all open items and closed items updated since that time. Without an offset, the time is UTC. |
-| `maxRecords` | `number` | Maximum number of distinct issues and pull requests combined. Defaults to 10,000 and accepts integers from 1 to 100,000. |
+| `tables` | `string[]` | Select one or more distinct table names from the list above. Omit to load all five. |
+| `since` | `string` | Optional ISO 8601 date or timestamp. Keeps open issues and pull requests, closed ones updated since that time, and releases published since that time. Star history starts on the corresponding UTC date, inclusive. A time without an offset is interpreted as UTC. The repository table gives the current snapshot. |
+| `maxRecords` | `number` | Maximum number of distinct issues and pull requests in the selected tables combined. Defaults to 10,000 and accepts integers from 1 to 100,000. |
 | `timeoutMs` | `number` | Time limit for reading, including retries and rate-limit waits. Defaults to 60,000 ms and accepts integers from 1 to 110,000. |
+
+To compare release dates with Star history, pass this configuration to the SDK or save it as `github.json` and run `ava source @github.json`.
+
+```json
+{
+  "type": "github",
+  "options": {
+    "repository": "antvis/AVA",
+    "tables": ["releases", "star_history"],
+    "since": "2026-01-01"
+  }
+}
+```
+
+To compare current counts across repositories, load a named GitHub source with `tables: ["repository"]` for each repository. Each snapshot is available as `<source_name>.repository`.

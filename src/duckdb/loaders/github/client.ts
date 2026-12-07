@@ -40,7 +40,7 @@ export function nextLink(header: string | null): string | undefined {
 }
 
 function responseMessage(response: Response, text: string): string {
-  const fallback = response.statusText || `HTTP ${response.status}`;
+  const fallback = response.statusText;
   try {
     const { message } = JSON.parse(text) ?? {};
     return typeof message === 'string' && message ? message : fallback;
@@ -70,8 +70,13 @@ export class GitHubClient {
     this.deadline = clock.now() + timeoutMs;
   }
 
-  /** Consume each page before requesting the next one. */
-  async forEachItem(path: string, query: Record<string, string>, append: (item: unknown) => void): Promise<void> {
+  async read(path: string): Promise<unknown> {
+    const { body } = await this.get(new URL(`${API}${path}`));
+    return body;
+  }
+
+  /** Follow Link headers as the caller consumes each page. */
+  async *items(path: string, query: Record<string, string> = {}): AsyncGenerator<unknown> {
     const seen = new Set<string>();
     let url: URL | undefined = new URL(`${API}${path}?${new URLSearchParams({ per_page: '100', ...query })}`);
     while (url) {
@@ -79,7 +84,7 @@ export class GitHubClient {
       seen.add(url.href);
       const { body, link } = await this.get(url);
       if (!Array.isArray(body)) throw new GitHubError(`GitHub returned a non-list response for ${describe(url)}`);
-      for (const item of body) append(item);
+      yield* body;
       const next = nextLink(link);
       // Pagination links stay on the API host, so the token is never sent elsewhere.
       url = next ? new URL(next) : undefined;
@@ -174,7 +179,10 @@ export class GitHubClient {
         await this.wait(1000 * 2 ** transient++, url);
         continue;
       }
-      throw Object.assign(new Error(message), { status: response.status });
+      const detail = message ? ` ${message}` : '';
+      throw Object.assign(new Error(`GitHub GET ${describe(url)} failed (HTTP ${response.status}).${detail}`), {
+        status: response.status,
+      });
     }
   }
 
@@ -203,7 +211,7 @@ export class GitHubClient {
       : ' Unauthenticated requests share 60 per hour per IP address; set a token for 5,000 per hour.';
     return new GitHubError(
       `GitHub rate limit reached before GET ${describe(url)}${
-        message ? ` (${status} ${message})` : ''
+        status === undefined ? '' : ` (${status}${message ? ` ${message}` : ''})`
       }.${reset}${advice}`,
       status
     );
