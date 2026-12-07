@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
-import { getMethodArtwork } from './analysis-method-artwork';
 import type { Locale } from './i18n';
 
-type Method = { id: string; name: string; href: string; artwork: ReturnType<typeof getMethodArtwork> };
+type Method = { id: string; name: string; href: string };
 
 export type SkillStrategy = {
   id: string;
@@ -44,12 +43,7 @@ export function getSkillStrategies(locale: Locale): SkillStrategy[] {
           const source = readSkillFile(path);
           const id = source.match(/^# (M\d+) /)?.[1];
           if (!id) throw new Error(`Missing method ID in ${path}`);
-          return {
-            id,
-            name: localizedTitle(source, locale),
-            href: sourceUrl + path,
-            artwork: getMethodArtwork(path, locale),
-          };
+          return { id, name: localizedTitle(source, locale), href: sourceUrl + path };
         });
         return { heading, key: heading.toLowerCase().replace(/[^a-z0-9]+/g, '-'), methods };
       });

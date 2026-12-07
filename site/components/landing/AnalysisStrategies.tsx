@@ -4,7 +4,9 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { SectionLink } from './Section';
 import type { SkillStrategy } from '../../lib/analysis-skill';
-import LocaleLink from '../LocaleLink';
+import { methodCharts, plotColors } from './analysisStrategyExamples';
+import StrategyChart from './StrategyChart';
+import { NoteValues } from './StrategyChartNotes';
 import styles from './AnalysisStrategies.module.css';
 
 const strategyIcons: Record<string, string> = {
@@ -84,11 +86,16 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const strategyRun = `${strategy.id}-${replay}`;
   const slide = `${strategyRun}-${position.step}`;
   const currentPhase = strategy.stages.findIndex((phase) => phase.methods.includes(method));
-  const artwork = method.artwork;
-  const [imageState, setImageState] = useState<{ slide: string; loaded: boolean } | null>(null);
-  const ready = !artwork || imageState?.slide === slide;
+  const illustration = methodCharts[method.id];
+  const methodKey = `methods.${method.id}`;
+  const notes =
+    illustration?.marks.map((mark, i) => ({
+      mark,
+      value: t(`${methodKey}.value${i + 1}`),
+      text: t(`${methodKey}.note${i + 1}`),
+    })) ?? [];
   const strategyKey = `strategies.${strategy.id}`;
-  const running = autoplay && visible && !hovered && ready;
+  const running = autoplay && visible && !hovered;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -122,7 +129,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   }, []);
 
   function advance() {
-    setImageState(null);
     setPosition((current) => {
       if (
         current.step + 1 <
@@ -142,7 +148,6 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   }
 
   function selectMethod(step: number) {
-    if (step !== position.step) setImageState(null);
     setAutoplay(false);
     setPosition((current) => visitMethod(current, step));
   }
@@ -307,54 +312,65 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
           </div>
 
           <figure id="analysis-strategy-evidence" className={styles.evidence}>
-            {artwork ? (
+            {illustration ? (
               <>
-                <div key={slide} className={styles.artwork}>
-                  {imageState?.slide === slide && !imageState.loaded ? (
-                    <span className={styles.unavailable}>{t('chartUnavailable')}</span>
-                  ) : (
-                    <a
-                      href={artwork.src}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`${t('openChart')} · ${method.name}`}
-                    >
-                      <img
-                        src={artwork.src}
-                        width={960}
-                        height={676}
-                        alt={`${method.name} · ${artwork.question}`}
-                        loading="lazy"
-                        decoding="async"
-                        data-loaded={imageState?.slide === slide && imageState.loaded}
-                        onLoad={() => setImageState({ slide, loaded: true })}
-                        onError={() => setImageState({ slide, loaded: false })}
-                      />
-                    </a>
-                  )}
-                </div>
-                <figcaption key={`caption-${slide}`} className={styles.finding}>
-                  <div className={styles.captionHeading}>
-                    <h4>{artwork.question}</h4>
-                    <LocaleLink
-                      href={`/documentation/analysis/methods/#${artwork.anchor}`}
-                      aria-label={`${t('viewMethod')} · ${method.name}`}
-                    >
-                      {t('viewMethod')} <span aria-hidden="true">↗</span>
-                    </LocaleLink>
+                <div key={slide}>
+                  <div className={styles.chartHeader}>
+                    <h4>{method.name}</h4>
+                    <p>{t(`${methodKey}.question`)}</p>
                   </div>
-                  <p>{artwork.finding}</p>
+                  <NoteValues notes={notes} />
+                  <div className={styles.chartMeta}>
+                    <span>{t(`${methodKey}.chartTitle`)}</span>
+                    <div className={styles.legend}>
+                      {illustration.chart.type === 'line' &&
+                        illustration.chart.series.map(
+                          ({ label, color }) =>
+                            label && (
+                              <span key={label} style={{ '--swatch': plotColors[color ?? 'blue'] } as CSSProperties}>
+                                {t(`chartLabels.${label}`)}
+                              </span>
+                            )
+                        )}
+                      {illustration.chart.type === 'composition' &&
+                        illustration.chart.parts.map((key, i) => (
+                          <span
+                            key={key}
+                            style={{ '--swatch': i ? plotColors.violet : plotColors.mint } as CSSProperties}
+                          >
+                            {t(`chartLabels.${key}`)}
+                          </span>
+                        ))}
+                      {illustration.chart.type === 'dumbbell' && (
+                        <>
+                          <span>{t('chartLabels.planA')}</span>
+                          <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
+                            {t('chartLabels.planB')}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <StrategyChart
+                    chart={illustration.chart}
+                    label={(key) => t(`chartLabels.${key}`)}
+                    title={t(`${methodKey}.chartTitle`)}
+                    notes={notes}
+                  />
+                </div>
+                <figcaption className={styles.finding}>
+                  <span key={slide}>{t(`${methodKey}.finding`)}</span>
                 </figcaption>
               </>
             ) : (
-              <figcaption className={styles.finding}>
+              <figcaption>
                 <a href={method.href}>{method.name} ↗</a>
               </figcaption>
             )}
           </figure>
           <span className={styles.srOnly} aria-live={autoplay ? 'off' : 'polite'} aria-atomic="true">
             {method.name}
-            {artwork && ` · ${artwork.finding}`}
+            {illustration && ` · ${t(`${methodKey}.finding`)}`}
           </span>
         </div>
       </div>
