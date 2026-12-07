@@ -4,7 +4,7 @@
 
 import * as path from 'path';
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 
@@ -62,32 +62,18 @@ describe('suggestion output', () => {
     };
   }
 
-  it('requests a nonempty array and keeps the highest scores', async () => {
-    const model = new MockLanguageModelV4({ doGenerate: response(JSON.stringify({ elements: suggestions })) });
-
-    await expect(generateSuggestions({ model, maxRetries: 0 }, dataModel, 1)).resolves.toEqual([suggestions[1]]);
-
-    expect(model.doGenerateCalls).toHaveLength(1);
-    expect(model.doGenerateCalls[0].responseFormat).toMatchObject({
-      type: 'json',
-      schema: { properties: { elements: { minItems: 1 } } },
+  it('retries empty suggestions and returns the highest-scoring result', async () => {
+    const best = { ...suggestions[1], score: 1 };
+    const fallback = JSON.stringify([suggestions[0], { ...best, score: 1.2 }]);
+    const model = new MockLanguageModelV4({
+      doGenerate: [response('{"elements":[]}'), response('```json\n' + fallback + '\n```')],
     });
-  });
 
-  it('retries an empty list and accepts a fenced array from the text response', async () => {
-    const text = '```json\n' + JSON.stringify([{ ...suggestions[0], score: 1.2 }, suggestions[1]]) + '\n```';
-    const doGenerate = vi
-      .fn<MockLanguageModelV4['doGenerate']>()
-      .mockResolvedValueOnce(response('{"elements":[]}'))
-      .mockResolvedValueOnce(response(text));
-    const model = new MockLanguageModelV4({ doGenerate });
-
-    await expect(generateSuggestions({ model, maxRetries: 0 }, dataModel, 2)).resolves.toEqual([
-      { ...suggestions[0], score: 1 },
-      suggestions[1],
+    await expect(generateSuggestions({ model, maxRetries: 0 }, dataModel, 1)).resolves.toEqual([best]);
+    expect(model.doGenerateCalls.map(({ responseFormat }) => responseFormat)).toMatchObject([
+      { type: 'json', schema: { properties: { elements: { minItems: 1 } } } },
+      { type: 'text' },
     ]);
-
-    expect(model.doGenerateCalls.map(({ responseFormat }) => responseFormat?.type)).toEqual(['json', 'text']);
   });
 
   it('rejects a persistently empty list after one fallback', async () => {
@@ -107,9 +93,7 @@ describe('suggestion output', () => {
       requestBodyValues: {},
       statusCode: 400,
     });
-    const model = new MockLanguageModelV4({
-      doGenerate: vi.fn<MockLanguageModelV4['doGenerate']>().mockRejectedValue(error),
-    });
+    const model = new MockLanguageModelV4({ doGenerate: () => Promise.reject(error) });
 
     await expect(generateSuggestions({ model, maxRetries: 0 }, dataModel, 1)).rejects.toBe(error);
 
