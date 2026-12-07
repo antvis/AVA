@@ -9,6 +9,7 @@ import { loadExcel } from './excel';
 import { loadJson } from './json';
 import { loadJSONFile } from './json-file';
 import { loadMySQL } from './mysql';
+import { loadSeekDB } from './seekdb';
 import { loadMongoDB } from './mongodb';
 import { loadParquetFile } from './parquet';
 import { loadPostgreSQL } from './postgresql';
@@ -48,11 +49,7 @@ export async function loadSource(
     case 'mysql':
       return loadMySQL(config.options, attachAlias);
     case 'seekdb':
-      return loadMySQL(
-        { ...config.options, port: config.options.port ?? 2881 },
-        attachAlias ?? 'seekdb_source',
-        'seekdb'
-      );
+      return loadSeekDB(config.options, attachAlias);
     case 'mongodb':
       return loadMongoDB(config.options, attachAlias);
     case 'postgresql':
