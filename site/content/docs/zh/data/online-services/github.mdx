@@ -11,6 +11,8 @@ import { Heading } from '../../../../../mdx-components';
 
 公开仓库可以直接读取。读取私有仓库时，GitHub 令牌需要有所选资源的读取权限。使用细粒度令牌读取 `releases` 时，需要开启 **Contents 的读取权限**。 [GitHub Releases 接口](https://docs.github.com/en/rest/releases/releases#list-releases)
 
+AVA 返回完整读取成功的表，Issue 和 PR 共用一次资源读取。可用 `ava.schema()` 或 `ava schema <datasetId>` 查看实际加载的表。所选接口全部读取失败时，数据源才会报错。
+
 Star 历史把当前仍保留的 Star 按添加日期分组。取消 Star 后，下次加载时会扣减原日期的计数。日期边界以 GitHub 的分桶为准，保留计数为 0 的日期。 [GitHub Star 历史接口](https://docs.github.com/en/rest/activity/starring#get-repository-star-history)
 
 <Heading as="h2" id="github-options">连接参数</Heading>

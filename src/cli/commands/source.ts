@@ -238,6 +238,7 @@ GitHub (Node.js / DuckDB):
   since keeps every open issue or pull request and closed ones updated since then (UTC).
   It also filters releases by publication time and starts star_history on the corresponding UTC date.
   repository contains current totals. A private repository token needs Contents read access for releases.
-  More than maxRecords distinct selected issues and pull requests (default 10000) fail the load.
+  maxRecords caps distinct selected issues and pull requests (default 10000).
+  Use ava schema to see which tables loaded. If every selected endpoint fails, the load fails.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
 `;

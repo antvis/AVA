@@ -465,12 +465,16 @@ describe('GitHub SDK source', () => {
 
   it('fails when there are more distinct records than maxRecords', async () => {
     mockFetch(Response.json([item(1), item(2)]));
-    await expect(load({ maxRecords: 1 })).rejects.toThrow('has more than 1 issues and pull requests');
+    await expect(load({ tables: ['issues', 'pull_requests'], maxRecords: 1 })).rejects.toThrow(
+      'has more than 1 issues and pull requests'
+    );
   });
 
   it('rejects a malformed record instead of loading a partial snapshot', async () => {
     mockFetch(Response.json([item(1), item(2, { created_at: 'yesterday' })]));
-    await expect(load()).rejects.toThrow('GitHub returned an invalid issue or pull request; nothing was loaded.');
+    await expect(load({ tables: ['issues', 'pull_requests'] })).rejects.toThrow(
+      'GitHub returned an invalid issue or pull request; nothing was loaded.'
+    );
   });
 
   it('rejects an invalid star history response instead of loading partial data', async () => {
@@ -495,6 +499,60 @@ describe('GitHub SDK source', () => {
       ),
     });
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('returns successful endpoint tables when other endpoint reads fail', async () => {
+    const fetch = mockFetch(
+      Response.json({ message: 'Issues unavailable' }, { status: 403 }),
+      Response.json([]),
+      Response.json({ message: 'Contents permission required' }, { status: 403 }),
+      Response.json(repositoryInfo)
+    );
+
+    await load();
+
+    expect(fetch.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+      issuesPath,
+      historyPath,
+      releasesPath,
+      repositoryPath,
+    ]);
+    expect((await ava.schema()).models.map(({ name }) => name).sort()).toEqual(['repository', 'star_history']);
+    const { data } = await ava.query(
+      'SELECT full_name, (SELECT count(*) FROM star_history) AS star_days FROM repository'
+    );
+    expect(data).toEqual([{ full_name: repository, star_days: 0 }]);
+  });
+
+  it('registers only complete tables when a later page fails', async () => {
+    const fetch = mockFetch(
+      Response.json([release(1)], {
+        headers: { link: '<https://api.github.com/repositories/1/releases?page=2>; rel="next"' },
+      }),
+      Response.json({ message: 'Page unavailable' }, { status: 404 }),
+      Response.json(repositoryInfo)
+    );
+
+    await load({ tables: ['releases', 'repository'] });
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect((await ava.schema()).models.map(({ name }) => name)).toEqual(['repository']);
+  });
+
+  it('reports each failed endpoint once when none of the selected reads succeeds', async () => {
+    const fetch = mockFetch(
+      Response.json({ message: 'Issues unavailable' }, { status: 403 }),
+      Response.json({ message: 'Repository unavailable' }, { status: 404 })
+    );
+
+    await expect(load({ tables: ['pull_requests', 'issues', 'repository'] })).rejects.toThrow(
+      [
+        `Could not load any GitHub tables for ${repository}.`,
+        `GitHub GET ${issuesPath}?per_page=100&state=all failed (HTTP 403). Issues unavailable`,
+        `GitHub GET ${repositoryPath} failed (HTTP 404). Repository unavailable`,
+      ].join('\n')
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
 

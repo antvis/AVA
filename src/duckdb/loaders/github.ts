@@ -1,4 +1,5 @@
 import { githubOptionsSchema, githubTableSchema } from '../../contracts/source/github';
+import { serializeError } from '../../util/error';
 import { sqlIdentifier, sqlQualifiedName, sqlStringLiteral } from '../../util/sql';
 import { getDuckDBSchema } from '../util/schema';
 
@@ -125,27 +126,45 @@ const tableReaders: Record<Exclude<GitHubTableName, keyof ActivityRows>, TableRe
   },
 };
 
+/** Keep the ES2017 build's iterator error state local to each table read. */
+async function collectRows(table: GitHubTableName, items: AsyncIterable<GitHubRow>): Promise<GitHubRow[]> {
+  const key = githubTables[table].primaryKey.name;
+  const rows = new Map<GitHubRow[string], GitHubRow>();
+  for await (const row of items) rows.set(row[key], row);
+  return [...rows.values()];
+}
+
 /** Read the selected tables for a GitHub repository. */
 export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSource> {
   const options = githubOptionsSchema.parse(input);
   const { owner, name } = parseRepository(options.repository);
   const repository = `${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
-  const tableNames = options.tables ?? githubTableSchema.options;
+  const selectedTables = options.tables ?? githubTableSchema.options;
   const since = options.since === undefined ? undefined : githubSince(options.since);
   const client = new GitHubClient(options.token, options.timeoutMs ?? 60000);
   const data = new Map<GitHubTableName, GitHubRow[]>();
-  let activity: ActivityRows | undefined;
-  for (const table of tableNames) {
-    if (table === 'issues' || table === 'pull_requests') {
-      activity ??= await readActivity(client, repository, tableNames, since, options.maxRecords ?? 10000);
-      data.set(table, activity[table]);
-      continue;
+  const failures = new Set<unknown>();
+  let activity: Promise<ActivityRows> | undefined;
+  for (const table of selectedTables) {
+    try {
+      if (table === 'issues' || table === 'pull_requests') {
+        // Share the same read, including its outcome, for both tables.
+        activity ??= readActivity(client, repository, selectedTables, since, options.maxRecords ?? 10000);
+        data.set(table, (await activity)[table]);
+      } else {
+        data.set(table, await collectRows(table, tableReaders[table](client, repository, since)));
+      }
+    } catch (error) {
+      failures.add(error);
     }
-    const key = githubTables[table].primaryKey.name;
-    const rows = new Map<GitHubRow[string], GitHubRow>();
-    for await (const row of tableReaders[table](client, repository, since)) rows.set(row[key], row);
-    data.set(table, [...rows.values()]);
   }
+  if (!data.size) {
+    if (failures.size === 1) throw failures.values().next().value;
+    const details = [...failures].map((error) => serializeError(error).message).join('\n');
+    throw new GitHubError(`Could not load any GitHub tables for ${repository}.\n${details}`);
+  }
+
+  const tableNames = [...data.keys()];
   return {
     register: async (conn, namespace) => {
       for (const [table, rows] of data) await createTable(conn, table, rows, namespace);
