@@ -622,12 +622,8 @@
     transform: scale(0.94);
   }
 
-  .section[data-presented='true'] :is(.promptBubble, .question h3) {
+  .section[data-presented='true'] .question h3 {
     animation: rise 380ms var(--settle) backwards;
-  }
-
-  .section[data-presented='true'] .replyBubble {
-    animation: rise 400ms 65ms var(--settle) backwards;
   }
 
   .section[data-presented='true'] .trace {
