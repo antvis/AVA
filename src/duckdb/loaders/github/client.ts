@@ -70,8 +70,12 @@ export class GitHubClient {
     this.deadline = clock.now() + timeoutMs;
   }
 
-  /** Consume each page before requesting the next one. */
-  async forEachItem(path: string, query: Record<string, string>, append: (item: unknown) => void): Promise<void> {
+  /** Consume each page before requesting the next one. A callback can return false to stop. */
+  async forEachItem(
+    path: string,
+    query: Record<string, string>,
+    append: (item: unknown) => boolean | void
+  ): Promise<void> {
     const seen = new Set<string>();
     let url: URL | undefined = new URL(`${API}${path}?${new URLSearchParams({ per_page: '100', ...query })}`);
     while (url) {
@@ -79,7 +83,9 @@ export class GitHubClient {
       seen.add(url.href);
       const { body, link } = await this.get(url);
       if (!Array.isArray(body)) throw new GitHubError(`GitHub returned a non-list response for ${describe(url)}`);
-      for (const item of body) append(item);
+      for (const item of body) {
+        if (append(item) === false) return;
+      }
       const next = nextLink(link);
       // Pagination links stay on the API host, so the token is never sent elsewhere.
       url = next ? new URL(next) : undefined;

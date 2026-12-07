@@ -146,4 +146,4 @@ Load one SmartSheet subtable into DuckDB with `type: 'tencent-smartsheet'`. Pass
 
 ## GitHub
 
-Pass a GitHub repository URL to `ava source` to load its issues and pull requests. Include other inputs in the same command to analyze them together, for example `ava source https://github.com/OWNER/REPO labels.csv`. See the [GitHub source documentation](https://ava.antv.vision/documentation/data/online-services/github/) for fields and connection options.
+Pass a GitHub repository URL to `ava source` to load `issues`, `pull_requests`, and daily `star_history`. Use `options.tables` in an `@file` or stdin configuration to select specific tables. Include other inputs in the same command to analyze them together, for example `ava source https://github.com/OWNER/REPO labels.csv`. See the [GitHub source documentation](https://ava.antv.vision/documentation/data/online-services/github/) for fields and connection options.

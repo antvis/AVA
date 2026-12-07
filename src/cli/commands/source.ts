@@ -229,11 +229,12 @@ snowflake.json:
 
 GitHub (Node.js / DuckDB):
   A github.com repository link, or its /issues or /pulls page, is detected automatically;
-  owner/name works with --type github. Loads the tables issues and pull_requests (read-only).
+  owner/name works with --type github. Defaults to issues, pull_requests, and star_history.
   Public repositories need no token, but unauthenticated requests share 60 per hour per IP.
-  github.json:
-    { "type": "github", "options": { "repository": "antvis/AVA", "since": "2026-01-01" } }
-  since keeps every open item and the closed ones updated since then (UTC).
-  More than maxRecords distinct items (default 10000) fail the load.
+  Choose tables via @file or stdin. For example, github.json can load just star history:
+    { "type": "github", "options": { "repository": "antvis/AVA", "tables": ["star_history"] } }
+  since keeps every open issue or pull request and closed ones updated since then (UTC).
+  For star_history, since starts at the corresponding calendar date.
+  More than maxRecords distinct selected issues and pull requests (default 10000) fail the load.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
 `;

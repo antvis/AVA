@@ -1,7 +1,13 @@
 import { GitHubError } from './client';
 
+import type { GitHubTableName } from '../../../contracts/source/github';
+
 export type GitHubCell = string | number | boolean | string[] | null;
-export type GitHubRow = Record<string, GitHubCell> & { number: number; updated_at: string };
+export type GitHubRow = Record<string, GitHubCell>;
+type IssueRow = GitHubRow & { number: number; state: 'open' | 'closed'; updated_at: string };
+export type StarHistoryRow = { star_date: string; star_count: number };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface GitHubColumn {
   name: string;
@@ -13,7 +19,7 @@ export interface GitHubColumn {
 }
 
 export interface GitHubTable {
-  name: 'issues' | 'pull_requests';
+  primaryKey: string;
   columns: GitHubColumn[];
 }
 
@@ -53,29 +59,34 @@ const times = [
   column('closed_at', 'TIMESTAMP'),
 ];
 
-export const issuesTable: GitHubTable = {
-  name: 'issues',
-  columns: [
-    ...identity,
-    category('state_reason', ['completed', 'duplicate', 'not_planned', 'reopened']),
-    ...people,
-    ...times,
-    column('html_url', 'VARCHAR'),
-  ],
-};
-
-/** As on GitHub, a merged pull request is closed; is_merged tells merged ones apart. */
-export const pullRequestsTable: GitHubTable = {
-  name: 'pull_requests',
-  columns: [
-    ...identity,
-    column('is_draft', 'BOOLEAN'),
-    column('is_merged', 'BOOLEAN'),
-    ...people,
-    ...times,
-    column('merged_at', 'TIMESTAMP'),
-    column('html_url', 'VARCHAR'),
-  ],
+export const githubTables: Record<GitHubTableName, GitHubTable> = {
+  issues: {
+    primaryKey: 'number',
+    columns: [
+      ...identity,
+      category('state_reason', ['completed', 'duplicate', 'not_planned', 'reopened']),
+      ...people,
+      ...times,
+      column('html_url', 'VARCHAR'),
+    ],
+  },
+  // A merged pull request is closed. is_merged distinguishes merges from other closures.
+  pull_requests: {
+    primaryKey: 'number',
+    columns: [
+      ...identity,
+      column('is_draft', 'BOOLEAN'),
+      column('is_merged', 'BOOLEAN'),
+      ...people,
+      ...times,
+      column('merged_at', 'TIMESTAMP'),
+      column('html_url', 'VARCHAR'),
+    ],
+  },
+  star_history: {
+    primaryKey: 'star_date',
+    columns: [column('star_date', 'DATE', true), column('star_count', 'BIGINT', true)],
+  },
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -108,15 +119,20 @@ export function utc(value: unknown): string | null {
 }
 
 /** Convert an item of the issues endpoint, which lists pull requests as issues with a pull_request field. */
-export function convertItem(raw: unknown): { table: GitHubTable['name']; row: GitHubRow } {
-  if (!isObject(raw) || !Number.isSafeInteger(raw.number) || (raw.state !== 'open' && raw.state !== 'closed')) {
-    invalid();
-  }
+export function convertItem(
+  raw: unknown,
+  tables: GitHubTableName[]
+): { table: 'issues' | 'pull_requests'; row: IssueRow } | undefined {
+  if (!isObject(raw)) invalid();
+  const pullRequest = isObject(raw.pull_request) ? raw.pull_request : undefined;
+  if (!tables.includes(pullRequest ? 'pull_requests' : 'issues')) return undefined;
+  if (!Number.isSafeInteger(raw.number) || (raw.state !== 'open' && raw.state !== 'closed')) invalid();
+
   const createdAt = utc(raw.created_at);
   const updatedAt = utc(raw.updated_at);
   if (createdAt === null || updatedAt === null) invalid();
   const user = isObject(raw.user) ? raw.user : {};
-  const row: GitHubRow = {
+  const row: IssueRow = {
     number: raw.number as number,
     title: text(raw.title),
     state: raw.state,
@@ -131,9 +147,9 @@ export function convertItem(raw: unknown): { table: GitHubTable['name']; row: Gi
     closed_at: utc(raw.closed_at),
     html_url: text(raw.html_url),
   };
-  if (!isObject(raw.pull_request)) return { table: 'issues', row: { ...row, state_reason: text(raw.state_reason) } };
+  if (!pullRequest) return { table: 'issues', row: { ...row, state_reason: text(raw.state_reason) } };
 
-  const mergedAt = utc(raw.pull_request.merged_at);
+  const mergedAt = utc(pullRequest.merged_at);
   return {
     table: 'pull_requests',
     row: {
@@ -143,4 +159,37 @@ export function convertItem(raw: unknown): { table: GitHubTable['name']; row: Gi
       merged_at: mergedAt,
     },
   };
+}
+
+function invalidStarWeek(): never {
+  throw new GitHubError('GitHub returned an invalid star history week; nothing was loaded.');
+}
+
+/** GitHub sends seven daily buckets starting at the Unix timestamp of the week. */
+export function convertStarWeek(raw: unknown): StarHistoryRow[] {
+  if (!isObject(raw)) invalidStarWeek();
+  const { week, days, total } = raw;
+  if (
+    typeof week !== 'number' ||
+    !Number.isSafeInteger(week) ||
+    week < 0 ||
+    !Array.isArray(days) ||
+    days.length !== 7 ||
+    days.some((count) => !Number.isSafeInteger(count) || count < 0) ||
+    !Number.isSafeInteger(total) ||
+    days.reduce((sum, count) => sum + count, 0) !== total
+  ) {
+    invalidStarWeek();
+  }
+
+  const start = new Date(week * 1000);
+  // A Sunday bucket can start on Saturday in UTC when GitHub uses a positive offset.
+  if (start.getUTCDay() === 6) start.setUTCDate(start.getUTCDate() + 1);
+  start.setUTCHours(0, 0, 0, 0);
+  const lastYear = new Date(start.getTime() + 6 * DAY_MS).getUTCFullYear();
+  if (start.getUTCDay() !== 0 || lastYear > 9999) invalidStarWeek();
+  return days.map((starCount, offset) => ({
+    star_date: new Date(start.getTime() + offset * DAY_MS).toISOString().slice(0, 10),
+    star_count: starCount,
+  }));
 }

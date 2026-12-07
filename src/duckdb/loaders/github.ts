@@ -1,12 +1,13 @@
-import { githubOptionsSchema } from '../../contracts/source/github';
+import { githubOptionsSchema, githubTableSchema } from '../../contracts/source/github';
 import { sqlIdentifier, sqlQualifiedName, sqlStringLiteral } from '../../util/sql';
 import { getDuckDBSchema } from '../util/schema';
 
 import { GitHubClient, GitHubError } from './github/client';
 import { githubSince, parseRepository } from './github/config';
-import { convertItem, issuesTable, pullRequestsTable, utc } from './github/convert';
+import { convertItem, convertStarWeek, githubTables, utc } from './github/convert';
 
-import type { GitHubColumn, GitHubRow, GitHubTable } from './github/convert';
+import type { GitHubColumn, GitHubRow, StarHistoryRow } from './github/convert';
+import type { GitHubTableName } from '../../contracts/source/github';
 import type { DuckDBConnection, GitHubSourceOptions, LoadedSource } from '../../types';
 
 /** Categorical columns are ENUMs, so the schema lists the values that generated SQL can use. */
@@ -22,19 +23,20 @@ function columnType(column: GitHubColumn, rows: GitHubRow[]): string {
 
 async function createTable(
   conn: DuckDBConnection,
-  table: GitHubTable,
+  table: GitHubTableName,
   rows: GitHubRow[],
   namespace?: string
 ): Promise<void> {
-  const name = sqlQualifiedName(table.name, namespace);
-  const columns = table.columns.map(
+  const name = sqlQualifiedName(table, namespace);
+  const { primaryKey, columns } = githubTables[table];
+  const definitions = columns.map(
     (column) => `${sqlIdentifier(column.name)} ${columnType(column, rows)}${column.notNull ? ' NOT NULL' : ''}`
   );
-  await conn.run(`CREATE TABLE ${name} (${columns.join(', ')}, PRIMARY KEY (number))`);
+  await conn.run(`CREATE TABLE ${name} (${definitions.join(', ')}, PRIMARY KEY (${sqlIdentifier(primaryKey)}))`);
   // Bind the rows and their explicit structure as parameters: no temporary files or interpolated values.
   // Categorical values are read as text and cast to the column's ENUM on insert.
   const structure = Object.fromEntries(
-    table.columns.map((column) => [
+    columns.map((column) => [
       column.name,
       column.values ? 'VARCHAR' : column.type === 'VARCHAR[]' ? ['VARCHAR'] : column.type,
     ])
@@ -45,24 +47,25 @@ async function createTable(
   ]);
 }
 
-/** Read one repository's issues and pull requests into the tables `issues` and `pull_requests`. */
-export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSource> {
-  const options = githubOptionsSchema.parse(input);
-  const { owner, name } = parseRepository(options.repository);
-  const since = options.since === undefined ? undefined : githubSince(options.since);
+async function readIssueItems(
+  client: GitHubClient,
+  repository: string,
+  tables: GitHubTableName[],
+  since: string | undefined,
+  maxRecords: number
+) {
   const cutoff = utc(since);
-  const maxRecords = options.maxRecords ?? 10000;
-  const client = new GitHubClient(options.token, options.timeoutMs ?? 60000);
-  const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues`;
-  const tooMany = `${owner}/${name} has more than ${maxRecords} issues and pull requests${
+  const path = `/repos/${repository}/issues`;
+  const tooMany = `${repository} has more than ${maxRecords} issues and pull requests${
     since ? ` that are open or updated since ${since}` : ''
   }`;
 
   // Convert immediately so only the selected fields survive pagination. A repeated item
   // keeps its later state, including an item that closed between the two scans.
-  const records = new Map<number, ReturnType<typeof convertItem>>();
+  const records = new Map<number, NonNullable<ReturnType<typeof convertItem>>>();
   const append = (item: unknown) => {
-    const record = convertItem(item);
+    const record = convertItem(item, tables);
+    if (!record) return;
     if (cutoff && record.row.state === 'closed' && record.row.updated_at < cutoff) {
       records.delete(record.row.number);
       return;
@@ -83,14 +86,47 @@ export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSour
     await client.forEachItem(path, { state: 'all' }, append);
   }
 
-  const rows: Record<GitHubTable['name'], GitHubRow[]> = { issues: [], pull_requests: [] };
-  for (const { table, row } of records.values()) rows[table].push(row);
+  return records.values();
+}
 
-  const tableNames = [issuesTable.name, pullRequestsTable.name];
+async function readStarHistory(client: GitHubClient, repository: string, since?: string): Promise<StarHistoryRow[]> {
+  const sinceDate = since?.slice(0, 10);
+  const today = new Date(Date.now()).toISOString().slice(0, 10);
+  const rows = new Map<string, StarHistoryRow>();
+  await client.forEachItem(`/repos/${repository}/stargazers/history`, { per_page: '30' }, (item) => {
+    const days = convertStarWeek(item);
+    for (const day of days) {
+      // The current week can include zero-count placeholders for future days.
+      if (day.star_date > today && day.star_count === 0) continue;
+      if (sinceDate && day.star_date < sinceDate) continue;
+      rows.set(day.star_date, day);
+    }
+    // History is ordered from newest to oldest, including within a page.
+    return !sinceDate || days[0].star_date > sinceDate;
+  });
+  return [...rows.values()];
+}
+
+/** Read the selected tables for a GitHub repository. */
+export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSource> {
+  const options = githubOptionsSchema.parse(input);
+  const { owner, name } = parseRepository(options.repository);
+  const repository = `${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+  const tableNames = options.tables ?? githubTableSchema.options;
+  const since = options.since === undefined ? undefined : githubSince(options.since);
+  const client = new GitHubClient(options.token, options.timeoutMs ?? 60000);
+  const rows: Record<GitHubTableName, GitHubRow[]> = { issues: [], pull_requests: [], star_history: [] };
+
+  if (tableNames.includes('issues') || tableNames.includes('pull_requests')) {
+    const items = await readIssueItems(client, repository, tableNames, since, options.maxRecords ?? 10000);
+    for (const { table, row } of items) rows[table].push(row);
+  }
+  if (tableNames.includes('star_history')) {
+    rows.star_history = await readStarHistory(client, repository, since);
+  }
   return {
     register: async (conn, namespace) => {
-      await createTable(conn, issuesTable, rows.issues, namespace);
-      await createTable(conn, pullRequestsTable, rows.pull_requests, namespace);
+      for (const table of tableNames) await createTable(conn, table, rows[table], namespace);
       return tableNames;
     },
     getSchema: (conn, namespace) => getDuckDBSchema(conn, tableNames, namespace),
