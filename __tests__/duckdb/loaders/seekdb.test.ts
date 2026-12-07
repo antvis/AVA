@@ -77,25 +77,16 @@ describe.skipIf(!process.env.AVA_SEEKDB_TEST_PORT)('loaders/seekdb', () => {
       const { models } = await ava.profile();
       const orders = models.find(({ name }) => name === 'sales.orders');
       expect(orders?.metrics).toEqual({ row_count: 2 });
-      expect(orders?.columns.find(({ name }) => name === 'id')).toMatchObject({
+      expect(orders?.columns.find(({ name }) => name === 'amount')).toMatchObject({
         properties: { logicalType: 'numeric' },
-        metrics: { mean: 1001.5 },
+        metrics: { mean: 25 },
       });
-      expect(orders?.columns.find(({ name }) => name === 'customer_id')).toMatchObject({
-        properties: { logicalType: 'numeric' },
-        metrics: { distinct_count: 2 },
+      expect(orders?.columns.find(({ name }) => name === 'placed_at')).toEqual({
+        name: 'placed_at',
+        properties: { logicalType: 'unknown' },
+        metrics: { null_count: 0 },
       });
-      expect(orders?.columns.find(({ name }) => name === 'placed_at')).toMatchObject({
-        properties: { logicalType: 'date' },
-        metrics: { min: Date.UTC(2024, 2, 1, 9, 0, 0, 123) },
-      });
-      expect(orders?.columns.find(({ name }) => name === 'expedited')).toMatchObject({
-        properties: { logicalType: 'boolean' },
-        metrics: { distinct_count: 2 },
-      });
-      expect(
-        models.find(({ name }) => name === 'sales.customers')?.columns.find(({ name }) => name === 'name')
-      ).toMatchObject({
+      expect(orders?.columns.find(({ name }) => name === 'status')).toMatchObject({
         properties: { logicalType: 'string' },
         metrics: { distinct_count: 2 },
       });

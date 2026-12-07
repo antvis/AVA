@@ -166,21 +166,9 @@ export class DuckDBEngine implements AnalysisEngine {
   }
 
   async profile(schema: Schema, options: ProfileOptions = {}, signal?: AbortSignal): Promise<Profile> {
-    return this.withConnection(signal, (connection, commandSignal) => {
-      const sourcesByNamespace = new Map(
-        this.sources.map(({ source, namespace }) => [(namespace ?? 'main').toLowerCase(), source])
-      );
-      return profileTables(
-        connection,
-        schema,
-        parseProfileOptions(options, { metrics: DEFAULT_METRICS }),
-        commandSignal,
-        (table) =>
-          sourcesByNamespace
-            .get((table.tableReference.schema ?? 'main').toLowerCase())
-            ?.getProfileColumnTypes?.(connection, table)
-      );
-    });
+    return this.withConnection(signal, (connection, commandSignal) =>
+      profileTables(connection, schema, parseProfileOptions(options, { metrics: DEFAULT_METRICS }), commandSignal)
+    );
   }
 
   async getDSL(query: string, dataModel: DataModel, signal?: AbortSignal): Promise<TranslationResult> {

@@ -119,8 +119,7 @@ export async function profileTables(
   connection: DuckDBConnection,
   schema: Schema,
   options: ParsedProfileOptions,
-  signal?: AbortSignal,
-  getColumnTypes?: (table: Schema['models'][number]) => Promise<ReadonlyMap<string, string>> | undefined
+  signal?: AbortSignal
 ): Promise<Profile> {
   const metrics = options.metrics.map((metric) => ({ metric, definition: resolveMetric(metric, BUILTIN_METRICS) }));
   const profiles: Profile['models'] = [];
@@ -159,11 +158,8 @@ export async function profileTables(
     };
 
     addMetrics(profile.metrics);
-    const columnTypes = await getColumnTypes?.(table);
-    throwIfAborted(signal);
     profile.columns = table.columns.map((column) => {
-      const type = columnTypes?.get(column.name) ?? column.type;
-      const field = { ...column, type, logicalType: logicalType(type) };
+      const field = { ...column, logicalType: logicalType(column.type) };
       const metrics = {};
       addMetrics(metrics, field);
       return { name: field.name, properties: { logicalType: field.logicalType }, metrics };

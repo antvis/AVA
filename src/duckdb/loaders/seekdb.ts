@@ -1,7 +1,7 @@
 import { sqlIdentifier, sqlQualifiedName } from '../../util/sql';
 import { createMySQLAttachment } from '../util/mysql-protocol';
 
-import type { DuckDBConnection, LoadedSource, Schema, SeekDBSourceOptions } from '../../types';
+import type { LoadedSource, SeekDBSourceOptions } from '../../types';
 
 const TABLES_SQL = `
 SELECT t.TABLE_NAME AS table_name, c.COLUMN_NAME AS enum_column
@@ -10,20 +10,6 @@ LEFT JOIN information_schema.COLUMNS c
   ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME AND c.DATA_TYPE = 'enum'
 WHERE t.TABLE_SCHEMA = DATABASE()
 ORDER BY t.TABLE_NAME, c.ORDINAL_POSITION`.trim();
-
-/** Classify scalar fields using the DuckDB view types while keeping serialized document and vector types. */
-async function getProfileColumnTypes(
-  conn: DuckDBConnection,
-  table: Schema['models'][number]
-): Promise<ReadonlyMap<string, string>> {
-  const { table: name, schema } = table.tableReference;
-  const reader = await conn.runAndReadAll(`DESCRIBE ${sqlQualifiedName(name, schema)}`);
-  const types = new Map(reader.getRowObjectsJson().map((row) => [String(row.column_name), String(row.column_type)]));
-  for (const column of table.columns) {
-    if (/^(JSON|VECTOR)\b/i.test(column.type)) types.delete(column.name);
-  }
-  return types;
-}
 
 export async function loadSeekDB(options: SeekDBSourceOptions, alias = 'seekdb_source'): Promise<LoadedSource> {
   const { attach, query, getSchema, cleanup } = await createMySQLAttachment(
@@ -61,7 +47,6 @@ export async function loadSeekDB(options: SeekDBSourceOptions, alias = 'seekdb_s
       }
     },
     getSchema,
-    getProfileColumnTypes,
     allowedPaths: [],
     cleanup,
   };
