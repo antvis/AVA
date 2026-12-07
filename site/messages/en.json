@@ -596,7 +596,9 @@
     "edit": "Edit this article on GitHub"
   },
   "AnalysisStrategies": {
-    "title": "From business questions to evidence",
+    "title": "Answer Complex Business Questions",
+    "titleContinuation": "with the Right Analysis Strategy",
+    "description": "AVA helps agents choose an approach based on their business goals and available data, then verify key findings step by step.",
     "chooseStrategy": "Choose an analysis strategy",
     "pause": "Pause autoplay",
     "play": "Start autoplay",

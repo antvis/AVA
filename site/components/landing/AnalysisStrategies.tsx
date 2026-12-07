@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { SectionLink } from './Section';
+import { SectionHeading, SectionLink } from './Section';
 import type { SkillStrategy } from '../../lib/analysis-skill';
 import { methodCharts, plotColors } from './analysisStrategyExamples';
 import StrategyChart from './StrategyChart';
@@ -164,7 +164,17 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
     >
       <div className={styles.heading}>
         <div>
-          <h2 id="analysis-strategies-title">{t('title')}</h2>
+          <SectionHeading
+            title={
+              <span id="analysis-strategies-title">
+                {t('title')}
+                <br />
+                {t('titleContinuation')}
+              </span>
+            }
+            description={t('description')}
+            align="left"
+          />
           <SectionLink href="/documentation/analysis/methods/#choose-a-strategy">{t('exploreMethods')}</SectionLink>
         </div>
         <StrategyScoreboard strategies={strategies} />

@@ -600,7 +600,9 @@
     "edit": "在 GitHub 编辑本文"
   },
   "AnalysisStrategies": {
-    "title": "从业务问题找到分析证据",
+    "title": "用合适的分析策略，",
+    "titleContinuation": "回答复杂的业务问题",
+    "description": "AVA 帮助 Agent 根据业务目标和可用数据选择分析路径，并逐步验证关键发现。",
     "chooseStrategy": "选择分析策略",
     "pause": "暂停自动轮播",
     "play": "开启自动轮播",
