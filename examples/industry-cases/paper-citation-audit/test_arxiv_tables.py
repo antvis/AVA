@@ -1,0 +1,83 @@
+"""Regressions for ambiguous numeric cells and repeated percentages."""
+
+import unittest
+
+from bs4 import BeautifulSoup
+
+from arxiv_tables import parse_table, percent_match
+from find_evidence import normalized, stemmed_terms
+
+
+def match(html, claim):
+    table = parse_table(BeautifulSoup(html, "html.parser").table)
+    return percent_match(table, normalized(claim), lambda text: (word for word in stemmed_terms(text) if word.isalpha()))
+
+
+class TableEvidenceTest(unittest.TestCase):
+    def test_paired_scores_follow_documented_order(self):
+        table = r"""
+        <table><caption>Agent results. “A/B” indicates that both “progress rate” and “success rate” are reported.</caption>
+        <tr><th>Model</th><th>Browser</th></tr>
+        <tr><td>Delta</td><td id="pair">\textbf{39.4}/\textbf{15.1}</td></tr></table>
+        """
+        hit = match(table, "Delta's success rate in the browser was 15.1%.")
+        self.assertEqual((hit["table_anchor"], hit["table_metric"], hit["table_value"]), ("pair", "success rate", "15.1"))
+        self.assertEqual(hit["table_paired_values"], "progress rate 39.4 · success rate 15.1")
+        self.assertFalse(match(table, "Delta's success rate in the browser was 39.4%."))
+        self.assertFalse(match(table, "Delta's progress rate and success rate in the browser were 39.4% and 15.1%."))
+        unlabelled = table.replace("“A/B” indicates that both “progress rate” and “success rate” are reported.", "")
+        self.assertFalse(match(unlabelled, "Delta's success rate in the browser was 15.1%."))
+
+    def test_same_value_with_stronger_row_and_column_context(self):
+        broad = """
+        <table><caption>Benchmark success rate (%) for agent workflows across apps.</caption>
+        <tr><th>Model</th><th>Workflow success rate</th></tr>
+        <tr><td>Delta</td><td>6.57</td></tr></table>
+        """
+        precise = """
+        <table><caption>Agent benchmark results.</caption>
+        <tr><th>Task subset</th><th>Success rate (%)</th></tr>
+        <tr><td>Multi-app workflow</td><td id="precise">6.57</td></tr></table>
+        """
+        claim = "The benchmark success rate on workflows across multiple apps was 6.57%."
+        left, right = match(broad, claim), match(precise, claim)
+        self.assertEqual(right["table_anchor"], "precise")
+        self.assertGreater(right["table_scope_matches"], left["table_scope_matches"])
+
+    def test_uncertainty_is_not_used_as_the_reported_score(self):
+        table = r"""
+        <table><caption>Agent success rate (%).</caption><tr><th>Model</th><th>Success rate (%)</th><th>SE</th></tr>
+        <tr><td>Delta</td><td>18.3(\pm 3.47)</td><td>\pm 1.25</td></tr></table>
+        """
+        hit = match(table, "Delta's success rate averaged 18.3%.")
+        self.assertEqual(hit["table_row"], "Model Delta")
+        self.assertEqual(hit["table_value"], "18.3(± 3.47)")
+        self.assertFalse(match(table, "Delta's success rate averaged 3.47%."))
+
+    def test_equally_matching_cells_require_a_qualifier(self):
+        table = """
+        <table><caption>Agent success rate (%).</caption>
+        <tr><th>Model</th><th>Offline</th><th>Online</th></tr>
+        <tr><td>Delta</td><td id="offline">15</td><td id="online">15</td></tr></table>
+        """
+        self.assertFalse(match(table, "Delta's success rate was 15%."))
+        hit = match(table, "Delta's online success rate was 15%.")
+        self.assertEqual(hit["table_anchor"], "online")
+
+    def test_panels_keep_shared_caption_and_distinct_pass_columns(self):
+        html = """
+        <figure><figcaption>Stream performance (%).</figcaption>
+        <table class="ltx_figure_panel">
+        <tr><td>Model</td><td colspan="2">Dependent stream</td></tr>
+        <tr><td></td><td>1-SR</td><td>2-SR</td></tr>
+        <tr><td>Delta</td><td id="first">50</td><td id="second">50</td></tr></table>
+        <table class="ltx_figure_panel"><tr><td>Model</td><td>Conventional stream</td></tr>
+        <tr><td>Delta</td><td>52</td></tr></table></figure>
+        """
+        hit = match(html, "Delta's success rate on the dependent stream's second pass (2-SR) was 50%.")
+        self.assertEqual(hit["table_anchor"], "second")
+        self.assertEqual(hit["table_column"], "Dependent stream / 2-SR")
+
+
+if __name__ == "__main__":
+    unittest.main()

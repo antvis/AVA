@@ -11,8 +11,10 @@ WITH source_rows AS (
     CAST(word_bm25 AS DOUBLE) AS word_bm25, CAST(section_match AS BIGINT) AS section_match,
     try_cast(source_row->>'char_similarity' AS DOUBLE) AS char_similarity,
     coalesce(try_cast(source_row->>'table_match' AS BIGINT), 0) AS table_match,
+    coalesce(try_cast(source_row->>'table_scope_matches' AS BIGINT), 0) AS table_scope_matches,
     source_row->>'table_row' AS table_row, source_row->>'table_column' AS table_column,
     source_row->>'table_value' AS table_value, source_row->>'table_match_url' AS table_match_url,
+    source_row->>'table_metric' AS table_metric, source_row->>'table_paired_values' AS table_paired_values,
     CASE WHEN source_row->>'rank_limit' = '10' THEN 10 ELSE 3 END AS rank_limit
   FROM source_rows
 ), exact_ranks AS (
@@ -37,7 +39,7 @@ WITH source_rows AS (
 ), ranked AS (
   SELECT *,
     row_number() OVER (PARTITION BY case_id ORDER BY
-      section_match DESC, table_match DESC, baseline_evidence_rank > 10, estimate_priority DESC,
+      section_match DESC, table_scope_matches DESC, table_match DESC, baseline_evidence_rank > 10, estimate_priority DESC,
       CASE WHEN baseline_evidence_rank <= 10 THEN
         coalesce(bm25 / nullif(peak_bm25, 0), 0) + 0.25 * coalesce(char_similarity / nullif(peak_chars, 0), 0)
       END DESC NULLS LAST, baseline_evidence_rank) AS evidence_rank
@@ -56,6 +58,7 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
     ELSE 'text_match'
   END AS match_reason,
   section, passage_id, passage_url, anchor_kind, text, excerpt, table_row, table_column, table_value, table_match_url,
+  table_metric, table_paired_values,
   CAST(estimate_matches AS VARCHAR) AS estimate_matches, CAST(interval_only_matches AS VARCHAR) AS interval_only_matches
 FROM ranked
 LEFT JOIN exact_ranks USING (case_id, ordinal)

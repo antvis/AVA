@@ -139,7 +139,9 @@ export function renderEvidence(result) {
       }
       if (candidate.table_value) {
         const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
-        lines.push(`**原表数值 ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
+        const label = candidate.table_metric ? markdown(candidate.table_metric) : '原表数值';
+        lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
+        if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
         if (candidate.table_match_url !== candidate.passage_url) {
           const rowLink = webLink('打开原表对应位置', candidate.table_match_url);
           if (rowLink) lines.push(rowLink, '');

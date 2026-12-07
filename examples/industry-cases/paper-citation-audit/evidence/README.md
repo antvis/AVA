@@ -95,7 +95,7 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 ## 排序及独立测试
 
-索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 表格按行列展开 `rowspan` 和 `colspan`，把分组表头带入每列。找到同一百分数且行列词语与待查句有交集时，AVA 会把对应表格提到前面，并给出数值、行列和可用的原表锚点。只有词语相关时，保留普通候选。图片表、嵌套表和单格内并列指标请打开原文核对。
+索引读取摘要和正文，用英文 Snowball 词干归一化后计算 BM25。至少命中两个词干才列入候选。arXiv LaTeXML 表格展开合并单元格，保留分组列和并排表的共用表注。命中同一百分数时，AVA 优先显示模型、任务或分组列与待查句更吻合的候选。表头或表注明确说明 `A/B` 的顺序且句子只问其中一个指标时，报告标出对应的值。`18.3 (±3.47)` 用 18.3 匹配，报告保留误差供读者核对。表内多个位置同等吻合时，读者可打开整表检查。图片表和嵌套表需回原文查看。
 
 AVA 先按所选小节、点估计匹配和词干 BM25 初排。段落的词形重排限于原前十条。同一优先级里，把 BM25 和 3–5 字符片段的余弦相似度按各自的前十峰值缩放，再用 `BM25 + 0.25 × 字符相似度` 排序。格式清楚且命中行列的百分数表格可以前移到这个窗口内。报告会保留初排位置。
 
@@ -124,15 +124,15 @@ python verify_evidence.py citation-integrity.zip --split train --out evidence-tr
 
 ## 五篇 Agent 论文的定位检查
 
-[15 条待查句及人工标注](agent-holdout.json)涵盖任务成绩、易混淆的分组表格和方法段落。待查句是根据原文自行组织的稿件式表述。每条标出能直接复核的表格或段落，表格题另外记录目标行。论文版本和标注在首次跑分前固定。这批样本未用于选重排规则。旧版为 [`82be60ec`](https://github.com/cai-56/AVA/tree/82be60ec9a4f7d690c117d3b364a28f4c86c4b50/examples/industry-cases/paper-citation-audit)，两版都用 AVA 4.0.2 跑同一批全文。
+[15 条待查句及人工标注](agent-holdout.json)涵盖任务成绩、易混淆的分组表格和方法段落。待查句是根据原文自行组织的稿件式表述。每条标出能直接复核的表格或段落，表格题另外记录目标行。论文版本和标注在首次跑分前固定。本轮保留这 15 条作回归。用 AVA 4.0.2 复跑相同全文，附带结果对照最早版本 [`82be60ec`](https://github.com/cai-56/AVA/tree/82be60ec9a4f7d690c117d3b364a28f4c86c4b50/examples/industry-cases/paper-citation-audit)。
 
-| 证据位置进前 K | 旧版 | 新版 |
-| --- | ---: | ---: |
-| 首条 | 9/15 | 11/15 |
-| 前三 | 11/15 | 14/15 |
-| 前十 | 11/15 | 14/15 |
+| 证据位置进前 K | `82be60ec` | `2ea5d8c` | 当前 |
+| --- | ---: | ---: | ---: |
+| 首条 | 9/15 | 11/15 | 14/15 |
+| 前三 | 11/15 | 14/15 | 15/15 |
+| 前十 | 11/15 | 14/15 | 15/15 |
 
-OSWorld 专业任务、AgentBoard 的 ScienceWorld 和 GAIA 二级题目从前十未命中升到首条。新版在 10 个表格题中找到 7 个目标行。OSWorld 多应用工作流的正确位置从第 1 降到第 2，因另一张表也有同一百分数。AgentBoard 的 `进度率 / 成功率` 同格并列，当前仍没找到它对应的表。补足无 `<thead>` 的 LaTeXML 分组表头后复跑，标注内各条排名一致。 [逐条排名和原表锚点](agent-holdout-expected.json)
+当前版复跑覆盖 15 条原标注，在 10 个表格题中找到 8 个目标行。OSWorld 两张表都有 6.57%，多应用工作流所在的行升到第一。AgentBoard 的 `39.4 / 15.1` 按表注拆成两项，成功率 15.1% 的单元格也排第一。OSWorld 的任务构成段落排第二。 [逐条排名和原表锚点](agent-holdout-expected.json)
 
 保存下列版本的完整 HTML 到同一个目录，文件名用版本号加 `.html`。标注和结果随包分发，全文通过原发布页获取。
 
@@ -148,4 +148,30 @@ OSWorld 专业任务、AgentBoard 的 ScienceWorld 和 GAIA 二级题目从前�
 
 ```sh
 python verify_agent_evidence.py --papers agent-papers --expected evidence/agent-holdout-expected.json
+```
+
+## 四篇新论文的单元格检查
+
+[12 条待查句](table-scope-holdout.json)各有一个人工核对的目标单元格。每篇取三条，覆盖不同实验设置下的同值、带误差的均值，以及并排表中的分组列。先固定标注再运行，命中单元格须链接到同一 HTML 锚点。 [逐条结果](table-scope-expected.json)
+
+| 核对项 | `2ea5d8c` | 初跑 | 修复并排表后 |
+| --- | ---: | ---: | ---: |
+| 正确表格排第一 | 8/12 | 9/12 | 12/12 |
+| 正确表格进前三 | 9/12 | 9/12 | 12/12 |
+| 链接到目标单元格 | 8/12 | 9/12 | 12/12 |
+
+初跑时，AgentCL 的三个目标都在一个共用表注的并排表里，旧解析漏掉了整个表。补上这种布局后，用原标注复跑。WebCanvas 表 4 中，MindAct 离线和 GPT-3.5 在线的严格成功率都为 10%，两条请求分别跳到各自的行列。 [MindAct 离线](https://arxiv.org/html/2406.12373v3#S4.T4.2.3.3) · [GPT-3.5 在线](https://arxiv.org/html/2406.12373v3#S4.T4.2.4.7) · [AgentCL 第二轮](https://arxiv.org/html/2606.02461v3#S5.T4.10.3.4)
+
+将下列版本的完整 HTML 保存到同一目录，文件名用版本号加 `.html`。用 `--baseline` 指定 [`2ea5d8c` 的案例目录](https://github.com/cai-56/AVA/tree/2ea5d8c249923d1ea29011fcf6fdf69d28199f1d/examples/industry-cases/paper-citation-audit)，可同时重跑旧版。
+
+| 论文 | 版本与来源 |
+| --- | --- |
+| WebCanvas，Pan 等 | [2406.12373v3 HTML](https://arxiv.org/html/2406.12373v3) · [书目与许可](https://arxiv.org/abs/2406.12373v3) |
+| VisualWebArena，Koh 等 | [2401.13649v2 HTML](https://arxiv.org/html/2401.13649v2) · [书目与许可](https://arxiv.org/abs/2401.13649v2) |
+| WorkArena，Drouin 等 | [2403.07718v5 HTML](https://arxiv.org/html/2403.07718v5) · [书目与许可](https://arxiv.org/abs/2403.07718v5) |
+| AgentCL，Shu 等 | [2606.02461v3 HTML](https://arxiv.org/html/2606.02461v3) · [书目与许可](https://arxiv.org/abs/2606.02461v3) |
+
+```sh
+python -m unittest test_arxiv_tables
+python verify_agent_evidence.py --papers table-papers --labels evidence/table-scope-holdout.json --expected evidence/table-scope-expected.json
 ```

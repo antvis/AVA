@@ -1,0 +1,98 @@
+[
+  {
+    "id": "webcanvas-deepseek-test",
+    "paper": "2406.12373v3",
+    "claim": "Without a reward module, the DeepSeek-V2 web agent averaged 18.3% task success rate on the Mind2Web-Live test set.",
+    "gold": ["S4.T3.2"],
+    "table_row": "S4.T3.2.6",
+    "table_cell": "S4.T3.2.6.3"
+  },
+  {
+    "id": "webcanvas-strict-offline",
+    "paper": "2406.12373v3",
+    "claim": "MindAct achieved a 10% task success rate with zero tolerance for step errors (SR(0)) in the offline WebCanvas comparison.",
+    "gold": ["S4.T4.2"],
+    "table_row": "S4.T4.2.3",
+    "table_cell": "S4.T4.2.3.3"
+  },
+  {
+    "id": "webcanvas-strict-online",
+    "paper": "2406.12373v3",
+    "claim": "In the online WebCanvas comparison, GPT-3.5 succeeded on 10% of tasks under the zero-tolerance task success criterion (SR(0)).",
+    "gold": ["S4.T4.2"],
+    "table_row": "S4.T4.2.4",
+    "table_cell": "S4.T4.2.4.7"
+  },
+  {
+    "id": "visualwebarena-text-overall",
+    "paper": "2401.13649v2",
+    "claim": "The text-only GPT-3.5 agent had an overall success rate of 2.20% on VisualWebArena.",
+    "gold": ["S5.T3.2.1"],
+    "table_row": "S5.T3.2.1.6",
+    "table_cell": "S5.T3.2.1.6.5"
+  },
+  {
+    "id": "visualwebarena-no-ocr",
+    "paper": "2401.13649v2",
+    "claim": "On VisualWebArena, GPT-4V with set-of-marks achieved 16.9% success on tasks with no OCR requirement.",
+    "gold": ["S6.T4.2.1"],
+    "table_row": "S6.T4.2.1.3",
+    "table_cell": "S6.T4.2.1.3.3"
+  },
+  {
+    "id": "visualwebarena-shopping",
+    "paper": "2401.13649v2",
+    "claim": "GPT-4o with image, caption and set-of-marks input reached a 20.82% success rate on the VisualWebArena Shopping tasks.",
+    "gold": ["A2.T5.2"],
+    "table_row": "A2.T5.2.6",
+    "table_cell": "A2.T5.2.6.5"
+  },
+  {
+    "id": "workarena-dashboard",
+    "paper": "2403.07718v5",
+    "claim": "On the WorkArena Dashboard category, GPT-4o-V achieved a 72.5% success rate.",
+    "gold": ["S5.T2.7.1"],
+    "table_row": "S5.T2.7.1.4",
+    "table_cell": "S5.T2.7.1.4.4"
+  },
+  {
+    "id": "workarena-think-history",
+    "paper": "2403.07718v5",
+    "claim": "In the GPT-4o ablation experiment, enabling use_think_history gave a WorkArena success rate of 42.4%.",
+    "gold": ["S5.T3.8.1"],
+    "table_row": "S5.T3.8.1.6",
+    "table_cell": "S5.T3.8.1.6.4"
+  },
+  {
+    "id": "workarena-list-sort",
+    "paper": "2403.07718v5",
+    "claim": "In WorkArena's List-sort category, the success rate of GPT-3.5 was 8.3%.",
+    "gold": ["S5.T2.7.1"],
+    "table_row": "S5.T2.7.1.8",
+    "table_cell": "S5.T2.7.1.8.6"
+  },
+  {
+    "id": "agentcl-react-second-pass",
+    "paper": "2606.02461v3",
+    "claim": "In AgentCL's BabyAI dependent stream, the second-pass success rate (2-SR) of ReAct was 50%.",
+    "gold": ["S5.T4.10"],
+    "table_row": "S5.T4.10.3",
+    "table_cell": "S5.T4.10.3.4"
+  },
+  {
+    "id": "agentcl-exprag-progress",
+    "paper": "2606.02461v3",
+    "claim": "In the BabyAI dependent stream in AgentCL, the ExpRAG second-pass progress rate (2-PR) was 73.3%.",
+    "gold": ["S5.T4.10"],
+    "table_row": "S5.T4.10.4",
+    "table_cell": "S5.T4.10.4.5"
+  },
+  {
+    "id": "agentcl-remem-conventional",
+    "paper": "2606.02461v3",
+    "claim": "On AgentCL's conventional BabyAI stream, ReMem's second-pass success rate (2-SR) was 70.0%.",
+    "gold": ["S5.T4.10"],
+    "table_row": "S5.T4.10.5",
+    "table_cell": "S5.T4.10.5.8"
+  }
+]

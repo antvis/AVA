@@ -71,3 +71,9 @@ python build_agent_scores.py --react react-v3.html --ltc ltc-v3.html --out agent
 复制待查的英文主张和参考文献 DOI。被引论文有公开 arXiv HTML 时，一条命令即可读取全文并生成 AVA 报告。查「六套提示的平均成功率是 57%」，报告把表 3 从初排第 4 提到第 1，显示 `ReAct (avg)` 行的 `All` 列和原表链接。结果段的 71% 对应最佳试验。 [ReAct 的均值单元格](https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8) · [ReAct 结果段](https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1)
 
 本地全文可直接传给同一条命令。取不到全文时，报告保留书目链接并标为「全文待核查」。 [运行命令和样本](evidence/README.md#从-word-或-pdf-复制一句话)
+
+也可以用一句关于 AgentBoard 的待查主张试跑。表 3 的 GPT-4、WebArena 单元格写着 `39.4 / 15.1`。表注先列进度率，再列成功率。报告按这个顺序，标明 **成功率 15.1%**，同时给出同格的进度率 **39.4%**。 [原表单元格](https://arxiv.org/html/2401.13178v2#S3.T3.17.1.3.8)
+
+```sh
+python review_claim.py "On AgentBoard's WebArena (WA) environment, GPT-4 had a task success rate of 15.1%." 10.48550/arXiv.2401.13178 --out agentboard-review.md
+```

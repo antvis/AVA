@@ -39,8 +39,8 @@ FIELDS = (
     "case_id", "reference_id", "cited_doi", "claim", "citation_url", "citation_binding", "status", "ordinal",
     "section", "passage_id", "passage_url", "anchor_kind", "text", "excerpt", "bm25", "matched_words",
     "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
-    "section_match", "is_gold", "char_similarity", "table_match", "table_row", "table_column", "table_value",
-    "table_match_url", "rank_limit",
+    "section_match", "is_gold", "char_similarity", "table_match", "table_scope_matches", "table_row", "table_column",
+    "table_value", "table_metric", "table_paired_values", "table_match_url", "rank_limit",
 )
 
 

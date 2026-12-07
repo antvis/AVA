@@ -22,6 +22,8 @@
     "table_column": "All",
     "table_value": "71",
     "table_match_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.8",
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -48,6 +50,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -74,6 +78,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -100,6 +106,8 @@
     "table_column": "All",
     "table_value": "57",
     "table_match_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8",
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -126,6 +134,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -152,6 +162,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -178,6 +190,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -204,6 +218,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -230,6 +246,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -256,6 +274,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": null
   },
@@ -282,6 +302,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": "0.29",
     "interval_only_matches": null
   },
@@ -308,6 +330,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": "0.29"
   },
@@ -334,6 +358,8 @@
     "table_column": null,
     "table_value": null,
     "table_match_url": null,
+    "table_metric": null,
+    "table_paired_values": null,
     "estimate_matches": null,
     "interval_only_matches": "0.29"
   }
