@@ -24,9 +24,9 @@ function localizedTitle(markdown: string, locale: Locale) {
   return locale === 'zh' ? zh || en : en;
 }
 
-/** Keep the homepage in sync with the routing table and each strategy's Analysis Workflow at static build time. */
+/** Keep the homepage in sync with the routing table and each playbook's Analysis Workflow at static build time. */
 export function getSkillStrategies(locale: Locale): SkillStrategy[] {
-  const files = [...readSkillFile('SKILL.md').matchAll(/\]\((references\/analysis\/strategies\/[\w-]+\.md)\)/g)];
+  const files = [...readSkillFile('SKILL.md').matchAll(/\]\((references\/analysis\/playbooks\/[\w-]+\.md)\)/g)];
   return [...new Set(files.map((match) => match[1]))].map((file) => {
     const markdown = readSkillFile(file);
     const workflow = markdown.split(/^## Analysis Workflow[ \t]*\r?$/m)[1]?.split(/^## /m)[0];

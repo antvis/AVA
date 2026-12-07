@@ -52,22 +52,22 @@ Use `ava dispose "$DATASET_ID"` when a task-created session is no longer needed.
 
 ## Plan an Analysis
 
-Identify the metric, eligible population, time range, comparison, and available dimensions. For an exploratory, diagnostic, or decision question, read the matching strategy below before writing analysis SQL. Use its first decision to choose the initial comparison. Read a method when its calculation, inputs, or validity affect that comparison. For a named method or an ID from M01 to M30, use the method list below. For a lookup or simple aggregation, run the scoped query.
+Identify the metric, eligible population, time range, comparison, and available dimensions. For an exploratory, diagnostic, or decision question, read the matching playbook below before writing analysis SQL. Use its first decision to choose the initial comparison. Read a method when its calculation, inputs, or validity affect that comparison. For a named method or an ID from M01 to M30, use the method list below. For a lookup or simple aggregation, run the scoped query.
 
-| User intent | Strategy | First decision |
+| User intent | Playbook | First decision |
 | --- | --- | --- |
-| “What stands out in this data?” / “帮我看看这份数据” | [Insight discovery / 主动洞察](references/analysis/strategies/insight-discovery.md) | Select checks that match the available time, dimensions, and observations. |
-| “Why did sales fall?” / “为什么销售额下降了” | [Change attribution / 变化归因](references/analysis/strategies/change-attribution.md) | Confirm the total change, then choose a breakdown for the metric's arithmetic. |
-| “Is recent performance normal?” / “最近业务表现正常吗” | [Anomaly diagnosis / 异常诊断](references/analysis/strategies/anomaly-diagnosis.md) | Check coverage and choose a comparable historical baseline. |
-| “Where is there room to grow?” / “哪里还有增长空间” | [Opportunity discovery / 机会发现](references/analysis/strategies/opportunity-discovery.md) | Identify the eligible population and distinguish benchmark gaps, efficiency gaps, and funnel losses. |
-| “Which users warrant attention?” / “哪些用户值得重点关注” | [Segment discovery / 群体发现](references/analysis/strategies/segment-discovery.md) | Define the outcome and screen groups with enough support for a comparison. |
-| “Which factors are related to retention?” / “哪些因素与留存有关？” / “A 和 B 哪个转化表现更好？” | [Driver analysis / 驱动因素](references/analysis/strategies/driver-analysis.md) | Check the metric's arithmetic and whether population mix changes the comparison. |
+| “What stands out in this data?” / “帮我看看这份数据” | [Insight discovery / 主动洞察](references/analysis/playbooks/insight-discovery.md) | Select checks that match the available time, dimensions, and observations. |
+| “Why did sales fall?” / “为什么销售额下降了” | [Change attribution / 变化归因](references/analysis/playbooks/change-attribution.md) | Confirm the total change, then choose a breakdown for the metric's arithmetic. |
+| “Is recent performance normal?” / “最近业务表现正常吗” | [Anomaly diagnosis / 异常诊断](references/analysis/playbooks/anomaly-diagnosis.md) | Check coverage and choose a comparable historical baseline. |
+| “Where is there room to grow?” / “哪里还有增长空间” | [Opportunity discovery / 机会发现](references/analysis/playbooks/opportunity-discovery.md) | Identify the eligible population and distinguish benchmark gaps, efficiency gaps, and funnel losses. |
+| “Which users warrant attention?” / “哪些用户值得重点关注” | [Segment discovery / 群体发现](references/analysis/playbooks/segment-discovery.md) | Define the outcome and screen groups with enough support for a comparison. |
+| “Which factors are related to retention?” / “哪些因素与留存有关？” / “A 和 B 哪个转化表现更好？” | [Driver analysis / 驱动因素](references/analysis/playbooks/driver-analysis.md) | Check the metric's arithmetic and whether population mix changes the comparison. |
 
-Reuse results at their original scope. Run a follow-up query only when it can change the diagnosis, the priority, or a material validity check. Once the main answer and its key checks are supported, deliver it with the next verification or unresolved limit. Switch strategies when the evidence changes the question. An unusual group can lead to a benchmark check when the user asks how much improvement is possible.
+Reuse results at their original scope. Run a follow-up query only when it can change the diagnosis, the priority, or a material validity check. Once the main answer and its key checks are supported, deliver it with the next verification or unresolved limit. Switch playbooks when the evidence changes the question. An unusual group can lead to a benchmark check when the user asks how much improvement is possible.
 
 ### Methods
 
-Each method file covers overview, when to use, data requirements, analysis logic, a DuckDB SQL template, visualization, interpretation, limitations, and follow-up. Read one from the strategy you chose, or by name or ID.
+Each method file covers overview, when to use, data requirements, analysis logic, a DuckDB SQL template, visualization, interpretation, limitations, and follow-up. Read one from the playbook you chose, or by name or ID.
 
 | Methods | | |
 | --- | --- | --- |
