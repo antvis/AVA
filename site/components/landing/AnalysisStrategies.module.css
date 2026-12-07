@@ -265,14 +265,16 @@
 }
 
 .evidence {
-  --plot-sky: #80c9f6;
-  --plot-slate: #bcccd5;
-  --plot-teal: #6bc9be;
-  --plot-amber: #ebc184;
-  --plot-rule: #829dac;
-  --panel-ink: #f2f8fb;
-  --panel-muted: #c3d4dd;
-  --panel-base: #20343d;
+  --plot-blue: #57a4ff;
+  --plot-pink: #ff67c5;
+  --plot-mint: #39f5b4;
+  --plot-violet: #b39cff;
+  --plot-gold: #ffc64f;
+  --plot-rule: #637a97;
+  --plot-field: #131b28;
+  --panel-ink: #f2f6ff;
+  --panel-muted: #bfcee6;
+  --panel-base: #0d121b;
   --panel-padding: clamp(20px, 2.4vw, 34px);
   position: relative;
   display: grid;
@@ -281,8 +283,7 @@
   margin: 0;
   padding: calc(var(--panel-padding) + 2px) var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 100% 0%, #325569 0%, transparent 65%),
-    linear-gradient(145deg, var(--panel-base), #182b35);
+  background: var(--panel-base);
 }
 
 .chartHeader h4 {
@@ -296,7 +297,7 @@
 }
 .chartHeader p {
   margin: 6px 0 18px;
-  color: #c9dbe5;
+  color: var(--panel-muted);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.45;
@@ -336,16 +337,8 @@
   width: 11px;
   height: 2px;
   border-radius: 1px;
-  background: var(--plot-sky);
+  background: var(--swatch, var(--plot-blue));
   content: '';
-}
-
-.legend span[data-color='slate']::before {
-  background: var(--plot-slate);
-}
-
-.legend span[data-color='mint']::before {
-  background: var(--plot-teal);
 }
 
 .plot {
@@ -362,12 +355,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.callouts {
-  color: #a3dbff;
-  pointer-events: none;
+.trace {
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 40%, transparent));
 }
-.callouts [data-secondary='true'] {
-  color: #d5e3ea;
+.callouts {
+  pointer-events: none;
 }
 .plot .cell text {
   fill: var(--panel-ink);
@@ -395,13 +388,13 @@
 .gridLines {
   fill: none;
   stroke: var(--plot-rule);
-  stroke-opacity: 0.21;
+  stroke-opacity: 0.25;
   stroke-width: 1;
 }
 
 .finding {
   margin-top: 17px;
-  color: #e0eaf0;
+  color: var(--panel-ink);
   font-size: 14px;
   line-height: 1.55;
   text-wrap: pretty;

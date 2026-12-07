@@ -1,4 +1,13 @@
-type Series = { values: number[]; label?: string; color?: 'blue' | 'slate' | 'mint' | 'gold' };
+// Shared by SVG marks and the HTML legend. The palette follows the analysis method illustrations.
+export const plotColors = {
+  blue: 'var(--plot-blue)',
+  pink: 'var(--plot-pink)',
+  mint: 'var(--plot-mint)',
+  violet: 'var(--plot-violet)',
+  gold: 'var(--plot-gold)',
+};
+
+type Series = { values: number[]; label?: string; color?: keyof typeof plotColors };
 
 export type StrategyChart =
   | {
@@ -39,8 +48,8 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
       labels: ['week1', 'week2', 'week3', 'week4'],
       domain: [200, 320],
       series: [
-        { values: [264, 274, 284, 298], label: 'previous', color: 'slate' },
-        { values: [256, 267, 237, 220], label: 'current' },
+        { values: [264, 274, 284, 298], label: 'previous' },
+        { values: [256, 267, 237, 220], label: 'current', color: 'pink' },
       ],
       range: [2, 3],
     },
@@ -67,7 +76,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
       series: [
         { values: [100, 103, 107, 111, 116], label: 'overall' },
         { values: [100, 101, 119, 125, 128], label: 'east', color: 'mint' },
-        { values: [100, 99, 96, 95, 91], label: 'west', color: 'slate' },
+        { values: [100, 99, 96, 95, 91], label: 'west', color: 'pink' },
       ],
     },
     marks: [
@@ -295,7 +304,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
       labels: ['week1', 'week2', 'week3'],
       domain: [2, 6],
       series: [
-        { values: [4.8, 5.1, 5], label: 'otherUsers', color: 'slate' },
+        { values: [4.8, 5.1, 5], label: 'otherUsers', color: 'violet' },
         { values: [3.1, 3.3, 3.2], label: 'newMobile' },
       ],
       marker: 2,

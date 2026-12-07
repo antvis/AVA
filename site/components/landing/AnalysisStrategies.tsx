@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { SectionLink } from './Section';
 import type { SkillStrategy } from '../../lib/analysis-skill';
-import { methodCharts } from './analysisStrategyExamples';
+import { methodCharts, plotColors } from './analysisStrategyExamples';
 import StrategyChart from './StrategyChart';
 import styles from './AnalysisStrategies.module.css';
 
@@ -319,7 +319,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                         illustration.chart.series.map(
                           ({ label, color }) =>
                             label && (
-                              <span key={label} data-color={color}>
+                              <span key={label} style={{ '--swatch': plotColors[color ?? 'blue'] } as CSSProperties}>
                                 {t(`chartLabels.${label}`)}
                               </span>
                             )
@@ -327,7 +327,9 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                       {illustration.chart.type === 'dumbbell' && (
                         <>
                           <span>{t('chartLabels.planA')}</span>
-                          <span data-color="slate">{t('chartLabels.planB')}</span>
+                          <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
+                            {t('chartLabels.planB')}
+                          </span>
                         </>
                       )}
                     </div>

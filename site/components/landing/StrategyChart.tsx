@@ -1,13 +1,7 @@
 import { useId } from 'react';
-import type { StrategyChart as Chart, Mark } from './analysisStrategyExamples';
+import { plotColors as colors, type StrategyChart as Chart, type Mark } from './analysisStrategyExamples';
 import styles from './AnalysisStrategies.module.css';
 
-const colors = {
-  blue: 'var(--plot-sky)',
-  slate: 'var(--plot-slate)',
-  mint: 'var(--plot-teal)',
-  gold: 'var(--plot-amber)',
-};
 const left = 52;
 const right = 507;
 const top = 18;
@@ -35,31 +29,39 @@ function Callouts({
   point,
 }: {
   notes: ChartNote[];
-  point: (index: number, series: number) => [number, number];
+  point: (index: number, series: number) => [number, number, string?];
 }) {
   // Keep text in a dedicated gutter so labels never cover the data they explain.
   const anchors = notes
-    .map(({ mark: [index, series = 0], text }, order) => ({ xy: point(index, series), text, order }))
+    .map(({ mark: [index, series = 0], text }) => ({ xy: point(index, series), text }))
     .sort((a, b) => a.xy[0] - b.xy[0]);
   return (
     <g className={styles.callouts}>
-      {anchors.map(({ xy: [x, y], text, order }, index) => {
+      {anchors.map(({ xy: [x, y, color = colors.gold], text }, index) => {
         const start = index === 0 ? 16 : 514;
         const elbow = x + (index === 0 ? -8 : 8);
         const stem = Math.max(start - 95, Math.min(start + 95, elbow));
         const rail = index === 0 ? -14 : -10;
         return (
-          <g key={text} data-secondary={order > 0}>
+          <g key={text} style={{ color }}>
             <path
               d={`M${stem} -18 V${rail} H${elbow} L${x} ${y}`}
               fill="none"
               stroke="currentColor"
-              strokeOpacity="0.48"
+              strokeOpacity=".62"
               strokeWidth="1"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
-            <circle cx={x} cy={y} r="7" fill="currentColor" opacity=".16" />
+            <circle
+              cx={x}
+              cy={y}
+              r="7"
+              fill="currentColor"
+              fillOpacity=".12"
+              stroke="currentColor"
+              strokeOpacity=".56"
+            />
             <circle cx={x} cy={y} r="3.4" fill="currentColor" stroke="var(--panel-base)" strokeWidth="1.4" />
             <text x={start} y="-22" textAnchor={index === 0 ? 'start' : 'end'}>
               {text}
@@ -119,7 +121,7 @@ function ChartMarks({
             y={top}
             width={x(chart.range[1]) - x(chart.range[0]) + 16}
             height={height}
-            fill={colors.slate}
+            fill={colors.violet}
             opacity="0.1"
           />
         )}
@@ -158,14 +160,14 @@ function ChartMarks({
           <path d={`M${x(marker)} ${top}V${bottom}`} stroke={colors.gold} opacity="0.75" strokeDasharray="4 5" />
         )}
         {chart.series.map(({ values, color = 'blue' }, index) => (
-          <g key={index} fill={colors[color]}>
+          <g key={index} fill={colors[color]} color={colors[color]}>
             <polyline
               className={styles.trace}
               pathLength="1"
               style={{ animationDelay: `${index * 55}ms` }}
               points={values.map((value, i) => `${x(i)},${y(value)}`).join(' ')}
               fill="none"
-              stroke={colors[color]}
+              stroke="currentColor"
               strokeWidth="2.8"
               strokeLinejoin="round"
             />
@@ -176,7 +178,7 @@ function ChartMarks({
                 style={{ animationDelay: `${60 + (i / (values.length - 1)) * 390}ms` }}
                 cx={x(i)}
                 cy={y(value)}
-                fill={chart.band && (value < chart.band[0] || value > chart.band[1]) ? colors.slate : undefined}
+                fill={chart.band && (value < chart.band[0] || value > chart.band[1]) ? colors.pink : undefined}
                 r={i === marker ? 5 : 2.8}
                 stroke={i === marker ? 'var(--panel-base)' : undefined}
                 strokeWidth="1.8"
@@ -194,7 +196,14 @@ function ChartMarks({
             {label(key)}
           </text>
         ))}
-        <Callouts notes={notes} point={(i, series) => [x(i), y(chart.series[series].values[i])]} />
+        <Callouts
+          notes={notes}
+          point={(i, series) => {
+            const value = chart.series[series].values[i];
+            const outside = chart.band && (value < chart.band[0] || value > chart.band[1]);
+            return [x(i), y(value), outside ? colors.pink : colors[chart.series[series].color ?? 'blue']];
+          }}
+        />
       </>
     );
   }
@@ -203,6 +212,7 @@ function ChartMarks({
     const slot = width / chart.labels.length;
     const y = (value: number) => bottom - (value / chart.max) * height;
     const totals = chart.values.reduce<number[]>((values, value) => [...values, (values.at(-1) ?? 0) + value], []);
+    const deltaColor = (v: number) => (v < 0 ? colors.pink : colors.mint);
     return (
       <>
         <PointGrid />
@@ -220,7 +230,7 @@ function ChartMarks({
           const delta = chart.values[index];
           const start = index === 0 || last ? 0 : totals[index - 1];
           const x = left + (index + 0.5) * slot;
-          const color = start === 0 ? colors.blue : delta < 0 ? colors.slate : colors.gold;
+          const color = start === 0 ? colors.blue : deltaColor(delta);
           const value = start === 0 ? total : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
           return (
             <g key={key}>
@@ -255,7 +265,10 @@ function ChartMarks({
             </g>
           );
         })}
-        <Callouts notes={notes} point={(i) => [left + (i + 0.5) * slot, y((totals[i - 1] + totals[i]) / 2)]} />
+        <Callouts
+          notes={notes}
+          point={(i) => [left + (i + 0.5) * slot, y((totals[i - 1] + totals[i]) / 2), deltaColor(chart.values[i])]}
+        />
       </>
     );
   }
@@ -266,6 +279,8 @@ function ChartMarks({
     const [min, max] = chart.domain;
     const x = (value: number) => chartLeft + ((value - min) / (max - min)) * (chartRight - chartLeft);
     const slot = height / chart.labels.length;
+    const barColor = (i: number) =>
+      chart.values[i] < 0 ? colors.pink : i === chart.highlight ? colors.gold : colors.blue;
     return (
       <>
         <g className={styles.gridLines}>
@@ -278,7 +293,7 @@ function ChartMarks({
         {chart.labels.map((key, index) => {
           const value = chart.values[index];
           const y = top + (index + 0.5) * slot;
-          const color = index === chart.highlight ? colors.gold : value < 0 ? colors.slate : colors.blue;
+          const color = barColor(index);
           return (
             <g key={key}>
               <text x={chartLeft - 12} y={y + 4} textAnchor="end">
@@ -305,13 +320,14 @@ function ChartMarks({
             </g>
           );
         })}
-        <Callouts notes={notes} point={(i) => [x(chart.values[i]), top + (i + 0.5) * slot]} />
+        <Callouts notes={notes} point={(i) => [x(chart.values[i]), top + (i + 0.5) * slot, barColor(i)]} />
       </>
     );
   }
 
   if (chart.type === 'funnel') {
     const center = 285;
+    const stages = [colors.blue, colors.violet, colors.pink, colors.mint];
     const span = (value: number) => (value / chart.values[0]) * 290;
     return (
       <>
@@ -320,7 +336,7 @@ function ChartMarks({
           const next = span(chart.values[index + 1]);
           const bar = span(value);
           const y = 19 + index * 49;
-          const color = [colors.blue, colors.blue, colors.gold, colors.mint][index];
+          const color = stages[index];
           return (
             <g key={key} className={styles.layer} style={{ animationDelay: `${index * 65}ms` }}>
               {index < chart.labels.length - 1 && (
@@ -345,7 +361,10 @@ function ChartMarks({
             </g>
           );
         })}
-        <Callouts notes={notes} point={(i) => [center + ((i % 2 ? 1 : -1) * span(chart.values[i])) / 2, 32 + i * 49]} />
+        <Callouts
+          notes={notes}
+          point={(i) => [center + ((i % 2 ? 1 : -1) * span(chart.values[i])) / 2, 32 + i * 49, stages[i]]}
+        />
       </>
     );
   }
@@ -418,7 +437,8 @@ function ChartMarks({
             pathLength="1"
             points={chart.guide.map(([a, b]) => `${x(a)},${y(b)}`).join(' ')}
             fill="none"
-            stroke={colors.gold}
+            color={colors.gold}
+            stroke="currentColor"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -447,7 +467,7 @@ function ChartMarks({
           notes={notes}
           point={(i, series) => {
             const [a, b] = (series && chart.guide ? chart.guide : chart.points)[i];
-            return [x(a), y(b)];
+            return [x(a), y(b), series || i === chart.highlight ? colors.gold : colors.blue];
           }}
         />
       </>
@@ -484,14 +504,14 @@ function ChartMarks({
                   cx={x(values[i])}
                   cy={y(i)}
                   r="5"
-                  fill={series ? colors.slate : colors.blue}
+                  fill={series ? colors.violet : colors.blue}
                 />
                 <text
                   x={x(values[i])}
                   y={y(i) + (series ? 20 : -10)}
                   textAnchor="middle"
                   className={styles.valueLabel}
-                  style={{ color: series ? colors.slate : colors.blue }}
+                  style={{ color: series ? colors.violet : colors.blue }}
                 >
                   {values[i]}%
                 </text>
@@ -499,7 +519,10 @@ function ChartMarks({
             ))}
           </g>
         ))}
-        <Callouts notes={notes} point={(i, series) => [x(chart.series[series][i]), y(i)]} />
+        <Callouts
+          notes={notes}
+          point={(i, series) => [x(chart.series[series][i]), y(i), series ? colors.violet : colors.blue]}
+        />
       </>
     );
   }
@@ -542,7 +565,8 @@ function ChartMarks({
               className={styles.trace}
               pathLength="1"
               points={cumulative.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
-              stroke={colors.gold}
+              color={colors.gold}
+              stroke="currentColor"
               strokeWidth="2.6"
               fill="none"
             />
@@ -577,7 +601,7 @@ function ChartMarks({
                   width="108"
                   height="56"
                   rx="4"
-                  fill={colors.slate}
+                  fill={v < 0 ? colors.pink : colors.blue}
                   opacity={0.09 + (0.3 * Math.abs(v)) / max}
                 />
                 <text x={x(j)} y={y(i) + 5} textAnchor="middle">
@@ -616,7 +640,7 @@ function ChartMarks({
                 width="84"
                 height="37"
                 rx="4"
-                fill={value < 0 ? colors.slate : colors.blue}
+                fill={value < 0 ? colors.pink : colors.blue}
                 opacity={0.09 + Math.abs(value) * 0.31}
               />
               <text x={171 + column * 91} y={56 + index * 42} textAnchor="middle">
@@ -652,10 +676,14 @@ export default function StrategyChart({
     >
       <defs>
         <linearGradient id={gradient} x2="0%" y2="100%">
-          <stop stopColor={colors.blue} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={colors.blue} stopOpacity="0.025" />
+          <stop
+            stopColor={chart.type === 'line' ? colors[chart.series[0].color ?? 'blue'] : colors.blue}
+            stopOpacity=".25"
+          />
+          <stop offset="100%" stopColor="var(--plot-field)" stopOpacity="0" />
         </linearGradient>
       </defs>
+      <rect x="0" y="-8" width="530" height="234" rx="6" fill="var(--plot-field)" />
       <ChartMarks chart={chart} label={label} gradient={gradient} notes={notes} />
     </svg>
   );
