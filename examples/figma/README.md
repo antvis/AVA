@@ -1,0 +1,199 @@
+# Figma file → AVA
+
+Read one authorized Figma Design or FigJam file into AVA's DuckDB engine, then analyze its pages, layers, components, styles, comments, and version history with natural language. The connector calls only the Figma REST read endpoints `GET /v1/files/:key`, `GET /v1/files/:key/comments`, and `GET /v1/files/:key/versions`. It never exposes a write, comment-post, or delete operation, so a model routed through AVA cannot modify the source file.
+
+## Platform research and authorization
+
+Figma is a design collaboration workspace. A file contains pages and a node tree; instances reference reusable components and component sets; nodes reference local styles; comments carry review threads and resolution state; versions record file history. These objects support design-system adoption and design-review analysis.
+
+Official references:
+
+- [Figma REST API](https://developers.figma.com/docs/rest-api/)
+- [Authentication](https://developers.figma.com/docs/rest-api/authentication/)
+- [Scopes](https://developers.figma.com/docs/rest-api/scopes/)
+- [Rate limits](https://developers.figma.com/docs/rest-api/rate-limits/)
+- [File endpoints](https://developers.figma.com/docs/rest-api/file-endpoints/)
+- [Comments](https://developers.figma.com/docs/rest-api/comments-endpoints/)
+- [Version history](https://developers.figma.com/docs/rest-api/version-history-endpoints/)
+
+Create a personal or plan access token with these scopes:
+
+| Scope | Used for |
+| --- | --- |
+| `file_content:read` | File JSON, pages, nodes, components, styles |
+| `file_comments:read` | Comment threads |
+| `file_versions:read` | Version history |
+
+The token's user must have access to the target file. A token with write scopes is still read-only through this connector because only the three GET endpoints above are called. The connector does not implement an OAuth callback or automatic refresh; pass a personal or plan access token.
+
+**Rate limits matter for Figma.** Tier 1 file reads are limited to about 20 requests per month for Viewer/Collaborator seats (Starter-plan files can be lower), while Dev/Full seats receive per-minute limits. This connector makes one file request, one optional comment request, and a bounded number of version-history requests per load. Use a Dev or Full seat for repeated work; avoid loading the same file repeatedly during development.
+
+## Setup
+
+Requires Node.js 22.13+. From the repository root:
+
+```sh
+npm install
+npm run build
+```
+
+If npm fails while resolving the existing development peer dependency tree, the tested local workaround is `npm install --legacy-peer-deps`.
+
+Create an untracked `.env.local` at the repository root:
+
+```dotenv
+FIGMA_FILE=<file-key-or-figma-url>
+FIGMA_TOKEN=<personal-or-plan-access-token>
+OPENAI_API_KEY=<model API key>
+OPENAI_MODEL=<model available from your provider>
+OPENAI_BASE_URL=<optional OpenAI-compatible endpoint>
+```
+
+`.env.local` is ignored by Git. AVA does not implicitly load it: the commands below use Node's explicit `--env-file`. A token in `options.token` overrides `FIGMA_TOKEN`. The file can be a key, a branch key, or a `figma.com/design|file|proto|board` URL; the URL's `node-id` parameter is ignored because the whole file is loaded.
+
+### SDK
+
+```javascript
+import { AVA } from '@antv/ava';
+
+const ava = new AVA({ llm: {
+  model: process.env.OPENAI_MODEL,
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: process.env.OPENAI_BASE_URL,
+} });
+try {
+  await ava.source({ type: 'figma', options: { file: process.env.FIGMA_FILE } });
+  console.log(await ava.schema());
+  const result = await ava.analyze('统计每个组件被实例化的次数，并找出从未使用的组件');
+  console.table(result.data);
+} finally {
+  await ava.dispose();
+}
+```
+
+The model is required for natural-language analysis, but loading, schema discovery, and direct SQL do not call a model. The connector works with the Node.js DuckDB engine, not the browser, Python, or JavaScript engines.
+
+### CLI
+
+Replace the file in `source.json` with your own, leaving the token in the environment:
+
+```sh
+node --env-file=.env.local lib/cli/index.js source @examples/figma/source.json
+node lib/cli/index.js schema <datasetId>
+node lib/cli/index.js analyze <datasetId> "统计每个组件被实例化的次数"
+node lib/cli/index.js dispose <datasetId>
+```
+
+A Figma file link is detected automatically:
+
+```sh
+node --env-file=.env.local lib/cli/index.js source "https://www.figma.com/design/<key>/<name>"
+```
+
+## Supported objects and data semantics
+
+The source exposes eight DuckDB tables. `nodes` excludes the document root and pages; page rows live in `pages`.
+
+| Table | Columns | Meaning |
+| --- | --- | --- |
+| `file_info` | `file_key`, `name`, `version`, `last_modified`, `editor_type`, `role`, `link_access`, `schema_version`, `main_file_key` | One row for the loaded file or branch. |
+| `pages` | `page_id`, `name`, `page_index` | One row per page. |
+| `nodes` | `node_id`, `page_id`, `page_name`, `parent_id`, `depth`, `frame_id`, `frame_name`, `name`, `node_type`, `visible`, `locked`, `x`, `y`, `width`, `height`, `component_id`, `component_key`, `component_name`, `component_set_id`, `component_set_name`, `in_component_definition`, `characters`, `font_family`, `font_size`, `font_weight`, `fill_style_id`, `stroke_style_id`, `text_style_id`, `effect_style_id`, `grid_style_id` | Every scene node. `depth` starts at 1 for a page's top-level objects. `frame_id/name` is the nearest FRAME/COMPONENT/COMPONENT_SET ancestor, falling back to the page's top-level object. |
+| `components` | `node_id`, `component_key`, `name`, `description`, `component_set_id`, `component_set_name`, `remote`, `page_id`, `page_name` | Component definitions and referenced remote components. Unused local components are included. |
+| `component_sets` | `node_id`, `set_key`, `name`, `description`, `remote`, `page_id`, `page_name` | Component sets (variant groups). |
+| `styles` | `style_id`, `style_key`, `name`, `description`, `style_type`, `remote` | Local and referenced styles: `FILL`, `TEXT`, `EFFECT`, `GRID`. |
+| `comments` | `comment_id`, `parent_id`, `thread_id`, `is_reply`, `message`, `author_id`, `author_handle`, `created_at`, `resolved_at`, `is_resolved`, `resolution_hours`, `order_id`, `node_id`, `node_name`, `page_id`, `page_name`, `x`, `y`, `reactions` | Comment threads. `resolution_hours` is derived for resolved root comments; replies have null. |
+| `versions` | `version_id`, `created_at`, `label`, `description`, `author_id`, `author_handle` | Paginated version history. |
+
+Conversion rules:
+
+- `INSTANCE.componentId` is resolved through the file's component map; `component_name`, `component_key`, and component-set fields are null when a referenced remote component is absent from that map.
+- `in_component_definition` is true for descendants of `COMPONENT` and `COMPONENT_SET`. Component usage queries should exclude those nodes to avoid counting a design system's internal structure as product usage.
+- `nodes.name` is the layer name; `component_name` is the component definition name. They can differ when an instance layer is renamed.
+- Text nodes expose `characters` and basic typography (`font_family`, `font_size`, `font_weight`). FigJam sticky notes expose `characters` without text-style fields.
+- Style references are IDs into `styles`; fill colors, gradients, and effect parameters are not expanded into separate columns.
+- Comment positions use `client_meta`: frame-relative comments expose `node_id` plus x/y; canvas and region comments expose x/y. `node_name`, `page_id`, and `page_name` are resolved from the node table when possible.
+- Timestamps are UTC `TIMESTAMP` values. `lastModified`, comment times, and version times are normalized from ISO 8601.
+- Unknown node types are preserved as text; categorical columns use DuckDB `ENUM` values plus any type observed in the file.
+- Editor types other than `figma` and `figjam` fail the load. FigJam files expose the same generic node, text, comment, and version tables; connector relationships are not modeled.
+
+## Reliability and limits
+
+| Option | Default | Range / behavior |
+| --- | --- | --- |
+| `file` | Required | File key, branch key, or a `figma.com/design|file|proto|board` URL. |
+| `token` | `FIGMA_TOKEN` | Personal or plan access token. |
+| `includeComments` | `true` | Set false to skip the comment request and leave `comments` empty. |
+| `includeVersions` | `true` | Set false to skip version history and leave `versions` empty. |
+| `maxNodes` | 50,000 | 1–200,000. Exceeding it fails the load. |
+| `maxComments` | 10,000 | 1–50,000. The comments endpoint is not paginated; exceeding it fails. |
+| `maxVersions` | 500 | 1–5,000. Version history is followed through `pagination.next_page`. |
+| `timeoutMs` | 60,000 | 1–110,000 ms for the whole load, including retries and pagination. |
+| `maxRetries` | 2 | 0–5 for transient failures only. |
+
+Limits and failure behavior:
+
+- A single response is capped at 64 MiB and the whole load at 128 MiB. The expanded snapshot is capped at 64 MiB of UTF-8 JSON and 2,000,000 cells. Exceeding a limit cancels the read and fails the load; rows are never silently truncated.
+- Duplicate node, comment, or version IDs fail the load. Missing required fields, invalid timestamps, non-finite geometry, and unsupported editor types fail closed.
+- HTTP 429 honors `Retry-After` within the overall deadline and reports Figma's plan tier and seat-limit type. 5xx and network failures receive bounded backoff. 400/401/403/404 are not retried and include status-specific guidance.
+- The configured token is redacted from diagnostic strings and nested error properties. Redirects are refused so the token is never sent to another host.
+- Comments are returned as one array by the official API; the connector applies a record cap rather than assuming pagination. Versions are paginated with the documented `next_page` link.
+- This is a load-time snapshot, not live synchronization. The file, comments, and versions are read sequentially, so avoid editing the source while loading. `file_info.version` can be used to compare loads.
+
+## Reproduce the two business examples
+
+The checked-in `fixture.json` contains a synthetic Figma response with three pages, 22 nodes, six components, one component set, four styles, eight comments, and three versions. Run the full loader → DuckDB path without a Figma account:
+
+```sh
+npm run build
+node examples/figma/analyze.mjs --fixture
+```
+
+This mode replaces `fetch` only inside the example process, serves the checked-in fixture, and asserts exact SQL results. It does not require a token or network.
+
+To run against a real file, set `FIGMA_FILE` and `FIGMA_TOKEN`, then use:
+
+```sh
+node --env-file=.env.local examples/figma/analyze.mjs --verify-only
+```
+
+The real-file mode prints the component usage, comment health, author distribution, and version months; expected values depend on your file. With a model configured, omit `--verify-only` to run the two natural-language examples.
+
+1. **Component usage:** how many times is each component instantiated on product pages, excluding instances inside component definitions? Which defined components are never used?
+2. **Comment health:** how many root comments are there, how many are resolved, what is the resolution rate, and what is the average resolution duration? Who comments most?
+
+The fixture's verified results:
+
+| Example | Result |
+| --- | --- |
+| Component usage | `Button/Primary` 4, `Card` 2, `Input` 2, `Badge` 0, `Button/Secondary` 0, `Icon` 0 |
+| Comment health | 6 root comments, 2 resolved, 33.3% resolution rate, 12.0 hours average |
+| Comment authors | Alice 3, Bob 2, Carol 1 |
+| Version months | 2026-01 1, 2026-02 1, 2026-03 1 |
+
+## Tests
+
+Offline tests use mocked Figma REST responses and a real in-memory DuckDB; no network or credentials are needed:
+
+```sh
+npx vitest run figma
+```
+
+They cover URL parsing, authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, and the two business queries.
+
+A live Figma read has not been performed in this checkout because no account/token was available. The checked-in fixture is validated against the official REST response shapes, and the end-to-end SQL assertions pass; live comments, versions, remote component resolution, and real 429 behavior remain unverified.
+
+Do not commit credentials, real file keys, or private source records. In a real deployment, confirm which data/schema/profile the configured model receives before using business data; these examples use only synthetic records.
+
+## Known limitations
+
+- One file per source; no team, project, folder, or multi-file discovery.
+- No writes, comment posting, deletion, or synchronization.
+- Variables and cross-file library analytics require Enterprise plan features and are not part of this version.
+- Images, screenshots, Dev resources, webhooks, and activity logs are not read.
+- Slides, Make, and Sites files are not supported by the file JSON endpoint used here.
+- Large files fail closed at the node/response/snapshot limits; page- or frame-scoped loading is not implemented.
+- Remote/library component names and keys can be unavailable when the file's component map does not include them.
+- Fill colors, gradients, and effect parameters are not expanded; only style references are exposed.
+- FigJam diagrams expose generic nodes and text, not connector semantics.
+- Comments and versions are read separately from the file snapshot and are not version-scoped.

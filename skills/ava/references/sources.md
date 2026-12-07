@@ -198,3 +198,22 @@ digits, `NUMERIC` decimals and temporal types keep their exact string forms.
 ## GitHub
 
 Load GitHub issues and pull requests with the DuckDB engine. See the [GitHub source documentation](https://ava.antv.vision/documentation/data/sources/#github) for available data and connection options.
+
+## Figma
+
+Load one Figma Design or FigJam file with the DuckDB engine:
+
+```json
+{
+  "type": "figma",
+  "options": { "file": "https://www.figma.com/design/<key>/<name>" }
+}
+```
+
+Set `FIGMA_TOKEN` to a personal or plan access token with `file_content:read`, `file_comments:read` and `file_versions:read`; the token's user must have access to the file. A file key or branch key works in `file`. The `node-id` query parameter is ignored because the whole file is loaded.
+
+The source exposes `file_info`, `pages`, `nodes`, `components`, `component_sets`, `styles`, `comments` and `versions`. `nodes.in_component_definition` is true inside component definitions; exclude those instances when measuring product usage. Remote components absent from the file's component map keep only `component_id`. Comments expose thread/reply state and derived `resolution_hours` for resolved roots. Versions are paginated. Timestamps are UTC; style references point into `styles` without expanding paints.
+
+Options: `includeComments` and `includeVersions` default true; `maxNodes` 50,000, `maxComments` 10,000, `maxVersions` 500, `timeoutMs` 60,000 and `maxRetries` 2. Limits fail instead of truncating. Tier 1 file reads are heavily limited for Viewer/Collaborator seats (about 20 per month), so use a Dev or Full seat for repeated work. Only the file, comment and version GET endpoints are called; there are no writes or synchronization.
+
+See [examples/figma](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, offline fixture mode, and two business examples. A live Figma read was not available in this checkout.

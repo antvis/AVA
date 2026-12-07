@@ -1,0 +1,13 @@
+{
+  "type": "figma",
+  "options": {
+    "file": "<file-key-or-figma-url>",
+    "includeComments": true,
+    "includeVersions": true,
+    "maxNodes": 50000,
+    "maxComments": 10000,
+    "maxVersions": 500,
+    "timeoutMs": 60000,
+    "maxRetries": 2
+  }
+}
