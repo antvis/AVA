@@ -7,7 +7,10 @@ vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
   generateText: vi.fn(),
 }));
-vi.mock('../src/util/model', () => ({ languageModel: vi.fn() }));
+vi.mock('../src/util/model', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/util/model')>()),
+  languageModel: vi.fn(),
+}));
 
 const data = [{ value: 2 }, { value: 4 }];
 let ava: AVA;

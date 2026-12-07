@@ -47,6 +47,8 @@ export interface AVAConfig {
   llm: LLMConfig;
   /** Engine selection and options (defaults to the DuckDB engine when omitted) */
   engine?: EngineConfig;
+  /** Language tag for generated human-readable content; omitted lets the model choose from context. */
+  outputLanguage?: string;
 }
 
 // Data contracts keep input defaults optional and normalized outputs explicit.

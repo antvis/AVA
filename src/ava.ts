@@ -12,6 +12,7 @@ import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
 import { serializeError } from './util/error';
+import { withOutputLanguage } from './util/model';
 import { throwIfAborted } from './util/abort';
 
 import type { LanguageModelUsage } from 'ai';
@@ -64,7 +65,7 @@ export class AVA extends EventEmitter {
 
   constructor(config: AVAConfig) {
     super();
-    this.llmConfig = config.llm;
+    this.llmConfig = withOutputLanguage(config.llm, config.outputLanguage);
     this.engineConfig = config.engine ?? { type: 'duckdb' };
   }
 

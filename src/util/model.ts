@@ -1,5 +1,7 @@
-import { createGateway } from 'ai';
+import { createGateway, wrapLanguageModel } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
+
+import { outputLanguageMiddleware, normalizeOutputLanguage } from '../middleware/output-language';
 
 import type { LanguageModel } from 'ai';
 import type { LLMConfig } from '../types';
@@ -11,4 +13,11 @@ export function languageModel(llm: LLMConfig): Exclude<LanguageModel, string> {
     return createGateway({ apiKey: llm.apiKey, baseURL: llm.baseURL })(llm.model);
   }
   return createOpenAI({ apiKey: llm.apiKey, baseURL: llm.baseURL }).chat(llm.model);
+}
+
+/** Wrap the configured model with the instance-level output language policy. */
+export function withOutputLanguage(llm: LLMConfig, value?: string): LLMConfig {
+  const language = normalizeOutputLanguage(value);
+  if (!language) return llm;
+  return { ...llm, model: wrapLanguageModel({ model: languageModel(llm), middleware: outputLanguageMiddleware(language) }) };
 }
