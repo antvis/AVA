@@ -137,7 +137,7 @@
 .question h3 {
   margin: 0;
   color: #1d1d20;
-  font-size: clamp(22px, 2.1vw, 28px);
+  font-size: clamp(22px, 2.1vw, 27px);
   line-height: 1.18;
   font-weight: 650;
   letter-spacing: -0.035em;
