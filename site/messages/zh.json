@@ -598,5 +598,226 @@
     "readChinese": "阅读中文原文",
     "pending": "内容待补充。",
     "edit": "在 GitHub 编辑本文"
+  },
+  "AnalysisStrategies": {
+    "title": "从业务问题找到分析证据",
+    "description": "AVA Skill 内置 6 类分析策略和 30 种方法。Agent 根据业务问题和每一步得到的证据，决定接下来怎么查。",
+    "exploreMethods": "查看分析策略与方法",
+    "chooseStrategy": "选择分析策略",
+    "pause": "暂停自动轮播",
+    "play": "开启自动轮播",
+    "exampleQuestion": "示例问题",
+    "exampleData": "示例数据",
+    "methodPipeline": "分析方法流水线",
+    "chartLabels": {
+      "week1": "第 1 周",
+      "week2": "第 2 周",
+      "week3": "第 3 周",
+      "week4": "第 4 周",
+      "week5": "第 5 周",
+      "week6": "第 6 周",
+      "previous": "上期",
+      "current": "本期",
+      "west": "西区",
+      "east": "东区",
+      "north": "北区",
+      "paid": "付费渠道",
+      "direct": "直接访问",
+      "referral": "转介渠道",
+      "fri": "周五",
+      "sat": "周六",
+      "sun": "周日",
+      "mon": "周一",
+      "tue": "周二",
+      "app": "App",
+      "mobileWeb": "移动网页",
+      "desktop": "桌面端",
+      "traffic": "访问规模",
+      "conversion": "转化率",
+      "browse": "浏览",
+      "cart": "加购",
+      "checkout": "开始结账",
+      "payment": "付款",
+      "low": "提高 2 个百分点",
+      "baseCase": "提高 5 个百分点",
+      "high": "提高 8 个百分点",
+      "newMobile": "移动端新客",
+      "newDesktop": "桌面端新客",
+      "returnMobile": "移动端老客",
+      "returnDesktop": "桌面端老客",
+      "otherUsers": "其余用户",
+      "volume": "销量",
+      "discount": "折扣",
+      "visits": "访问量",
+      "rating": "评分",
+      "overall": "整体",
+      "essentials": "日用品",
+      "accessories": "配饰",
+      "electronics": "电子产品"
+    },
+    "strategies": {
+      "attribution": {
+        "name": "变化归因",
+        "question": "本月净销售额为何下降？",
+        "steps": {
+          "change": {
+            "name": "显著变化分析",
+            "action": "对比两个完整周期，确认跌幅",
+            "chartTitle": "每周净销售额（千美元）",
+            "metric": "−12.5%",
+            "finding": "两期净销售额从 112 万美元降至 98 万美元，后两周的差距更大。"
+          },
+          "contribution": {
+            "name": "变动贡献分析",
+            "action": "按区域拆解，定位主要下滑来源",
+            "chartTitle": "区域净销售额贡献（千美元）",
+            "metric": "西区 −16 万",
+            "finding": "西区减少 16 万美元，东区增长抵消了部分跌幅。各区贡献合计净减 14 万美元。"
+          },
+          "drilldown": {
+            "name": "递归下钻分析",
+            "action": "聚焦西区，继续按渠道拆解",
+            "chartTitle": "西区渠道变动（千美元）",
+            "metric": "付费渠道 −12 万",
+            "finding": "付费渠道贡献了西区降幅的 75%。可继续核对该渠道的流量和转化。"
+          }
+        }
+      },
+      "insight": {
+        "name": "主动洞察",
+        "question": "最近的订单里有什么变化值得关注？",
+        "steps": {
+          "trend": {
+            "name": "持续趋势分析",
+            "action": "检查订单增长是否连续",
+            "chartTitle": "整体订单量指数（首周 = 100）",
+            "metric": "+16%",
+            "finding": "5 周内，整体订单量指数从 100 连续升至 116。"
+          },
+          "divergence": {
+            "name": "趋势分化分析",
+            "action": "对照整体趋势和各区走势",
+            "chartTitle": "分区订单量指数（首周 = 100）",
+            "metric": "东区 +28% / 西区 −9%",
+            "finding": "整体上升的同时，东区订单量增幅达到 28%，西区反而下降 9%。"
+          },
+          "breakpoint": {
+            "name": "变化点分析",
+            "action": "定位东区增长加速的时间",
+            "chartTitle": "东区订单量指数（首周 = 100）",
+            "metric": "第 3 周",
+            "finding": "东区订单量在第 3 周明显跳升，之后维持在更高水平。可核对同期活动。"
+          }
+        }
+      },
+      "anomaly": {
+        "name": "异常诊断",
+        "question": "这个周一的订单低得反常吗？",
+        "steps": {
+          "baseline": {
+            "name": "动态基线异常检测",
+            "action": "用可比的历史周一建立基线",
+            "chartTitle": "周一订单量与常见波动范围",
+            "metric": "低于下限 88 单",
+            "finding": "这个周一有 812 单，低于 900–1,060 单的示例基线区间。"
+          },
+          "persistent": {
+            "name": "持续异常分析",
+            "action": "核对相邻日期的可比基线",
+            "chartTitle": "异常前后每日订单量",
+            "metric": "连续 3 天",
+            "finding": "从周六到周一连续 3 天低于对应基线下限，周二回到正常范围。"
+          },
+          "impact": {
+            "name": "异常影响量分析",
+            "action": "按渠道核算相对基线的缺口",
+            "chartTitle": "各渠道订单量缺口（单）",
+            "metric": "−513 单",
+            "finding": "三天合计比基线少 513 单，其中 App 的缺口为 348 单。"
+          }
+        }
+      },
+      "opportunity": {
+        "name": "机会发现",
+        "question": "优先优化哪一步，可能带来更多付款？",
+        "steps": {
+          "quadrant": {
+            "name": "象限分析",
+            "action": "交叉查看访问规模与转化表现",
+            "chartTitle": "访问规模与付款转化率",
+            "metric": "移动端",
+            "finding": "移动端访问量高、转化率低，值得查看它的下单漏斗。"
+          },
+          "funnel": {
+            "name": "漏斗瓶颈分析",
+            "action": "查看各步转化，定位高意向流失",
+            "chartTitle": "移动端下单漏斗（人数）",
+            "metric": "结账到付款 56%",
+            "finding": "2,500 人开始结账，1,400 人完成付款，结账后流失 1,100 人。"
+          },
+          "scenario": {
+            "name": "机会影响量估算",
+            "action": "按不同转化假设估算新增订单",
+            "chartTitle": "各情景预计新增付款订单",
+            "metric": "+125 单",
+            "finding": "结账人数保持 2,500、付款率提高 5 个百分点的情景下，预计多 125 笔付款。"
+          }
+        }
+      },
+      "segment": {
+        "name": "群体发现",
+        "question": "哪类用户的付款转化率持续偏低？",
+        "steps": {
+          "subgroup": {
+            "name": "特殊子群体发现",
+            "action": "按设备和新老客划分候选群体",
+            "chartTitle": "用户群体付款转化率",
+            "metric": "移动端新客 3.2%",
+            "finding": "样本充足的候选组中，移动端新客的付款转化率最低。"
+          },
+          "lift": {
+            "name": "群体 Lift 分析",
+            "action": "衡量目标群体与其余用户的差异",
+            "chartTitle": "移动端新客与其余用户的付款转化率",
+            "metric": "−36% Lift",
+            "finding": "移动端新客转化率为 3.2%，其余用户为 5.0%，相差 1.8 个百分点。"
+          },
+          "stability": {
+            "name": "群体稳定性分析",
+            "action": "固定群体定义，跨周期复核",
+            "chartTitle": "两组用户的每周付款转化率（%）",
+            "metric": "连续 3 周",
+            "finding": "在三个复核周里，移动端新客的转化率都低于其余用户。"
+          }
+        }
+      },
+      "driver": {
+        "name": "驱动因素",
+        "question": "折扣和销量的关系有多稳定？",
+        "steps": {
+          "correlation": {
+            "name": "多变量相关分析",
+            "action": "筛查与销量相关的候选因素",
+            "chartTitle": "候选变量的 Pearson 相关系数",
+            "metric": "折扣与销量 0.68",
+            "finding": "示例中折扣与销量的线性相关最高，可进一步查看这段关系的形态。"
+          },
+          "nonlinear": {
+            "name": "非线性关联分析",
+            "action": "用散点和分箱查看关系形态",
+            "chartTitle": "折扣与销量分布",
+            "metric": "高折扣段趋于平缓",
+            "finding": "高折扣段的分箱均值趋于平缓，值得按商品类别进一步检查。"
+          },
+          "stratified": {
+            "name": "分层关联分析",
+            "action": "按商品类别复核相关方向与强度",
+            "chartTitle": "各品类的折扣与销量相关系数",
+            "metric": "相关系数 0.04–0.58",
+            "finding": "日用品和电子产品的关联强度相差明显，后续可按品类验证折扣效果。"
+          }
+        }
+      }
+    }
   }
 }
