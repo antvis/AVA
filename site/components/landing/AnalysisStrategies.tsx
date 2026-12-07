@@ -1,11 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { SectionLink } from './Section';
 import { strategies } from './analysisStrategyExamples';
 import StrategyChart from './StrategyChart';
 import styles from './AnalysisStrategies.module.css';
+
+const strategyIcons: Record<string, string> = {
+  attribution: 'M3 5h4v6H3z M10 8h4v4h-4z M17 11h4v7h-4z M7 8h3m4 3h3',
+  insight: 'm3 16 5-6 4 3 8-8 M15 5h5v5',
+  anomaly: 'M2 12h5l3-7 4 14 3-7h5',
+  opportunity: 'M4 4h16l-6 7v6l-4 3v-9z',
+  segment: 'M14 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Zm7 0a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Z',
+  driver: 'M4 7h6m4 0h6M4 17h10m4 0h2 M10 4v6m6 4v6',
+};
 
 export default function AnalysisStrategies() {
   const t = useTranslations('AnalysisStrategies');
@@ -14,6 +23,7 @@ export default function AnalysisStrategies() {
   const [position, setPosition] = useState({ strategy: 0, step: 0 });
   const [autoplay, setAutoplay] = useState(true);
   const [visible, setVisible] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
   const [hovered, setHovered] = useState(false);
   const strategy = strategies[position.strategy];
   const step = strategy.steps[position.step];
@@ -37,6 +47,7 @@ export default function AnalysisStrategies() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting && entry.intersectionRatio >= 0.45;
+        if (inView) setHasEntered(true);
         updateVisibility();
       },
       { threshold: 0.45 }
@@ -60,9 +71,9 @@ export default function AnalysisStrategies() {
     });
   }
 
-  function select(strategyIndex: number, stepIndex: number) {
+  function select(next: { step: number; strategy?: number }) {
     setAutoplay(false);
-    setPosition({ strategy: strategyIndex, step: stepIndex });
+    setPosition((current) => ({ ...current, ...next }));
   }
 
   return (
@@ -70,6 +81,7 @@ export default function AnalysisStrategies() {
       id="analysis-strategies"
       aria-labelledby="analysis-strategies-title"
       className={styles.section}
+      data-presented={hasEntered}
       onFocusCapture={(event) => {
         if (!playRef.current?.contains(event.target)) setAutoplay(false);
       }}
@@ -87,16 +99,40 @@ export default function AnalysisStrategies() {
 
       <div className={styles.showcase}>
         <div className={styles.toolbar}>
-          <div className={styles.strategies} role="group" aria-label={t('chooseStrategy')}>
+          <div
+            className={styles.strategies}
+            role="group"
+            aria-label={t('chooseStrategy')}
+            style={
+              {
+                '--active-column': position.strategy,
+                '--compact-column': position.strategy % 3,
+                '--compact-row': Math.floor(position.strategy / 3),
+              } as CSSProperties
+            }
+          >
             {strategies.map(({ id }, index) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={index === position.strategy}
                 aria-controls="analysis-strategy-stage"
-                onClick={() => select(index, 0)}
+                onClick={() => select({ strategy: index, step: 0 })}
               >
-                {t(`strategies.${id}.name`)}
+                <svg
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={strategyIcons[id]} />
+                </svg>
+                <span>{t(`strategies.${id}.name`)}</span>
               </button>
             ))}
           </div>
@@ -132,7 +168,11 @@ export default function AnalysisStrategies() {
               <p>{t('exampleQuestion')}</p>
               <h3>{t(`${strategyKey}.question`)}</h3>
             </div>
-            <ol className={styles.pipeline} aria-label={t('methodPipeline')}>
+            <ol
+              className={styles.pipeline}
+              aria-label={t('methodPipeline')}
+              style={{ '--active-step': position.step, '--step-count': strategy.steps.length } as CSSProperties}
+            >
               {strategy.steps.map(({ id }, index) => (
                 <li key={id}>
                   <button
@@ -140,7 +180,7 @@ export default function AnalysisStrategies() {
                     data-state={index === position.step ? 'current' : index < position.step ? 'complete' : 'upcoming'}
                     aria-pressed={index === position.step}
                     aria-controls="analysis-strategy-evidence"
-                    onClick={() => select(position.strategy, index)}
+                    onClick={() => select({ step: index })}
                   >
                     <span className={styles.stepNumber} aria-hidden="true">
                       {index + 1}
@@ -165,25 +205,25 @@ export default function AnalysisStrategies() {
             </ol>
           </div>
 
-          <figure id="analysis-strategy-evidence" className={styles.evidence} key={`${strategy.id}-${step.id}`}>
-            <div className={styles.evidenceBody}>
+          <figure id="analysis-strategy-evidence" className={styles.evidence}>
+            <div key={step.id}>
               <div className={styles.chartHeader}>
-                <div>
-                  <p>{t('exampleData')}</p>
-                  <strong>{t(`${stepKey}.chartTitle`)}</strong>
-                </div>
-                <span>{t(`${stepKey}.metric`)}</span>
+                <strong>{t(`${stepKey}.chartTitle`)}</strong>
+                <small>{t('exampleData')}</small>
               </div>
-              <div className={styles.legend}>
-                {step.chart.type === 'line' &&
-                  step.chart.series.map(
-                    ({ label, color }) =>
-                      label && (
-                        <span key={label} data-color={color}>
-                          {t(`chartLabels.${label}`)}
-                        </span>
-                      )
-                  )}
+              <div className={styles.readout}>
+                <strong className={styles.metric}>{t(`${stepKey}.metric`)}</strong>
+                <div className={styles.legend}>
+                  {step.chart.type === 'line' &&
+                    step.chart.series.map(
+                      ({ label, color }) =>
+                        label && (
+                          <span key={label} data-color={color}>
+                            {t(`chartLabels.${label}`)}
+                          </span>
+                        )
+                    )}
+                </div>
               </div>
               <StrategyChart
                 chart={step.chart}
@@ -200,7 +240,7 @@ export default function AnalysisStrategies() {
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>{t(`${stepKey}.finding`)}</span>
+              <span key={step.id}>{t(`${stepKey}.finding`)}</span>
             </figcaption>
           </figure>
           <span className={styles.srOnly} aria-live={autoplay ? 'off' : 'polite'} aria-atomic="true">

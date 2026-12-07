@@ -71,6 +71,9 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
         {chart.series.map(({ values, color = 'blue' }, index) => (
           <g key={index} fill={colors[color]}>
             <polyline
+              className={styles.trace}
+              pathLength="1"
+              style={{ animationDelay: `${index * 55}ms` }}
               points={values.map((value, i) => `${x(i)},${y(value)}`).join(' ')}
               fill="none"
               stroke={colors[color]}
@@ -80,6 +83,8 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             {values.map((value, i) => (
               <circle
                 key={i}
+                className={styles.point}
+                style={{ animationDelay: `${60 + (i / (values.length - 1)) * 390}ms` }}
                 cx={x(i)}
                 cy={y(value)}
                 r={i === marker ? 5 : 2.8}
@@ -130,6 +135,11 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
             <g key={key}>
               {!last && <path d={`M${x + 23} ${y(total)}h${slot - 46}`} stroke="#7990ae" strokeDasharray="3 3" />}
               <rect
+                className={styles.column}
+                style={{
+                  transformOrigin: delta < 0 ? 'center top' : 'center bottom',
+                  animationDelay: `${index * 55}ms`,
+                }}
                 x={x - 23}
                 y={y(Math.max(start, total))}
                 width={46}
@@ -175,6 +185,11 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
                 {label(key)}
               </text>
               <rect
+                className={styles.bar}
+                style={{
+                  transformOrigin: value < 0 ? 'right center' : 'left center',
+                  animationDelay: `${index * 50}ms`,
+                }}
                 x={Math.min(x(value), x(0))}
                 y={y - 11}
                 width={Math.abs(x(value) - x(0))}
@@ -204,7 +219,7 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
       const y = 19 + index * 49;
       const color = [colors.blue, colors.blue, colors.gold, colors.mint][index];
       return (
-        <g key={key}>
+        <g key={key} className={styles.layer} style={{ animationDelay: `${index * 65}ms` }}>
           {index < chart.labels.length - 1 && (
             <path
               d={`M${center - bar / 2} ${y + 27}h${bar}L${center + next / 2} ${y + 49}h${-next}Z`}
@@ -239,6 +254,8 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
         {chart.points.map(([a, b], index) => (
           <circle
             key={index}
+            className={styles.point}
+            style={{ animationDelay: `${Math.round((a / 100) * 200)}ms` }}
             cx={x(a)}
             cy={y(b)}
             r={index === chart.highlight ? 7 : 3.8}
@@ -248,6 +265,8 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
         ))}
         {chart.guide && (
           <polyline
+            className={styles.trace}
+            pathLength="1"
             points={chart.guide.map(([a, b]) => `${x(a)},${y(b)}`).join(' ')}
             fill="none"
             stroke={colors.gold}
@@ -271,7 +290,7 @@ function ChartMarks({ chart, label, gradient }: { chart: Chart; label: (key: str
         {label(chart.labels[index])}
       </text>
       {row.map((value, column) => (
-        <g key={chart.labels[column]}>
+        <g key={chart.labels[column]} className={styles.cell} style={{ animationDelay: `${(index + column) * 33}ms` }}>
           {index === 0 && (
             <text x={171 + column * 91} y="19" textAnchor="middle">
               {label(chart.labels[column])}
