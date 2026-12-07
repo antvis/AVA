@@ -25,6 +25,24 @@ function rejectsResponseFormat(error: unknown): boolean {
   );
 }
 
+function combineUsage(first: LanguageModelUsage, second: LanguageModelUsage): LanguageModelUsage {
+  const add = (a?: number, b?: number) => (a == null && b == null ? undefined : (a ?? 0) + (b ?? 0));
+  return {
+    inputTokens: add(first.inputTokens, second.inputTokens),
+    inputTokenDetails: {
+      noCacheTokens: add(first.inputTokenDetails?.noCacheTokens, second.inputTokenDetails?.noCacheTokens),
+      cacheReadTokens: add(first.inputTokenDetails?.cacheReadTokens, second.inputTokenDetails?.cacheReadTokens),
+      cacheWriteTokens: add(first.inputTokenDetails?.cacheWriteTokens, second.inputTokenDetails?.cacheWriteTokens),
+    },
+    outputTokens: add(first.outputTokens, second.outputTokens),
+    outputTokenDetails: {
+      textTokens: add(first.outputTokenDetails?.textTokens, second.outputTokenDetails?.textTokens),
+      reasoningTokens: add(first.outputTokenDetails?.reasoningTokens, second.outputTokenDetails?.reasoningTokens),
+    },
+    totalTokens: add(first.totalTokens, second.totalTokens),
+  };
+}
+
 /** Request a strict schema while allowing compatible providers to return plain JSON. */
 export async function generateStructuredObject<T>(
   llm: LLMConfig,
@@ -41,8 +59,9 @@ export async function generateStructuredObject<T>(
   });
   const options = { output, prompt, abortSignal: signal, maxRetries: llm.maxRetries ?? 3 };
 
+  let firstUsage: LanguageModelUsage | undefined;
   const generate = async (plainText: boolean) => {
-    const { output: value, usage } = await generateText({
+    const result = await generateText({
       ...options,
       model: wrapLanguageModel({
         model,
@@ -54,20 +73,34 @@ export async function generateStructuredObject<T>(
           : repair,
       }),
     });
-    return { output: value, usage };
+
+    if (result.finishReason === 'content-filter') {
+      throw new NoObjectGeneratedError({
+        message: 'No object generated: response was stopped by content filtering.',
+        text: result.text,
+        response: result.finalStep.response,
+        usage: result.usage,
+        finishReason: result.finishReason,
+      });
+    }
+    if (!plainText) firstUsage = result.usage;
+    return { output: result.output, usage: result.usage };
   };
 
   try {
     return await generate(false);
   } catch (error) {
+    const noObject = NoObjectGeneratedError.isInstance(error);
     if (
       signal?.aborted ||
-      (!NoObjectGeneratedError.isInstance(error) &&
-        !NoOutputGeneratedError.isInstance(error) &&
-        !rejectsResponseFormat(error))
+      (noObject && error.finishReason === 'content-filter') ||
+      (!noObject && !NoOutputGeneratedError.isInstance(error) && !rejectsResponseFormat(error))
     ) {
       throw error;
     }
+    if (noObject) firstUsage = error.usage ?? firstUsage;
   }
-  return generate(true);
+
+  const fallback = await generate(true);
+  return { ...fallback, usage: firstUsage ? combineUsage(firstUsage, fallback.usage) : fallback.usage };
 }

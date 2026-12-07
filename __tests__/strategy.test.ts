@@ -5,16 +5,17 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { analyze } from '../src/analysis';
 import { DuckDBSQLDialect } from '../src/query/duckdb-sql';
 
+import type { FinishReason } from 'ai';
 import type { AnalysisEngine } from '../src/types';
 import type { AnalysisEvent } from '../src/event';
 
 const narrative = { queryExplanation: 'Return the constant 1.', conclusion: 'One result.' };
 const execution = { data: [{ value: 1 }], schema: [{ name: 'value', type: 'INTEGER' }], rowCount: 1 };
 
-function response(text: string) {
+function response(text: string, finishReason: FinishReason = 'stop') {
   return {
     content: [{ type: 'text' as const, text }],
-    finishReason: { unified: 'stop' as const, raw: 'stop' },
+    finishReason: { unified: finishReason, raw: finishReason },
     usage: {
       inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
       outputTokens: { total: 5, text: 5, reasoning: 0 },
@@ -151,8 +152,9 @@ describe('directAnalysis', () => {
   });
 
   it.each([
-    ['a missing conclusion', { queryExplanation: narrative.queryExplanation }],
-    ['a punctuation-only conclusion', { ...narrative, conclusion: ': "' }],
+    ['a missing conclusion', response(JSON.stringify({ queryExplanation: narrative.queryExplanation }))],
+    ['a punctuation-only conclusion', response(JSON.stringify({ ...narrative, conclusion: ': "' }))],
+    ['a truncated response', response('', 'length')],
   ])('recovers from %s using the same query result', async (_, invalid) => {
     const { runtime, engine, doGenerate, model, emit } = setup();
     const fallback = {
@@ -161,9 +163,7 @@ describe('directAnalysis', () => {
       limitations: ['Limited sample.', 'Rows truncated.'],
       nextStep: null,
     };
-    doGenerate
-      .mockResolvedValueOnce(response(JSON.stringify(invalid)))
-      .mockResolvedValueOnce(response(JSON.stringify(fallback)));
+    doGenerate.mockResolvedValueOnce(invalid).mockResolvedValueOnce(response(JSON.stringify(fallback)));
 
     await expect(analyze('Give me one', {}, runtime)).resolves.toMatchObject({ text: fallback.conclusion });
     expect(engine.execute).toHaveBeenCalledOnce();
@@ -171,7 +171,18 @@ describe('directAnalysis', () => {
     expect(emit.mock.calls.at(-2)[0].data).toMatchObject({
       limitations: fallback.limitations.join('\n'),
       nextStep: undefined,
+      usage: { inputTokens: 20, outputTokens: 10, totalTokens: 30 },
     });
+  });
+
+  it('stops on content filtering without a text fallback', async () => {
+    const { runtime, doGenerate } = setup();
+    doGenerate.mockResolvedValueOnce(response('', 'content-filter'));
+
+    await expect(analyze('Give me one', {}, runtime)).rejects.toMatchObject({
+      finishReason: 'content-filter',
+    });
+    expect(doGenerate).toHaveBeenCalledOnce();
   });
 
   it.each([
