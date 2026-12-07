@@ -2,6 +2,8 @@ Pass the connection settings for your database to `ava.source()`. See the [data 
 
 ## SQLite
 
+<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> is an embedded relational database.</p>
+
 Open a local SQLite database in read-only mode.
 
 ```typescript
@@ -16,6 +18,8 @@ await ava.source({
 | `path` | `string` | Yes      | Local SQLite database file path. |
 
 ## MySQL
+
+<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> is a general-purpose relational database.</p>
 
 Connect to a database and discover its tables.
 
@@ -42,7 +46,9 @@ await ava.source({
 
 ## seekdb
 
-AVA connects to a [seekdb](https://www.seekdb.ai/) server in read-only mode through DuckDB.
+<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> is a database designed for hybrid search.</p>
+
+AVA connects to a seekdb server in read-only mode through DuckDB.
 
 ```typescript
 await ava.source({
@@ -67,6 +73,8 @@ await ava.source({
 | `ssh` | `SSHOptions` | No | Connection settings for an optional [SSH tunnel](#ssh-options). |
 
 ## PostgreSQL
+
+<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> is an object-relational database.</p>
 
 Connect to a database and discover its tables.
 
@@ -128,6 +136,8 @@ Fields inside `options.ssh`:
 
 ## MongoDB
 
+<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> is a document database.</p>
+
 Load collections from the specified database. Use structured connection fields or supply `connection`, which takes precedence over them.
 
 ```typescript
@@ -156,6 +166,8 @@ await ava.source({
 | `tlsAllowInvalidCertificates` | `boolean` | No       | Allow invalid certificates (testing only, default false).                                                                                                       |
 
 ## SQL Server
+
+<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> is a relational database from Microsoft.</p>
 
 Provide a server hostname and database. Use SQL authentication.
 
@@ -192,6 +204,8 @@ Grant `SELECT` and `VIEW DEFINITION` permissions to the SQL login.
 
 ## Supabase
 
+<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> is a backend platform built on PostgreSQL.</p>
+
 Provide your project reference and a Supabase Management API access token. Your application obtains and refreshes the token.
 
 ```typescript
@@ -214,6 +228,8 @@ await ava.source({
 | `projectRef`  | `string` | Yes      | Project reference (as returned by GET https://api.supabase.com/v1/projects) |
 
 ## ClickHouse
+
+<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> is a columnar database for real-time analytics.</p>
 
 Provide a server endpoint and database. Use `url` or `host`; `url` takes precedence when both are present.
 
@@ -302,6 +318,8 @@ All forwarded fields are optional. Server settings are an extensible, server-ver
 Zstd compression requires Node.js 22.15 or newer in this client. Response compression may conflict with the engine's enforced read-only server settings; leave it disabled unless the server permits it.
 
 ## Snowflake
+
+<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> is a cloud data warehouse.</p>
 
 Use the `snowflake` source and engine in Node.js to analyze tables and views on your Snowflake warehouse. Each source discovers one schema and returns query results to AVA.
 

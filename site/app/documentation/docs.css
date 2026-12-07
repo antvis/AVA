@@ -331,6 +331,16 @@
   text-decoration-color: var(--color-primary);
   text-underline-offset: 4px;
 }
+.docs-database-link {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docs-database-link img {
+  display: inline-block;
+  margin-inline-end: 6px;
+  object-fit: contain;
+  vertical-align: -0.2em;
+}
 .docs-heading-link {
   color: inherit;
   text-decoration: none;
@@ -767,73 +777,23 @@
   color: var(--docs-muted);
   font-size: 12px;
 }
-.docs-source-panorama {
-  container: source-panorama / inline-size;
-  margin-bottom: 20px;
+.docs-source-catalog {
+  container: source-catalog / inline-size;
+  margin-bottom: 24px;
 }
-.docs-source-map {
-  display: grid;
-  grid-template-areas:
-    "files databases"
-    "services databases";
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 12px;
-  padding: 10px;
-  border: 1px solid var(--docs-border);
-  border-radius: 16px;
-  background: var(--color-hover);
-}
-.docs-source-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--source-accent) 22%, var(--color-surface));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--source-accent) 7%, var(--color-surface));
-}
-.docs-source-group[data-category='files'] {
-  --source-accent: #247d6d;
-  grid-area: files;
-}
-.docs-source-group[data-category='databases'] {
-  --source-accent: #4c68b3;
-  grid-area: databases;
-}
-.docs-source-group[data-category='services'] {
-  --source-accent: #a66a2c;
-  grid-area: services;
+.docs-source-group + .docs-source-group {
+  margin-top: 34px;
 }
 .docs-prose .docs-source-group h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0 0 14px;
-  color: color-mix(in srgb, var(--source-accent) 54%, var(--docs-ink));
-  font-size: 20px;
-  letter-spacing: normal;
-}
-.docs-source-group h2::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  flex: none;
-  border-radius: 2px;
-  background: var(--source-accent);
 }
 .docs-prose .docs-source-group ul {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.docs-prose .docs-source-group[data-category='databases'] ul {
-  flex: 1;
-  align-content: space-between;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 14px;
 }
 .docs-prose .docs-source-group li {
   margin: 0;
@@ -841,25 +801,32 @@
 }
 .docs-prose .docs-source-group li a {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 53px;
-  padding: 7px 6px;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  min-height: 68px;
+  padding: 12px 16px;
   border-radius: 8px;
   color: var(--docs-ink);
+  background: var(--color-hover);
   text-decoration: none;
+}
+.docs-source-group li a::after {
+  content: '';
+  flex: 0 0 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border: solid var(--docs-muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
 }
 .docs-source-group li a:hover,
 .docs-source-group li a:focus-visible {
-  background: var(--color-surface);
-}
-.docs-source-group li a:focus-visible {
-  outline-offset: 0;
+  background: var(--docs-tint);
 }
 .docs-source-group img {
   flex: none;
   object-fit: contain;
-  margin-top: 2px;
 }
 .docs-source-group strong,
 .docs-source-group small {
@@ -875,26 +842,9 @@
   color: var(--docs-muted);
   font-size: 13px;
 }
-@container source-panorama (max-width: 660px) {
-  .docs-source-map {
-    grid-template-areas: "files" "databases" "services";
-    grid-template-columns: minmax(0, 1fr);
-  }
+@container source-catalog (max-width: 560px) {
   .docs-prose .docs-source-group ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container source-panorama (max-width: 420px) {
-  .docs-source-map {
-    padding: 8px;
-  }
-  .docs-source-group {
-    padding: 14px 16px;
-  }
-  .docs-prose .docs-source-group ul,
-  .docs-prose .docs-source-group[data-category='databases'] ul {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 4px;
   }
 }
 .docs-cards {

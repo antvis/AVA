@@ -1,125 +1,123 @@
 import { Heading } from '../../../../mdx-components';
 
-<nav className="docs-source-panorama" aria-label="数据源全景图">
-  <div className="docs-source-map">
-    <section className="docs-source-group" data-category="files" aria-labelledby="source-files">
-      <Heading as="h2" id="source-files">文件与内存数据</Heading>
-      <ul role="list">
-        <li>
-          <a href="/zh/documentation/data/files/#csv">
-            <img src="/logos/csv.svg" alt="" width="28" height="28" />
-            <span><strong>CSV</strong><small>逗号分隔的表格文本</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/files/#json">
-            <img src="/logos/json.svg" alt="" width="28" height="28" />
-            <span><strong>JSON</strong><small>结构化数据交换格式</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/files/#parquet">
-            <img src="/logos/parquet.svg" alt="" width="28" height="28" />
-            <span><strong>Parquet</strong><small>面向分析的列式文件格式</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/files/#excel">
-            <img src="/logos/excel.svg" alt="" width="28" height="28" />
-            <span><strong>Excel</strong><small>电子表格工作簿</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/files/#text">
-            <img src="/logos/text.svg" alt="" width="28" height="28" />
-            <span><strong>文本</strong><small>非结构化纯文本</small></span>
-          </a>
-        </li>
-      </ul>
-    </section>
-    <section className="docs-source-group" data-category="databases" aria-labelledby="source-databases">
-      <Heading as="h2" id="source-databases">数据库</Heading>
-      <ul role="list">
-        <li>
-          <a href="/zh/documentation/data/databases/#sqlite">
-            <img src="/logos/sqlite.svg" alt="" width="28" height="28" />
-            <span><strong>SQLite</strong><small>嵌入式关系数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#mysql">
-            <img src="/logos/mysql.svg" alt="" width="28" height="28" />
-            <span><strong>MySQL</strong><small>通用关系数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#seekdb">
-            <img src="/logos/seekdb.png" alt="" width="28" height="28" />
-            <span><strong>seekdb</strong><small>面向混合检索的数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#postgresql">
-            <img src="/logos/postgresql.svg" alt="" width="28" height="28" />
-            <span><strong>PostgreSQL</strong><small>对象关系数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#mongodb">
-            <img src="/logos/mongodb.svg" alt="" width="28" height="28" />
-            <span><strong>MongoDB</strong><small>文档数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#sql-server">
-            <img src="/logos/sqlserver.svg" alt="" width="28" height="28" />
-            <span><strong>SQL Server</strong><small>微软的关系数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#supabase">
-            <img src="/logos/supabase.svg" alt="" width="28" height="28" />
-            <span><strong>Supabase</strong><small>基于 PostgreSQL 的后端平台</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#clickhouse">
-            <img src="/logos/clickhouse.svg" alt="" width="28" height="28" />
-            <span><strong>ClickHouse</strong><small>面向实时分析的列式数据库</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/databases/#snowflake">
-            <img src="/logos/snowflake.svg" alt="" width="28" height="28" />
-            <span><strong>Snowflake</strong><small>云数据仓库</small></span>
-          </a>
-        </li>
-      </ul>
-    </section>
-    <section className="docs-source-group" data-category="services" aria-labelledby="online-services">
-      <Heading as="h2" id="online-services">在线服务</Heading>
-      <ul role="list">
-        <li>
-          <a href="/zh/documentation/data/online-services/feishu-bitable/">
-            <img src="/logos/feishu-bitable.svg" alt="" width="28" height="28" />
-            <span><strong>飞书多维表格</strong><small>支持协作的在线数据表</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/online-services/tencent-smartsheet/">
-            <img src="/logos/tencent-docs.png" alt="" width="28" height="28" />
-            <span><strong>腾讯文档智能表格</strong><small>腾讯文档中的协作数据表</small></span>
-          </a>
-        </li>
-        <li>
-          <a href="/zh/documentation/data/online-services/github/">
-            <img src="/logos/github.svg" alt="" width="28" height="28" />
-            <span><strong>GitHub</strong><small>代码托管与协作平台</small></span>
-          </a>
-        </li>
-      </ul>
-    </section>
-  </div>
+<nav className="docs-source-catalog" aria-label="数据源目录">
+  <section className="docs-source-group" aria-labelledby="source-files">
+    <Heading as="h2" id="source-files">文件与内存数据</Heading>
+    <ul role="list">
+      <li>
+        <a href="/zh/documentation/data/files/#csv">
+          <img src="/logos/csv.svg" alt="" width="28" height="28" />
+          <span><strong>CSV</strong><small>逗号分隔的表格文本</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/files/#json">
+          <img src="/logos/json.svg" alt="" width="28" height="28" />
+          <span><strong>JSON</strong><small>结构化数据交换格式</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/files/#parquet">
+          <img src="/logos/parquet.svg" alt="" width="28" height="28" />
+          <span><strong>Parquet</strong><small>面向分析的列式文件格式</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/files/#excel">
+          <img src="/logos/excel.svg" alt="" width="28" height="28" />
+          <span><strong>Excel</strong><small>电子表格工作簿</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/files/#text">
+          <img src="/logos/text.svg" alt="" width="28" height="28" />
+          <span><strong>文本</strong><small>非结构化纯文本</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section className="docs-source-group" aria-labelledby="source-databases">
+    <Heading as="h2" id="source-databases">数据库</Heading>
+    <ul role="list">
+      <li>
+        <a href="/zh/documentation/data/databases/#sqlite">
+          <img src="/logos/sqlite.svg" alt="" width="28" height="28" />
+          <span><strong>SQLite</strong><small>嵌入式关系数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#mysql">
+          <img src="/logos/mysql.svg" alt="" width="28" height="28" />
+          <span><strong>MySQL</strong><small>通用关系数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#seekdb">
+          <img src="/logos/seekdb.png" alt="" width="28" height="28" />
+          <span><strong>seekdb</strong><small>面向混合检索的数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#postgresql">
+          <img src="/logos/postgresql.svg" alt="" width="28" height="28" />
+          <span><strong>PostgreSQL</strong><small>对象关系数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#mongodb">
+          <img src="/logos/mongodb.svg" alt="" width="28" height="28" />
+          <span><strong>MongoDB</strong><small>文档数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#sql-server">
+          <img src="/logos/sqlserver.svg" alt="" width="28" height="28" />
+          <span><strong>SQL Server</strong><small>微软的关系数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#supabase">
+          <img src="/logos/supabase.svg" alt="" width="28" height="28" />
+          <span><strong>Supabase</strong><small>基于 PostgreSQL 的后端平台</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#clickhouse">
+          <img src="/logos/clickhouse.svg" alt="" width="28" height="28" />
+          <span><strong>ClickHouse</strong><small>面向实时分析的列式数据库</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/databases/#snowflake">
+          <img src="/logos/snowflake.svg" alt="" width="28" height="28" />
+          <span><strong>Snowflake</strong><small>云数据仓库</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section className="docs-source-group" aria-labelledby="online-services">
+    <Heading as="h2" id="online-services">在线服务</Heading>
+    <ul role="list">
+      <li>
+        <a href="/zh/documentation/data/online-services/feishu-bitable/">
+          <img src="/logos/feishu-bitable.svg" alt="" width="28" height="28" />
+          <span><strong>飞书多维表格</strong><small>支持协作的在线数据表</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/online-services/tencent-smartsheet/">
+          <img src="/logos/tencent-docs.png" alt="" width="28" height="28" />
+          <span><strong>腾讯文档智能表格</strong><small>腾讯文档中的协作数据表</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/zh/documentation/data/online-services/github/">
+          <img src="/logos/github.svg" alt="" width="28" height="28" />
+          <span><strong>GitHub</strong><small>代码托管与协作平台</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
 </nav>
 
 [通过自定义引擎接入其他数据源](/documentation/engines/custom/)
