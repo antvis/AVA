@@ -123,15 +123,16 @@ describe('directAnalysis', () => {
 
   it('falls back to text when an endpoint rejects response_format', async () => {
     const { runtime, engine } = setup();
-    const formats: (string | undefined)[] = [];
+    const formats: unknown[] = [];
     const content = '```json\n' + JSON.stringify(narrative) + '\n```';
     const model = createOpenAI({
       apiKey: 'test-only',
       baseURL: 'https://example.invalid/v1',
       fetch: async (_input, init) => {
         const { response_format: format } = JSON.parse(String(init?.body));
-        formats.push(format?.type);
-        if (format) return Response.json({ error: { message: 'Unsupported response_format' } }, { status: 400 });
+        formats.push(format);
+        if (format !== undefined)
+          return Response.json({ error: { message: 'Unsupported response_format' } }, { status: 400 });
 
         return Response.json({
           id: 'test',
@@ -145,7 +146,7 @@ describe('directAnalysis', () => {
     await expect(analyze('Give me one', {}, { ...runtime, llm: { model, maxRetries: 0 } })).resolves.toMatchObject({
       text: narrative.conclusion,
     });
-    expect(formats).toEqual(['json_schema', undefined]);
+    expect(formats).toEqual([expect.objectContaining({ type: 'json_schema' }), undefined]);
     expect(engine.execute).toHaveBeenCalledOnce();
   });
 
