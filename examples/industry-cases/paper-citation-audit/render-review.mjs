@@ -110,6 +110,45 @@ export function renderReview(result, linkMap = {}) {
   return lines.join('\n');
 }
 
+function appendEvidenceCandidate(lines, candidate) {
+  const linkLabel = { paragraph: '打开原文段落', table: '打开原文表格' }[candidate.anchor_kind] ?? '打开原文小节';
+  const link = webLink(linkLabel, candidate.passage_url);
+  const role = evidenceReasons[candidate.match_reason] ?? '待核查';
+  const number = candidate.estimate_matches ?? candidate.interval_only_matches;
+  lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
+    number ? `${role} · **${markdown(number)}**` : role, '');
+  if (candidate.baseline_evidence_rank > candidate.evidence_rank) {
+    const reason = { local_reranking: '本地语义排序', character_fallback: '字形重合' }[candidate.match_reason]
+      ?? (candidate.table_value ? '表内百分数及行列词语' : '词形相似度');
+    lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据${reason}前移。`, '');
+  }
+  if (candidate.table_value) {
+    const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
+    const label = candidate.table_metric ? markdown(candidate.table_metric) : '原表数值';
+    lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
+    if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
+    if (candidate.table_match_url !== candidate.passage_url) {
+      const rowLink = webLink('打开原表对应位置', candidate.table_match_url);
+      if (rowLink) lines.push(rowLink, '');
+    }
+  }
+  if (link) lines.push(link, '');
+  const table = candidate.anchor_kind === 'table' && candidate.text && evidenceTable(candidate.text);
+  if (table) {
+    if (candidate.table_value) lines.push('<details>', '<summary>展开整张表</summary>', '', ...table, '</details>', '');
+    else lines.push(...table);
+    return;
+  }
+  const excerpt = candidate.excerpt || candidate.text;
+  if (excerpt) {
+    const quote = String(excerpt).split('\n').map((line) => `> ${markdown(line)}`).join('\n>\n');
+    lines.push(quote, '');
+  }
+  if (candidate.text && candidate.text !== excerpt) {
+    lines.push('<details>', '<summary>查看所在段落</summary>', '', `> ${markdown(candidate.text)}`, '', '</details>', '');
+  }
+}
+
 export function renderEvidence(result) {
   if (!Array.isArray(result?.data) || result.data.some((row) => !row.case_id || !row.status || !row.reference_id)) {
     throw new Error('Input must be the JSON response from queries/05-evidence-shortlist.sql.');
@@ -128,43 +167,15 @@ export function renderEvidence(result) {
       lines.push(evidenceUnavailable[first.status] ?? '证据段落待核查。', '');
       continue;
     }
+    const more = [];
     for (const candidate of candidates) {
-      const linkLabel = { paragraph: '打开原文段落', table: '打开原文表格' }[candidate.anchor_kind] ?? '打开原文小节';
-      const link = webLink(linkLabel, candidate.passage_url);
-      const role = evidenceReasons[candidate.match_reason] ?? '待核查';
-      const number = candidate.estimate_matches ?? candidate.interval_only_matches;
-      lines.push(`### 候选 ${candidate.evidence_rank} · ${markdown(candidate.section)}`, '',
-        number ? `${role} · **${markdown(number)}**` : role, '');
-      if (candidate.baseline_evidence_rank > candidate.evidence_rank) {
-        const reason = candidate.table_value ? '表内百分数及行列词语' : '词形相似度';
-        lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据${reason}前移。`, '');
-      }
-      if (candidate.table_value) {
-        const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
-        const label = candidate.table_metric ? markdown(candidate.table_metric) : '原表数值';
-        lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
-        if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
-        if (candidate.table_match_url !== candidate.passage_url) {
-          const rowLink = webLink('打开原表对应位置', candidate.table_match_url);
-          if (rowLink) lines.push(rowLink, '');
-        }
-      }
-      if (link) lines.push(link, '');
-      const table = candidate.anchor_kind === 'table' && candidate.text && evidenceTable(candidate.text);
-      if (table) {
-        if (candidate.table_value) lines.push('<details>', '<summary>展开整张表</summary>', '', ...table, '</details>', '');
-        else lines.push(...table);
-        continue;
-      }
-      const excerpt = candidate.excerpt || candidate.text;
-      if (excerpt) {
-        const quote = String(excerpt).split('\n').map((line) => `> ${markdown(line)}`).join('\n>\n');
-        lines.push(quote, '');
-      }
-      if (candidate.text && candidate.text !== excerpt) {
-        lines.push('<details>', '<summary>查看所在段落</summary>', '', `> ${markdown(candidate.text)}`, '', '</details>', '');
-      }
+      if (candidate.evidence_rank > 3 && candidate.match_reason !== 'same_number_in_interval') more.push(candidate);
+      else appendEvidenceCandidate(lines, candidate);
     }
+    if (!more.length) continue;
+    lines.push('<details>', `<summary>查看更多候选（${more.length} 条）</summary>`, '');
+    for (const candidate of more) appendEvidenceCandidate(lines, candidate);
+    lines.push('</details>', '');
   }
   return lines.join('\n');
 }

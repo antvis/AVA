@@ -87,7 +87,8 @@ def build_report(claim, cited_doi, cited, cited_page, ava_cli, offline, reranker
         case = {"id": "my-draft", "claim": claim, "cited_doi": cited_doi,
                 "cited": cited, "cited_page": cited_page}
         candidates = work / "candidates.csv"
-        write_csv(candidates, prepare_case(case, work, include_text=True, reranker=reranker))
+        rows = prepare_case(case, work, include_text=True, reranker=reranker)
+        write_csv(candidates, ({**row, "rank_limit": 10} for row in rows))
         sql = ROOT / "queries" / "05-evidence-shortlist.sql"
         evidence = query_csv(ava_cli, candidates, sql)
         report = run_node(ROOT / "render-review.mjs", "--evidence", input_text=evidence)

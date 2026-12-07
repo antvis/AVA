@@ -65,9 +65,9 @@ class EvidenceReranker:
         pool = sorted(range(len(rows)), key=lambda index: (
             -rows[index]["estimate_priority"], -lexical[index], index,
         ))[:POOL_SIZE]
-        cutoff = -10 if known_paper else -6
+        cutoff, model_weight = (-12, 0.7) if known_paper else (-6, 0.5)
         for index, logit in zip(pool, self.logits(claim, [texts[index] for index in pool]), strict=True):
             if rows[index]["matched_words"] >= 2 or logit >= cutoff:
                 # The score orders prompts; it is not a probability of support.
                 relevance = 1 / (1 + math.exp(-max(-30, min(30, logit)) / 2))
-                rows[index]["reranker_score"] = (lexical[index] + relevance) / 2
+                rows[index]["reranker_score"] = (1 - model_weight) * lexical[index] + model_weight * relevance

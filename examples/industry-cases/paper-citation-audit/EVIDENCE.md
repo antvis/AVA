@@ -18,7 +18,7 @@
 | 最佳对最佳 | 91% | 71% | +20 |
 | LTC 最佳对 ReAct 平均 | 91% | 57% | +34 |
 
-把 LTC 的最佳值与 ReAct 的均值作差，比「最佳对最佳」大 **14 个百分点**。两边的最佳值分别取自 LTC 三次试验、ReAct 六套提示，引用差值时应写清这两个条件。 [LTC 均值行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10) · [LTC 最佳行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11)
+把 LTC 的最佳值与 ReAct 的均值作差，比「最佳对最佳」大 **14 个百分点**。两边的最佳值分别取自 LTC 三次试验和 ReAct 六套提示。稿件可以写「两篇论文报告的最佳成绩相差 20 个百分点」，并注明各自的条件。要估计方法本身的优势，还需在相同模型、提示预算和试验次数下复做。 [LTC 均值行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10) · [LTC 最佳行](https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11)
 
 最快的独立复核是打开表 1，找到两行 `best` 的 `All` 列，手算 91 − 71 = 20，再到 ReAct 表 3 核对 71 的来源。
 
@@ -29,6 +29,19 @@
 ## 在 AVA 中复跑
 
 在案例根目录运行，使用 Node.js 22.13 或更新版本。首次使用这个版本时，先联网缓存 AVA 4.0.2。
+
+### 快速验收
+
+在 Windows PowerShell 运行下面两条命令。macOS 或 Linux 用 `npm` 替换 `npm.cmd`。
+
+```powershell
+npm.cmd install --prefix .ava-runtime --no-save --package-lock=false @antv/ava@4.0.2
+node verify.mjs --ava-cli .ava-runtime/node_modules/@antv/ava/lib/cli/index.js
+```
+
+脚本用 AVA 重新执行来源对照和分数比较，检查全部 14 个引文数值、三种总分差距和两个打平分项，并与预期结果和演示页面对账。随包的公告及段落定位用例也会一起运行。 [预期结果](agent-benchmark/expected.json) · [验收脚本](verify.mjs)
+
+### 逐条执行两条查询
 
 ```powershell
 npm.cmd exec --yes --package=@antv/ava@4.0.2 -- ava --help

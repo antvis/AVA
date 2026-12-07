@@ -169,10 +169,10 @@
         "claims": 361,
         "labelled_claims": 361,
         "without_evidence_labels": 0,
-        "top1": 243,
-        "top3": 326,
-        "top10": 347,
-        "gained_top3": 44,
+        "top1": 250,
+        "top3": 336,
+        "top10": 361,
+        "gained_top3": 54,
         "lost_top3": 0
       }
     ],
@@ -227,11 +227,11 @@
         "claims": 770,
         "labelled_claims": 770,
         "without_evidence_labels": 0,
-        "top1": 500,
-        "top3": 684,
-        "top10": 736,
-        "gained_top3": 123,
-        "lost_top3": 4
+        "top1": 513,
+        "top3": 703,
+        "top10": 767,
+        "gained_top3": 144,
+        "lost_top3": 6
       }
     ]
   }

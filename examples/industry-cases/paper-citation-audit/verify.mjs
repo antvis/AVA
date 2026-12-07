@@ -226,6 +226,18 @@ const pastedEvidence = renderEvidence({ data: [{
 assert.match(pastedEvidence, /引文和书目 DOI 由你从稿件中选定/);
 assert.match(pastedEvidence, /> The tableware effect was 0\.29\./);
 assert.match(pastedEvidence, /<summary>查看所在段落<\/summary>/);
+const withMoreEvidence = renderEvidence({ data: [
+  tableware[0],
+  { ...tableware[1], evidence_rank: 8 },
+  { ...tableware[0], evidence_rank: 4, baseline_evidence_rank: 9, match_reason: 'local_reranking',
+    estimate_matches: null, passage_url: 'https://example.org/review#candidate-four' },
+] });
+const [initialEvidence, foldedEvidence] = withMoreEvidence.split('<summary>查看更多候选（1 条）</summary>');
+assert.match(initialEvidence, /### 候选 8/);
+assert.doesNotMatch(initialEvidence, /candidate-four/);
+assert.match(foldedEvidence, /### 候选 4/);
+assert.match(foldedEvidence, /初排第 9，根据本地语义排序前移/);
+assert.match(foldedEvidence, /https:\/\/example\.org\/review#candidate-four/);
 
 const agentExpected = JSON.parse(read('agent-benchmark/expected.json'));
 const agentSample = read('agent-benchmark/sample.csv');
