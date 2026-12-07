@@ -2,12 +2,32 @@
  * Suggest module for generating recommended analysis queries
  */
 
-import { generateText } from 'ai';
+import { z } from 'zod/v4';
 
-import { languageModel } from '../util/model';
+import { generateStructuredObject } from '../util/structured-output';
 import { stringifyDataModel } from '../util/data-model';
 
 import type { SuggestResult, DataModel, LLMConfig } from '../types';
+
+const suggestionSchema = z.object({
+  query: z.string().trim().min(1).describe('An analyzable natural language question.'),
+  score: z.number().min(0).max(1).describe('Value of the analysis.'),
+  reason: z.string().trim().min(1).describe('Why the analysis is valuable.'),
+});
+
+const suggestionResponseSchema = z.object({ elements: z.array(suggestionSchema).min(1) });
+const suggestionsSchema = z.preprocess(
+  (value) => (Array.isArray(value) ? { elements: value } : value),
+  z.object({
+    elements: z
+      .array(
+        suggestionSchema.extend({
+          score: z.number().transform((score) => Math.max(0, Math.min(1, score))),
+        })
+      )
+      .min(1),
+  })
+);
 
 /**
  * Generate suggested analysis queries based on dataset
@@ -18,6 +38,8 @@ export async function generateSuggestions(
   count: number = 3,
   signal?: AbortSignal
 ): Promise<SuggestResult[]> {
+  if (count === 0) return [];
+
   const dataModelStr = stringifyDataModel(dataModel);
 
   const prompt = `You are a data analysis expert. Based on the following dataset information, suggest ${count} most meaningful analysis queries that would provide valuable insights.
@@ -36,44 +58,16 @@ Consider queries that:
 - Show relations between variables
 - Provide actionable insights
 
-Return ONLY a valid JSON array with ${count} objects, each having "query", "score", and "reason" fields. The array should be sorted by score in descending order.
+Return one JSON object with an "elements" array containing exactly ${count} suggestions, sorted by score in descending order.
+Each element has a non-empty "query" string, a numeric "score" between 0 and 1, and a non-empty "reason" string.`;
 
-Example format:
-[
-  {
-    "query": "What is the average revenue by region?",
-    "score": 0.95,
-    "reason": "Understanding revenue distribution across regions helps identify high-performing areas and potential growth opportunities"
-  }
-]
-
-Generate the JSON array now.`;
-
-  const { text } = await generateText({
-    model: languageModel(llmConfig),
-    maxRetries: llmConfig.maxRetries ?? 3,
-    abortSignal: signal,
+  const { output } = await generateStructuredObject(
+    llmConfig,
     prompt,
-  });
+    suggestionResponseSchema,
+    suggestionsSchema,
+    signal
+  );
 
-  try {
-    const jsonMatch = text.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) {
-      throw new Error('No JSON array found in response');
-    }
-
-    const suggestions = JSON.parse(jsonMatch[0]) as SuggestResult[];
-
-    return suggestions
-      .filter((s) => s.query && typeof s.score === 'number' && s.reason)
-      .map((s) => ({
-        query: s.query,
-        score: Math.max(0, Math.min(1, s.score)),
-        reason: s.reason,
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, count);
-  } catch (error) {
-    throw new Error(`Failed to parse suggestions: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  return output.elements.sort((a, b) => b.score - a.score).slice(0, count);
 }

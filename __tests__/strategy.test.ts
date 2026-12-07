@@ -5,16 +5,17 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { analyze } from '../src/analysis';
 import { DuckDBSQLDialect } from '../src/query/duckdb-sql';
 
+import type { FinishReason } from 'ai';
 import type { AnalysisEngine } from '../src/types';
 import type { AnalysisEvent } from '../src/event';
 
 const narrative = { queryExplanation: 'Return the constant 1.', conclusion: 'One result.' };
 const execution = { data: [{ value: 1 }], schema: [{ name: 'value', type: 'INTEGER' }], rowCount: 1 };
 
-function response(text: string) {
+function response(text: string, finishReason: FinishReason = 'stop') {
   return {
     content: [{ type: 'text' as const, text }],
-    finishReason: { unified: 'stop' as const, raw: 'stop' },
+    finishReason: { unified: finishReason, raw: finishReason },
     usage: {
       inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
       outputTokens: { total: 5, text: 5, reasoning: 0 },
@@ -99,7 +100,10 @@ describe('directAnalysis', () => {
     expect(engine.getDSL).toHaveBeenCalledExactlyOnceWith('Give me one', runtime.dataModel);
     expect(engine.execute).toHaveBeenCalledExactlyOnceWith('SELECT 1', config);
     expect(doGenerate).toHaveBeenCalledOnce();
-    expect(model.doGenerateCalls[0].responseFormat).toEqual({ type: 'text' });
+    expect(model.doGenerateCalls[0].responseFormat).toMatchObject({
+      type: 'json',
+      schema: { required: ['queryExplanation', 'limitations', 'conclusion', 'nextStep'] },
+    });
 
     const allEvents = emit.mock.calls.map(([event]) => event);
     expectStepContexts(allEvents);
@@ -118,47 +122,67 @@ describe('directAnalysis', () => {
     expect(events[5].data).toMatchObject({ ...narrative, usage: { inputTokens: 10, outputTokens: 5 } });
   });
 
-  it.each([false, true])('summarizes through an endpoint that rejects response_format (fenced: %s)', async (fenced) => {
-    const { runtime, emit } = setup();
-    const requests: Record<string, unknown>[] = [];
+  it('falls back to text when an endpoint rejects response_format', async () => {
+    const { runtime, engine } = setup();
+    const formats: unknown[] = [];
+    const content = '```json\n' + JSON.stringify(narrative) + '\n```';
     const model = createOpenAI({
       apiKey: 'test-only',
       baseURL: 'https://example.invalid/v1',
       fetch: async (_input, init) => {
-        const body = JSON.parse(String(init?.body));
-        requests.push(body);
-        if ('response_format' in body) {
-          return new Response(JSON.stringify({ error: { message: 'This response_format type is unavailable now' } }), {
-            status: 400,
-            headers: { 'content-type': 'application/json' },
-          });
-        }
-        const text = JSON.stringify(narrative);
-        return new Response(
-          JSON.stringify({
-            id: 'test',
-            created: 0,
-            model: 'test-model',
-            choices: [
-              {
-                index: 0,
-                message: { role: 'assistant', content: fenced ? '```json\n' + text + '\n```' : text },
-                finish_reason: 'stop',
-              },
-            ],
-            usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
-          }),
-          { headers: { 'content-type': 'application/json' } }
-        );
+        const { response_format: format } = JSON.parse(String(init?.body));
+        formats.push(format);
+        if (format !== undefined)
+          return Response.json({ error: { message: 'Unsupported response_format' } }, { status: 400 });
+
+        return Response.json({
+          id: 'test',
+          created: 0,
+          model: 'test-model',
+          choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+        });
       },
     }).chat('test-model');
 
-    const result = await analyze('Give me one', {}, { ...runtime, llm: { model, maxRetries: 0 } });
+    await expect(analyze('Give me one', {}, { ...runtime, llm: { model, maxRetries: 0 } })).resolves.toMatchObject({
+      text: narrative.conclusion,
+    });
+    expect(formats).toEqual([expect.objectContaining({ type: 'json_schema' }), undefined]);
+    expect(engine.execute).toHaveBeenCalledOnce();
+  });
 
-    expect(result.text).toBe(narrative.conclusion);
-    expect(requests).toHaveLength(1);
-    expect(requests[0]).not.toHaveProperty('response_format');
-    expect(emit.mock.calls.at(-2)[0]).toMatchObject({ type: 'summarizeend', data: narrative });
+  it.each([
+    ['a missing conclusion', response(JSON.stringify({ queryExplanation: narrative.queryExplanation }))],
+    ['a punctuation-only conclusion', response(JSON.stringify({ ...narrative, conclusion: ': "' }))],
+    ['a truncated response', response('', 'length')],
+  ])('recovers from %s using the same query result', async (_, invalid) => {
+    const { runtime, engine, doGenerate, model, emit } = setup();
+    const fallback = {
+      ...narrative,
+      conclusion: '１',
+      limitations: ['Limited sample.', 'Rows truncated.'],
+      nextStep: null,
+    };
+    doGenerate.mockResolvedValueOnce(invalid).mockResolvedValueOnce(response(JSON.stringify(fallback)));
+
+    await expect(analyze('Give me one', {}, runtime)).resolves.toMatchObject({ text: fallback.conclusion });
+    expect(engine.execute).toHaveBeenCalledOnce();
+    expect(model.doGenerateCalls.map(({ responseFormat }) => responseFormat?.type)).toEqual(['json', 'text']);
+    expect(emit.mock.calls.at(-2)[0].data).toMatchObject({
+      limitations: fallback.limitations.join('\n'),
+      nextStep: undefined,
+      usage: { inputTokens: 20, outputTokens: 10, totalTokens: 30 },
+    });
+  });
+
+  it('stops on content filtering without a text fallback', async () => {
+    const { runtime, doGenerate } = setup();
+    doGenerate.mockResolvedValueOnce(response('', 'content-filter'));
+
+    await expect(analyze('Give me one', {}, runtime)).rejects.toMatchObject({
+      finishReason: 'content-filter',
+    });
+    expect(doGenerate).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -205,6 +229,7 @@ describe('directAnalysis', () => {
     ['incomplete summary', '{queryExplanation: "Return 1."', 'did not match schema'],
     ['missing field', '{queryExplanation: "Return 1.",}', 'did not match schema'],
     ['empty conclusion', '{queryExplanation: "Return 1.", conclusion: "   ",}', 'did not match schema'],
+    ['punctuation-only conclusion', JSON.stringify({ ...narrative, conclusion: '。？！' }), 'did not match schema'],
     ['wrong field type', '{queryExplanation: "Return 1.", conclusion: 1,}', 'did not match schema'],
     [
       'invalid optional field',
@@ -218,7 +243,7 @@ describe('directAnalysis', () => {
     await expect(analyze('Give me one', {}, runtime)).rejects.toThrow(error);
 
     expect(engine.execute).toHaveBeenCalledOnce();
-    expect(doGenerate).toHaveBeenCalledOnce();
+    expect(doGenerate).toHaveBeenCalledTimes(2);
     expect(emit.mock.calls.at(-2)[0]).toMatchObject({
       type: 'summarizeend',
       data: { error: { name: 'AI_NoObjectGeneratedError' } },
@@ -373,7 +398,7 @@ describe('directAnalysis', () => {
     expect(events.at(-1)).toMatchObject({ type: 'stepend', data: { step: 0, error: events.at(-2).data.error } });
     expect(engine.getDSL).toHaveBeenCalledOnce();
     expect(engine.execute).toHaveBeenCalledTimes(phase === 'translate' ? 0 : 1);
-    expect(doGenerate).toHaveBeenCalledTimes(phase === 'summarize' ? 1 : 0);
+    expect(doGenerate).toHaveBeenCalledTimes(phase === 'summarize' ? 2 : 0);
   });
 });
 
