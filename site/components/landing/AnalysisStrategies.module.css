@@ -7,8 +7,8 @@
 
 .heading {
   display: grid;
-  grid-template-columns: 1fr minmax(260px, 350px);
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 28px 60px;
   margin-bottom: 30px;
   padding-top: 32px;
@@ -19,18 +19,158 @@
   text-wrap: balance;
 }
 
-.intro a {
+.heading a {
+  margin-top: 12px;
   color: var(--home-blue);
 }
-.intro a:hover {
+.heading a:hover {
   color: var(--home-ink);
 }
 
-.intro p {
-  margin: 0 0 12px;
-  color: var(--home-muted);
-  font-size: 15px;
-  line-height: 1.65;
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 302px);
+  min-width: 274px;
+  padding: 10px 14px 8px;
+  margin: 0;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #fafcfe 5%, #e1ebf1 52%, #f5fafd);
+  box-shadow: inset 0 1px 1px white, inset 0 -1px 1px #b8cbd780, 0 7px 20px -14px #234556;
+}
+.scoreboard > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+.scoreboard dt {
+  order: 1;
+  margin-top: 5px;
+  text-align: center;
+  color: #405969;
+  font-size: 11px;
+  font-weight: 560;
+  line-height: 1.4;
+}
+.scoreboard dd {
+  margin: 0;
+}
+.flipTile {
+  --tile-height: 48px;
+  --tile-skin: linear-gradient(167deg, #334b5e, #233747 49%, #162c3d 51%, #294556);
+  position: relative;
+  display: block;
+  height: var(--tile-height);
+  color: #f2fbff;
+  background: var(--tile-skin);
+  border-radius: 8px;
+  font: 580 34px / var(--tile-height) var(--font-body), sans-serif;
+  letter-spacing: -0.035em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  perspective: 300px;
+  box-shadow: inset 0 1px 1px #7896a6, 0 1px 1px #ffffff;
+}
+.scoreboard > div:last-child .flipTile {
+  color: #a7e4ff;
+  font-size: 42px;
+}
+.flipTile::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  inset-inline: 0;
+  height: 1px;
+  background: #0c1926b0;
+  box-shadow: 0 1px 0 #d7edff21;
+}
+.scoreFace {
+  display: block;
+}
+.holdLeaf,
+.topLeaf,
+.bottomLeaf {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.holdLeaf,
+.bottomLeaf {
+  bottom: 0;
+  border-radius: 0 0 8px 8px;
+  transform-origin: top;
+}
+.topLeaf {
+  top: 0;
+  border-radius: 8px 8px 0 0;
+  transform-origin: bottom;
+}
+.holdLeaf::before,
+.topLeaf::before,
+.bottomLeaf::before {
+  content: attr(data-face);
+  position: absolute;
+  inset-inline: 0;
+  height: var(--tile-height);
+  background: var(--tile-skin);
+}
+.topLeaf::before {
+  top: 0;
+}
+.holdLeaf::before,
+.bottomLeaf::before {
+  bottom: 0;
+}
+@keyframes foldAway {
+  from {
+    transform: rotateX(0);
+  }
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes foldIn {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}
+@keyframes uncover {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scoreboard > div {
+    --flip-delay: 0ms;
+  }
+  .scoreboard > div:nth-child(2) {
+    --flip-delay: 90ms;
+  }
+  .scoreboard > div:nth-child(3) {
+    --flip-delay: 180ms;
+  }
+  .scoreboard[data-arrived='true'] :is(.holdLeaf, .topLeaf, .bottomLeaf) {
+    display: block;
+  }
+  .scoreboard[data-arrived='true'] .holdLeaf {
+    animation: uncover 1ms calc(var(--flip-delay) + 430ms) step-end forwards;
+  }
+  .scoreboard[data-arrived='true'] .topLeaf {
+    animation: foldAway 190ms var(--flip-delay) ease-in both;
+  }
+  .scoreboard[data-arrived='true'] .bottomLeaf {
+    animation: foldIn 240ms calc(var(--flip-delay) + 187ms) ease-out both;
+  }
 }
 
 .showcase {
@@ -264,7 +404,7 @@
   animation-play-state: running;
 }
 
-.evidence {
+.conversation {
   --plot-blue: #57a4ff;
   --plot-pink: #ff67c5;
   --plot-mint: #39f5b4;
@@ -276,39 +416,68 @@
   --panel-ink: #f2f6ff;
   --panel-muted: #bfcee6;
   --panel-base: #0d121b;
-  --panel-padding: clamp(20px, 2.4vw, 34px);
+  --panel-padding: clamp(14px, 1.75vw, 24px);
+  isolation: isolate;
   position: relative;
   display: grid;
   align-content: center;
   min-width: 0;
-  margin: 0;
-  padding: calc(var(--panel-padding) + 2px) var(--panel-padding);
+  padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 88% 0%, #1b2538 0, transparent 62%), var(--panel-base);
+  background: radial-gradient(ellipse at 106% -9%, #9cbfca 0%, #4b7b92 13%, transparent 47%),
+    radial-gradient(ellipse at -10% 94%, #335a72, transparent 56%),
+    linear-gradient(145deg, #152c40 6%, #122738 48%, #203b51);
 }
-
-.chartHeader h4 {
+.conversation::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #bbeaff39 82%, transparent 95%);
+}
+.exchange {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.promptBubble {
+  justify-self: end;
+  max-width: 91%;
   margin: 0;
-  color: var(--panel-ink);
-  font-size: clamp(22px, 2vw, 28px);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-.chartHeader p {
-  margin: 5px 0 0;
-  color: var(--panel-muted);
-  font-size: 16px;
-  font-weight: 400;
+  padding: 10px 17px;
+  border-radius: 20px 20px 5px 20px;
+  background: linear-gradient(145deg, #e0f6ffff, #b6def2f2 58%, #9cc6e4);
+  color: #17384f;
+  box-shadow: inset 0 1px 1px #fff9, 0 3px 12px #0c24333b;
+  font-size: 14px;
+  font-weight: 540;
   line-height: 1.45;
   text-wrap: pretty;
+}
+.replyBubble {
+  min-width: 0;
+  margin: 0 clamp(4px, 1vw, 14px) 0 0;
+  padding: clamp(16px, 1.7vw, 24px);
+  border-radius: 7px 23px 23px 23px;
+  background: linear-gradient(130deg, #203248ea, #0e1928ec 48%, #101e2eeb);
+  box-shadow: inset 0 1px 1px #c9eaff43, inset 1px 0 #c3ebff14, 0 7px 23px -15px #031222;
+  backdrop-filter: blur(16px) saturate(120%);
+}
+.replyBubble h4 {
+  margin: 0;
+  color: var(--panel-ink);
+  font-size: clamp(18px, 1.6vw, 23px);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .noteValues {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 20px;
-  margin: 22px 0 20px;
+  margin: 15px 0 16px;
 }
 .noteValues > div + div {
   border-left: 1px solid #344153;
@@ -444,9 +613,6 @@
   line-height: 1.55;
   text-wrap: pretty;
 }
-.finding span {
-  display: block;
-}
 
 .srOnly {
   position: absolute;
@@ -494,7 +660,7 @@
     transform: scale(0.94);
   }
 
-  .section[data-presented='true'] :is(.chartHeader, .finding > span, .question h3) {
+  .section[data-presented='true'] :is(.promptBubble, .question h3) {
     animation: rise 380ms var(--settle) backwards;
   }
 
@@ -504,8 +670,8 @@
   .section[data-presented='true'] .noteValues > div + div {
     animation-delay: 70ms;
   }
-  .section[data-presented='true'] .finding > span {
-    animation-delay: 130ms;
+  .section[data-presented='true'] .replyBubble {
+    animation: rise 400ms 65ms var(--settle) backwards;
   }
 
   .section[data-presented='true'] .trace {
@@ -583,8 +749,8 @@
   .workflow {
     padding: 26px 22px;
   }
-  .evidence {
-    --panel-padding: 20px;
+  .conversation {
+    --panel-padding: 14px;
   }
   .strategies button {
     font-size: 12px;
@@ -599,8 +765,9 @@
     gap: 12px;
     margin-bottom: 22px;
   }
-  .intro {
-    max-width: 460px;
+  .scoreboard {
+    min-width: 0;
+    width: min(100%, 302px);
   }
   .showcase {
     gap: 14px;
@@ -631,8 +798,8 @@
   .pipeline li {
     padding-bottom: 10px;
   }
-  .evidence {
-    --panel-padding: 22px;
+  .conversation {
+    --panel-padding: 16px;
   }
 }
 @media (max-width: 480px) {
@@ -658,13 +825,17 @@
   .workflow {
     padding: 22px 16px;
   }
-  .evidence {
-    --panel-padding: 14px;
-    padding-block: 22px 25px;
+  .conversation {
+    --panel-padding: 9px;
+    padding-block: 14px;
   }
-  .chartHeader p {
-    font-size: 14px;
-    margin-bottom: 0;
+  .promptBubble {
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+  .replyBubble {
+    padding: 14px 10px;
+    margin-right: 3px;
   }
   .noteValues {
     margin: 15px 0;

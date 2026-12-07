@@ -239,7 +239,7 @@ function ChartMarks({
                 y={y(Math.max(start, end)) - 8}
               >
                 {v < 0 ? '−' : !isTotal && v > 0 ? '+' : ''}
-                {Math.abs(v)}
+                {Number(Math.abs(v).toFixed(2))}
               </text>
               <text textAnchor="middle" x={x(i)} y="215">
                 {label(chart.labels[i])}

@@ -601,7 +601,11 @@
     "pause": "Pause autoplay",
     "play": "Start autoplay",
     "methodPipeline": "Analysis method pipeline",
-    "description": "Explore a fictional retailer’s sales, customers and checkout data. Follow the evidence to see what changed and where to look next.",
+    "scoreboard": {
+      "strategies": "Strategies",
+      "methods": "Methods",
+      "combinations": "Combinations"
+    },
     "exploreMethods": "Explore all methods",
     "chartLabels": {
       "mean": "Mean",
@@ -614,12 +618,12 @@
       "returningUsers": "Returning",
       "mobile": "Mobile",
       "rateLift": "Payment-rate lift (pp)",
-      "week1": "Week 1",
-      "week2": "Week 2",
-      "week3": "Week 3",
-      "week4": "Week 4",
-      "week5": "Week 5",
-      "week6": "Week 6",
+      "week1": "W1",
+      "week2": "W2",
+      "week3": "W3",
+      "week4": "W4",
+      "week5": "W5",
+      "week6": "W6",
       "previous": "Previous",
       "current": "Current",
       "west": "West",
@@ -636,8 +640,8 @@
       "app": "App",
       "mobileWeb": "Mobile web",
       "desktop": "Desktop",
-      "traffic": "Traffic",
-      "conversion": "Conversion",
+      "traffic": "Visit share (%)",
+      "conversion": "Checkout completion (%)",
       "browse": "Browse",
       "cart": "Add to cart",
       "checkout": "Checkout",
@@ -645,7 +649,7 @@
       "low": "+2 pp",
       "baseCase": "+5 pp",
       "high": "+8 pp",
-      "newMobile": "New · mobile",
+      "newMobile": "New mobile web",
       "newDesktop": "New · desktop",
       "returnMobile": "Returning · mobile",
       "returnDesktop": "Returning · desktop",
@@ -684,31 +688,37 @@
       "planB": "Plan B",
       "unitsIndex": "Units sold index",
       "lowerBound": "Lower",
-      "upperBound": "Upper"
+      "upperBound": "Upper",
+      "week7": "W7",
+      "week8": "W8",
+      "thu": "Thu",
+      "wed": "Wed",
+      "expected": "Expected",
+      "actualOrders": "Observed"
     },
     "strategies": {
       "insight-discovery": {
-        "context": "Weekly business review",
+        "context": "Retail sales · eight-week review",
         "question": "Which changes deserve a closer look?"
       },
       "change-attribution": {
-        "context": "Month-end performance review",
+        "context": "Retail sales · revenue attribution",
         "question": "What contributed to the change?"
       },
       "anomaly-diagnosis": {
-        "context": "Order monitoring",
+        "context": "Store orders · weekend incident",
         "question": "Does this deviation need investigation?"
       },
       "opportunity-discovery": {
-        "context": "Growth budget review",
+        "context": "Online store · growth review",
         "question": "Where is there room to improve?"
       },
       "segment-discovery": {
-        "context": "Customer segmentation",
+        "context": "Online store · checkout cohorts",
         "question": "Which groups warrant attention?"
       },
       "driver-analysis": {
-        "context": "Marketing effectiveness review",
+        "context": "Merchandising · promotion review",
         "question": "Which factors are associated with the outcome?"
       }
     },
@@ -804,40 +814,40 @@
     },
     "methods": {
       "M01": {
-        "question": "Which weeks account for the sales decline?",
-        "chartTitle": "Weekly net sales change vs. prior period ($k)",
-        "value1": "−$47k",
-        "note1": "Week 3 sales gap",
-        "value2": "−$78k",
-        "note2": "Week 4 sales gap",
-        "finding": "Weeks 3 and 4 account for $125k of the $140k decline (89%). Start with the second half of the period."
+        "question": "When did the sales gap open up?",
+        "chartTitle": "Weekly net sales (lines) and period differences (bars), USD thousands",
+        "value1": "−$41k",
+        "note1": "Week 7 sales gap",
+        "value2": "−$54k",
+        "note2": "Week 8 sales gap",
+        "finding": "Sales initially ran ahead. Weeks 7 and 8 together account for $95k of the $140k net decline, or 68%."
       },
       "M02": {
-        "question": "How long has order growth lasted?",
-        "chartTitle": "Order index (week 1 = 100)",
-        "value1": "100",
-        "note1": "Starting order index",
-        "value2": "116",
-        "note2": "After four weekly rises",
-        "finding": "Orders increased in all four week-to-week comparisons, rising 16% in total. Compare regions to see how widely growth was shared."
+        "question": "Was the sales drop sudden or gradual?",
+        "chartTitle": "Weekly net sales index (week 1 = 100)",
+        "value1": "101.5",
+        "note1": "Peak in week 2",
+        "value2": "80.8",
+        "note2": "Week 8 sales index",
+        "finding": "Sales peaked at $132k in week 2, then declined for six consecutive weeks to $105k."
       },
       "M03": {
-        "question": "Which region is falling behind overall growth?",
-        "chartTitle": "Regional order indices (week 1 = 100)",
-        "value1": "−9%",
+        "question": "Are sales falling in every region?",
+        "chartTitle": "Regional net sales indices (each starts at 100)",
+        "value1": "−66.1%",
         "note1": "West vs. week 1",
-        "value2": "+28%",
+        "value2": "+69.0%",
         "note2": "East vs. week 1",
-        "finding": "Overall orders rose 16%, but growth in East and West differed by 37 percentage points. Investigate West separately."
+        "finding": "Overall sales fell 19.2% from week 1 to week 8. East grew from $29k to $49k while West fell from $56k to $19k."
       },
       "M04": {
-        "question": "When did East move to a higher order level?",
-        "chartTitle": "East order index (week 1 = 100)",
-        "value1": "101",
-        "note1": "Week 2 order index",
-        "value2": "119",
-        "note2": "Week 3 order index",
-        "finding": "Week 3 marks a candidate shift. The average moved from 100.5 in the first two weeks to 124 in the following three. Check campaign timing and order definitions."
+        "question": "When did the western decline steepen?",
+        "chartTitle": "Western sales index and segment means (week 1 = 100)",
+        "value1": "82.1",
+        "note1": "Week 6 index",
+        "value2": "53.6",
+        "note2": "Week 7 index",
+        "finding": "Western sales fell from $46k to $30k in week 7. That $16k drop was the largest weekly fall and narrows the channel investigation."
       },
       "M05": {
         "question": "Which region contributed most to the sales decline?",
@@ -850,7 +860,7 @@
       },
       "M06": {
         "question": "Which region–channel pair carries the gap?",
-        "chartTitle": "Regional sales change by channel ($k) · dash = no observation",
+        "chartTitle": "Net sales changes across regions and channels (USD thousands)",
         "value1": "−$120k",
         "note1": "West · paid channel",
         "value2": "+$35k",
@@ -867,7 +877,7 @@
         "finding": "Paid was down $120k, direct $25k and referral $15k. Together they reconcile to the $160k decline in West."
       },
       "M08": {
-        "question": "Why did revenue fall as units rose?",
+        "question": "Why did the western paid channel’s featured SKU earn less despite higher volume?",
         "chartTitle": "Volume and price effects on revenue ($k)",
         "value1": "+$9.5k",
         "note1": "Volume effect",
@@ -876,40 +886,40 @@
         "finding": "Selling 100 more units added $9.5k. Cutting the unit price from $100 to $90 cost $10.5k, leaving revenue $1k lower."
       },
       "M09": {
-        "question": "How can conversion fall when groups improve?",
-        "chartTitle": "Components of conversion change (pp)",
-        "value1": "+1 pp",
-        "note1": "Within-group improvement",
-        "value2": "−2 pp",
-        "note2": "Customer mix effect",
-        "finding": "Within-group improvements added 1 point, but shifting traffic toward lower-converting groups cost 2 points. Overall conversion fell 1 point."
+        "question": "Why did overall checkout completion fall as both groups improved?",
+        "chartTitle": "Change in checkout completion, weeks 7–8 (percentage points)",
+        "value1": "+1.2 pp",
+        "note1": "Within-group gains",
+        "value2": "−3.0 pp",
+        "note2": "Change in cohort mix",
+        "finding": "New mobile-web customers rose from 10% to 24% of starts. Both groups improved, yet overall completion fell from 57.8% to 56.0%."
       },
       "M10": {
-        "question": "Did new accounts replace the revenue lost to churn?",
-        "chartTitle": "Revenue change by account status ($k)",
-        "value1": "−$45k",
-        "note1": "Churned accounts",
-        "value2": "+$30k",
-        "note2": "New accounts",
-        "finding": "New accounts replaced two-thirds of churned revenue. Continuing accounts added $5k, leaving a $10k shortfall."
+        "question": "Does losing accounts explain the $140k gap?",
+        "chartTitle": "Account revenue bridge (USD thousands)",
+        "value1": "−$80k",
+        "note1": "Two exited accounts",
+        "value2": "+$55k",
+        "note2": "Two new accounts",
+        "finding": "New and exited accounts explain $25k of the decline. The larger $115k gap comes from lower purchases by retained accounts."
       },
       "M11": {
-        "question": "How many accounts cover 80% of revenue?",
-        "chartTitle": "Revenue share and cumulative share (%)",
-        "value1": "65%",
-        "note1": "Top two accounts",
-        "value2": "82%",
-        "note2": "With the third account",
-        "finding": "A and B fall 15 points short of the target. Adding C brings cumulative revenue coverage to 82%, defining the priority account list."
+        "question": "Which accounts cover 80% of sales?",
+        "chartTitle": "Shares and cumulative coverage of eight active accounts (%)",
+        "value1": "70.1%",
+        "note1": "First three accounts",
+        "value2": "80.8%",
+        "note2": "After adding D",
+        "finding": "Accounts A, B and C contributed $687k. Adding D’s $105k crosses the 80% threshold on $980k of sales."
       },
       "M12": {
-        "question": "Is revenue becoming more dependent on top accounts?",
-        "chartTitle": "Revenue share of the top three accounts (%)",
-        "value1": "58%",
-        "note1": "Top three · prior period",
-        "value2": "72%",
-        "note2": "Top three · current period",
-        "finding": "The top-three share rose 14 points. Next period’s revenue is now more exposed to renewal decisions at a few large accounts."
+        "question": "Did sales become more concentrated as revenue fell?",
+        "chartTitle": "Top three accounts’ share of net sales (%)",
+        "value1": "63.8%",
+        "note1": "Previous top-three share",
+        "value2": "70.1%",
+        "note2": "Current top-three share",
+        "finding": "The top three fell from $715k to $687k, yet gained 6.3 percentage points of revenue share. The rest of the book shrank faster."
       },
       "M13": {
         "question": "How much revenue is spread across the long tail?",
@@ -918,20 +928,20 @@
         "note1": "Revenue from 20 leading items",
         "value2": "20%",
         "note2": "Revenue from 180 tail items",
-        "finding": "The 180 tail items together account for one-fifth of revenue. Review margin and fulfillment cost before reducing assortment."
+        "finding": "The 180 long-tail products brought in $196k of the period’s $980k sales. Review their margins and fulfillment costs before trimming the assortment."
       },
       "M14": {
-        "question": "Does the average basket represent a typical order?",
-        "chartTitle": "Basket size ($ ranges, share of orders)",
-        "value1": "42%",
-        "note1": "Orders in the $20–40 bin",
-        "value2": "32%",
-        "note2": "Orders in the $60–80 bin",
-        "finding": "Only 12% of orders sit between the two peaks. Compare single-item purchases with bundles to investigate the split."
+        "question": "Which price bands attract the most orders?",
+        "chartTitle": "Week 8 online basket amounts (USD, share of orders)",
+        "value1": "23%",
+        "note1": "Orders at $15–30",
+        "value2": "21%",
+        "note2": "Orders at $75–90",
+        "finding": "Of 1,400 paid baskets, 322 and 294 fall in the two peaks. Only 6% sit at $45–60, so a single average hides two buying patterns."
       },
       "M15": {
         "question": "Was Monday’s order count outside its usual range?",
-        "chartTitle": "Monday orders and historical range",
+        "chartTitle": "Store orders on eight Mondays vs. the historical range",
         "value1": "992",
         "note1": "Previous Monday’s orders",
         "value2": "88 below",
@@ -939,22 +949,22 @@
         "finding": "Comparable Mondays define a 900–1,060 order range. This week’s 812 is below it. Check data completeness before escalating."
       },
       "M16": {
-        "question": "Did the shortfall last more than a day?",
-        "chartTitle": "Daily orders against comparable baselines",
-        "value1": "Saturday",
-        "note1": "First breach",
-        "value2": "3 days",
-        "note2": "Consecutive breaches by Monday",
-        "finding": "Orders stayed below the floor for three consecutive days and recovered Tuesday. Investigate the full Saturday–Monday window."
+        "question": "How far back does Monday’s dip extend?",
+        "chartTitle": "Daily observed and expected store orders",
+        "value1": "165 orders",
+        "note1": "Saturday shortfall",
+        "value2": "180 orders",
+        "note2": "Monday shortfall",
+        "finding": "Saturday, Sunday and Monday missed by 165, 168 and 180 orders. Together they account for 513 missing orders. By Wednesday volume was back near forecast."
       },
       "M17": {
         "question": "Which region and platform account for the shortfall?",
         "chartTitle": "Order gap against baseline by region and platform",
         "value1": "−220",
         "note1": "East app order gap",
-        "value2": "−128",
+        "value2": "−107 orders",
         "note2": "West app order gap",
-        "finding": "East app alone accounts for 43% of the 513-order shortfall. Start with its ordering flow and compare against West."
+        "finding": "Of the three-day shortfall of 513 orders, East app accounts for 220 and West app for 107. Check the app first, then compare incident timing across regions."
       },
       "M18": {
         "question": "How large was the shortfall over the episode?",
@@ -966,26 +976,26 @@
         "finding": "Of the 513 missing orders, 348 were on the app. Check its payment and order records first, then examine the 120-order mobile web gap."
       },
       "M19": {
-        "question": "Which channel has high traffic but low conversion?",
-        "chartTitle": "Traffic and conversion by channel (percentile ranks)",
-        "value1": "27th",
-        "note1": "Mobile conversion percentile",
-        "value2": "67th",
-        "note2": "Desktop conversion percentile",
-        "finding": "Mobile ranks at the 82nd percentile for traffic but only the 27th for conversion. Inspect the mobile checkout funnel."
+        "question": "Whose checkout experience deserves attention first?",
+        "chartTitle": "Visit share vs. checkout completion across six cohorts (%)",
+        "value1": "40.0%",
+        "note1": "New mobile-web completion",
+        "value2": "75.3%",
+        "note2": "Returning desktop completion",
+        "finding": "New mobile-web users account for 32% of visits, the largest share, yet have the lowest completion. Their checkout journey merits a closer look."
       },
       "M20": {
-        "question": "How many payments separate this store from its peers?",
-        "chartTitle": "Payment rate for comparable stores (%)",
-        "value1": "6%",
-        "note1": "Store payment rate",
-        "value2": "8%",
+        "question": "How many payments separate the store from its peers?",
+        "chartTitle": "Checkout completion vs. comparable stores (%)",
+        "value1": "56%",
+        "note1": "Store completion",
+        "value2": "64%",
         "note2": "Peer benchmark",
-        "finding": "At 5,000 eligible visits, 6% and 8% correspond to 300 and 400 payments. The 100-payment gap is a benchmark for investigation."
+        "finding": "At the same 2,500 starts, 64% would mean 1,600 payments, or 200 above observed volume. This frames the size of the opportunity."
       },
       "M21": {
-        "question": "Which channel’s gross profit falls short of spend?",
-        "chartTitle": "Attributed gross profit per dollar of acquisition spend",
+        "question": "Which western acquisition spend deserves a closer look?",
+        "chartTitle": "Western attributed gross profit per dollar of acquisition spend",
         "value1": "0.80×",
         "note1": "Display gross profit / spend",
         "value2": "1.60×",
@@ -994,7 +1004,7 @@
       },
       "M22": {
         "question": "How many checkout starts never turn into payments?",
-        "chartTitle": "Mobile purchase funnel (people and step-to-step conversion)",
+        "chartTitle": "Week 8 online purchase funnel (users and step-to-step conversion)",
         "value1": "2,500",
         "note1": "Checkout starts",
         "value2": "1,400",
@@ -1002,62 +1012,62 @@
         "finding": "Of 2,500 checkout starts, 1,100 did not pay. At 56% completion, separate payment failures from voluntary exits."
       },
       "M23": {
-        "question": "Which customer group warrants a closer look?",
-        "chartTitle": "Payment rate by device and customer status (%)",
-        "value1": "3.2%",
-        "note1": "New mobile users",
-        "value2": "5.3%",
-        "note2": "Returning desktop users",
-        "finding": "Only 32 of 1,000 new mobile users paid. Compare this candidate group with the rest of the population and recheck in other weeks."
+        "question": "Who drops out after starting checkout?",
+        "chartTitle": "Week 8 checkout completion by tenure and device (%)",
+        "value1": "40.0%",
+        "note1": "New mobile-web customers",
+        "value2": "75.3%",
+        "note2": "Returning desktop customers",
+        "finding": "Only 240 of 600 new mobile-web customers paid. Among new customers on the app and desktop, completion reached 52% and 58%."
       },
       "M24": {
-        "question": "How large is the conversion gap for new mobile users?",
-        "chartTitle": "Payment conversion versus the remaining population (%)",
-        "value1": "32 / 1,000",
-        "note1": "New mobile users who paid",
-        "value2": "150 / 3,000",
-        "note2": "Other users who paid",
-        "finding": "For every 1,000 people, 32 new mobile users paid, compared with 50 other users. That is 18 fewer payments per 1,000, a 36% relative gap."
+        "question": "How wide is the gap for new mobile-web customers?",
+        "chartTitle": "Checkout completion with the same denominator (%)",
+        "value1": "240 / 600",
+        "note1": "New mobile-web paid / started",
+        "value2": "1,160 / 1,900",
+        "note2": "All others paid / started",
+        "finding": "Together these groups account for all 2,500 starts and 1,400 payments. New mobile-web completion was 40%, or 21.1 points behind other users."
       },
       "M25": {
-        "question": "Does the payment gap persist in later cohorts?",
-        "chartTitle": "Payment conversion in three validation weeks (%)",
-        "value1": "3.2%",
-        "note1": "Week 3 · new mobile users",
-        "value2": "5.0%",
-        "note2": "Week 3 · other users",
-        "finding": "With eligibility held fixed, the gaps were 1.7, 1.8 and 1.8 points. The repeated deficit warrants diagnosis."
+        "question": "Does the gap persist in fresh weekly cohorts?",
+        "chartTitle": "Checkout completion in eight independent weekly cohorts (%)",
+        "value1": "40.0%",
+        "note1": "New mobile web, week 8",
+        "value2": "61.1%",
+        "note2": "All others, week 8",
+        "finding": "Under the same cohort rules, new mobile-web users trailed by about 20–22 points in every week. Their checkout experience warrants investigation."
       },
       "M26": {
-        "question": "Which factors track units sold most closely?",
-        "chartTitle": "Product-level Pearson correlations",
-        "value1": "0.68",
-        "note1": "Discount–units correlation",
-        "value2": "0.45",
-        "note2": "Visits–units correlation",
-        "finding": "Discounts show a stronger linear association with units sold than visits or ratings. Inspect the shape and compare within categories."
+        "question": "Which product measures track unit sales?",
+        "chartTitle": "Pearson correlations across 28 products",
+        "value1": "0.90",
+        "note1": "Discount vs. unit sales",
+        "value2": "0.76",
+        "note2": "Visits vs. unit sales",
+        "finding": "Discount has the strongest linear association with units in these 28 products. Ratings have a correlation of only 0.02. The scatter shows where the relationship changes."
       },
       "M27": {
-        "question": "Does the discount–sales relationship flatten out?",
-        "chartTitle": "Discount and units index; gold line shows bin means",
-        "value1": "42.8",
-        "note1": "Mean units index at ~10% off",
-        "value2": "78.7",
-        "note2": "Mean units index at ~36% off",
-        "finding": "The binned response rises at low discounts and flattens at the upper end. Split by category to check whether product mix explains the pattern."
+        "question": "Do deeper discounts still track higher unit sales?",
+        "chartTitle": "Discount vs. unit index for the same products (gold shows bin means)",
+        "value1": "39.8",
+        "note1": "Mean unit index near 9% off",
+        "value2": "77.8",
+        "note2": "Mean unit index near 34% off",
+        "finding": "The mean unit index rises from 39.8 to 71 between roughly 9% and 21% off. Above 24%, the two bin means differ by just two points."
       },
       "M28": {
-        "question": "Does the overall association hold within categories?",
-        "chartTitle": "Discount–sales correlations by category",
-        "value1": "0.58",
+        "question": "Does the discount relationship hold within each category?",
+        "chartTitle": "Within-category discount and unit-sales correlations",
+        "value1": "0.92",
         "note1": "Essentials correlation",
-        "value2": "0.04",
+        "value2": "0.27",
         "note2": "Electronics correlation",
-        "finding": "The overall correlation is 0.68, but the electronics relationship is close to zero. Evaluate discount interventions separately by category."
+        "finding": "The pooled correlation is 0.90. Within categories it ranges from 0.27 for electronics to 0.92 for essentials, suggesting separate discount tests."
       },
       "M29": {
         "question": "Why does plan A lead overall but trail in each segment?",
-        "chartTitle": "Payment rate by plan and purchase intent (%)",
+        "chartTitle": "Earlier checkout pilot completion (1,000 starts per arm)",
         "value1": "+40.2 pp",
         "note1": "A’s overall advantage",
         "value2": "−8 pp",

@@ -6,6 +6,7 @@ import { SectionLink } from './Section';
 import type { SkillStrategy } from '../../lib/analysis-skill';
 import { methodCharts, plotColors } from './analysisStrategyExamples';
 import StrategyChart from './StrategyChart';
+import StrategyScoreboard from './StrategyScoreboard';
 import { NoteValues } from './StrategyChartNotes';
 import styles from './AnalysisStrategies.module.css';
 
@@ -165,11 +166,9 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
       <div className={styles.heading}>
         <div>
           <h2 id="analysis-strategies-title">{t('title')}</h2>
-        </div>
-        <div className={styles.intro}>
-          <p>{t('description')}</p>
           <SectionLink href="/documentation/analysis/methods/#choose-a-strategy">{t('exploreMethods')}</SectionLink>
         </div>
+        <StrategyScoreboard strategies={strategies} />
       </div>
 
       <div className={styles.showcase}>
@@ -311,14 +310,12 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
             </ol>
           </div>
 
-          <figure id="analysis-strategy-evidence" className={styles.evidence}>
+          <div className={styles.conversation} id="analysis-strategy-evidence">
             {illustration ? (
-              <>
-                <div key={slide}>
-                  <div className={styles.chartHeader}>
-                    <h4>{method.name}</h4>
-                    <p>{t(`${methodKey}.question`)}</p>
-                  </div>
+              <div className={styles.exchange} key={slide}>
+                <p className={styles.promptBubble}>{t(`${methodKey}.question`)}</p>
+                <figure className={styles.replyBubble}>
+                  <h4>{method.name}</h4>
                   <NoteValues notes={notes} />
                   <div className={styles.chartMeta}>
                     <span>{t(`${methodKey}.chartTitle`)}</span>
@@ -332,6 +329,14 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                               </span>
                             )
                         )}
+                      {illustration.chart.type === 'variance' && (
+                        <>
+                          <span style={{ '--swatch': plotColors.violet } as CSSProperties}>
+                            {t('chartLabels.previous')}
+                          </span>
+                          <span>{t('chartLabels.current')}</span>
+                        </>
+                      )}
                       {illustration.chart.type === 'composition' &&
                         illustration.chart.parts.map((key, i) => (
                           <span
@@ -357,17 +362,15 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                     title={t(`${methodKey}.chartTitle`)}
                     notes={notes}
                   />
-                </div>
-                <figcaption className={styles.finding}>
-                  <span key={slide}>{t(`${methodKey}.finding`)}</span>
-                </figcaption>
-              </>
+                  <figcaption className={styles.finding}>{t(`${methodKey}.finding`)}</figcaption>
+                </figure>
+              </div>
             ) : (
-              <figcaption>
-                <a href={method.href}>{method.name} ↗</a>
-              </figcaption>
+              <a className={styles.promptBubble} href={method.href}>
+                {method.name} ↗
+              </a>
             )}
-          </figure>
+          </div>
           <span className={styles.srOnly} aria-live={autoplay ? 'off' : 'polite'} aria-atomic="true">
             {method.name}
             {illustration && ` · ${t(`${methodKey}.finding`)}`}

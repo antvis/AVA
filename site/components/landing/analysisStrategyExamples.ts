@@ -1,3 +1,5 @@
+import * as retail from './retailCaseData';
+
 // Shared by SVG marks and the HTML legend. The palette follows the analysis method illustrations.
 export const plotColors = {
   blue: 'var(--plot-blue)',
@@ -10,7 +12,7 @@ export const plotColors = {
 type Series = { values: number[]; label?: string; color?: keyof typeof plotColors };
 
 export type ComparisonChart =
-  | { type: 'variance'; labels: string[]; previous: number[]; current: number[]; magnitude: number }
+  | { type: 'variance'; labels: string[]; previous: number[]; current: number[]; domain: [number, number] }
   | { type: 'composition'; labels: string[]; parts: [string, string]; shares: number[] }
   | {
       type: 'bullet';
@@ -77,71 +79,63 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M01: {
     chart: {
       type: 'variance',
-      labels: ['week1', 'week2', 'week3', 'week4'],
-      previous: [264, 274, 284, 298],
-      current: [256, 267, 237, 220],
-      magnitude: 80,
+      labels: retail.weeks,
+      previous: retail.previousSales,
+      current: retail.currentSales,
+      domain: [-60, 12],
     },
-    marks: [[2], [3]],
+    marks: [[6], [7]],
   },
   M02: {
     chart: {
       type: 'line',
-      labels: ['week1', 'week2', 'week3', 'week4', 'week5'],
-      domain: [95, 120],
-      series: [{ values: [100, 103, 107, 111, 116] }],
-      marker: 4,
+      labels: retail.weeks,
+      domain: [75, 105],
+      series: [{ values: retail.salesIndex() }],
+      marker: 7,
     },
-    marks: [[0], [4]],
+    marks: [[1], [7]],
   },
   M03: {
     chart: {
       type: 'line',
-      labels: ['week1', 'week2', 'week3', 'week4', 'week5'],
-      domain: [80, 140],
+      labels: retail.weeks,
+      domain: [20, 180],
       series: [
-        { values: [100, 103, 107, 111, 116], label: 'overall' },
-        { values: [100, 101, 119, 125, 128], label: 'east', color: 'mint' },
-        { values: [100, 99, 96, 95, 91], label: 'west', color: 'pink' },
+        { values: retail.salesIndex(), label: 'overall' },
+        { values: retail.salesIndex('east'), label: 'east', color: 'mint' },
+        { values: retail.salesIndex('west'), label: 'west', color: 'pink' },
+        { values: retail.salesIndex('north'), label: 'north', color: 'violet' },
       ],
     },
     marks: [
-      [4, 2],
-      [4, 1],
+      [7, 2],
+      [7, 1],
     ],
   },
   M04: {
     chart: {
       type: 'line',
-      labels: ['week1', 'week2', 'week3', 'week4', 'week5'],
-      domain: [90, 140],
-      series: [{ values: [100, 101, 119, 125, 128], color: 'mint' }],
-      marker: 2,
-      split: 2,
+      labels: retail.weeks,
+      domain: [20, 120],
+      series: [{ values: retail.salesIndex('west'), color: 'pink' }],
+      marker: 6,
+      split: 6,
     },
-    marks: [[1], [2]],
+    marks: [[5], [6]],
   },
   M05: {
     chart: {
       type: 'waterfall',
-      labels: ['previous', 'west', 'east', 'north', 'current'],
-      opening: 1120,
-      changes: [-160, 35, -15],
+      labels: ['previous', ...retail.regions, 'current'],
+      opening: retail.openingSales,
+      changes: retail.regionChanges,
       domain: [0, 1200],
     },
     marks: [[1], [2]],
   },
   M06: {
-    chart: {
-      type: 'heatmap',
-      rowLabels: ['west', 'east', 'north'],
-      labels: ['paid', 'direct', 'referral'],
-      rows: [
-        [-120, -25, -15],
-        [35, null, null],
-        [null, -15, null],
-      ],
-    },
+    chart: { type: 'heatmap', rowLabels: retail.regions, labels: retail.channels, rows: retail.regionChannels },
     marks: [
       [0, 0],
       [0, 1],
@@ -150,8 +144,8 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M07: {
     chart: {
       type: 'bars',
-      labels: ['paid', 'direct', 'referral'],
-      values: [-120, -25, -15],
+      labels: retail.channels,
+      values: retail.regionChannels[0],
       parent: 'west',
       domain: [-140, 0],
       highlight: 0,
@@ -159,28 +153,38 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     marks: [[0], [1]],
   },
   M08: {
-    chart: { type: 'waterfall', labels: ['units', 'price', 'net'], changes: [9.5, -10.5], domain: [-4, 12] },
+    chart: {
+      type: 'waterfall',
+      labels: ['units', 'price', 'net'],
+      changes: retail.priceVolumeEffects,
+      domain: [-4, 12],
+    },
     marks: [[0], [1]],
   },
   M09: {
-    chart: { type: 'waterfall', labels: ['within', 'mix', 'netRate'], changes: [1, -2], domain: [-2, 2] },
+    chart: { type: 'waterfall', labels: ['within', 'mix', 'netRate'], changes: retail.mixEffects, domain: [-3, 3] },
     marks: [[0], [1]],
   },
   M10: {
     chart: {
       type: 'waterfall',
       labels: ['newAccounts', 'exitedAccounts', 'retainedAccounts', 'net'],
-      changes: [30, -45, 5],
-      domain: [-20, 40],
+      changes: retail.accountChanges,
+      domain: [-180, 100],
     },
     marks: [[1], [0]],
   },
   M11: {
-    chart: { type: 'pareto', labels: ['A', 'B', 'C', 'D', 'E'], values: [42, 23, 17, 10, 8], threshold: 80 },
-    marks: [[1], [2]],
+    chart: { type: 'pareto', labels: retail.accountNames, values: retail.accountShares, threshold: 80 },
+    marks: [[2], [3]],
   },
   M12: {
-    chart: { type: 'composition', labels: ['previous', 'current'], parts: ['topThree', 'remaining'], shares: [58, 72] },
+    chart: {
+      type: 'composition',
+      labels: ['previous', 'current'],
+      parts: ['topThree', 'remaining'],
+      shares: retail.topThreeShares,
+    },
     marks: [
       [0, 0],
       [1, 0],
@@ -191,7 +195,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
       type: 'composition',
       labels: ['products', 'revenue'],
       parts: ['headProducts', 'otherProducts'],
-      shares: [10, 80],
+      shares: retail.headProductShares,
     },
     marks: [
       [1, 0],
@@ -199,41 +203,47 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     ],
   },
   M14: {
-    chart: { type: 'histogram', labels: ['0–20', '20–40', '40–60', '60–80', '80–100'], values: [7, 42, 12, 32, 7] },
-    marks: [[1], [3]],
+    chart: {
+      type: 'histogram',
+      labels: ['0–15', '15–30', '30–45', '45–60', '60–75', '75–90', '90–105', '105–120'],
+      values: retail.basketShares,
+    },
+    marks: [[1], [5]],
   },
   M15: {
     chart: {
       type: 'line',
-      labels: ['week1', 'week2', 'week3', 'week4', 'week5', 'week6'],
+      labels: retail.weeks,
       domain: [780, 1100],
       band: [900, 1060],
-      series: [{ values: [970, 1010, 988, 954, 992, 812] }],
-      marker: 5,
+      series: [{ values: retail.mondayOrders }],
+      marker: 7,
     },
-    marks: [[4], [5]],
+    marks: [[6], [7]],
   },
   M16: {
     chart: {
       type: 'line',
-      labels: ['fri', 'sat', 'sun', 'mon', 'tue'],
-      domain: [780, 1100],
-      band: [900, 1060],
-      series: [{ values: [942, 825, 818, 812, 937] }],
-      marker: 3,
-      range: [1, 3],
+      labels: retail.incidentDays,
+      domain: [780, 1060],
+      range: [2, 4],
+      series: [
+        { values: retail.dayExpected, label: 'expected', color: 'violet' },
+        { values: retail.dayOrders, label: 'actualOrders' },
+      ],
+      marker: 4,
     },
-    marks: [[1], [3]],
+    marks: [
+      [2, 1],
+      [4, 1],
+    ],
   },
   M17: {
     chart: {
       type: 'heatmap',
-      rowLabels: ['east', 'west'],
-      labels: ['app', 'mobileWeb', 'desktop'],
-      rows: [
-        [-220, -75, -30],
-        [-128, -45, -15],
-      ],
+      rowLabels: ['east', 'west', 'north'],
+      labels: retail.incidentDevices,
+      rows: retail.incidentCells,
     },
     marks: [
       [0, 0],
@@ -243,8 +253,8 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M18: {
     chart: {
       type: 'bars',
-      labels: ['app', 'mobileWeb', 'desktop'],
-      values: [-348, -120, -45],
+      labels: retail.incidentDevices,
+      values: retail.deviceShortfalls,
       domain: [-400, 0],
       highlight: 0,
     },
@@ -253,30 +263,22 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M19: {
     chart: {
       type: 'scatter',
-      points: [
-        [22, 34],
-        [17, 65],
-        [35, 72],
-        [46, 56],
-        [60, 67],
-        [82, 27],
-        [66, 45],
-        [31, 42],
-      ],
+      points: retail.opportunityPoints,
       x: 'traffic',
-      xMax: 100,
+      xMax: 40,
+      xSuffix: '%',
       y: 'conversion',
-      highlight: 5,
+      highlight: 0,
     },
-    marks: [[5], [4]],
+    marks: [[0], [5]],
   },
   M20: {
     chart: {
       type: 'bullet',
       labels: ['actual'],
-      values: [6],
-      target: 8,
-      limit: 10,
+      values: [retail.completion],
+      target: 64,
+      limit: 100,
       targetLabel: 'benchmark',
       suffix: '%',
     },
@@ -286,7 +288,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     chart: {
       type: 'bullet',
       labels: ['search', 'ads', 'referral'],
-      values: [1.6, 0.8, 1.2],
+      values: retail.channelReturns,
       target: 1,
       limit: 2,
       targetLabel: 'breakEven',
@@ -295,32 +297,29 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     marks: [[1], [0]],
   },
   M22: {
-    chart: { type: 'funnel', labels: ['browse', 'cart', 'checkout', 'payment'], values: [10000, 4200, 2500, 1400] },
+    chart: { type: 'funnel', labels: ['browse', 'cart', 'checkout', 'payment'], values: retail.funnel },
     marks: [[2], [3]],
   },
   M23: {
     chart: {
       type: 'heatmap',
       rowLabels: ['newUsers', 'returningUsers'],
-      labels: ['mobile', 'desktop'],
-      rows: [
-        [3.2, 4.6],
-        [5.1, 5.3],
-      ],
+      labels: retail.devices,
+      rows: retail.segmentRates,
       suffix: '%',
     },
     marks: [
       [0, 0],
-      [1, 1],
+      [2, 1],
     ],
   },
   M24: {
     chart: {
       type: 'bullet',
       labels: ['newMobile'],
-      values: [3.2],
-      target: 5,
-      limit: 6,
+      values: [retail.focalRates[7]],
+      target: retail.otherRates[7],
+      limit: 100,
       targetLabel: 'otherUsers',
       suffix: '%',
     },
@@ -329,30 +328,22 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M25: {
     chart: {
       type: 'line',
-      labels: ['week1', 'week2', 'week3'],
-      domain: [2, 6],
+      labels: retail.weeks,
+      domain: [30, 70],
       series: [
-        { values: [4.8, 5.1, 5], label: 'otherUsers', color: 'violet' },
-        { values: [3.1, 3.3, 3.2], label: 'newMobile' },
+        { values: retail.otherRates, label: 'otherUsers', color: 'violet' },
+        { values: retail.focalRates, label: 'newMobile' },
       ],
-      marker: 2,
+      range: [0, 7],
+      marker: 7,
     },
     marks: [
-      [2, 1],
-      [2, 0],
+      [7, 1],
+      [7, 0],
     ],
   },
   M26: {
-    chart: {
-      type: 'matrix',
-      labels: ['volume', 'discount', 'visits', 'rating'],
-      rows: [
-        [1, 0.68, 0.45, 0.16],
-        [0.68, 1, 0.32, -0.18],
-        [0.45, 0.32, 1, 0.22],
-        [0.16, -0.18, 0.22, 1],
-      ],
-    },
+    chart: { type: 'matrix', labels: ['volume', 'discount', 'visits', 'rating'], rows: retail.correlationMatrix },
     marks: [
       [1, 0],
       [2, 0],
@@ -361,44 +352,8 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
   M27: {
     chart: {
       type: 'scatter',
-      points: [
-        [2, 20],
-        [3.2, 15],
-        [4, 34],
-        [5.2, 22],
-        [6.4, 33],
-        [7.6, 30],
-        [8.8, 44],
-        [9.6, 37],
-        [11.2, 55],
-        [12.8, 48],
-        [13.6, 62],
-        [15.2, 67],
-        [16.8, 58],
-        [18.4, 71],
-        [20, 63],
-        [21.2, 78],
-        [22, 69],
-        [23.6, 74],
-        [24.8, 80],
-        [26, 69],
-        [27.6, 76],
-        [28.4, 82],
-        [29.6, 72],
-        [30.8, 83],
-        [32.8, 70],
-        [34.4, 80],
-        [36, 74],
-        [37.6, 82],
-      ],
-      guide: [
-        [4.16, 24.8],
-        [10, 42.8],
-        [16, 64.5],
-        [22.9333, 72.1667],
-        [29.84, 76.6],
-        [36, 78.6667],
-      ],
+      points: retail.discountPoints,
+      guide: retail.discountGuide,
       x: 'discount',
       xMax: 40,
       highlightFrom: 24,
@@ -414,9 +369,9 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     chart: {
       type: 'dot',
       labels: ['essentials', 'accessories', 'electronics'],
-      values: [0.58, 0.24, 0.04],
+      values: retail.categoryCorrelations,
       domain: [-1, 1],
-      reference: 0.68,
+      reference: retail.correlationMatrix[0][1],
       referenceLabel: 'overall',
     },
     marks: [[0], [2]],
@@ -425,10 +380,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     chart: {
       type: 'dumbbell',
       labels: ['overall', 'lowIntent', 'highIntent'],
-      series: [
-        [74, 20, 80],
-        [33.8, 28, 86],
-      ],
+      series: retail.pilotResults,
     },
     marks: [
       [0, 0],
@@ -436,7 +388,7 @@ export const methodCharts: Partial<Record<string, { chart: StrategyChart; marks:
     ],
   },
   M30: {
-    chart: { type: 'sensitivity', gains: [0, 2, 5, 8], starts: 2500 },
+    chart: { type: 'sensitivity', gains: [0, 2, 5, 8, 10], starts: retail.funnel[2] },
     marks: [[1], [2]],
   },
 };

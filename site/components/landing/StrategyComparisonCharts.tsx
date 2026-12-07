@@ -17,15 +17,59 @@ export default function StrategyComparisonCharts({
 }) {
   if (chart.type === 'variance') {
     const deltas = chart.current.map((value, i) => value - chart.previous[i]);
-    const max = deltas.some((v) => v > 0) ? chart.magnitude : 0,
-      min = deltas.some((v) => v < 0) ? -chart.magnitude : 0;
-    const y = (v: number) => 24 + ((max - v) / (max - min || 1)) * 143;
+    const [min, max] = chart.domain;
+    const y = (v: number) => 102 + ((max - v) / (max - min)) * 84;
     const x = (i: number) => 54 + ((i + 0.5) * 446) / deltas.length;
     const bar = Math.min(58, 270 / deltas.length);
     const color = (v: number) => (v < 0 ? colors.pink : colors.mint);
+    const levelMin = Math.floor(Math.min(...chart.previous, ...chart.current) / 10) * 10;
+    const levelMax = Math.ceil(Math.max(...chart.previous, ...chart.current) / 10) * 10;
+    const levelY = (v: number) => 78 - ((v - levelMin) / (levelMax - levelMin || 1)) * 59;
+    const path = (values: number[]) => values.map((v, i) => `${x(i)},${levelY(v)}`);
+    const priorPath = path(chart.previous);
+    const currentPath = path(chart.current);
     return (
       <>
-        {[min, (min + max) / 2, max].map((v) => (
+        {[levelMin, levelMax].map((v) => (
+          <g key={v}>
+            <path className={styles.gridLines} d={`M52 ${levelY(v)}H509`} />
+            <text x="42" y={levelY(v) + 4} textAnchor="end">
+              {v}
+            </text>
+          </g>
+        ))}
+        <polygon points={[...priorPath, ...currentPath.slice().reverse()].join(' ')} fill={colors.blue} opacity=".15" />
+        {[priorPath, currentPath].map((points, index) => {
+          const tone = index ? colors.blue : colors.violet;
+          const values = index ? chart.current : chart.previous;
+          const end = values.length - 1;
+          return (
+            <g key={index} color={tone}>
+              <polyline
+                className={styles.trace}
+                points={points.join(' ')}
+                pathLength="1"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={index ? 2.6 : 1.7}
+              />
+              {values.map((v, i) => (
+                <circle
+                  key={i}
+                  className={styles.point}
+                  cx={x(i)}
+                  cy={levelY(v)}
+                  r={i === end ? 3.6 : 2.1}
+                  fill={tone}
+                />
+              ))}
+              <text className={styles.valueLabel} x={x(end) + 8} y={levelY(values[end]) + 4}>
+                {values[end]}
+              </text>
+            </g>
+          );
+        })}
+        {[min, min / 2, 0].map((v) => (
           <g key={v}>
             <path className={v === 0 ? styles.zeroLine : styles.gridLines} d={`M52 ${y(v)}H509`} />
             <text x="42" y={y(v) + 4} textAnchor="end">
@@ -104,7 +148,7 @@ export default function StrategyComparisonCharts({
               {v}%
             </text>
             <text x={start + width} y={y(i) + 34} textAnchor="end">
-              {100 - v}%
+              {Number((100 - v).toFixed(1))}%
             </text>
           </g>
         ))}
