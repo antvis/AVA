@@ -17,6 +17,8 @@ const strategyIcons: Record<string, string> = {
   'driver-analysis': 'M4 7h6m4 0h6M4 17h10m4 0h2 M10 4v6m6 4v6',
 };
 
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+
 type Position = { strategy: number; step: number; seen: number[] };
 type PlayState = 'complete' | 'current' | 'waiting';
 
@@ -72,6 +74,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const stageRef = useRef<HTMLDivElement>(null);
   const playRef = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<Position>({ strategy: 0, step: 0, seen: [] });
+  const [replay, setReplay] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
   const [visible, setVisible] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
@@ -79,6 +82,8 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
   const strategy = strategies[position.strategy];
   const methods = strategy.stages.flatMap((phase) => phase.methods);
   const method = methods[position.step];
+  const strategyRun = `${strategy.id}-${replay}`;
+  const slide = `${strategyRun}-${position.step}`;
   const currentPhase = strategy.stages.findIndex((phase) => phase.methods.includes(method));
   const illustration = methodCharts[method.id];
   const methodKey = `methods.${method.id}`;
@@ -89,7 +94,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
     const stage = stageRef.current;
     if (!stage) return;
 
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const motion = window.matchMedia(reducedMotionQuery);
     const stopForReducedMotion = () => {
       if (motion.matches) setAutoplay(false);
     };
@@ -128,13 +133,16 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
     });
   }
 
-  function select(next: { step: number; strategy?: number }) {
+  function selectStrategy(index: number) {
+    setPosition({ strategy: index, step: 0, seen: [] });
+    setReplay((previous) => previous + 1);
+    setHovered(false);
+    setAutoplay(!window.matchMedia(reducedMotionQuery).matches);
+  }
+
+  function selectMethod(step: number) {
     setAutoplay(false);
-    setPosition((current) =>
-      next.strategy === undefined
-        ? visitMethod(current, next.step)
-        : { strategy: next.strategy, step: next.step, seen: [] }
-    );
+    setPosition((current) => visitMethod(current, step));
   }
 
   return (
@@ -177,7 +185,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                 type="button"
                 aria-pressed={index === position.strategy}
                 aria-controls="analysis-strategy-stage"
-                onClick={() => select({ strategy: index, step: 0 })}
+                onClick={() => selectStrategy(index)}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -218,13 +226,13 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
           className={styles.stage}
           id="analysis-strategy-stage"
           ref={stageRef}
-          onPointerEnter={(event) => {
-            if (event.pointerType === 'mouse') setHovered(true);
+          onPointerMove={(event) => {
+            if (!hovered && event.pointerType === 'mouse') setHovered(true);
           }}
           onPointerLeave={() => setHovered(false)}
         >
-          <div className={styles.workflow}>
-            <div className={styles.question} key={strategy.id}>
+          <div key={strategyRun} className={styles.workflow}>
+            <div className={styles.question}>
               {t.has(`${strategyKey}.context`) && <p>{t(`${strategyKey}.context`)}</p>}
               <h3>{t.has(`${strategyKey}.question`) ? t(`${strategyKey}.question`) : strategy.name}</h3>
             </div>
@@ -267,7 +275,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                               data-state={status}
                               aria-description={t(`playState.${status}`)}
                               aria-controls="analysis-strategy-evidence"
-                              onClick={() => select({ step })}
+                              onClick={() => selectMethod(step)}
                             >
                               <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
                                 {status === 'complete' ? (
@@ -299,7 +307,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
           <figure id="analysis-strategy-evidence" className={styles.evidence}>
             {illustration ? (
               <>
-                <div key={method.id}>
+                <div key={slide}>
                   <div className={styles.chartHeader}>
                     <h4>{method.name}</h4>
                     <p>{t(`${methodKey}.question`)}</p>
@@ -319,7 +327,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                       {illustration.chart.type === 'dumbbell' && (
                         <>
                           <span>{t('chartLabels.planA')}</span>
-                          <span data-color="pink">{t('chartLabels.planB')}</span>
+                          <span data-color="slate">{t('chartLabels.planB')}</span>
                         </>
                       )}
                     </div>
@@ -332,7 +340,7 @@ export default function AnalysisStrategies({ strategies }: { strategies: SkillSt
                   />
                 </div>
                 <figcaption className={styles.finding}>
-                  <span key={method.id}>{t(`${methodKey}.finding`)}</span>
+                  <span key={slide}>{t(`${methodKey}.finding`)}</span>
                 </figcaption>
               </>
             ) : (
