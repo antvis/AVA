@@ -48,7 +48,11 @@ export async function loadSource(
     case 'mysql':
       return loadMySQL(config.options, attachAlias);
     case 'seekdb':
-      return loadMySQL({ ...config.options, port: config.options.port ?? 2881 }, attachAlias ?? 'seekdb_source');
+      return loadMySQL(
+        { ...config.options, port: config.options.port ?? 2881 },
+        attachAlias ?? 'seekdb_source',
+        'seekdb'
+      );
     case 'mongodb':
       return loadMongoDB(config.options, attachAlias);
     case 'postgresql':

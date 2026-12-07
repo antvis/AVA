@@ -8,9 +8,17 @@ import { escapeSql, sqlIdentifier, sqlStringLiteral, sqlQualifiedName, sqlUnionA
 import { rowObjects2Schema } from '../../util/schema';
 import { createSshTunnel } from '../util/ssh';
 
-import type { MySQLSourceOptions, LoadedSource } from '../../types';
+import type { DuckDBConnection, LoadedSource, MySQLSourceOptions, Schema } from '../../types';
 
 const ATTACH_ALIAS = 'mysql_source';
+
+const SEEKDB_TABLES_SQL = `
+SELECT t.TABLE_NAME AS table_name, c.COLUMN_NAME AS enum_column
+FROM information_schema.TABLES t
+LEFT JOIN information_schema.COLUMNS c
+  ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME AND c.DATA_TYPE = 'enum'
+WHERE t.TABLE_SCHEMA = DATABASE()
+ORDER BY t.TABLE_NAME, c.ORDINAL_POSITION`.trim();
 
 function tablesSQL(database: string): string {
   return `
@@ -86,7 +94,25 @@ function buildConnectionString(options: MySQLSourceOptions): string {
   return parts.map(([key, value]) => `${key}=${value}`).join(' ');
 }
 
-export async function loadMySQL(options: MySQLSourceOptions, alias = ATTACH_ALIAS): Promise<LoadedSource> {
+/** Classify scalar fields using the DuckDB view types while keeping serialized document and vector types. */
+async function getProfileColumnTypes(
+  conn: DuckDBConnection,
+  table: Schema['models'][number]
+): Promise<ReadonlyMap<string, string>> {
+  const { table: name, schema } = table.tableReference;
+  const reader = await conn.runAndReadAll(`DESCRIBE ${sqlQualifiedName(name, schema)}`);
+  const types = new Map(reader.getRowObjectsJson().map((row) => [String(row.column_name), String(row.column_type)]));
+  for (const column of table.columns) {
+    if (/^(JSON|VECTOR)\b/i.test(column.type)) types.delete(column.name);
+  }
+  return types;
+}
+
+export async function loadMySQL(
+  options: MySQLSourceOptions,
+  alias = ATTACH_ALIAS,
+  dialect: 'mysql' | 'seekdb' = 'mysql'
+): Promise<LoadedSource> {
   // Open the SSH tunnel first; ATTACH then targets the local forwarded port
   const tunnel = options.ssh ? await createSshTunnel(options.ssh, options.host, options.port ?? 3306) : undefined;
   const attachOptions = tunnel ? { ...options, host: '127.0.0.1', port: tunnel.localPort, ssh: undefined } : options;
@@ -103,23 +129,33 @@ export async function loadMySQL(options: MySQLSourceOptions, alias = ATTACH_ALIA
           )} (TYPE mysql, READ_ONLY)`
         );
 
-        // Discover every table in the attached database and expose each as a view
-        const tablesReader = await conn.runAndReadAll(
-          `SELECT table_name FROM information_schema.tables
-           WHERE table_catalog = ${sqlStringLiteral(alias)}
-             AND table_schema = ${sqlStringLiteral(options.database)}
-           ORDER BY table_name`
-        );
-        const tableNames = tablesReader.getRowObjectsJson().map((row: any) => String(row.table_name));
+        const discoverySQL =
+          dialect === 'seekdb'
+            ? `SELECT * FROM mysql_query(${sqlStringLiteral(alias)}, ${sqlStringLiteral(SEEKDB_TABLES_SQL)})`
+            : `SELECT table_name FROM information_schema.tables
+               WHERE table_catalog = ${sqlStringLiteral(alias)}
+                 AND table_schema = ${sqlStringLiteral(options.database)}
+               ORDER BY table_name`;
+        const reader = await conn.runAndReadAll(discoverySQL);
+        const tables = new Map<string, string[]>();
+        for (const { table_name: table, enum_column: column } of reader.getRowObjectsJson()) {
+          if (typeof table !== 'string') continue;
+          const enums = tables.get(table) ?? [];
+          if (typeof column === 'string') enums.push(sqlIdentifier(column));
+          tables.set(table, enums);
+        }
 
-        for (const table of tableNames) {
+        for (const [table, enums] of tables) {
+          // shortcut: Project ENUM labels locally until seekdb handles string predicates on native ENUM columns.
+          const columns = enums.length
+            ? `* REPLACE (${enums.map((name) => `format('{}', ${name}) AS ${name}`).join(', ')})`
+            : '*';
+          const remoteTable = [alias, options.database, table].map(sqlIdentifier).join('.');
           await conn.run(
-            `CREATE OR REPLACE VIEW ${sqlQualifiedName(table, namespace)} AS SELECT * FROM ${sqlIdentifier(
-              alias
-            )}.${sqlIdentifier(options.database)}.${sqlIdentifier(table)}`
+            `CREATE OR REPLACE VIEW ${sqlQualifiedName(table, namespace)} AS SELECT ${columns} FROM ${remoteTable}`
           );
         }
-        return tableNames;
+        return [...tables.keys()];
       } catch (error) {
         await tunnel?.close();
         throw error;
@@ -141,6 +177,7 @@ export async function loadMySQL(options: MySQLSourceOptions, alias = ATTACH_ALIA
       );
       return rowObjects2Schema(reader.getRowObjectsJson(), namespace);
     },
+    getProfileColumnTypes: dialect === 'seekdb' ? getProfileColumnTypes : undefined,
     // Pure remote source — no local file access needed after ATTACH
     allowedPaths: [],
     cleanup: async () => {

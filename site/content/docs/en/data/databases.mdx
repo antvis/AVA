@@ -56,7 +56,7 @@ await ava.source({
 });
 ```
 
-For the CLI, pass the same configuration as JSON with `ava source @seekdb.json`. Queries use DuckDB SQL. When a dataset includes seekdb, DuckDB evaluates MySQL filters locally for every MySQL-protocol source in that dataset. This handles `ENUM` string comparisons on seekdb V1.4.1 and can increase transfers for filtered scans.
+For the CLI, pass the same configuration as JSON with `ava source @seekdb.json`. Queries use DuckDB SQL. DuckDB evaluates filters on seekdb `ENUM` labels locally for compatibility with seekdb V1.4.1. Other eligible filters can still run on the source database.
 
 With a single seekdb source, `mysql_query('seekdb_source', ...)` sends native read queries such as vector searches to seekdb.
 

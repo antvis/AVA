@@ -45,13 +45,25 @@ describe('loaders/index', () => {
     source = await loadSource(config, getLLMConfig());
     const conn = {
       run: vi.fn().mockResolvedValue(undefined),
-      runAndReadAll: vi.fn().mockResolvedValue({ getRowObjectsJson: () => [] }),
+      runAndReadAll: vi.fn().mockResolvedValue({
+        getRowObjectsJson: () => [
+          { table_name: 'customers', enum_column: null },
+          { table_name: 'orders', enum_column: 'order "state"' },
+        ],
+      }),
     };
 
     await source.register(conn);
 
     expect(conn.run).toHaveBeenCalledWith(
       `ATTACH 'host=127.0.0.1 port=${expectedPort} database=sales' AS "seekdb_source" (TYPE mysql, READ_ONLY)`
+    );
+    expect(conn.run).toHaveBeenCalledWith(
+      'CREATE OR REPLACE VIEW "customers" AS SELECT * FROM "seekdb_source"."sales"."customers"'
+    );
+    expect(conn.run).toHaveBeenCalledWith(
+      'CREATE OR REPLACE VIEW "orders" AS SELECT * REPLACE (format(\'{}\', "order ""state""") AS "order ""state""") ' +
+        'FROM "seekdb_source"."sales"."orders"'
     );
   });
 });

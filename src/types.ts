@@ -170,6 +170,11 @@ export interface LoadedSource {
    * Describe the source using its exposed table references.
    */
   getSchema: (conn: DuckDBConnection, namespace?: string) => Promise<Schema>;
+  /** Provide DuckDB column types for profiling when the reported schema uses native declarations. */
+  getProfileColumnTypes?: (
+    conn: DuckDBConnection,
+    table: Schema['models'][number]
+  ) => Promise<ReadonlyMap<string, string>>;
   /**
    * Exact files the engine allows after registering (empty for sources without local files).
    */

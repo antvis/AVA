@@ -20,15 +20,6 @@ export function logicalType(nativeType: string): LogicalType {
   return 'unknown';
 }
 
-function seekdbLogicalType(nativeType: string): LogicalType {
-  // The MySQL scanner exposes TINYINT(1) as BOOLEAN by default.
-  if (/^tinyint\(1\)$/i.test(nativeType)) return 'boolean';
-  const type = nativeType.replace(/\(\d+\)(?= unsigned$|$)/i, '').replace(/ unsigned$/i, '');
-  if (/^mediumint$/i.test(type)) return 'numeric';
-  if (/^datetime$/i.test(type)) return 'date';
-  return logicalType(type);
-}
-
 interface ExpressionContext {
   readonly table: string;
   readonly column?: string;
@@ -129,7 +120,7 @@ export async function profileTables(
   schema: Schema,
   options: ParsedProfileOptions,
   signal?: AbortSignal,
-  seekdbNamespaces?: ReadonlySet<string | undefined>
+  getColumnTypes?: (table: Schema['models'][number]) => Promise<ReadonlyMap<string, string>> | undefined
 ): Promise<Profile> {
   const metrics = options.metrics.map((metric) => ({ metric, definition: resolveMetric(metric, BUILTIN_METRICS) }));
   const profiles: Profile['models'] = [];
@@ -168,9 +159,11 @@ export async function profileTables(
     };
 
     addMetrics(profile.metrics);
-    const resolveLogicalType = seekdbNamespaces?.has(tableReference.schema) ? seekdbLogicalType : logicalType;
+    const columnTypes = await getColumnTypes?.(table);
+    throwIfAborted(signal);
     profile.columns = table.columns.map((column) => {
-      const field = { ...column, logicalType: resolveLogicalType(column.type) };
+      const type = columnTypes?.get(column.name) ?? column.type;
+      const field = { ...column, type, logicalType: logicalType(type) };
       const metrics = {};
       addMetrics(metrics, field);
       return { name: field.name, properties: { logicalType: field.logicalType }, metrics };

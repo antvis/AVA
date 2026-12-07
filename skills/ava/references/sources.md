@@ -64,7 +64,7 @@ Configurations have the form `{ "type": "…", "options": {…} }`:
 | Type | Connection options | Notes |
 | --- | --- | --- |
 | `mysql` | `host`, `database`, `user`, `password` | Supports `port` and [SSH](#ssh-tunnels) |
-| `seekdb` | `host`, `database`, `user`, `password` | MySQL protocol, port `2881` by default, optional [SSH](#ssh-tunnels). DuckDB filters MySQL-protocol scans locally in this dataset. |
+| `seekdb` | `host`, `database`, `user`, `password` | MySQL protocol, port `2881` by default, optional [SSH](#ssh-tunnels). DuckDB filters seekdb `ENUM` labels locally. |
 | `postgresql` | `host`, `database`, `user`, `password`, `schema` (default `public`) | Supports `port` and [SSH](#ssh-tunnels) |
 | `mongodb` | `connection`, `database` | Keep database consistent with the URI; each collection becomes a table; sampled schema may miss rare fields |
 | `clickhouse` | `url`, `database`, `username`, `password` | HTTP(S), version ≥23.10 |

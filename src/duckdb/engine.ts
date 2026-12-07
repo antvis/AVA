@@ -69,7 +69,7 @@ export class DuckDBEngine implements AnalysisEngine {
   private connection: DuckDBConnection | null = null;
   private operations: Promise<void> = Promise.resolve();
   private lifetime = new AbortController();
-  private sources: { source: LoadedSource; type: DataSourceConfig['type']; namespace?: string }[] = [];
+  private sources: { source: LoadedSource; namespace?: string }[] = [];
   private tempDirectory: string | null = null;
   readonly dialect: DuckDBSQLDialect;
   private allowCommunityExtensions = false;
@@ -137,12 +137,8 @@ export class DuckDBEngine implements AnalysisEngine {
           await conn.run(`CREATE SCHEMA ${sqlIdentifier(namespace)}`);
         }
         const source = await loadSource(config, this.llmConfig, attachAlias);
-        loaded.push({ source, type: config.type, namespace });
+        loaded.push({ source, namespace });
         await source.register(conn, namespace);
-      }
-      if (loaded.some(({ type }) => type === 'seekdb')) {
-        // shortcut: Filter locally until supported seekdb versions handle ENUM string predicates.
-        await conn.run('SET mysql_enable_filter_pushdown = false');
       }
       await this.restrictAccess(conn, [...new Set(loaded.flatMap(({ source }) => source.allowedPaths))]);
     } catch (error) {
@@ -171,15 +167,18 @@ export class DuckDBEngine implements AnalysisEngine {
 
   async profile(schema: Schema, options: ProfileOptions = {}, signal?: AbortSignal): Promise<Profile> {
     return this.withConnection(signal, (connection, commandSignal) => {
-      const seekdbNamespaces = new Set(
-        this.sources.filter(({ type }) => type === 'seekdb').map(({ namespace }) => namespace)
+      const sourcesByNamespace = new Map(
+        this.sources.map(({ source, namespace }) => [(namespace ?? 'main').toLowerCase(), source])
       );
       return profileTables(
         connection,
         schema,
         parseProfileOptions(options, { metrics: DEFAULT_METRICS }),
         commandSignal,
-        seekdbNamespaces
+        (table) =>
+          sourcesByNamespace
+            .get((table.tableReference.schema ?? 'main').toLowerCase())
+            ?.getProfileColumnTypes?.(connection, table)
       );
     });
   }

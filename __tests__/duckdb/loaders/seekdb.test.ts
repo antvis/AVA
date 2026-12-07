@@ -34,6 +34,10 @@ describe.skipIf(!process.env.AVA_SEEKDB_TEST_PORT)('loaders/seekdb', () => {
          WHERE o.status = 'paid' GROUP BY t.label`
       );
       expect(result.data).toEqual([{ label: 'gift', total: 19.9 }]);
+      const labels = await ava.query('SELECT "state label" AS label FROM sales.labels ORDER BY id');
+      expect(labels.data).toEqual([{ label: '' }, { label: 'Paid' }, { label: '等待' }, { label: null }]);
+      const setting = await ava.query("SELECT current_setting('mysql_enable_filter_pushdown') AS enabled");
+      expect(setting.data).toEqual([{ enabled: true }]);
 
       const { models } = await ava.profile();
       const orders = models.find(({ name }) => name === 'sales.orders');
@@ -60,10 +64,6 @@ describe.skipIf(!process.env.AVA_SEEKDB_TEST_PORT)('loaders/seekdb', () => {
         properties: { logicalType: 'string' },
         metrics: { distinct_count: 2 },
       });
-
-      await ava.source({ type: 'mysql', options });
-      const setting = await ava.query("SELECT current_setting('mysql_enable_filter_pushdown') AS enabled");
-      expect(setting.data).toEqual([{ enabled: true }]);
     } finally {
       await ava.dispose();
     }
