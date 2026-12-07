@@ -419,9 +419,9 @@
   min-width: 0;
   padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 106% -9%, #9cbfca 0%, #4b7b92 13%, transparent 47%),
-    radial-gradient(ellipse at -10% 94%, #335a72, transparent 56%),
-    linear-gradient(145deg, #152c40 6%, #122738 48%, #203b51);
+  background: radial-gradient(ellipse at 106% -9%, #d1e7ef 0%, #9abcce 13%, transparent 47%),
+    radial-gradient(ellipse at -10% 94%, #86a9ba, transparent 56%),
+    linear-gradient(145deg, #6b8ca4 6%, #53758a 48%, #7497ab);
 }
 .conversation::before {
   content: '';
@@ -454,7 +454,7 @@
   margin: 0 clamp(4px, 1vw, 14px) 0 0;
   padding: clamp(16px, 1.7vw, 24px);
   border-radius: 7px 23px 23px 23px;
-  background: linear-gradient(135deg, #172938d6, #142333ed 55%, #142333df);
+  background: linear-gradient(135deg, #2d4457df, #24394beb 55%, #293f51e5);
   backdrop-filter: blur(12px);
 }
 .replyBubble h4 {
