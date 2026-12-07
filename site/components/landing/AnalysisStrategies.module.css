@@ -417,7 +417,7 @@
   min-width: 0;
   padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: radial-gradient(ellipse at 100% 0%, #416176, transparent 64%), #25394a;
+  background: #25394a url('/images/analysis-glass.svg') center / 100% 100% no-repeat;
 }
 .exchange {
   min-width: 0;
@@ -442,7 +442,7 @@
   margin: 0 clamp(4px, 1vw, 14px) 0 0;
   padding: clamp(16px, 1.7vw, 24px);
   border-radius: 7px 23px 23px 23px;
-  background: linear-gradient(135deg, #172938e8, #142333ed);
+  background: linear-gradient(135deg, #172938d6, #142333ed 55%, #142333df);
   backdrop-filter: blur(12px);
 }
 .replyBubble h4 {
