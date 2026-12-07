@@ -192,6 +192,18 @@ describe('directAnalysis', () => {
     expect(emit.mock.calls.at(-2)[0]).toMatchObject({ type: 'summarizeend', data: narrative });
   });
 
+  it.each([': "', '。？！'])('recovers from a punctuation-only conclusion %j', async (conclusion) => {
+    const { runtime, engine, doGenerate, model } = setup();
+    doGenerate
+      .mockResolvedValueOnce(response(JSON.stringify({ ...narrative, conclusion })))
+      .mockResolvedValueOnce(response(JSON.stringify({ ...narrative, conclusion: '１' })));
+
+    await expect(analyze('Give me one', {}, runtime)).resolves.toMatchObject({ text: '１' });
+
+    expect(engine.execute).toHaveBeenCalledOnce();
+    expect(model.doGenerateCalls.map(({ responseFormat }) => responseFormat?.type)).toEqual(['json', 'text']);
+  });
+
   it.each([
     ['bare keys', '{queryExplanation: "Return the constant 1.", conclusion: "One result."}'],
     ['single quotes', "{'queryExplanation': 'Return the constant 1.', 'conclusion': 'One result.'}"],
@@ -236,6 +248,7 @@ describe('directAnalysis', () => {
     ['incomplete summary', '{queryExplanation: "Return 1."', 'did not match schema'],
     ['missing field', '{queryExplanation: "Return 1.",}', 'did not match schema'],
     ['empty conclusion', '{queryExplanation: "Return 1.", conclusion: "   ",}', 'did not match schema'],
+    ['punctuation-only conclusion', JSON.stringify({ ...narrative, conclusion: ': "' }), 'did not match schema'],
     ['wrong field type', '{queryExplanation: "Return 1.", conclusion: 1,}', 'did not match schema'],
     [
       'invalid optional field',
