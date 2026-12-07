@@ -34,6 +34,7 @@ const evidenceReasons = {
   same_table_percentage: '表格中有同一百分数，请核对适用的行和列',
   same_table_count: '原表含同一计数，请核对行列和计数单位',
   same_table_trial_fraction: '原表含同一成功次数和总试验数，请核对实验条件',
+  same_table_score: '指标和分数都与原表单元格匹配，请核对实验条件',
   same_point_estimate: '标准化效应量的点估计数值匹配',
   same_number_in_interval: '同一个数字出现在置信区间边界',
   text_match: '词语相关，需回看研究对象与指标',
@@ -128,6 +129,7 @@ function appendEvidenceCandidate(lines, candidate) {
       character_fallback: '字形重合',
       same_table_count: '原表计数及行列词语',
       same_table_trial_fraction: '原表试验次数及行列词语',
+      same_table_score: '原表指标、分数及行列词语',
     }[candidate.match_reason]
       ?? (candidate.table_value ? '表内百分数及行列词语' : '词形相似度');
     lines.push(`初排第 ${candidate.baseline_evidence_rank}，根据${reason}前移。`, '');
@@ -135,7 +137,7 @@ function appendEvidenceCandidate(lines, candidate) {
   if (candidate.table_value) {
     const coordinate = [candidate.table_row, candidate.table_column].filter(Boolean).map(markdown);
     const label = { count: '原表计数', trial_fraction: '原表试验结果' }[candidate.table_metric]
-      ?? markdown(candidate.table_metric || '原表数值');
+      ?? markdown(candidate.table_metric?.replace(/\bf1\b/i, 'F1') || '原表数值');
     lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
     if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
     if (candidate.table_match_url !== candidate.passage_url) {

@@ -9,11 +9,11 @@
   "default": {
     "current": {
       "claims": 20,
-      "top1": 18,
+      "top1": 20,
       "top3": 20,
       "top10": 20,
-      "table_rows_found": 8,
-      "table_cells_found": 8,
+      "table_rows_found": 12,
+      "table_cells_found": 12,
       "cases": [
         {
           "id": "swe-claude-opus-lite",
@@ -22,14 +22,18 @@
           "row_rank": 1,
           "linked_anchor": "S5.T5.2.3.4",
           "linked_column": "SWE-bench Lite / % Resolved",
+          "linked_metric": "resolution rate",
           "cell_rank": 1
         },
         {
           "id": "swe-claude-bm25-27k",
           "gold_rank": 1,
           "first_anchor": "S4.T3.fig1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.fig1.1.3.3",
+          "linked_column": "Max. Content / 27k",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
         },
         {
           "id": "swe-gpt4-turbo-apply-full",
@@ -64,15 +68,21 @@
           "id": "mind2web-flan-domain-step",
           "gold_rank": 1,
           "first_anchor": "S4.T2.8.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.8.12",
+          "linked_column": "Cross-Domain / Step SR",
+          "linked_metric": "step success rate",
+          "cell_rank": 1
         },
         {
           "id": "mind2web-gpt4-domain-task",
-          "gold_rank": 2,
-          "first_anchor": "A4.T7.2",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.10.13",
+          "linked_column": "Cross-Domain / SR",
+          "linked_metric": "task success rate",
+          "cell_rank": 1
         },
         {
           "id": "mind2web-dom-ranking",
@@ -104,10 +114,13 @@
         },
         {
           "id": "paperbench-judge-o1-macro-f1",
-          "gold_rank": 3,
-          "first_anchor": "S4.SS2.p4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.7.5",
+          "linked_column": "F1",
+          "linked_metric": "macro f1",
+          "cell_rank": 1
         },
         {
           "id": "paperbench-rubric-holdback",
@@ -162,11 +175,11 @@
   "cpu": {
     "current": {
       "claims": 20,
-      "top1": 18,
+      "top1": 20,
       "top3": 20,
       "top10": 20,
-      "table_rows_found": 8,
-      "table_cells_found": 8,
+      "table_rows_found": 12,
+      "table_cells_found": 12,
       "cases": [
         {
           "id": "swe-claude-opus-lite",
@@ -175,14 +188,18 @@
           "row_rank": 1,
           "linked_anchor": "S5.T5.2.3.4",
           "linked_column": "SWE-bench Lite / % Resolved",
+          "linked_metric": "resolution rate",
           "cell_rank": 1
         },
         {
           "id": "swe-claude-bm25-27k",
           "gold_rank": 1,
           "first_anchor": "S4.T3.fig1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.fig1.1.3.3",
+          "linked_column": "Max. Content / 27k",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
         },
         {
           "id": "swe-gpt4-turbo-apply-full",
@@ -217,15 +234,21 @@
           "id": "mind2web-flan-domain-step",
           "gold_rank": 1,
           "first_anchor": "S4.T2.8.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.8.12",
+          "linked_column": "Cross-Domain / Step SR",
+          "linked_metric": "step success rate",
+          "cell_rank": 1
         },
         {
           "id": "mind2web-gpt4-domain-task",
-          "gold_rank": 2,
-          "first_anchor": "A4.T7.2",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.10.13",
+          "linked_column": "Cross-Domain / SR",
+          "linked_metric": "task success rate",
+          "cell_rank": 1
         },
         {
           "id": "mind2web-dom-ranking",
@@ -257,10 +280,13 @@
         },
         {
           "id": "paperbench-judge-o1-macro-f1",
-          "gold_rank": 3,
-          "first_anchor": "S4.SS2.p4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.7.5",
+          "linked_column": "F1",
+          "linked_metric": "macro f1",
+          "cell_rank": 1
         },
         {
           "id": "paperbench-rubric-holdback",
@@ -618,6 +644,25 @@
           }
         ]
       }
+    }
+  },
+  "previous_regression": {
+    "commit": "9e901080e631f1a8456a2784eab13fb9c05ee6aa",
+    "default": {
+      "claims": 20,
+      "top1": 18,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 8,
+      "table_cells_found": 8
+    },
+    "cpu": {
+      "claims": 20,
+      "top1": 18,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 8,
+      "table_cells_found": 8
     }
   }
 }

@@ -17,6 +17,7 @@ WITH source_rows AS (
     source_row->>'table_row' AS table_row, source_row->>'table_column' AS table_column,
     source_row->>'table_value' AS table_value, source_row->>'table_match_url' AS table_match_url,
     source_row->>'table_metric' AS table_metric, source_row->>'table_paired_values' AS table_paired_values,
+    source_row->>'table_value_kind' AS table_value_kind,
     CASE WHEN source_row->>'rank_limit' = '10' THEN 10 ELSE 3 END AS rank_limit
   FROM source_rows
 ), exact_ranks AS (
@@ -71,6 +72,7 @@ SELECT case_id, reference_id, cited_doi, claim, citation_url, citation_binding, 
     WHEN status <> 'candidate' THEN status
     WHEN table_match > 0 AND table_metric = 'count' THEN 'same_table_count'
     WHEN table_match > 0 AND table_metric = 'trial_fraction' THEN 'same_table_trial_fraction'
+    WHEN table_match > 0 AND table_value_kind = 'score' THEN 'same_table_score'
     WHEN table_match > 0 THEN 'same_table_percentage'
     WHEN estimate_matches IS NOT NULL THEN 'same_point_estimate'
     WHEN interval_only_matches IS NOT NULL THEN 'same_number_in_interval'

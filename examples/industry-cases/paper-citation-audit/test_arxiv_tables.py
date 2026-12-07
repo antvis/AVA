@@ -14,12 +14,74 @@ def scope_words(text):
     return (word for word in stemmed_terms(text) if word.isalpha())
 
 
-def match(html, claim):
-    table = parse_table(BeautifulSoup(html, "html.parser").table)
+def match(html, claim, *, step_task_rates=False):
+    table = parse_table(BeautifulSoup(html, "html.parser").table, step_task_rates=step_task_rates)
     return match_table(table, normalized(claim), scope_words)
 
 
 class TableEvidenceTest(unittest.TestCase):
+    def test_raw_score_distinguishes_equal_values_and_similar_model_names(self):
+        table = """
+        <table><caption>Comparison of macro-averaged metrics.</caption>
+        <tr><th>Model</th><th>Acc.</th><th>Prec.</th><th>Rec.</th><th>F1</th></tr>
+        <tr><td>o1-mini</td><td>0.84</td><td>0.84</td><td>0.84</td><td id="mini">0.84</td></tr>
+        <tr><td>o1</td><td>0.84</td><td id="precision">0.84</td><td>0.84</td><td id="f1">0.84</td></tr></table>
+        """
+        hit = match(table, "The o1 judge reported a macro F1 of 0.84.")
+        self.assertEqual((hit["table_anchor"], hit["table_metric"], hit["table_value_kind"]), ("f1", "macro f1", "score"))
+        self.assertEqual(match(table, "o1 reported a precision of 0.84.")["table_anchor"], "precision")
+        self.assertFalse(match(table, "o1 reported a micro F1 of 0.84."))
+        self.assertFalse(match(table, "o1 reported an F1 of 84%."))
+
+    def test_named_score_filters_conditions_before_looking_for_its_value(self):
+        table = """
+        <table><caption>Agent evaluation.</caption>
+        <tr><th>Model</th><th>Offline Macro F1</th><th>Online Macro F1</th><th>Online Micro F1</th></tr>
+        <tr><td>Delta</td><td>0.84</td><td id="delta-online">0.62</td><td>0.84</td></tr>
+        <tr><td>Beta</td><td>0.84</td><td>0.84</td><td>0.84</td></tr></table>
+        """
+        self.assertEqual(match(table, "Delta's online macro F1 was 0.62.")["table_anchor"], "delta-online")
+        self.assertFalse(match(table, "Delta's online macro F1 was 0.84."))
+        self.assertFalse(match(table, "Delta's online F1 was 0.84."))
+
+    def test_repeated_metric_headers_use_the_parenthesized_split(self):
+        table = """
+        <table><caption>Accuracy in the benchmark.</caption>
+        <thead><tr><th>Model</th><th>Accuracy</th><th>Accuracy</th></tr></thead>
+        <tbody><tr><td></td><td>(seed)</td><td>(expanded)</td></tr>
+        <tr><td>Delta</td><td id="seed">29.7</td><td id="expanded">29.7</td></tr>
+        <tr><td>Beta</td><td>19.1</td><td>18.7</td></tr></tbody></table>
+        """
+        hit = match(table, "Delta scored 29.7% accuracy on seed tasks.")
+        self.assertEqual((hit["table_anchor"], hit["table_column"]), ("seed", "Accuracy / (seed)"))
+        self.assertFalse(match(table, "Delta scored 29.7% accuracy."))
+
+    def test_step_and_whole_task_rates_use_the_documented_columns(self):
+        table = """
+        <table><caption>Held-out benchmark scores.</caption>
+        <thead><tr><th></th><th colspan="2">Cross-Task</th><th colspan="2">Cross-Domain</th></tr>
+        <tr><th>Model</th><th>Step SR</th><th>SR</th><th>Step SR</th><th>SR</th></tr></thead>
+        <tr><td>Delta</td><td>42.0</td><td>2.0</td><td id="step">39.6</td><td id="task">2.0</td></tr>
+        <tr><td>Beta</td><td>42.0</td><td>3.0</td><td>41.1</td><td>3.0</td></tr></table>
+        """
+        claim = "In the cross-domain setup, Delta completed 2.0% of entire tasks."
+        self.assertEqual(match(table, claim, step_task_rates=True)["table_anchor"], "task")
+        self.assertFalse(match(table, claim))
+        self.assertFalse(match(table, claim.replace("2.0%", "3.0%"), step_task_rates=True))
+        hit = match(table, "Delta's cross-domain step success rate was 39.6%.", step_task_rates=True)
+        self.assertEqual((hit["table_anchor"], hit["table_metric"]), ("step", "step success rate"))
+
+    def test_resolve_rate_respects_the_context_budget(self):
+        table = """
+        <table><caption>Model resolve rates with BM25 retrieval.</caption>
+        <tr><th>Model</th><th>13k</th><th>27k</th><th>50k</th></tr>
+        <tr><td>Delta 2</td><td>1.96</td><td id="expected">1.87</td><td>1.22</td></tr>
+        <tr><td>Bench-Llama</td><td>0.70</td><td>0.31</td><td>0.00</td></tr></table>
+        """
+        claim = "With a 27k limit for BM25 retrieval, Delta 2 resolved 1.87% of the Bench tasks."
+        self.assertEqual(match(table, claim)["table_anchor"], "expected")
+        self.assertFalse(match(table, claim.replace("27k", "13k")))
+
     def test_count_over_total_with_explicit_percentage(self):
         table = """
         <table><caption>Question outcomes under the two-hour limit.</caption>

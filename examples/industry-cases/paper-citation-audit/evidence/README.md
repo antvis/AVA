@@ -271,9 +271,10 @@ python verify_agent_evidence.py --papers new-agent-papers --labels evidence/agen
 | 阶段 | 模式 | 首条 | 前三 | 前十 | 直达单元格 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 首轮 | 默认和可选 CPU | 17/20 | 19/20 | 20/20 | 7/12 |
-| 回归 | 默认和可选 CPU | 18/20 | 20/20 | 20/20 | 8/12 |
+| 主表和带百分数的分数回归 `9e90108` | 默认和可选 CPU | 18/20 | 20/20 | 20/20 | 8/12 |
+| 指标与实验条件回归 | 默认和可选 CPU | 20/20 | 20/20 | 20/20 | 12/12 |
 
-Mind2Web 主表的跨领域逐步成功率为 39.6，附录的多随机种子实验也报告了 39.6。待查句明确提到主结果时，报告优先列出相关主表，附录留作上下文。BrowseComp 把成功数、总题数和百分数写在同一格，报告可直达 `367 / 1,255 (29.2%)`，并保留原表的总题数行。四个待核位置涉及未明确标单位的成功率和 F1 原始分数，报告提供候选表供人工核对。 [Mind2Web 主表](https://arxiv.org/html/2306.06070v3#S4.T2.8.1.8.12) · [Mind2Web 附录](https://arxiv.org/html/2306.06070v3#A4.T5.2.4.4) · [BrowseComp 原表](https://arxiv.org/html/2504.12516v1#S3.T2.6.3.2)
+Mind2Web 主表的跨领域逐步成功率为 39.6，附录的多随机种子实验也报告了 39.6。待查句明确提到主结果时，报告优先列出相关主表，附录留作上下文。BrowseComp 把成功数、总题数和百分数写在同一格，报告可直达 `367 / 1,255 (29.2%)`，并保留原表的总题数行。后续补上了逐步与整题成功率、SWE-bench 的上下文预算、PaperBench 的 F1 原始分数，共复核四个已知漏例。 [Mind2Web 主表](https://arxiv.org/html/2306.06070v3#S4.T2.8.1.8.12) · [Mind2Web 附录](https://arxiv.org/html/2306.06070v3#A4.T5.2.4.4) · [BrowseComp 原表](https://arxiv.org/html/2504.12516v1#S3.T2.6.3.2) · [SWE-bench 原表](https://arxiv.org/html/2310.06770v3#S4.T3.fig1.1.3.3)
 
 保存下面的完整 HTML，文件名用版本号加 `.html`。
 
@@ -287,4 +288,31 @@ Mind2Web 主表的跨领域逐步成功率为 39.6，附录的多随机种子实
 ```sh
 python verify_agent_evidence.py --papers four-agent-papers --labels evidence/agent-usecase-holdout.json --expected evidence/agent-usecase-expected.json
 python verify_agent_evidence.py --papers four-agent-papers --labels evidence/agent-usecase-holdout.json --expected evidence/agent-usecase-expected.json --reranker-model local-minilm
+```
+
+## 按指标和实验条件定位
+
+PaperBench 的 o1 行把准确率、精确率、召回率和 F1 都写成 0.84。输入明确要求宏平均 F1 时，报告列出指标、实验行和原表单元格。比较模型和实验条件时，先根据行名和列表头判定位置，再核对该格的数值。相同数值出现在其他条件中时可以打开候选表核对。 [PaperBench 四列](https://arxiv.org/html/2504.01848v3#S4.T3.4.7.5)
+
+下面四篇论文各标四个原表单元格，先固定待查句和锚点，再运行上一版 `9e90108` 和当前版。输入包含已知被引 DOI。表格定位和单元格直达分别计数。 [固定标注](metric-scope-holdout.json) · [逐条结果](metric-scope-expected.json)
+
+| 版本 | 模式 | 证据进首条 | 证据进前三 | 直达单元格 |
+| --- | --- | ---: | ---: | ---: |
+| `9e90108` | 默认和可选 CPU | 14/16 | 15/16 | 8/16 |
+| 当前 | 默认和可选 CPU | 16/16 | 16/16 | 12/16 |
+
+默认模式逐一核对了 12 条单元格直链，均指向标注位置。其余四条保留了正确表格。待查句中的分数按原表的刻度核对，百分数与原始分数各自保留。 [WebLINX 文本 F1](https://arxiv.org/html/2402.05930v2#S5.T4.20.6.5) · [RAGChecker 的 NovelQA F1](https://arxiv.org/html/2408.08067v2#A9.T7.5.1.3.4)
+
+把以下完整 HTML 按版本号加 `.html` 保存到同一个目录，再用前文的 AVA 环境复跑。
+
+| 论文 | 版本 |
+| --- | --- |
+| ToolTalk，Farn 和 Shin | [2311.10775v1 HTML](https://arxiv.org/html/2311.10775v1) · [书目](https://arxiv.org/abs/2311.10775v1) |
+| WebLINX，Lù 等 | [2402.05930v2 HTML](https://arxiv.org/html/2402.05930v2) · [书目](https://arxiv.org/abs/2402.05930v2) |
+| ToolSandbox，Lu 等 | [2408.04682v2 HTML](https://arxiv.org/html/2408.04682v2) · [书目](https://arxiv.org/abs/2408.04682v2) |
+| RAGChecker，Ru 等 | [2408.08067v2 HTML](https://arxiv.org/html/2408.08067v2) · [书目](https://arxiv.org/abs/2408.08067v2) |
+
+```sh
+python verify_agent_evidence.py --papers metric-papers --labels evidence/metric-scope-holdout.json --expected evidence/metric-scope-expected.json
+python verify_agent_evidence.py --papers metric-papers --labels evidence/metric-scope-holdout.json --expected evidence/metric-scope-expected.json --reranker-model local-minilm
 ```

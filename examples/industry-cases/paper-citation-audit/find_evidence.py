@@ -17,7 +17,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 import snowballstemmer
 from bs4 import BeautifulSoup
 
-from arxiv_tables import Table, html_text, match_table, parse_table
+from arxiv_tables import Table, documented_task_rates, html_text, match_table, parse_table
 from evidence_reranker import EvidenceReranker
 from extract_paper_refs import element_text, reference_doi
 
@@ -45,6 +45,7 @@ FIELDS = (
     "estimate_matches", "interval_only_matches", "estimate_priority", "word_bm25", "word_matches",
     "section_match", "is_gold", "char_similarity", "character_fallback", "reranker_score",
     "table_match", "table_scope_matches", "table_row", "table_column", "table_value", "table_metric", "table_paired_values",
+    "table_value_kind",
     "table_match_url", "rank_limit",
 )
 
@@ -240,6 +241,7 @@ def load_arxiv_html(path):
 
 
 def arxiv_passages(article):
+    step_task_rates = documented_task_rates(html_text(article))
     for node in article.select("p.ltx_p, table.ltx_tabular"):
         if node.find_parent(class_="ltx_bibliography"):
             continue
@@ -249,7 +251,7 @@ def arxiv_passages(article):
         heading = section.find(["h2", "h3", "h4", "h5", "h6"], recursive=False) if section else None
         title = "Abstract" if abstract else html_text(heading) or "Body"
         if node.name == "table":
-            table = parse_table(node)
+            table = parse_table(node, step_task_rates=step_task_rates)
             if table and node.get("id"):
                 title = SENTENCE_BREAK.split(table.caption, maxsplit=1)[0]
                 yield Passage(table.text, node["id"], section_id, title, frozenset(), "table", table)

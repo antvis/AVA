@@ -1,0 +1,162 @@
+[
+  {
+    "id": "weblinx-gpt4t-zero-shot-text",
+    "paper": "2402.05930v2",
+    "claim": "In WebLINX's zero-shot model comparison, GPT-4T recorded a text F1 of 6.8.",
+    "gold": [
+      "S5.T4.20"
+    ],
+    "table_row": "S5.T4.20.6",
+    "table_cell": "S5.T4.20.6.5"
+  },
+  {
+    "id": "weblinx-gpt35t-zero-shot-text",
+    "paper": "2402.05930v2",
+    "claim": "For zero-shot GPT-3.5T, the WebLINX aggregate results report a text F1 score of 3.5.",
+    "gold": [
+      "S5.T4.20"
+    ],
+    "table_row": "S5.T4.20.5",
+    "table_cell": "S5.T4.20.5.5"
+  },
+  {
+    "id": "weblinx-unseen-websites-text",
+    "paper": "2402.05930v2",
+    "claim": "The fine-tuned LLaMA-2-13B achieved a text F1 of 28.7 on the Testweb split of WebLINX.",
+    "gold": [
+      "S6.T5.9"
+    ],
+    "table_row": "S6.T5.9.3",
+    "table_cell": "S6.T5.9.3.4"
+  },
+  {
+    "id": "weblinx-unseen-categories-text",
+    "paper": "2402.05930v2",
+    "claim": "On WebLINX Testcat, the fine-tuned LLaMA-2-13B had a text F1 score of 26.1.",
+    "gold": [
+      "S6.T5.9"
+    ],
+    "table_row": "S6.T5.9.4",
+    "table_cell": "S6.T5.9.4.4"
+  },
+  {
+    "id": "ragchecker-bm25-llama8-average-f1",
+    "paper": "2408.08067v2",
+    "claim": "Averaged over the ten RAGChecker datasets, BM25 with Llama3-8b produced an overall F1 of 42.1.",
+    "gold": [
+      "S4.T3.5.1"
+    ],
+    "table_row": "S4.T3.5.1.4",
+    "table_cell": "S4.T3.5.1.4.4"
+  },
+  {
+    "id": "ragchecker-bm25-gpt4-average-precision",
+    "paper": "2408.08067v2",
+    "claim": "Across the ten RAGChecker datasets, the BM25 and GPT-4 system was reported with an overall precision of 61.0.",
+    "gold": [
+      "S4.T3.5.1"
+    ],
+    "table_row": "S4.T3.5.1.3",
+    "table_cell": "S4.T3.5.1.3.2"
+  },
+  {
+    "id": "ragchecker-bm25-llama70-average-recall",
+    "paper": "2408.08067v2",
+    "claim": "The RAGChecker across-dataset averages give BM25 with Llama3-70b an overall recall of 44.9.",
+    "gold": [
+      "S4.T3.5.1"
+    ],
+    "table_row": "S4.T3.5.1.5",
+    "table_cell": "S4.T3.5.1.5.3"
+  },
+  {
+    "id": "ragchecker-bm25-gpt4-novelqa-f1",
+    "paper": "2408.08067v2",
+    "claim": "For NovelQA, RAGChecker measured an overall F1 of 56.4 for BM25 with GPT-4.",
+    "gold": [
+      "A9.T7.5.1"
+    ],
+    "table_row": "A9.T7.5.1.3",
+    "table_cell": "A9.T7.5.1.3.4"
+  },
+  {
+    "id": "tooltalk-gpt4-hard-precision",
+    "paper": "2311.10775v1",
+    "claim": "In the standard ToolTalk setup, GPT-4's tool-call precision on the hard subset was 74.9%.",
+    "gold": [
+      "S4.T1.2"
+    ],
+    "table_row": "S4.T1.2.5",
+    "table_cell": "S4.T1.2.5.4"
+  },
+  {
+    "id": "tooltalk-gpt35-easy-recall",
+    "paper": "2311.10775v1",
+    "claim": "On the easy ToolTalk subset with the standard setup, GPT-3.5's tool-call recall was 89.3%.",
+    "gold": [
+      "S4.T1.2"
+    ],
+    "table_row": "S4.T1.2.2",
+    "table_cell": "S4.T1.2.2.5"
+  },
+  {
+    "id": "tooltalk-gpt35-hard-no-docs-precision",
+    "paper": "2311.10775v1",
+    "claim": "Without tool documentation, GPT-3.5 achieved a precision of 40.1% on hard ToolTalk conversations.",
+    "gold": [
+      "S4.T3.2"
+    ],
+    "table_row": "S4.T3.2.4",
+    "table_cell": "S4.T3.2.4.4"
+  },
+  {
+    "id": "tooltalk-gpt4-easy-no-docs-recall",
+    "paper": "2311.10775v1",
+    "claim": "On the easy subset of ToolTalk without documentation, GPT-4 reached a recall of 92.9%.",
+    "gold": [
+      "S4.T3.2"
+    ],
+    "table_row": "S4.T3.2.3",
+    "table_cell": "S4.T3.2.3.5"
+  },
+  {
+    "id": "sandbox-gpt4o-simulator-hallucination",
+    "paper": "2408.04682v2",
+    "claim": "In the ToolSandbox user simulation evaluation, GPT-4o showed a hallucination rate of 6.90%.",
+    "gold": [
+      "S2.T3.2.1"
+    ],
+    "table_row": "S2.T3.2.1.2",
+    "table_cell": "S2.T3.2.1.2.2"
+  },
+  {
+    "id": "sandbox-claude-simulator-if",
+    "paper": "2408.04682v2",
+    "claim": "For Claude-3-Opus, the ToolSandbox simulator recorded an instruction-following (IF) error rate of 1.38%.",
+    "gold": [
+      "S2.T3.2.1"
+    ],
+    "table_row": "S2.T3.2.1.3",
+    "table_cell": "S2.T3.2.1.3.3"
+  },
+  {
+    "id": "sandbox-gemini-simulator-total-error",
+    "paper": "2408.04682v2",
+    "claim": "For Gemini-1.5-Pro, the ToolSandbox study reports 8.07% total user simulation error.",
+    "gold": [
+      "S2.T3.2.1"
+    ],
+    "table_row": "S2.T3.2.1.4",
+    "table_cell": "S2.T3.2.1.4.4"
+  },
+  {
+    "id": "sandbox-demo-setup-if",
+    "paper": "2408.04682v2",
+    "claim": "With the demonstration added, the ToolSandbox user simulator's instruction-following (IF) failure rate was 0.77%.",
+    "gold": [
+      "S2.T2.2.1"
+    ],
+    "table_row": "S2.T2.2.1.4",
+    "table_cell": "S2.T2.2.1.4.3"
+  }
+]
