@@ -445,14 +445,15 @@
   position: relative;
 }
 .sourceGrid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   padding-block: 0;
 }
 .sourceGrid > a {
   display: flex;
   position: relative;
+  flex: 0 0 calc(100% / 6);
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -881,10 +882,10 @@
     padding: 8px 0 0;
   }
   .sourceGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px 10px;
   }
   .sourceGrid > a:nth-child(n) {
+    flex-basis: calc((100% - 20px) / 3);
     flex-direction: column;
     flex-wrap: nowrap;
     min-height: 96px;

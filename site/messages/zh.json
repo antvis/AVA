@@ -74,13 +74,14 @@
     "startQuestion": "怎么开始使用？",
     "startAnswer": "想先感受一下，可以试试 <playground>AI 在线体验</playground>。已有 Agent，就接入 <skill>AVA Skill</skill>；要集成到自己的应用，参照 <sdk>TypeScript SDK 快速开始</sdk>。也可以直接用命令行分析数据。",
     "sourcesQuestion": "能分析哪些数据？",
-    "sourcesAnswer": "支持 CSV、JSON、Excel、Parquet、文本，以及 SQLite、MySQL、PostgreSQL、MongoDB、Supabase、ClickHouse 和飞书多维表格。具体支持范围取决于所选引擎和运行环境。",
+    "sourcesAnswer": "支持 CSV、JSON、Excel、Parquet、文本，以及 SQLite、MySQL、PostgreSQL、MongoDB、SQL Server、Supabase、ClickHouse、Snowflake、飞书多维表格、腾讯文档智能表格和 GitHub。具体支持范围取决于所选引擎和运行环境。",
     "keyQuestion": "需要额外申请模型 API Key 吗？",
     "keyAnswer": "使用 Agent Skill 时，沿用 Agent 自己的模型，不需要再配一个 Key。通过 SDK 或 CLI 调用 AI 分析能力时，需要配置模型；直接执行查询和查看数据统计则不依赖大模型。",
     "openQuestion": "可以免费使用吗？",
     "openAnswer": "可以。AVA 基于 MIT 协议开源，你可以查看源码、集成到项目中，也欢迎参与贡献。使用外部模型或托管服务时，费用由相应服务提供方收取。",
     "sourceDetail": "直接传入或读取文件",
-    "feishu": "飞书多维表格"
+    "feishu": "飞书多维表格",
+    "tencentSmartsheet": "腾讯文档智能表格"
   },
   "CopyCode": {
     "copied": "已复制",
