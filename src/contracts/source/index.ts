@@ -21,6 +21,7 @@ import { tencentSmartsheetSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
 import { notionSourceSchema } from './notion';
 import { bigquerySourceSchema } from './bigquery';
+import { figmaSourceSchema } from './figma';
 import { langfuseSourceSchema } from './langfuse';
 import { starrocksSourceSchema } from './starrocks';
 
@@ -59,6 +60,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   githubSourceSchema.extend(sourceFields),
   notionSourceSchema.extend(sourceFields),
   bigquerySourceSchema.extend(sourceFields),
+  figmaSourceSchema.extend(sourceFields),
   langfuseSourceSchema.extend(sourceFields),
   starrocksSourceSchema.extend(sourceFields),
 ]);

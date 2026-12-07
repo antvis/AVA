@@ -122,6 +122,7 @@ export type NotionSourceOptions = DataSourceOptions<'notion'>;
 export type BigQuerySourceOptions = DataSourceOptions<'bigquery'>;
 export type MockTableSeed = NonNullable<BigQuerySourceOptions['tables']>[number];
 export type MockTableColumn = MockTableSeed['columns'][number];
+export type FigmaSourceOptions = DataSourceOptions<'figma'>;
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 

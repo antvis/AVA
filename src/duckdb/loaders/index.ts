@@ -20,6 +20,7 @@ import { loadFeishuBitable } from './feishu-bitable';
 import { loadTencentSmartsheet } from './tencent-smartsheet';
 import { loadGitHub } from './github';
 import { loadNotion } from './notion';
+import { loadFigma } from './figma';
 import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
@@ -86,6 +87,8 @@ export async function loadSource(
       return loadGitHub(config.options);
     case 'notion':
       return loadNotion(config.options);
+    case 'figma':
+      return loadFigma(config.options);
     case 'langfuse':
       return loadLangfuse(config.options);
   }
