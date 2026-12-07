@@ -412,12 +412,24 @@
   --panel-muted: #bfcee6;
   --panel-base: #0d121b;
   --panel-padding: clamp(14px, 1.75vw, 24px);
+  isolation: isolate;
+  position: relative;
   display: grid;
   align-content: center;
   min-width: 0;
   padding: var(--panel-padding);
   color: var(--panel-ink);
-  background: #25394a url('/images/analysis-glass.svg') center / 100% 100% no-repeat;
+  background: radial-gradient(ellipse at 106% -9%, #9cbfca 0%, #4b7b92 13%, transparent 47%),
+    radial-gradient(ellipse at -10% 94%, #335a72, transparent 56%),
+    linear-gradient(145deg, #152c40 6%, #122738 48%, #203b51);
+}
+.conversation::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 29% at 53% -12%, transparent 69%, #bbeaff39 82%, transparent 95%);
 }
 .exchange {
   min-width: 0;
