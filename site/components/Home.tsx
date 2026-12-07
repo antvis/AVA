@@ -8,24 +8,35 @@ import PageShell from './PageShell';
 import DemoChat from '../ai/ui/demo/DemoChat';
 import Integrate from './landing/Integrate';
 import FeatureCards from './landing/FeatureCards';
+import AnalysisStrategies from './landing/AnalysisStrategies';
+import { getSkillStrategies } from '../lib/analysis-skill';
 import Ecosystem from './landing/Ecosystem';
 import TrustedAnalytics from './landing/TrustedAnalytics';
 import styles from '../app/home.module.css';
 
 const SOURCES = [
-  ['CSV', 'csv', '/documentation/data/files/#csv'],
-  ['JSON', 'json', '/documentation/data/files/#json'],
-  ['Excel', 'excel', '/documentation/data/files/#excel'],
-  ['Parquet', 'parquet', '/documentation/data/files/#parquet'],
-  ['Text', 'text', '/documentation/data/files/#text'],
-  ['SQLite', 'sqlite', '/documentation/data/databases/#sqlite'],
-  ['MySQL', 'mysql', '/documentation/data/databases/#mysql'],
-  ['PostgreSQL', 'postgresql', '/documentation/data/databases/#postgresql'],
-  ['MongoDB', 'mongodb', '/documentation/data/databases/#mongodb'],
-  ['Supabase', 'supabase', '/documentation/data/databases/#supabase'],
-  ['ClickHouse', 'clickhouse', '/documentation/data/databases/#clickhouse'],
-  ['Feishu Bitable', 'feishu-bitable', '/documentation/data/online-services/feishu-bitable/'],
-];
+  ['CSV', 'csv.svg', '/documentation/data/files/#csv'],
+  ['JSON', 'json.svg', '/documentation/data/files/#json'],
+  ['Excel', 'excel.svg', '/documentation/data/files/#excel'],
+  ['Parquet', 'parquet.svg', '/documentation/data/files/#parquet'],
+  ['Text', 'text.svg', '/documentation/data/files/#text'],
+  ['SQLite', 'sqlite.svg', '/documentation/data/databases/#sqlite'],
+  ['MySQL', 'mysql.svg', '/documentation/data/databases/#mysql'],
+  ['PostgreSQL', 'postgresql.svg', '/documentation/data/databases/#postgresql'],
+  ['MongoDB', 'mongodb.svg', '/documentation/data/databases/#mongodb'],
+  ['SQL Server', 'sqlserver.svg', '/documentation/data/databases/#sql-server'],
+  ['Supabase', 'supabase.svg', '/documentation/data/databases/#supabase'],
+  ['ClickHouse', 'clickhouse.svg', '/documentation/data/databases/#clickhouse'],
+  ['Snowflake', 'snowflake.svg', '/documentation/data/databases/#snowflake'],
+  ['Feishu Bitable', 'feishu-bitable.svg', '/documentation/data/online-services/feishu-bitable/', 'feishu'],
+  [
+    'Tencent Docs Smartsheet',
+    'tencent-docs.png',
+    '/documentation/data/online-services/tencent-smartsheet/',
+    'tencentSmartsheet',
+  ],
+  ['GitHub', 'github.svg', '/documentation/data/online-services/github/'],
+] as const;
 
 function Arrow() {
   return (
@@ -92,6 +103,8 @@ export default function Home({ locale }: { locale: Locale }) {
           <FeatureCards />
         </section>
 
+        <AnalysisStrategies strategies={getSkillStrategies(locale)} />
+
         <section id="data" className={styles.dataSection} aria-labelledby="data-title">
           <div className={styles.dataCopy}>
             <h2 id="data-title">
@@ -107,13 +120,13 @@ export default function Home({ locale }: { locale: Locale }) {
           <div className={styles.sourcePanel}>
             <div className={styles.sourceWindow}>
               <div className={styles.sourceGrid}>
-                {SOURCES.map(([label, logo, href]) => (
+                {SOURCES.map(([label, logo, href, translation]) => (
                   <Link key={label} href={href}>
                     <span className={styles.sourceIcon}>
-                      <img src={`/logos/${logo}.svg`} alt="" width="32" height="32" loading="lazy" />
+                      <img src={`/logos/${logo}`} alt="" width="32" height="32" loading="lazy" />
                     </span>
-                    <span>{logo === 'feishu-bitable' ? t('feishu') : label}</span>
-                    {['csv', 'json'].includes(logo) && <small>{t('sourceDetail')}</small>}
+                    <span>{translation ? t(translation) : label}</span>
+                    {['CSV', 'JSON'].includes(label) && <small>{t('sourceDetail')}</small>}
                   </Link>
                 ))}
               </div>
