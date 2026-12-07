@@ -4,9 +4,7 @@ import { Heading } from '../../../../mdx-components';
 
 <Heading as="h2" id="sqlite">SQLite</Heading>
 
-<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> 是嵌入式关系数据库。</p>
-
-以只读模式打开本地 SQLite 数据库。
+<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> 是嵌入式关系数据库，AVA 可以只读打开本地 SQLite 文件。</p>
 
 ```typescript
 await ava.source({
@@ -21,9 +19,7 @@ await ava.source({
 
 <Heading as="h2" id="mysql">MySQL</Heading>
 
-<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> 是通用关系数据库。</p>
-
-连接数据库并发现其中的表。
+<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> 是通用关系数据库，AVA 连接指定的数据库后会发现其中的表。</p>
 
 ```typescript
 await ava.source({
@@ -48,9 +44,7 @@ await ava.source({
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
-<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> 是面向混合检索的数据库。</p>
-
-AVA 通过 DuckDB 以只读方式连接 seekdb 服务端。
+<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> 是面向混合检索的数据库，AVA 通过 DuckDB 只读连接其服务端。</p>
 
 ```typescript
 await ava.source({
@@ -76,9 +70,7 @@ await ava.source({
 
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
-<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> 是对象关系数据库。</p>
-
-连接数据库并发现其中的表。
+<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> 是对象关系数据库，AVA 会发现所选 schema 中的表。</p>
 
 ```typescript
 await ava.source({
@@ -138,9 +130,7 @@ await ava.source({
 
 <Heading as="h2" id="mongodb">MongoDB</Heading>
 
-<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> 是文档数据库。</p>
-
-加载指定数据库中的集合。可以使用结构化连接字段，也可以提供优先级更高的 `connection`。
+<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> 是文档数据库，AVA 可以读取指定数据库中的集合。</p>
 
 ```typescript
 await ava.source({
@@ -169,9 +159,7 @@ await ava.source({
 
 <Heading as="h2" id="sql-server">SQL Server</Heading>
 
-<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> 是微软的关系数据库。</p>
-
-填写服务器地址和数据库名称，并使用 SQL Server 身份验证。
+<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> 是微软的关系数据库，AVA 使用 SQL Server 身份验证连接指定的数据库。</p>
 
 ```typescript
 const ava = new AVA({
@@ -206,9 +194,7 @@ await ava.source({
 
 <Heading as="h2" id="supabase">Supabase</Heading>
 
-<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> 是基于 PostgreSQL 的后端平台。</p>
-
-提供项目标识与 Supabase Management API 访问令牌；应用负责获取和刷新令牌。
+<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> 是基于 PostgreSQL 的后端平台，AVA 通过 Management API 对项目数据库执行只读查询。</p>
 
 ```typescript
 const ava = new AVA({
@@ -226,14 +212,12 @@ await ava.source({
 
 | 字段 | 类型 | 必填 | 含义与默认值 |
 | ------------- | -------- | -------- | --------------------------------------------------------------------------- |
-| `accessToken` | `string` | 是 | Supabase Management API OAuth 流程返回的 OAuth 访问令牌。 |
+| `accessToken` | `string` | 是 | Supabase Management API OAuth 流程返回的访问令牌，由应用负责获取和刷新。 |
 | `projectRef` | `string` | 是 | 项目标识，可从 GET https://api.supabase.com/v1/projects 的结果中获取。 |
 
 <Heading as="h2" id="clickhouse">ClickHouse</Heading>
 
-<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> 是面向实时分析的列式数据库。</p>
-
-提供服务端点和数据库。使用 `url` 或 `host`；同时存在时 `url` 优先。
+<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> 是面向实时分析的列式数据库，AVA 直接在 ClickHouse 上执行 SQL 查询。</p>
 
 ```typescript
 const ava = new AVA({
@@ -321,9 +305,7 @@ await ava.source({
 
 <Heading as="h2" id="snowflake">Snowflake</Heading>
 
-<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> 是云数据仓库。</p>
-
-在 Node.js 中使用 `snowflake` 数据源和引擎，分析 Snowflake 仓库中的表和视图。每个数据源对应一个 schema，查询结果返回 AVA。
+<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> 是云数据仓库，AVA 可在 Node.js 中查询指定 schema 下的表和视图。</p>
 
 <Heading as="h3" id="snowflake-permissions">权限</Heading>
 
