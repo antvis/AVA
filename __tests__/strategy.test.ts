@@ -99,7 +99,10 @@ describe('directAnalysis', () => {
     expect(engine.getDSL).toHaveBeenCalledExactlyOnceWith('Give me one', runtime.dataModel);
     expect(engine.execute).toHaveBeenCalledExactlyOnceWith('SELECT 1', config);
     expect(doGenerate).toHaveBeenCalledOnce();
-    expect(model.doGenerateCalls[0].responseFormat).toEqual({ type: 'text' });
+    expect(model.doGenerateCalls[0].responseFormat).toMatchObject({
+      type: 'json',
+      schema: { required: ['queryExplanation', 'limitations', 'conclusion', 'nextStep'] },
+    });
 
     const allEvents = emit.mock.calls.map(([event]) => event);
     expectStepContexts(allEvents);
@@ -119,7 +122,7 @@ describe('directAnalysis', () => {
   });
 
   it.each([false, true])('summarizes through an endpoint that rejects response_format (fenced: %s)', async (fenced) => {
-    const { runtime, emit } = setup();
+    const { runtime, engine, emit } = setup();
     const requests: Record<string, unknown>[] = [];
     const model = createOpenAI({
       apiKey: 'test-only',
@@ -156,8 +159,36 @@ describe('directAnalysis', () => {
     const result = await analyze('Give me one', {}, { ...runtime, llm: { model, maxRetries: 0 } });
 
     expect(result.text).toBe(narrative.conclusion);
-    expect(requests).toHaveLength(1);
-    expect(requests[0]).not.toHaveProperty('response_format');
+    expect(engine.execute).toHaveBeenCalledOnce();
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toMatchObject({ response_format: { type: 'json_schema' } });
+    expect(requests[1]).not.toHaveProperty('response_format');
+    expect(emit.mock.calls.at(-2)[0]).toMatchObject({ type: 'summarizeend', data: narrative });
+  });
+
+  it('normalizes a list of limitations and accepts a null follow-up', async () => {
+    const { runtime, doGenerate, emit } = setup();
+    doGenerate.mockResolvedValue(
+      response(JSON.stringify({ ...narrative, limitations: ['Limited sample.', 'Rows truncated.'], nextStep: null }))
+    );
+
+    await expect(analyze('Give me one', {}, runtime)).resolves.toMatchObject({ text: narrative.conclusion });
+
+    expect(doGenerate).toHaveBeenCalledOnce();
+    expect(emit.mock.calls.at(-2)[0]).toMatchObject({
+      type: 'summarizeend',
+      data: { limitations: 'Limited sample.\nRows truncated.', nextStep: undefined },
+    });
+  });
+
+  it('retries a summary with a missing required field without rerunning SQL', async () => {
+    const { runtime, engine, doGenerate, model, emit } = setup();
+    doGenerate.mockResolvedValueOnce(response('{"queryExplanation":"Return 1."}'));
+
+    await expect(analyze('Give me one', {}, runtime)).resolves.toMatchObject({ text: narrative.conclusion });
+
+    expect(engine.execute).toHaveBeenCalledOnce();
+    expect(model.doGenerateCalls.map(({ responseFormat }) => responseFormat?.type)).toEqual(['json', 'text']);
     expect(emit.mock.calls.at(-2)[0]).toMatchObject({ type: 'summarizeend', data: narrative });
   });
 
@@ -218,7 +249,7 @@ describe('directAnalysis', () => {
     await expect(analyze('Give me one', {}, runtime)).rejects.toThrow(error);
 
     expect(engine.execute).toHaveBeenCalledOnce();
-    expect(doGenerate).toHaveBeenCalledOnce();
+    expect(doGenerate).toHaveBeenCalledTimes(2);
     expect(emit.mock.calls.at(-2)[0]).toMatchObject({
       type: 'summarizeend',
       data: { error: { name: 'AI_NoObjectGeneratedError' } },
@@ -373,7 +404,7 @@ describe('directAnalysis', () => {
     expect(events.at(-1)).toMatchObject({ type: 'stepend', data: { step: 0, error: events.at(-2).data.error } });
     expect(engine.getDSL).toHaveBeenCalledOnce();
     expect(engine.execute).toHaveBeenCalledTimes(phase === 'translate' ? 0 : 1);
-    expect(doGenerate).toHaveBeenCalledTimes(phase === 'summarize' ? 1 : 0);
+    expect(doGenerate).toHaveBeenCalledTimes(phase === 'summarize' ? 2 : 0);
   });
 });
 
