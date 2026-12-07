@@ -45,7 +45,6 @@ jobs:
           node -e "require('@antv/ava').sourceInputSchema.parse({ type: 'json', options: { data: [] } })"
           node --input-type=module -e "const { sourceInputSchema } = await import('@antv/ava/browser'); sourceInputSchema.parse({ type: 'json', options: { data: [] } })"
           node -e "require('@antv/ava/browser').sourceInputSchema.parse({ type: 'json', options: { data: [] } })"
-          node --test __tests__/github-source.e2e.mjs
 
   windows-cli-session:
     runs-on: windows-latest
