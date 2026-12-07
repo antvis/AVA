@@ -21,6 +21,7 @@ import { feishuBitableSourceSchema } from './feishu-bitable';
 import { tencentDocsSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
 import { notionSourceSchema } from './notion';
+import { figmaSourceSchema } from './figma';
 
 /** Engines reuse these shapes and narrow only the options they can execute. */
 export const sourceSchemas = {
@@ -44,6 +45,7 @@ export const sourceSchemas = {
   'tencent-smartsheet': tencentDocsSourceSchema,
   github: githubSourceSchema,
   notion: notionSourceSchema,
+  figma: figmaSourceSchema,
 };
 
 /** Shared runtime contract for built-in source configurations. */
@@ -68,4 +70,5 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas['tencent-smartsheet'],
   sourceSchemas.github,
   sourceSchemas.notion,
+  sourceSchemas.figma,
 ]);
