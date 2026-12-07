@@ -42,23 +42,20 @@ await ava.source({
 
 ## seekdb
 
-Connect to a seekdb server through DuckDB with a read-only account. Use the [MySQL connection fields](#mysql), including optional SSH settings. The default port is `2881`.
+Connect to a seekdb server through DuckDB with a read-only account. Use the [MySQL connection fields](#mysql), including optional SSH settings.
 
 ```typescript
 await ava.source({
   type: 'seekdb',
   options: {
     host: '127.0.0.1',
+    port: 2881,
     database: 'analytics',
     user: 'reader',
     password: process.env.SEEKDB_PASSWORD,
   },
 });
 ```
-
-For the CLI, pass the same configuration as JSON with `ava source @seekdb.json`. Queries use DuckDB SQL. DuckDB evaluates filters on seekdb `ENUM` labels locally for compatibility with seekdb V1.4.1. Other eligible filters can still run on the source database.
-
-With a single seekdb source, `mysql_query('seekdb_source', ...)` sends native read queries such as vector searches to seekdb.
 
 ## PostgreSQL
 

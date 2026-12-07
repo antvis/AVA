@@ -44,23 +44,20 @@ await ava.source({
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
-通过 DuckDB 使用只读账号连接 seekdb 服务端。沿用 [MySQL 连接字段](#mysql)，支持 SSH 隧道，默认端口为 `2881`。
+通过 DuckDB 使用只读账号连接 seekdb 服务端。沿用 [MySQL 连接字段](#mysql)，支持 SSH 隧道。
 
 ```typescript
 await ava.source({
   type: 'seekdb',
   options: {
     host: '127.0.0.1',
+    port: 2881,
     database: 'analytics',
     user: 'reader',
     password: process.env.SEEKDB_PASSWORD,
   },
 });
 ```
-
-在 CLI 中，将配置保存为 JSON，再运行 `ava source @seekdb.json`。查询使用 DuckDB SQL。为兼容 seekdb V1.4.1 的 `ENUM` 字符串比较，DuckDB 在本地筛选 seekdb 的 `ENUM` 列。其他满足下推条件的过滤仍可在源数据库执行。
-
-只接入一个 seekdb 数据源时，可通过 `mysql_query('seekdb_source', ...)` 将向量检索等原生只读查询交给 seekdb 执行。
 
 <Heading as="h2" id="postgresql">PostgreSQL</Heading>
 
