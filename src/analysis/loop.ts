@@ -142,12 +142,14 @@ Use [CONFIRM] only after a successful answer query has executed. Compare the SQL
 
 Check for empty results, unexpected row counts, nulls, duplicates, implausible values, missing categories, and incorrect granularity. If any important doubt remains, use [REFINE] or [EXPLORE] instead.
 
+Write reader-facing prose after [CONFIRM], with a heading for each section.
+
 Format:
 
 [CONFIRM]
-Verification:
+<verification heading>
 - <what was checked>
-${includeSummary ? 'Conclusion:\n<concise answer based on the executed result>' : ''}
+${includeSummary ? '<conclusion heading>\n<concise answer based on the executed result>' : ''}
 
 # 6. FINAL SELF-CHECK
 
