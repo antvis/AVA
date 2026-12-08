@@ -112,9 +112,14 @@ try {
     console.log('SQL:', commentResult.sql);
     console.table(commentResult.data);
   }
-} catch {
-  // Do not print provider errors: request bodies may include credentials or source text.
-  console.error('Verification failed. Check the token, file access, fixture completeness, and supported fields.');
+} catch (error) {
+  // Provider errors may include request bodies or credentials; assertion errors
+  // contain only the compared result shapes and are safe to surface.
+  if (error && (error.name === 'AssertionError' || error.code === 'ERR_ASSERTION')) {
+    console.error(`Verification assertion failed: ${error.message}`);
+  } else {
+    console.error('Verification failed. Check the token, file access, fixture completeness, and supported fields.');
+  }
   process.exitCode = 1;
 } finally {
   globalThis.fetch = realFetch;
