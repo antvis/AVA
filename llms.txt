@@ -15,14 +15,34 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [Agent Skill](https://ava.antv.vision/documentation/agent-skill/): Install AVA's agent skill and analyze data with an AI coding agent.
 - [Command-line interface](https://ava.antv.vision/documentation/reference/cli/): Inspect datasets, run queries, and render charts using persistent local sessions.
 
-## Data, analysis, and visualization
+## Data sources
 
-- [Data source overview](https://ava.antv.vision/documentation/data/sources/): Supported data sources and how to configure one or more sources.
-- [Files and inline data](https://ava.antv.vision/documentation/data/files/): File formats, reader options, and inline CSV, JSON, and text.
-- [Databases](https://ava.antv.vision/documentation/data/databases/): Connection parameters and examples for supported databases.
-- [Lark Base setup](https://ava.antv.vision/documentation/data/online-services/feishu-bitable/): Illustrated app creation, permissions, document access, credential binding, CLI / SDK examples, and troubleshooting for Lark Base.
-- [Tencent Docs SmartSheet](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/): Credentials and connection options for reading fields and records.
-- [GitHub](https://ava.antv.vision/documentation/data/online-services/github/): Available issue and pull request data, and connection options.
+- [Data source overview](https://ava.antv.vision/documentation/data/sources/): Browse the catalog and learn how to configure one or more sources.
+
+- [Files and inline data](https://ava.antv.vision/documentation/data/files/): File readers and inline data options.
+- [CSV](https://ava.antv.vision/documentation/data/files/#csv): Comma-separated tabular text (`csv` and `csv-file`).
+- [JSON](https://ava.antv.vision/documentation/data/files/#json): Structured data exchange format (`json` and `json-file`).
+- [Parquet](https://ava.antv.vision/documentation/data/files/#parquet): Columnar file format for analytics (`parquet`).
+- [Excel](https://ava.antv.vision/documentation/data/files/#excel): Spreadsheet workbooks (`excel`).
+- [Text](https://ava.antv.vision/documentation/data/files/#text): Unstructured plain text (`text`).
+
+- [Databases](https://ava.antv.vision/documentation/data/databases/): Connection parameters and examples.
+- [SQLite](https://ava.antv.vision/documentation/data/databases/#sqlite): Embedded relational database (`sqlite`).
+- [MySQL](https://ava.antv.vision/documentation/data/databases/#mysql): General-purpose relational database (`mysql`).
+- [seekdb](https://ava.antv.vision/documentation/data/databases/#seekdb): Database for hybrid search (`seekdb`).
+- [PostgreSQL](https://ava.antv.vision/documentation/data/databases/#postgresql): Object-relational database (`postgresql`).
+- [MongoDB](https://ava.antv.vision/documentation/data/databases/#mongodb): Document database (`mongodb`).
+- [SQL Server](https://ava.antv.vision/documentation/data/databases/#sql-server): Microsoft relational database (`sqlserver`).
+- [Supabase](https://ava.antv.vision/documentation/data/databases/#supabase): PostgreSQL-based backend platform (`supabase`).
+- [ClickHouse](https://ava.antv.vision/documentation/data/databases/#clickhouse): Columnar database for real-time analytics (`clickhouse`).
+- [Snowflake](https://ava.antv.vision/documentation/data/databases/#snowflake): Cloud data warehouse (`snowflake`).
+
+- [Lark Base](https://ava.antv.vision/documentation/data/online-services/feishu-bitable/): Collaborative online tables (`feishu-bitable`).
+- [Tencent Docs SmartSheet](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/): Collaborative data tables in Tencent Docs (`tencent-smartsheet`).
+- [GitHub](https://ava.antv.vision/documentation/data/online-services/github/): Code hosting and collaboration platform (`github`).
+
+## Analysis and visualization
+
 - [Inspect your data](https://ava.antv.vision/documentation/data/schema/): AVA discovers the structural starting point automatically; optionally compute statistics, then supply business meaning through semantic definitions. No schema needs to be authored for ordinary use.
 - [Define data semantics](https://ava.antv.vision/documentation/data/semantic/): Define business context with models, datasets, fields, relationships, and metrics. Includes a worked sales example and links to the API field reference.
 - [Analyze data](https://ava.antv.vision/documentation/analysis/overview/): Ask questions, get suggestions, and translate or execute queries separately.
@@ -61,12 +81,35 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [认识 AVA](https://ava.antv.vision/zh/documentation/): 从一个问题开始，了解 AVA 如何连接数据、执行分析并呈现结果。
 - [Agent Skill](https://ava.antv.vision/zh/documentation/agent-skill/): 让现有 AI Agent 用上 AVA，完成从数据探索到图表交付的完整流程。
 - [安装与快速开始](https://ava.antv.vision/zh/documentation/quickstart/): 安装 AVA，接入第一份数据，跑通分析与图表生成。
-- [数据源总览](https://ava.antv.vision/zh/documentation/data/sources/): 查看支持的数据源，了解如何接入单个或多个数据源。
-- [文件与内存数据](https://ava.antv.vision/zh/documentation/data/files/): 查看文件格式、读取选项，以及直接传入 CSV、JSON 和文本的示例。
-- [数据库](https://ava.antv.vision/zh/documentation/data/databases/): 查看支持的数据库及其连接参数和示例。
-- [飞书多维表格配置](https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/): 图文介绍应用创建、权限授权、凭证绑定、CLI / SDK 加载验证与常见问题。
-- [腾讯文档智能表格](https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/): 读取字段和记录所需的凭证和连接参数。
-- [GitHub](https://ava.antv.vision/zh/documentation/data/online-services/github/): 可读取的 Issue 和 Pull Request 数据及连接参数。
+
+## 数据源（中文）
+
+- [数据源总览](https://ava.antv.vision/zh/documentation/data/sources/): 按类别查找数据源，了解如何接入单个或多个数据源。
+
+- [文件与内存数据](https://ava.antv.vision/zh/documentation/data/files/): 文件读取与内联数据选项。
+- [CSV](https://ava.antv.vision/zh/documentation/data/files/#csv): 逗号分隔的表格文本（`csv`、`csv-file`）。
+- [JSON](https://ava.antv.vision/zh/documentation/data/files/#json): 结构化数据交换格式（`json`、`json-file`）。
+- [Parquet](https://ava.antv.vision/zh/documentation/data/files/#parquet): 面向分析的列式文件格式（`parquet`）。
+- [Excel](https://ava.antv.vision/zh/documentation/data/files/#excel): 电子表格工作簿（`excel`）。
+- [文本](https://ava.antv.vision/zh/documentation/data/files/#text): 非结构化纯文本（`text`）。
+
+- [数据库](https://ava.antv.vision/zh/documentation/data/databases/): 连接参数和示例。
+- [SQLite](https://ava.antv.vision/zh/documentation/data/databases/#sqlite): 嵌入式关系数据库（`sqlite`）。
+- [MySQL](https://ava.antv.vision/zh/documentation/data/databases/#mysql): 通用关系数据库（`mysql`）。
+- [seekdb](https://ava.antv.vision/zh/documentation/data/databases/#seekdb): 面向混合检索的数据库（`seekdb`）。
+- [PostgreSQL](https://ava.antv.vision/zh/documentation/data/databases/#postgresql): 对象关系数据库（`postgresql`）。
+- [MongoDB](https://ava.antv.vision/zh/documentation/data/databases/#mongodb): 文档数据库（`mongodb`）。
+- [SQL Server](https://ava.antv.vision/zh/documentation/data/databases/#sql-server): 微软的关系数据库（`sqlserver`）。
+- [Supabase](https://ava.antv.vision/zh/documentation/data/databases/#supabase): 基于 PostgreSQL 的后端平台（`supabase`）。
+- [ClickHouse](https://ava.antv.vision/zh/documentation/data/databases/#clickhouse): 面向实时分析的列式数据库（`clickhouse`）。
+- [Snowflake](https://ava.antv.vision/zh/documentation/data/databases/#snowflake): 云数据仓库（`snowflake`）。
+
+- [飞书多维表格](https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/): 支持协作的在线数据表（`feishu-bitable`）。
+- [腾讯文档智能表格](https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/): 腾讯文档中的协作数据表（`tencent-smartsheet`）。
+- [GitHub](https://ava.antv.vision/zh/documentation/data/online-services/github/): 代码托管与协作平台（`github`）。
+
+## 分析与参考（中文）
+
 - [了解你的数据](https://ava.antv.vision/zh/documentation/data/schema/): 自动发现表结构，按需查看统计信息，再补充业务背景。
 - [补充业务语义](https://ava.antv.vision/zh/documentation/data/semantic/): 说明业务口径、字段映射与可复用指标，让分析更贴近实际业务。
 - [分析数据](https://ava.antv.vision/zh/documentation/analysis/overview/): 用自然语言提问，获得可检查的查询结果与分析结论。

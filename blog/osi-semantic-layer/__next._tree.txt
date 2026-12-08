@@ -1,9 +1,9 @@
 :HL["/_next/static/chunks/3vs5qjreo7c0u.css","style"]
 :HL["/_next/static/chunks/2nf_9g4_2-e0_.css","style"]
-:HL["/_next/static/chunks/03cyzgofmacb6.css","style"]
+:HL["/_next/static/chunks/3lxjaomdt42eq.css","style"]
 :HL["/_next/static/chunks/076cma_2xr185.css","style"]
 4:[["children",{"s":"__PAGE__","h":160}]]
 3:[["children",{"s":{"n":"slug","t":"d","k":"osi-semantic-layer","s":[]},"h":131168,"c":"$Q4"}]]
 2:[["children",{"s":"blog","h":262208,"c":"$Q3"}]]
 1:[["children",{"s":"(en)","h":262192,"c":"$Q2"}]]
-0:{"b":"zXhp3Rc55hSdTl4LnSj7e","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"dPQqVrrSUaTW_twVI4SeF","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
