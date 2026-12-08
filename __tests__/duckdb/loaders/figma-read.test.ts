@@ -21,6 +21,27 @@ describe('Figma snapshot reader', () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
+  it('reads a branch URL with the branch key in requests and file_info', async () => {
+    const fixture = await loadFixture();
+    const fetch = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/comments')) return Response.json(fixture.comments);
+      if (url.pathname.endsWith('/versions')) {
+        return Response.json(url.searchParams.has('before') ? fixture.versions[1] : fixture.versions[0]);
+      }
+      if (url.pathname.startsWith('/v1/files/')) return Response.json(fixture.file);
+      throw new Error(`Unexpected Figma request: ${url.pathname}`);
+    });
+    vi.stubGlobal('fetch', fetch);
+    const snapshot = await readFigmaSnapshot({
+      file: 'https://www.figma.com/design/MainFile123/branch/BranchFile456/Review',
+      token: 'test-token',
+    });
+    expect(snapshot.fileInfo.file_key).toBe('BranchFile456');
+    expect(new URL(String(fetch.mock.calls[0][0])).pathname).toBe('/v1/files/BranchFile456');
+    expect(String(fetch.mock.calls[1][0])).toContain('/v1/files/BranchFile456/comments');
+  });
+
   it('uses FIGMA_TOKEN when options.token is omitted', async () => {
     const fixture = await loadFixture();
     mockFigmaFetch(fixture);
