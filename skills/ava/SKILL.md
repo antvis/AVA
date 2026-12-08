@@ -95,11 +95,11 @@ Each method file covers overview, when to use, data requirements, analysis logic
 
 ## Deliver Findings
 
-- **Verify the evidence.** Before drafting, check coverage, truncation, and denominators. Reconcile breakdowns against independently computed totals and check key claims against executed query results. Use signed changes when contribution shares are undefined or misleading.
+- **Verify the evidence before drafting.** Trace each key claim to the rows and fields of an executed query. Check the metric definition, time range, group, unit, and denominator against that result. Check coverage and truncation, reconcile breakdowns against independently computed totals, and verify derived metrics before using them. Use signed changes when contribution shares are undefined or misleading.
 - **Lead with findings.** Give the result, unit, and available comparison. Distinguish measured findings from hypotheses and state the next verification or unresolved limit.
 - **Show supporting charts.** Reuse relevant analysis charts beside the findings they support, keeping their verified data, units, and comparison scope. For a new chart, check the applicable method's `Visualization` guidance, read the [Visualization spec](references/visualization.md), then render it with GPT-Vis.
-- **Match the deliverable.** Follow the requested format and path. For SQL-only work, state execution status and remaining checks. For reports, use [recorded query evidence](references/reports.md). For a styled report, write the HTML directly from the analysis and verified results, tailoring the layout to the topic and requested style.
-- **Check the finished output.** Confirm that key figures agree across text, tables, and charts. For a static preview, check that findings and supporting data remain visible with scripts disabled.
+- **Match the deliverable.** Follow the requested format and path. For SQL-only work, state execution status and remaining checks. For reports, use the same [verified query results](references/reports.md) for the summary, KPI cards, tables, and charts. Keep the precision of the query results when deriving findings and round only for display. For a styled report, write the HTML directly from those results and tailor the layout to the topic and requested style.
+- **Check the finished output.** Inspect the actual report. Match summary claims and key labels to their supporting table or chart and to the query result. Check values, units, comparison scope, and the direction of each claim. Resolve discrepancies against the query evidence and update every affected section. For a static preview, check that findings and supporting data remain visible with scripts disabled.
 
 ## Read as Needed
 
