@@ -21,10 +21,10 @@ For analysis plans or SQL-only requests, start at [Plan an Analysis](#plan-an-an
 
 ```sh
 node --version
-ava --help
+ava --version
 ```
 
-Requires Node.js ≥22.13. `ava --help` should list `source`, `schema`, and `query`. For installation or runtime problems, read [Setup](references/setup.md).
+Requires Node.js ≥22.13 and the AVA CLI on `PATH`. For installation or runtime problems, read [Setup](references/setup.md).
 
 Reuse available sessions and results. For a new session, work in a task-specific directory. Use the PowerShell commands in [Setup](references/setup.md) on Windows:
 
@@ -94,7 +94,7 @@ Each method file covers overview, when to use, data requirements, analysis logic
 
 - **Verify the evidence.** Check coverage, truncation, and denominators. Reconcile breakdowns against independently computed totals. Use signed changes when contribution shares are undefined or misleading.
 - **Lead with findings.** Give the result, unit, and available comparison. Tie key claims to the executed query and result, and distinguish measured findings from hypotheses.
-- **Show supporting charts.** Reuse relevant analysis charts beside the findings they support, keeping their verified data, units, and comparison scope. When a new chart is needed, prefer GPT-Vis for rendering and use the [Visualization spec](references/visualization.md#spec-and-field-mapping) for configuration.
+- **Show supporting charts.** Reuse relevant analysis charts beside the findings they support, keeping their verified data, units, and comparison scope. When a new chart is needed, read the [Visualization spec](references/visualization.md) first, then render it with GPT-Vis.
 - **Match the deliverable.** Follow the requested format and path. For SQL-only work, state execution status and remaining checks. For reports, use [recorded query evidence](references/reports.md). For a styled report, write the HTML directly from the analysis and verified results, tailoring the layout to the topic and requested style.
 - **Check the finished output.** Confirm that key figures agree across text, tables, and charts. For a static preview, check that findings and supporting data remain visible with scripts disabled.
 
