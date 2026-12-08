@@ -26,6 +26,8 @@ describe('Figma URL parsing', () => {
     [`https://figma.com/file/${key}/Checkout`, key],
     [`https://www.figma.com/proto/${key}/Checkout`, key],
     [`https://www.figma.com/board/${key}/Flow`, key],
+    ['https://www.figma.com/design/MainFile123/branch/BranchFile456/Review', 'BranchFile456'],
+    ['https://figma.com/file/MainFile123/branch/BranchFile456', 'BranchFile456'],
     [key, key],
   ])('parses %s', (input, expected) => {
     expect(parseFigmaFile(input)).toBe(expected);
@@ -48,6 +50,20 @@ describe('Figma URL parsing', () => {
 });
 
 describe('Figma client', () => {
+  it('uses the branch key for file, comment, and version requests', async () => {
+    const branchKey = parseFigmaFile('https://www.figma.com/design/MainFile123/branch/BranchFile456/Review');
+    const fetch = mockFetch(Response.json({ ok: true }), Response.json({ comments: [] }), Response.json({ versions: [] }));
+    const client = new FigmaClient('secret', 60_000, 0);
+    await client.getFile(branchKey);
+    await client.getComments(branchKey);
+    await client.getVersions(branchKey);
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://api.figma.com/v1/files/BranchFile456',
+      'https://api.figma.com/v1/files/BranchFile456/comments',
+      'https://api.figma.com/v1/files/BranchFile456/versions?page_size=50',
+    ]);
+  });
+
   it('sends the token header and fixed API paths', async () => {
     const fetch = mockFetch(Response.json({ ok: true }), Response.json({ comments: [] }), Response.json({ versions: [] }));
     const client = new FigmaClient('secret', 60_000, 0);
