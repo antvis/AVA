@@ -83,7 +83,7 @@ describe('Figma source integration (offline)', { timeout: 20000 }, () => {
     const fixture = await load();
     const health = await ava.query(`SELECT count(*) AS total_comments,
         count(*) FILTER (WHERE is_resolved) AS resolved_comments,
-        round(100.0 * count(*) FILTER (WHERE is_resolved) / count(*), 1) AS resolved_pct,
+        round(100.0 * count(*) FILTER (WHERE is_resolved) / nullif(count(*), 0), 1) AS resolved_pct,
         round(avg(resolution_hours), 1) AS avg_resolution_hours
       FROM comments
       WHERE NOT is_reply`);
@@ -95,6 +95,23 @@ describe('Figma source integration (offline)', { timeout: 20000 }, () => {
       GROUP BY author_handle
       ORDER BY comments DESC, author_handle`);
     expect(authors.data).toEqual(fixture.expected.commentAuthors);
+  });
+
+  it('returns a null rate and duration when there are no root comments', async () => {
+    const fixture = await loadFixture();
+    fixture.comments = { comments: [] };
+    mockFigmaFetch(fixture);
+    await ava.source({ type: 'figma', options: { file: fixture.key, token: 'test-token' } });
+
+    const health = await ava.query(`SELECT count(*) AS total_comments,
+        count(*) FILTER (WHERE is_resolved) AS resolved_comments,
+        round(100.0 * count(*) FILTER (WHERE is_resolved) / nullif(count(*), 0), 1) AS resolved_pct,
+        round(avg(resolution_hours), 1) AS avg_resolution_hours
+      FROM comments
+      WHERE NOT is_reply`);
+    expect(health.data).toEqual([
+      { total_comments: 0, resolved_comments: 0, resolved_pct: null, avg_resolution_hours: null },
+    ]);
   });
 
   it('verifies paginated version months', async () => {

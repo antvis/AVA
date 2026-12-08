@@ -63,7 +63,7 @@ try {
     ORDER BY instances DESC, component, component_id`);
   const health = await ava.query(`SELECT count(*) AS total_comments,
       count(*) FILTER (WHERE is_resolved) AS resolved_comments,
-      round(100.0 * count(*) FILTER (WHERE is_resolved) / count(*), 1) AS resolved_pct,
+      round(100.0 * count(*) FILTER (WHERE is_resolved) / nullif(count(*), 0), 1) AS resolved_pct,
       round(avg(resolution_hours), 1) AS avg_resolution_hours
     FROM comments
     WHERE NOT is_reply`);
