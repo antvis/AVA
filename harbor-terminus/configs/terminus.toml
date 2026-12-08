@@ -1,0 +1,5 @@
+agent = "terminus-2"
+model_env = "OPENAI_MODEL"
+base_url_env = "OPENAI_BASE_URL"
+api_key_env = "OPENAI_API_KEY"
+max_turns = 10

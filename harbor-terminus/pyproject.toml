@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harbor-terminus"
+version = "0.1.0"
+description = "Run local Harbor Terminus trials and grade HTML reports"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "harbor==0.28.0",
+    "httpx[socks]>=0.27,<1",
+    "playwright>=1.50,<2",
+    "python-dotenv>=1,<2",
+]
+
+[project.scripts]
+harbor-terminus = "harbor_terminus.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

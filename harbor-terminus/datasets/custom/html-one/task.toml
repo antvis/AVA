@@ -1,0 +1,14 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-custom/html-one"
+description = "生成一个显示数字 1 的 HTML 页面"
+
+[agent]
+timeout_sec = 180.0
+
+[environment]
+workdir = "/app"
+cpus = 1
+memory_mb = 512
+network_mode = "no-network"

@@ -1,0 +1,2 @@
+question = "创建一个页面正文只显示数字 1 的 HTML。"
+reference = "预期可见正文为数字 1。"

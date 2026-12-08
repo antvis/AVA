@@ -1,0 +1,12 @@
+datasets = ["../datasets/custom"]
+terminus = "../configs/terminus.toml"
+capture = "../configs/capture.toml"
+judge = "../configs/judge.toml"
+output = "../runs"
+
+[[variants]]
+name = "without-skill"
+
+[[variants]]
+name = "with-skill"
+skills = ["../../skills/ava"]
