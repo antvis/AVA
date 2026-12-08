@@ -294,14 +294,15 @@ python verify_agent_evidence.py --papers four-agent-papers --labels evidence/age
 
 PaperBench 的 o1 行把准确率、精确率、召回率和 F1 都写成 0.84。输入明确要求宏平均 F1 时，报告列出指标、实验行和原表单元格。比较模型和实验条件时，先根据行名和列表头判定位置，再核对该格的数值。相同数值出现在其他条件中时可以打开候选表核对。 [PaperBench 四列](https://arxiv.org/html/2504.01848v3#S4.T3.4.7.5)
 
-下面四篇论文各标四个原表单元格，先固定待查句和锚点，再运行上一版 `9e90108` 和当前版。输入包含已知被引 DOI。表格定位和单元格直达分别计数。 [固定标注](metric-scope-holdout.json) · [逐条结果](metric-scope-expected.json)
+这组固定标注覆盖四篇论文的 16 个原表单元格。WebLINX 的 `Splits` 跨两行，第二行才把 `Text` 对应到 F1。展开表头后，`Testweb` 的 28.7 和 `Testcat` 的 26.1 可以分别打开。RAGChecker 把检索方法和模型写在同一格，如 `BM25_Llama3-8b`。匹配时分别核对检索方法和模型规模，再定位指标列。 [WebLINX 28.7](https://arxiv.org/html/2402.05930v2#S6.T5.9.3.4) · [RAGChecker 42.1](https://arxiv.org/html/2408.08067v2#S4.T3.5.1.4.4)
 
-| 版本 | 模式 | 证据进首条 | 证据进前三 | 直达单元格 |
+| 版本 | 模式 | 证据进首条 | 证据进前三 | 首条直达单元格 |
 | --- | --- | ---: | ---: | ---: |
 | `9e90108` | 默认和可选 CPU | 14/16 | 15/16 | 8/16 |
-| 当前 | 默认和可选 CPU | 16/16 | 16/16 | 12/16 |
+| `93cb551` | 默认和可选 CPU | 16/16 | 16/16 | 12/16 |
+| 当前 | 默认和可选 CPU | 16/16 | 16/16 | 16/16 |
 
-默认模式逐一核对了 12 条单元格直链，均指向标注位置。其余四条保留了正确表格。待查句中的分数按原表的刻度核对，百分数与原始分数各自保留。 [WebLINX 文本 F1](https://arxiv.org/html/2402.05930v2#S5.T4.20.6.5) · [RAGChecker 的 NovelQA F1](https://arxiv.org/html/2408.08067v2#A9.T7.5.1.3.4)
+直达以首条证据链接中的确切行列锚点为准。当前版逐条核对了 16 个首条链接。输入提供已知被引 DOI，分数按原表刻度核对。 [固定标注](metric-scope-holdout.json) · [当前逐条结果](metric-scope-expected.json) · [`93cb551` 的逐条结果](https://github.com/cai-56/AVA/blob/93cb551a02887beb08f40d8f9df06cbb8516cae9/examples/industry-cases/paper-citation-audit/evidence/metric-scope-expected.json)
 
 把以下完整 HTML 按版本号加 `.html` 保存到同一个目录，再用前文的 AVA 环境复跑。
 
@@ -315,4 +316,30 @@ PaperBench 的 o1 行把准确率、精确率、召回率和 F1 都写成 0.84�
 ```sh
 python verify_agent_evidence.py --papers metric-papers --labels evidence/metric-scope-holdout.json --expected evidence/metric-scope-expected.json
 python verify_agent_evidence.py --papers metric-papers --labels evidence/metric-scope-holdout.json --expected evidence/metric-scope-expected.json --reranker-model local-minilm
+```
+
+
+## 四篇额外论文的表格定位
+
+先在 TravelPlanner、WorkArena++ 和 AppWorld 的原表固定 12 条待核查句和锚点。首轮发现缺少两类线索。TravelPlanner 的表注把数值称为通过率，单元格用 0–100 刻度。WorkArena++ 的表头有连续的分组列，`L2` 和 `32k` 也参与区分实验条件。补齐这些线索后，用同一批标注复跑。最后补取 AndroidWorld 的四条作为单独检查。 [标注与原表锚点](table-location-holdout.json) · [两版逐条结果与原文哈希](table-location-expected.json)
+
+| 样本 | 正确表格进前三，当前 | 首条直达单元格，93cb551 → 当前 |
+| --- | ---: | ---: |
+| TravelPlanner、WorkArena++、AppWorld，12 条 | 12/12 | 2/12 → 8/12 |
+| AndroidWorld，修完后抽查的 4 条 | 4/4 | 0/4 → 0/4 |
+
+默认和可选 CPU 模式的汇总相同。TravelPlanner 的四条和 WorkArena++ 的四条均直达。AppWorld 把多项指标排在同一格，AndroidWorld 把环境名称和指标缩写合成表头，两组仍可从候选表回到原文核对。 [TravelPlanner 难度与预算约束](https://arxiv.org/html/2402.01622v4#S5.T4.2.1.13.7) · [WorkArena++ 32k 的成功率](https://arxiv.org/html/2407.05291v2#A7.T3.8.2.4)
+
+把四篇完整 HTML 以表中的版本号命名，保存到同一个目录。
+
+| 论文 | 固定版本 |
+| --- | --- |
+| TravelPlanner，Xie 等 | [2402.01622v4 HTML](https://arxiv.org/html/2402.01622v4) · [书目](https://arxiv.org/abs/2402.01622v4) |
+| WorkArena++，Boisvert 等 | [2407.05291v2 HTML](https://arxiv.org/html/2407.05291v2) · [书目](https://arxiv.org/abs/2407.05291v2) |
+| AppWorld，Trivedi 等 | [2407.18901v1 HTML](https://arxiv.org/html/2407.18901v1) · [书目](https://arxiv.org/abs/2407.18901v1) |
+| AndroidWorld，Rawles 等 | [2405.14573v5 HTML](https://arxiv.org/html/2405.14573v5) · [书目](https://arxiv.org/abs/2405.14573v5) |
+
+```sh
+python verify_agent_evidence.py --papers location-papers --labels evidence/table-location-holdout.json --expected evidence/table-location-expected.json
+python verify_agent_evidence.py --papers location-papers --labels evidence/table-location-holdout.json --expected evidence/table-location-expected.json --reranker-model local-minilm
 ```

@@ -295,8 +295,8 @@
       "top1": 16,
       "top3": 16,
       "top10": 16,
-      "table_rows_found": 12,
-      "table_cells_found": 12,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
       "cases": [
         {
           "id": "weblinx-gpt4t-zero-shot-text",
@@ -322,22 +322,31 @@
           "id": "weblinx-unseen-websites-text",
           "gold_rank": 1,
           "first_anchor": "S6.T5.9",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.3.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "weblinx-unseen-categories-text",
           "gold_rank": 1,
           "first_anchor": "S6.T5.9",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.4.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-llama8-average-f1",
           "gold_rank": 1,
           "first_anchor": "S4.T3.5.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.4.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-gpt4-average-precision",
@@ -353,8 +362,11 @@
           "id": "ragchecker-bm25-llama70-average-recall",
           "gold_rank": 1,
           "first_anchor": "S4.T3.5.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.5.3",
+          "linked_column": "Overall / Rec.↑",
+          "linked_metric": "recall",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-gpt4-novelqa-f1",
@@ -447,8 +459,8 @@
       "top1": 16,
       "top3": 16,
       "top10": 16,
-      "table_rows_found": 12,
-      "table_cells_found": 12,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
       "cases": [
         {
           "id": "weblinx-gpt4t-zero-shot-text",
@@ -474,22 +486,31 @@
           "id": "weblinx-unseen-websites-text",
           "gold_rank": 1,
           "first_anchor": "S6.T5.9",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.3.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "weblinx-unseen-categories-text",
           "gold_rank": 1,
           "first_anchor": "S6.T5.9",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.4.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-llama8-average-f1",
           "gold_rank": 1,
           "first_anchor": "S4.T3.5.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.4.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-gpt4-average-precision",
@@ -505,8 +526,11 @@
           "id": "ragchecker-bm25-llama70-average-recall",
           "gold_rank": 1,
           "first_anchor": "S4.T3.5.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.5.3",
+          "linked_column": "Overall / Rec.↑",
+          "linked_metric": "recall",
+          "cell_rank": 1
         },
         {
           "id": "ragchecker-bm25-gpt4-novelqa-f1",
@@ -594,7 +618,7 @@
     }
   },
   "default_direct_link_audit": {
-    "links_checked": 12,
-    "links_at_target": 12
+    "links_checked": 16,
+    "links_at_target": 16
   }
 }

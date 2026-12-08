@@ -33,6 +33,49 @@ class TableEvidenceTest(unittest.TestCase):
         self.assertFalse(match(table, "o1 reported a micro F1 of 0.84."))
         self.assertFalse(match(table, "o1 reported an F1 of 84%."))
 
+    def test_composite_system_labels_keep_the_retriever_and_model_size(self):
+        table = """
+        <table><caption>Retrieval system scores.</caption>
+        <tr><th>System</th><th>F1</th></tr>
+        <tr><td>BM25_Delta-7B</td><td id="small">0.68</td></tr>
+        <tr><td>BM25_Delta-13B</td><td id="large">0.68</td></tr>
+        <tr><td>TF12_Delta-13B</td><td id="other-retriever">0.68</td></tr></table>
+        """
+        self.assertEqual(match(table, "BM25 with Delta-13B produced an F1 of 0.68.")["table_anchor"], "large")
+        self.assertEqual(match(table, "TF12 with Delta-13B produced an F1 of 0.68.")["table_anchor"],
+                         "other-retriever")
+        self.assertFalse(match(table, "BM25 with Delta produced an F1 of 0.68."))
+
+    def test_row_spanning_headers_keep_the_metric_and_split(self):
+        table = """
+        <table><caption>Held-out scores for fine-tuned Delta-13B.</caption>
+        <tr><td rowspan="2">Split</td><td>Element</td><td>Text</td><td rowspan="2">Overall</td></tr>
+        <tr><td>IoU</td><td>F1</td></tr>
+        <tr><td>Category</td><td id="wrong-metric">28.7</td><td id="right">28.7</td><td>24.0</td></tr>
+        <tr><td>Website</td><td>28.7</td><td>22.5</td><td>19.0</td></tr></table>
+        """
+        claim = "For fine-tuned Delta-13B in the category split, text F1 was 28.7."
+        hit = match(table, claim)
+        self.assertEqual((hit["table_anchor"], hit["table_column"], hit["table_metric"]),
+                         ("right", "Text / F1", "f1"))
+        self.assertFalse(match(table, claim.replace("category", "website")))
+        self.assertFalse(match(table, claim.replace("Delta-13B", "Delta-7B")))
+        self.assertFalse(match(table, claim.replace("F1", "precision")))
+
+    def test_grouped_pass_rate_keeps_level_and_context_labels(self):
+        table = """
+        <table><caption>Constraint pass rate for the planning models.</caption>
+        <tr><td></td><td colspan="2">Direct planning</td><td colspan="2">Two-stage planning</td></tr>
+        <tr><td></td><td colspan="2">Public tasks</td><td colspan="2">Private tasks</td></tr>
+        <tr><td>Task set</td><td>Context 16k</td><td>Context 32k</td><td>Context 16k</td><td>Context 32k</td></tr>
+        <tr><td>L2</td><td>2.7</td><td>1.3</td><td id="comparison">2.7</td><td id="target">2.7</td></tr>
+        <tr><td>L3</td><td>2.7</td><td>1.3</td><td>2.7</td><td id="wrong-level">2.7</td></tr></table>
+        """
+        hit = match(table, "In two-stage planning on L2 at 32k, the constraint pass rate was 2.7%.")
+        self.assertEqual((hit["table_anchor"], hit["table_column"]),
+                         ("target", "Two-stage planning / Private tasks / Context 32k"))
+        self.assertFalse(match(table, "In two-stage planning at 32k, the constraint pass rate was 2.7%."))
+
     def test_named_score_filters_conditions_before_looking_for_its_value(self):
         table = """
         <table><caption>Agent evaluation.</caption>

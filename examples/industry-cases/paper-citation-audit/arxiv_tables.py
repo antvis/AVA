@@ -31,7 +31,7 @@ SPREAD = rf"±\s*{NUMBER}\s*(?:\\?%)?"
 TRIAL_CELL = re.compile(rf"(?:N/A|{NUMBER}(?:\s*{SPREAD})?)?\s*\(\s*{TRIAL_RATIO}\s*\)", re.I)
 NUMERIC_CELL = re.compile(rf"({NUMBER})\s*(\\?%)?(?:\s*(?:{SPREAD}|\(\s*{SPREAD}\s*\)))?")
 SPREAD_CELL = re.compile(SPREAD)
-RATE = re.compile(r"\b(?:success rate|progress rate|accuracy|percentage)\b", re.I)
+RATE = re.compile(r"\b(?:(?:success|progress|pass) rate|accuracy|percentage)\b", re.I)
 UNIT = re.compile(r"%|\bpercent(?:age)?\b", re.I)
 OTHER_UNIT = re.compile(r"\b(?:number of|count|size|minutes?|mins?|seconds?|secs?|hours?)\b|^n$", re.I)
 NUMBER_START = re.compile(rf"^{NUMBER}(?![\d.]|[-_][a-z])", re.I)
@@ -70,6 +70,7 @@ STEP_RATE = re.compile(r"\bstep success rate\b", re.I)
 TASK_RATE = re.compile(r"\b(?:task success rate\b|success rate\s*\(for the whole task\))", re.I)
 SHORT_MODEL_OR_LIMIT = re.compile(r"(?<![\w.-])(?:[a-z]+\d[a-z\d]*|\d+[a-z]+)(?![\w-]|\.\w)", re.I)
 HYPHENATED_LABEL = re.compile(r"\b[a-z]+(?:-[a-z]+)+\b", re.I)
+MODEL_SIZE = re.compile(r"\b([a-z][a-z0-9.-]*)-(\d+(?:\.\d+)?b)\b", re.I)
 ALTERNATIVE_RATE_UNIT = re.compile(r"‰|\b(?:per thousand|per million|basis points?)\b", re.I)
 PARENTHESIZED_LABEL = re.compile(r"\([^()]*[a-z][^()]*\)", re.I)
 MAX_COLUMNS = 64
@@ -183,11 +184,17 @@ def header_depth(source_rows, grid):
         children = grid[depth]
         if any(NUMBER_START.match(cell.text) or numeric_values(cell.text) for cell in children):
             break
-        groups = {}
-        for parent, child in zip(grid[depth - 1], children):
+        parents = grid[depth - 1]
+        groups, parent_child_pairs = {}, []
+        for parent, child in zip(parents, children):
             if parent.text and child.text and parent is not child:
                 groups.setdefault(id(parent), set()).add(child.text)
-        if not any(len(labels) > 1 for labels in groups.values()):
+                parent_child_pairs.append((id(parent), id(child)))
+        grouped_columns = any(len(labels) > 1 for labels in groups.values())
+        # Adjacent header rows may carry a horizontal or vertical span without branching.
+        continued_group = len(set(parent_child_pairs)) < len(parent_child_pairs)
+        continued_stub = bool(groups) and parents[0] is children[0] and bool(parents[0].text)
+        if not (grouped_columns or continued_group or continued_stub):
             break
         depth += 1
     return depth
@@ -316,7 +323,11 @@ def row_labels(headers, row, values):
 
 
 def scope_terms(text, tokenize):
-    return set(tokenize(text)) | {label.lower() for label in LABEL.findall(text) if any(ch.isdigit() for ch in label)}
+    # A table label may join a retriever and a model that the claim mentions separately.
+    text = text.replace("_", " ")
+    numbered_labels = {label.casefold() for label in LABEL.findall(text) if any(ch.isdigit() for ch in label)}
+    short_labels = {label.casefold() for label in SHORT_MODEL_OR_LIMIT.findall(text)}
+    return set(tokenize(text)) | numbered_labels | short_labels
 
 
 def settings(text):
@@ -336,6 +347,13 @@ def shared_scope(claim_words, claim_settings, text, tokenize):
             return None
         matched.update(f"{key}={value.normalize()}" for value in overlap)
     return matched
+
+
+def model_sizes(text):
+    models = {}
+    for family, size in MODEL_SIZE.findall(text.casefold().replace("_", " ")):
+        models.setdefault(family, set()).add(size)
+    return models
 
 
 def score_columns(panel, table):
@@ -363,12 +381,11 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
 
     def tokens(text):
         yield from tokenize(text)
-        yield from (label.casefold() for label in SHORT_MODEL_OR_LIMIT.findall(text))
         yield from (label.casefold() for label in HYPHENATED_LABEL.findall(text))
 
     claim_words = scope_terms(claim, tokens)
     claim_settings = settings(claim)
-    metric_words = set(tokens(METRIC_WORDS + " macro micro weighted acc prec rec sr task step resolution"))
+    metric_words = scope_terms(METRIC_WORDS + " macro micro weighted acc prec rec sr task step resolution", tokens)
     caption_words = claim_words & scope_terms(caption, tokens)
 
     def context(text):
@@ -409,6 +426,10 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
     if len(rows_with_scope) != 1 or not rows_with_scope[0][1]:
         return []
     (row, values, labels), row_words = rows_with_scope[0]
+    cited_sizes = {**model_sizes(caption), **model_sizes(" ".join(text for _, text in labels))}
+    if any(family in cited_sizes and sizes.isdisjoint(cited_sizes[family])
+           for family, sizes in model_sizes(claim).items()):
+        return []
     options = values[column]
     if len(options) != 1 or Decimal(options[0][1]) != score.value:
         return []
@@ -443,7 +464,7 @@ def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
     claim_settings = settings(claim)
     caption_words = claim_words.intersection(tokenize(caption))
     requested = {metric_name(metric) for metric in METRIC.findall(claim)}
-    metric_words = set(tokenize(METRIC_WORDS))
+    metric_words = scope_terms(METRIC_WORDS, tokenize)
     caption_pair = PAIR_IN_CAPTION.search(caption)
     trial_columns = tuple(bool(trials and TRIAL_CONTEXT.search(f"{header} {caption}")) for header in panel.headers)
     data = [(row, tuple(numeric_values(cell.text) for cell in row),
