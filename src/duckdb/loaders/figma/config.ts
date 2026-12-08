@@ -4,7 +4,7 @@ const UNSUPPORTED_TYPES = new Set(['slides', 'make', 'sites']);
 
 function invalid(input: string): Error {
   return new Error(
-    `Invalid Figma file "${input}". Use a file key or a figma.com/design|file|proto|board URL.`
+    `Invalid Figma file "${input}". Use a file key, a branch key, or a figma.com/design|file|proto|board URL (branch links use /branch/<branch-key>).`
   );
 }
 
@@ -31,6 +31,11 @@ export function parseFigmaFile(input: string): string {
     }
     if (!FIGMA_TYPES.has(kind) || !candidate) throw invalid(input);
     key = candidate;
+    // Branch links put the branch key after /branch/:
+    // /design/<main-key>/branch/<branch-key>/<name>
+    if (parts[2] === 'branch' && parts[3]) {
+      key = parts[3];
+    }
   } else {
     key = value;
   }
