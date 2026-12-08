@@ -55,44 +55,157 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "多变量相关分析",
-  "data": [{"x": 0, "y": 0}, {"x": 3.85, "y": 4.03}],
-  "style": {
-    "mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}},
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
-  },
-  "annotations": [
-    {"type": "text", "data": {"x": 1.3, "y": 3.58}, "label": "30 天留存", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 2.3, "y": 3.58}, "label": "活跃天数", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 3.3, "y": 3.58}, "label": "工单数量", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 3}, "label": "30 天留存", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "活跃天数", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "工单数量", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.68, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 3}, "label": "1.00", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.34, "stroke": "#1F2937", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 3}, "label": "0.42", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [2.59, 3.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.29, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 3}, "label": "-0.33", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.34, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "0.42", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.68, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "1.00", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.44, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-0.58", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.29, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "-0.33", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.44, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "-0.58", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.68, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "1.00", "style": {"labelFontSize": 18}}
+  "type": "table",
+  "title": "每格：Pearson r / 有效样本数；色域 −1 至 +1",
+  "data": [
+    {
+      "变量": "客单价",
+      "客单价": "—",
+      "商品件数": "+0.70 / 250",
+      "单件标价": "+0.58 / 250",
+      "折扣率": "-0.16 / 236",
+      "浏览页数": "+0.54 / 242"
+    },
+    {
+      "变量": "商品件数",
+      "客单价": "+0.70 / 250",
+      "商品件数": "—",
+      "单件标价": "-0.06 / 250",
+      "折扣率": "0.00 / 236",
+      "浏览页数": "+0.79 / 242"
+    },
+    {
+      "变量": "单件标价",
+      "客单价": "+0.58 / 250",
+      "商品件数": "-0.06 / 250",
+      "单件标价": "—",
+      "折扣率": "-0.02 / 236",
+      "浏览页数": "-0.04 / 242"
+    },
+    {
+      "变量": "折扣率",
+      "客单价": "-0.16 / 236",
+      "商品件数": "0.00 / 236",
+      "单件标价": "-0.02 / 236",
+      "折扣率": "—",
+      "浏览页数": "0.00 / 228"
+    },
+    {
+      "变量": "浏览页数",
+      "客单价": "+0.54 / 242",
+      "商品件数": "+0.79 / 242",
+      "单件标价": "-0.04 / 242",
+      "折扣率": "0.00 / 228",
+      "浏览页数": "—"
+    }
   ],
-  "subtitle": "留存与活跃天数 r = +0.42 · 配对 n = 920 · 色阶 −1 到 +1"
+  "subtitle": "蓝色为正，粉色为负，颜色越深代表绝对值越大",
+  "annotations": [
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "客单价"}, "column": "商品件数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "客单价"}, "column": "单件标价"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "客单价"}, "column": "折扣率"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "客单价"}, "column": "浏览页数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "商品件数"}, "column": "客单价"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "商品件数"}, "column": "单件标价"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "商品件数"}, "column": "折扣率"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "商品件数"}, "column": "浏览页数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "单件标价"}, "column": "客单价"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "单件标价"}, "column": "商品件数"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "单件标价"}, "column": "折扣率"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "单件标价"}, "column": "浏览页数"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "折扣率"}, "column": "客单价"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "折扣率"}, "column": "商品件数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "折扣率"}, "column": "单件标价"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "折扣率"}, "column": "浏览页数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "浏览页数"}, "column": "客单价"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "浏览页数"}, "column": "商品件数"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "浏览页数"}, "column": "单件标价"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"变量": "浏览页数"}, "column": "折扣率"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
+    }
+  ]
 }
 ```
 
-Use the same feature order on both axes and mirror valid pairs. Encode `pearson_r` on a fixed −1 to +1 scale with neutral zero and visibly unavailable cells. Highlight the supported target relationship, and show its `paired_n` with a pair-count table for the rest.
+Pivot the pair results to a symmetric `table` with the same feature order in rows and columns. Mirror each observed pair once. Format each comparable cell as signed `pearson_r` and `paired_n`, and keep diagonal or unsupported cells distinct from a measured zero. Apply table `highlight` using the feature row key and column name, with color by sign and opacity by magnitude on the fixed −1 to +1 scale. Omit color when the coefficient is undefined. Retain the support and excluded counts for the focal relationship.
 
 ## Interpretation
 

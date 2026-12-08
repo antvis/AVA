@@ -52,37 +52,83 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "多维异常定位",
-  "data": [{"x": 0, "y": 0}, {"x": 3.85, "y": 3.03}],
-  "style": {
-    "mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}},
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
-  },
-  "annotations": [
-    {"type": "text", "data": {"x": 1.3, "y": 2.58}, "label": "线上商城", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 2.3, "y": 2.58}, "label": "合作渠道", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 3.3, "y": 2.58}, "label": "直营门店", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.68, "stroke": "#1F2937", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "-112", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.37, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "-53", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.15, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-9", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.29, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "+37", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#D0D5DD", "fillOpacity": 0.45, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "0", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.24, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "缺测", "style": {"labelFontSize": 18}}
+  "type": "table",
+  "title": "每格：绝对变化（单） / z 值；颜色编码 z（−5 至 +5）",
+  "data": [
+    {"地区": "华东", "线上商城": "−112 / −3.5", "合作渠道": "−53 / −1.9", "直营门店": "−9 / −0.5"},
+    {"地区": "华南", "线上商城": "+37 / +1.8", "合作渠道": "−9 / −0.6", "直营门店": "+1 / +0.1"},
+    {"地区": "华北", "线上商城": "−9 / −0.8", "合作渠道": "−55 / −4.6", "直营门店": "+10 / +0.8"},
+    {"地区": "西部", "线上商城": "−4 / −0.2", "合作渠道": "+10 / +0.6", "直营门店": "+20 / +1.3"}
   ],
-  "subtitle": "11/13 履约量相对各单元历史基准 · 华东 × 线上商城短缺 112 单 · 1 个格缺测"
+  "subtitle": "蓝色为正，粉色为负，颜色越深代表绝对值越大",
+  "annotations": [
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "线上商城"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "合作渠道"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.23, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "直营门店"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "线上商城"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.22, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "合作渠道"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "直营门店"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "线上商城"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "合作渠道"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.55, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "直营门店"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "线上商城"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "合作渠道"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "直营门店"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.16, "dimOpacity": 1, "lineWidth": 0}
+    }
+  ]
 }
 ```
 
-Use the same date and region × channel grid as the baseline query. Set each cell from `gap` using a shared symmetric scale and mark the largest supported departure. Show unknown cells separately from observed zero and show `movement_share` only with complete coverage.
+For a selected date, pivot the complete query scope into `table` rows by `region` and columns by `channel`. Show signed `gap` and supported `screening_score` in each cell. Use one table `highlight` per supported, nonzero score with `data.row` selecting the row key and `data.column` naming the channel. Use opposite colors by score sign and scale opacity by magnitude on a common symmetric domain. Keep true zero neutral and unknown cells visibly unavailable rather than zero.
+
+Identify the largest supported departure separately. Only report `movement_share` when coverage is complete, and label it independently of the score used to color cells.
 
 ## Interpretation
 

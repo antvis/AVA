@@ -80,62 +80,110 @@ ORDER BY day;
 ```gpt-vis
 {
   "type": "line",
-  "title": "持续趋势分析",
-  "subtitle": "11/16–11/20 连续 5 日达标 · 相邻 7 日均值差 ≥15 人 · 11/19 达到 4 日要求",
-  "axisXTitle": "日期",
-  "axisYTitle": "活跃人数（人）",
-  "style": {"palette": ["#667085", "#5B6CFF"], "mark": {"line": {"shape": "line", "lineWidth": 2.45}}},
-  "annotations": [
-    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "", "style": {"fill": "#2DAF9E", "fillOpacity": 0.12, "lineWidth": 0}},
-    {
-      "type": "target",
-      "data": [
-        {"time": "11/14", "value": 986.42857},
-        {"time": "11/15", "value": 988.14286},
-        {"time": "11/16", "value": 979.71429},
-        {"time": "11/17", "value": 968.57143},
-        {"time": "11/18", "value": 970.28571},
-        {"time": "11/19", "value": 973.57143},
-        {"time": "11/20", "value": 970.71429}
-      ],
-      "label": "此前 7 日均值",
-      "style": {"stroke": "#8B6FD6", "lineWidth": 1.5, "lineDash": [5, 3], "labelFontSize": 15}
-    },
-    {
-      "type": "point",
-      "data": {"time": "11/19", "value": 1026},
-      "label": "达到持续标准",
-      "pulse": false,
-      "style": {
-        "fill": "#F2B84B",
-        "lineWidth": 1.2,
-        "size": 4.3,
-        "labelFontSize": 16
-      }
-    }
-  ],
   "data": [
+    {"time": "11/01", "value": 953, "group": "每日观测"},
+    {"time": "11/01", "value": 968.6, "group": "最近 7 日均值"},
+    {"time": "11/01", "value": 972, "group": "此前 7 日均值"},
+    {"time": "11/02", "value": 1003, "group": "每日观测"},
+    {"time": "11/02", "value": 972.7, "group": "最近 7 日均值"},
+    {"time": "11/02", "value": 973.7, "group": "此前 7 日均值"},
+    {"time": "11/03", "value": 1072, "group": "每日观测"},
+    {"time": "11/03", "value": 987.3, "group": "最近 7 日均值"},
+    {"time": "11/03", "value": 977.9, "group": "此前 7 日均值"},
+    {"time": "11/04", "value": 961, "group": "每日观测"},
+    {"time": "11/04", "value": 989, "group": "最近 7 日均值"},
+    {"time": "11/04", "value": 969.4, "group": "此前 7 日均值"},
+    {"time": "11/05", "value": 940, "group": "每日观测"},
+    {"time": "11/05", "value": 980.6, "group": "最近 7 日均值"},
+    {"time": "11/05", "value": 971.1, "group": "此前 7 日均值"},
+    {"time": "11/06", "value": 990, "group": "每日观测"},
+    {"time": "11/06", "value": 982.3, "group": "最近 7 日均值"},
+    {"time": "11/06", "value": 972.9, "group": "此前 7 日均值"},
+    {"time": "11/07", "value": 986, "group": "每日观测"},
+    {"time": "11/07", "value": 986.4, "group": "最近 7 日均值"},
+    {"time": "11/07", "value": 974.6, "group": "此前 7 日均值"},
+    {"time": "11/08", "value": 965, "group": "每日观测"},
+    {"time": "11/08", "value": 988.1, "group": "最近 7 日均值"},
+    {"time": "11/08", "value": 968.6, "group": "此前 7 日均值"},
+    {"time": "11/09", "value": 944, "group": "每日观测"},
+    {"time": "11/09", "value": 979.7, "group": "最近 7 日均值"},
+    {"time": "11/09", "value": 972.7, "group": "此前 7 日均值"},
+    {"time": "11/10", "value": 994, "group": "每日观测"},
+    {"time": "11/10", "value": 968.6, "group": "最近 7 日均值"},
+    {"time": "11/10", "value": 987.3, "group": "此前 7 日均值"},
+    {"time": "11/11", "value": 973, "group": "每日观测"},
+    {"time": "11/11", "value": 970.3, "group": "最近 7 日均值"},
+    {"time": "11/11", "value": 989, "group": "此前 7 日均值"},
+    {"time": "11/12", "value": 963, "group": "每日观测"},
+    {"time": "11/12", "value": 973.6, "group": "最近 7 日均值"},
+    {"time": "11/12", "value": 980.6, "group": "此前 7 日均值"},
+    {"time": "11/13", "value": 970, "group": "每日观测"},
+    {"time": "11/13", "value": 970.7, "group": "最近 7 日均值"},
+    {"time": "11/13", "value": 982.3, "group": "此前 7 日均值"},
     {"time": "11/14", "value": 1031, "group": "每日观测"},
-    {"time": "11/14", "value": 977.14286, "group": "最近 7 日均值"},
+    {"time": "11/14", "value": 977.1, "group": "最近 7 日均值"},
+    {"time": "11/14", "value": 986.4, "group": "此前 7 日均值"},
     {"time": "11/15", "value": 1021, "group": "每日观测"},
-    {"time": "11/15", "value": 985.14286, "group": "最近 7 日均值"},
+    {"time": "11/15", "value": 985.1, "group": "最近 7 日均值"},
+    {"time": "11/15", "value": 988.1, "group": "此前 7 日均值"},
     {"time": "11/16", "value": 1011, "group": "每日观测"},
-    {"time": "11/16", "value": 994.71429, "group": "最近 7 日均值"},
+    {"time": "11/16", "value": 994.7, "group": "最近 7 日均值"},
+    {"time": "11/16", "value": 979.7, "group": "此前 7 日均值"},
     {"time": "11/17", "value": 1001, "group": "每日观测"},
-    {"time": "11/17", "value": 995.71429, "group": "最近 7 日均值"},
+    {"time": "11/17", "value": 995.7, "group": "最近 7 日均值"},
+    {"time": "11/17", "value": 968.6, "group": "此前 7 日均值"},
     {"time": "11/18", "value": 1079, "group": "每日观测"},
-    {"time": "11/18", "value": 1010.85714, "group": "最近 7 日均值"},
+    {"time": "11/18", "value": 1010.9, "group": "最近 7 日均值"},
+    {"time": "11/18", "value": 970.3, "group": "此前 7 日均值"},
     {"time": "11/19", "value": 1069, "group": "每日观测"},
     {"time": "11/19", "value": 1026, "group": "最近 7 日均值"},
+    {"time": "11/19", "value": 973.6, "group": "此前 7 日均值"},
     {"time": "11/20", "value": 1059, "group": "每日观测"},
-    {"time": "11/20", "value": 1038.71429, "group": "最近 7 日均值"}
-  ]
+    {"time": "11/20", "value": 1038.7, "group": "最近 7 日均值"},
+    {"time": "11/20", "value": 970.7, "group": "此前 7 日均值"},
+    {"time": "11/21", "value": 1049, "group": "每日观测"},
+    {"time": "11/21", "value": 1041.3, "group": "最近 7 日均值"},
+    {"time": "11/21", "value": 977.1, "group": "此前 7 日均值"},
+    {"time": "11/22", "value": 1110, "group": "每日观测"},
+    {"time": "11/22", "value": 1054, "group": "最近 7 日均值"},
+    {"time": "11/22", "value": 985.1, "group": "此前 7 日均值"},
+    {"time": "11/23", "value": 1100, "group": "每日观测"},
+    {"time": "11/23", "value": 1066.7, "group": "最近 7 日均值"},
+    {"time": "11/23", "value": 994.7, "group": "此前 7 日均值"},
+    {"time": "11/24", "value": 1107, "group": "每日观测"},
+    {"time": "11/24", "value": 1081.9, "group": "最近 7 日均值"},
+    {"time": "11/24", "value": 995.7, "group": "此前 7 日均值"},
+    {"time": "11/25", "value": 1097, "group": "每日观测"},
+    {"time": "11/25", "value": 1084.4, "group": "最近 7 日均值"},
+    {"time": "11/25", "value": 1010.9, "group": "此前 7 日均值"},
+    {"time": "11/26", "value": 1158, "group": "每日观测"},
+    {"time": "11/26", "value": 1097.1, "group": "最近 7 日均值"},
+    {"time": "11/26", "value": 1026, "group": "此前 7 日均值"},
+    {"time": "11/27", "value": 1148, "group": "每日观测"},
+    {"time": "11/27", "value": 1109.9, "group": "最近 7 日均值"},
+    {"time": "11/27", "value": 1038.7, "group": "此前 7 日均值"},
+    {"time": "11/28", "value": 1138, "group": "每日观测"},
+    {"time": "11/28", "value": 1122.6, "group": "最近 7 日均值"},
+    {"time": "11/28", "value": 1041.3, "group": "此前 7 日均值"},
+    {"time": "11/29", "value": 1128, "group": "每日观测"},
+    {"time": "11/29", "value": 1125.1, "group": "最近 7 日均值"},
+    {"time": "11/29", "value": 1054, "group": "此前 7 日均值"},
+    {"time": "11/30", "value": 1206, "group": "每日观测"},
+    {"time": "11/30", "value": 1140.3, "group": "最近 7 日均值"},
+    {"time": "11/30", "value": 1066.7, "group": "此前 7 日均值"}
+  ],
+  "axisYTitle": "活跃人数（人）",
+  "annotations": [
+    {"type": "rangeX", "range": ["11/16", "11/30"], "label": "持续上升 · 15 天"},
+    {"type": "point", "data": {"time": "11/19", "group": "最近 7 日均值"}, "label": "达到持续标准"}
+  ],
+  "style": {"palette": ["#A7B3C5", "#225BA7", "#84652F"]}
 }
 ```
 
-Mute daily `value` and emphasize `recent_mean`. Draw `prior_mean` as a dashed reference on the same axis. Use `run_id` and `run_start` to shade the part of each qualifying run in view. Mark its first true `sustained_flag` when that date is in scope. Label a run that already qualifies at the display boundary accordingly. Use the query gap, window length, and minimum duration in the caption.
+Bind `day → time` and create separate groups for `value`, `recent_mean`, and `prior_mean`. Use a lighter color for daily observations, emphasize the recent mean, and use a different color for the prior mean. The report's per-series dash is a JavaScript callback; omit it in native JSON for `ava viz` rather than using a callback, turning every line dashed, or using a future per-series style option.
 
-Split the observed points of each series at its own missing dates or values before forming a path. An incomplete rolling window can coexist with a valid daily observation. Keep that observation and the unknown means in the evidence table. Use the [gap mapping](../../../visualization.md#build-a-method-chart) to show the gap without a null point, an invented anchor, or a line across the break.
+Shade each qualifying run's displayed extent with `rangeX` using `run_id`, `run_start` and observed dates. Mark the first supported true `sustained_flag` in view on the recent mean; say if it already qualified at the display boundary. Use the actual windows and support criteria in the caption. Split each series at its own missing periods and keep unknown means and valid daily values in the evidence table.
 
 ## Interpretation
 

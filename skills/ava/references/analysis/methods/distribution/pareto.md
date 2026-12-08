@@ -47,52 +47,124 @@ ORDER BY position;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "帕累托分析",
-  "subtitle": "6 款商品 · 前 3 款达到 80% · 柱为单品占比，线为累计占比",
+  "type": "column",
   "axisXTitle": "商品排名",
   "axisYTitle": "销售额占比（%）",
-  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
+  "label": false,
+  "data": [
+    {"category": "1", "value": 29.33, "group": "单品占比"},
+    {"category": "1", "value": 29.33, "group": "累计占比"},
+    {"category": "2", "value": 13.83, "group": "单品占比"},
+    {"category": "2", "value": 43.16, "group": "累计占比"},
+    {"category": "3", "value": 8.97, "group": "单品占比"},
+    {"category": "3", "value": 52.13, "group": "累计占比"},
+    {"category": "4", "value": 6.5, "group": "单品占比"},
+    {"category": "4", "value": 58.63, "group": "累计占比"},
+    {"category": "5", "value": 5.14, "group": "单品占比"},
+    {"category": "5", "value": 63.77, "group": "累计占比"},
+    {"category": "6", "value": 4.26, "group": "单品占比"},
+    {"category": "6", "value": 68.03, "group": "累计占比"},
+    {"category": "7", "value": 3.54, "group": "单品占比"},
+    {"category": "7", "value": 71.57, "group": "累计占比"},
+    {"category": "8", "value": 3.09, "group": "单品占比"},
+    {"category": "8", "value": 74.66, "group": "累计占比"},
+    {"category": "9", "value": 2.78, "group": "单品占比"},
+    {"category": "9", "value": 77.44, "group": "累计占比"},
+    {"category": "10", "value": 2.39, "group": "单品占比"},
+    {"category": "10", "value": 79.83, "group": "累计占比"},
+    {"category": "11", "value": 2.2, "group": "单品占比"},
+    {"category": "11", "value": 82.03, "group": "累计占比"},
+    {"category": "12", "value": 2.04, "group": "单品占比"},
+    {"category": "12", "value": 84.07, "group": "累计占比"},
+    {"category": "13", "value": 1.78, "group": "单品占比"},
+    {"category": "13", "value": 85.85, "group": "累计占比"},
+    {"category": "14", "value": 1.69, "group": "单品占比"},
+    {"category": "14", "value": 87.54, "group": "累计占比"},
+    {"category": "15", "value": 1.61, "group": "单品占比"},
+    {"category": "15", "value": 89.15, "group": "累计占比"},
+    {"category": "16", "value": 1.55, "group": "单品占比"},
+    {"category": "16", "value": 90.7, "group": "累计占比"},
+    {"category": "17", "value": 1.36, "group": "单品占比"},
+    {"category": "17", "value": 92.06, "group": "累计占比"},
+    {"category": "18", "value": 1.33, "group": "单品占比"},
+    {"category": "18", "value": 93.39, "group": "累计占比"},
+    {"category": "19", "value": 1.3, "group": "单品占比"},
+    {"category": "19", "value": 94.69, "group": "累计占比"},
+    {"category": "20", "value": 1.13, "group": "单品占比"},
+    {"category": "20", "value": 95.82, "group": "累计占比"},
+    {"category": "21", "value": 1.13, "group": "单品占比"},
+    {"category": "21", "value": 96.95, "group": "累计占比"},
+    {"category": "22", "value": 1.11, "group": "单品占比"},
+    {"category": "22", "value": 98.06, "group": "累计占比"},
+    {"category": "23", "value": 0.97, "group": "单品占比"},
+    {"category": "23", "value": 99.03, "group": "累计占比"},
+    {"category": "24", "value": 0.97, "group": "单品占比"},
+    {"category": "24", "value": 100, "group": "累计占比"}
+  ],
+  "style": {"palette": ["#225ba7", "#b82b70"]},
   "annotations": [
-    {"type": "range", "data": {"x": [0.69, 1.31], "y": [0, 35]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [1.69, 2.31], "y": [0, 25]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [2.69, 3.31], "y": [0, 20]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [3.69, 4.31], "y": [0, 10]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [4.69, 5.31], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [5.69, 6.31], "y": [0, 4]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
+    {"type": "highlight", "data": {"group": "累计占比"}, "style": {"fillOpacity": 0}},
+    {
+      "type": "highlight",
+      "data": [
+        {"category": "1", "group": "单品占比"},
+        {"category": "2", "group": "单品占比"},
+        {"category": "3", "group": "单品占比"},
+        {"category": "4", "group": "单品占比"},
+        {"category": "5", "group": "单品占比"},
+        {"category": "6", "group": "单品占比"},
+        {"category": "7", "group": "单品占比"},
+        {"category": "8", "group": "单品占比"},
+        {"category": "9", "group": "单品占比"},
+        {"category": "10", "group": "单品占比"},
+        {"category": "11", "group": "单品占比"}
+      ]
+    },
     {
       "type": "path",
       "data": [
-        {"x": 1, "y": 35},
-        {"x": 2, "y": 60},
-        {"x": 3, "y": 80},
-        {"x": 4, "y": 90},
-        {"x": 5, "y": 96},
-        {"x": 6, "y": 100}
+        {"category": "1", "value": 29.33},
+        {"category": "2", "value": 43.16},
+        {"category": "3", "value": 52.13},
+        {"category": "4", "value": 58.63},
+        {"category": "5", "value": 63.77},
+        {"category": "6", "value": 68.03},
+        {"category": "7", "value": 71.57},
+        {"category": "8", "value": 74.66},
+        {"category": "9", "value": 77.44},
+        {"category": "10", "value": 79.83},
+        {"category": "11", "value": 82.03},
+        {"category": "12", "value": 84.07},
+        {"category": "13", "value": 85.85},
+        {"category": "14", "value": 87.54},
+        {"category": "15", "value": 89.15},
+        {"category": "16", "value": 90.7},
+        {"category": "17", "value": 92.06},
+        {"category": "18", "value": 93.39},
+        {"category": "19", "value": 94.69},
+        {"category": "20", "value": 95.82},
+        {"category": "21", "value": 96.95},
+        {"category": "22", "value": 98.06},
+        {"category": "23", "value": 99.03},
+        {"category": "24", "value": 100}
       ],
-      "label": "",
-      "style": {"stroke": "#2DAF9E", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
+      "style": {"stroke": "#b82b70"}
     },
-    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛", "style": {"stroke": "#8B6FD6", "lineWidth": 1.2, "lineDash": [4, 3], "labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 3, "y": 0}, {"x": 3, "y": 80}], "label": "", "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.8, "labelFontSize": 15}},
+    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛"},
     {
-      "type": "point",
-      "data": {"x": 3, "y": 80},
-      "label": "前 3 款 · 80%",
-      "pulse": false,
-      "style": {
-        "fill": "#8B6FD6",
-        "lineWidth": 1,
-        "size": 4,
-        "labelFontSize": 15
-      }
-    }
-  ],
-  "data": [{"x": 0, "y": 0}, {"x": 6.5, "y": 100}]
+      "type": "path",
+      "data": [{"category": "11", "value": 0}, {"category": "11", "value": 82.03}],
+      "label": "",
+      "style": {"lineDash": [4, 3]}
+    },
+    {"type": "point", "data": {"category": "11", "value": 82.03}, "label": "前 11 款 · 82.0%"}
+  ]
 }
 ```
 
-Plot `amount_share` as bars and `cumulative_share` as a line on the same percent axis. Compute the first rank at or above the chosen threshold using the full sorted result. Mark that rank and its actual coverage, and mute the later bars. Preserve the crossing when simplifying a long display.
+Sort by `position` and use its string value as `category`. For each rank, bind `amount_share × 100` to the visible column and `cumulative_share × 100` to the cumulative series. Keep the cumulative rows in `data` for the scale, hide their columns with `highlight`, and draw a `path` through those same cumulative values. Highlight the visible columns through the first rank that meets the chosen cumulative cutoff. Bind the cutoff to `thresholdY` and derive the guide and point label from that rank; 80% is only the example cutoff.
+
+Calculate shares on the full ranked population before reducing the display. If the tail is too long, retain the cutoff crossing and summarize omitted ranks explicitly; do not renormalize the visible ranks or connect across omitted ranks as if they were adjacent. Use the evidence table when cumulative shares are undefined.
 
 ## Interpretation
 

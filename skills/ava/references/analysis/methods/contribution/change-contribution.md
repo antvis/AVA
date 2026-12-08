@@ -66,26 +66,19 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 ```gpt-vis
 {
   "type": "waterfall",
-  "title": "变动贡献分析",
-  "subtitle": "净变动 −3.88 万元 · 华南和西部合计增加 21.98 万元",
   "axisYTitle": "销售额（万元）",
-  "style": {
-    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
-    "axis": {"labelFontSize": 14},
-    "mark": {"link": {"lineDash": [4, 3]}}
-  },
   "data": [
-    {"category": "基准期 442.63", "value": 442.6345},
-    {"category": "华东 −18.48", "value": -18.4808},
-    {"category": "华南 +11.07", "value": 11.067},
-    {"category": "西部 +10.92", "value": 10.9158},
-    {"category": "华北 −7.38", "value": -7.378},
-    {"category": "对比期 438.76", "isTotal": true}
+    {"category": "基准期", "value": 442.63},
+    {"category": "华东", "value": -18.48},
+    {"category": "华南", "value": 11.07},
+    {"category": "西部", "value": 10.92},
+    {"category": "华北", "value": -7.38},
+    {"category": "对比期", "isTotal": true}
   ]
 }
 ```
 
-Bridge `baseline_total` through the signed `delta` steps to `current_total`. Order by magnitude, sum omitted rows into Other, and verify the bridge with unrounded totals. Label the largest offsetting steps and the net result. Give the bridge room for the step names, or use short names with the signed amounts in an adjacent table. For a near-zero net change, show signed amounts or movement shares.
+Start the waterfall at `baseline_total`. Use one signed `delta` per member of the mutually exclusive partition; if chart space requires collapsing the tail, use a reconciled Other subtotal. Finish with `isTotal: true` and no `value`, and compare the computed end with `current_total` and the sum of steps with `net_change`. Keep the signed deltas and an appropriate contribution share in the evidence; do not use net shares as the bar values.
 
 ## Interpretation
 

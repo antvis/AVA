@@ -69,24 +69,17 @@ ORDER BY segment NULLS LAST;
 ```gpt-vis
 {
   "type": "waterfall",
-  "title": "结构效应分析",
-  "subtitle": "转化率下降 8.7 pp · 组内表现改善，复访用户占比从 80% 降至 30%",
-  "axisYTitle": "整体转化率（%）",
-  "style": {
-    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
-    "axis": {"labelFontSize": 14},
-    "mark": {"link": {"lineDash": [4, 3]}}
-  },
+  "axisYTitle": "转化率（%）；变动为百分点",
   "data": [
-    {"category": "基准期 28.0%", "value": 28.0},
-    {"category": "组内表现 +2.2 pp", "value": 2.175},
-    {"category": "群体构成 −10.9 pp", "value": -10.875},
-    {"category": "对比期 19.3%", "isTotal": true}
+    {"category": "基准转化率", "value": 28},
+    {"category": "组内表现", "value": 2.18},
+    {"category": "群体构成", "value": -10.88},
+    {"category": "当前转化率", "isTotal": true}
   ]
 }
 ```
 
-Use the two overall rates for the endpoints and the summed within and mix effects for the steps. Format levels as percentages and changes as percentage points. Show the material weight change and its group. If common support is incomplete, show overall rates and the unsupported groups.
+Start at `baseline_overall_rate × 100` on the percent scale. Pass the signed `total_within_effect × 100` and `total_mix_effect × 100` as percentage-point steps. End with a total row, no input `value`, and check it against `current_overall_rate × 100` and `reconciliation_residual`. Label the endpoints as rates and the increments as percentage points. With unsupported strata, report observed rates and coverage rather than drawing an unsupported decomposition.
 
 ## Interpretation
 

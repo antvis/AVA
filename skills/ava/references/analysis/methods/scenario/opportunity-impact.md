@@ -57,86 +57,18 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "机会影响量估算",
-  "subtitle": "成都情景净值 +2.48 万元 · 新增成功价值减触达成本和固定成本",
-  "style": {
-    "axis": {"line": false, "tick": false, "grid": false, "labelOpacity": 0, "labelFillOpacity": 0, "titleOpacity": 0},
-    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "opacity": 0, "size": 1}}
-  },
-  "annotations": [
-    {"type": "range", "data": {"x": [-2.32944, 3.29228], "y": [0.57, 5.46]}, "label": "", "style": {"fill": "#E7EAF0", "fillOpacity": 0.28, "stroke": "#D0D5DD", "lineWidth": 0.8}},
-    {
-      "type": "path",
-      "data": [{"x": -2, "y": 0.57}, {"x": -2, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -2, "y": 0.34}, "label": "−2", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": -1, "y": 0.57}, {"x": -1, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -1, "y": 0.34}, "label": "−1", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 0, "y": 0.57}, {"x": 0, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 0, "y": 0.34}, "label": "0", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 1, "y": 0.57}, {"x": 1, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 1, "y": 0.34}, "label": "1", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 2, "y": 0.57}, {"x": 2, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 2, "y": 0.34}, "label": "2", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 3, "y": 0.57}, {"x": 3, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.48142, "y": 0.08}, "label": "条件净价值（万元）", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 3.68, "y": 5.64}, "label": "净价值", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 5.18, "y": 5.64}, "label": "触达率 / 目标率", "style": {"labelFontSize": 16}},
-    {"type": "range", "data": {"x": [0, 2.4834], "y": [4.74, 5.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -2.89161, "y": 5}, "label": "成都", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 3.68, "y": 5}, "label": "+2.48", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 5.18, "y": 5}, "label": "70%  /  36%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0, 1.184], "y": [3.74, 4.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -2.89161, "y": 4}, "label": "杭州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 3.68, "y": 4}, "label": "+1.18", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 5.18, "y": 4}, "label": "60%  /  34%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0, 0.1307], "y": [2.74, 3.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -2.89161, "y": 3}, "label": "广州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 3.68, "y": 3}, "label": "+0.13", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 5.18, "y": 3}, "label": "55%  /  36%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-0.6205, 0], "y": [1.74, 2.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -2.89161, "y": 2}, "label": "苏州", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 3.68, "y": 2}, "label": "−0.62", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 5.18, "y": 2}, "label": "50%  /  36%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-1.561, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -2.89161, "y": 1}, "label": "北京", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 3.68, "y": 1}, "label": "−1.56", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 5.18, "y": 1}, "label": "35%  /  37%", "style": {"labelFontSize": 15}}
-  ],
-  "data": [{"x": -3.45378, "y": 0}, {"x": 6.16, "y": 6}]
+  "type": "waterfall",
+  "axisYTitle": "条件金额（千元）",
+  "data": [
+    {"category": "新增转化价值", "value": 37.632},
+    {"category": "触达成本", "value": -8.96},
+    {"category": "固定成本", "value": -3.872},
+    {"category": "净收益", "isTotal": true}
+  ]
 }
 ```
 
-Rank `scenario_net_value` around zero and keep losses visible. Set fixed, separate columns for segment, formatted signed value, and adoption/target rates, with the numeric axis confined to the bars. Leave room for the widest values and headings at the delivery width. Put undefined cases and their reasons in the evidence table or their own labeled rows without bars. Tie the summary to the supplied benefit and cost assumptions, and show the supported scenario or break-even comparison when needed.
+Start the waterfall with `scenario_benefit`. Pass the signed targeting-cost and fixed-cost components of `scenario_cost` as separate negative steps, then use a total row without a supplied `value`. Reconcile the displayed endpoint to `scenario_net_value`. If the cost components cannot be separated reliably, show one cost step. State the assumptions for target rate, adoption and unit benefit; do not present an undefined or conditional value as an observed gain.
 
 ## Interpretation
 
