@@ -211,6 +211,25 @@ node lib/cli/index.js dispose <datasetId>
 
 The two examples are only considered accepted when their natural-language results match the direct SQL results on the real file, not only on the fixture.
 
+### Live acceptance record (fill after a real run)
+
+| Item | Value |
+| --- | --- |
+| Date and runtime | |
+| File key or link | |
+| Token seat / file plan | |
+| Model | |
+| Component usage SQL | |
+| Component usage natural-language result | |
+| Component usage direct SQL result | |
+| Comment health SQL | |
+| Comment health natural-language result | |
+| Comment health direct SQL result | |
+| CLI source/schema/analyze/dispose | |
+| Notes | |
+
+Do not record the token or private business data in this table.
+
 Do not commit credentials, real file keys, or private source records. In a real deployment, confirm which data/schema/profile the configured model receives before using business data; these examples use only synthetic records.
 
 ## Known limitations
