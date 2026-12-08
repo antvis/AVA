@@ -100,7 +100,9 @@ Reliability rules:
 - URL parsing for `design`, `file`, `proto`, and `board`; rejection of Slides/Make/Sites and non-Figma hosts.
 - Response/redirect/rate-limit/timeout/token-redaction tests at the HTTP client layer.
 
-No live Figma file was read: no account/token was available in this checkout. The fixture follows the official Figma REST response shapes, and the deterministic end-to-end results pass. Live comments, versions, remote-component resolution, and real 429 behavior remain unverified. If a token becomes available, run `node --env-file=.env.local examples/figma/analyze.mjs` against a small test file, run the CLI source/schema/analyze/dispose path, and record the model, generated SQL, natural-language results, and direct SQL comparison.
+A live read was performed on 2026-12-09 against the `App Clips (Community)` test file (`Y4DJ…9HO`, full link in the PR discussion). The full loader, component/version SQL, and CLI source/schema/query/dispose path passed: 266 nodes, 20 components, one version. Live comments were verified separately after adding temporary test comments: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average; those comments were deleted afterward. A post-comment full reload was blocked by the file's Starter-plan Tier 1 limit (`Retry-After` about 4.6 days), and the two natural-language cases were not run because no model credentials were available. This confirms the documented quota warning. The fixture remains the reproducible offline baseline.
+
+If a higher-quota token and model credentials become available, run `node --env-file=.env.local examples/figma/analyze.mjs` against a small test file, run the CLI source/schema/analyze/dispose path, and record the model, generated SQL, natural-language results, and direct SQL comparison.
 
 ## Known limitations
 
