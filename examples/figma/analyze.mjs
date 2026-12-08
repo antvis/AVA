@@ -77,6 +77,9 @@ try {
     GROUP BY month
     ORDER BY month`);
 
+  assertNotTruncated(usage, 'component usage direct SQL');
+  assertNotTruncated(health, 'comment health direct SQL');
+
   if (fixtureMode) {
     assert.deepEqual(usage.data, fixture.expected.componentUsage);
     assert.deepEqual(health.data, [fixture.expected.commentHealth]);
