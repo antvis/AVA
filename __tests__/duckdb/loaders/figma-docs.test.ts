@@ -39,18 +39,44 @@ describe('Figma source integration (offline)', { timeout: 20000 }, () => {
     expect(schema.models.map((model) => model.name).sort()).toEqual([...fixture.expected.tables].sort());
     expect(schema.models.find((model) => model.name === 'nodes')?.primaryKey).toBe('node_id');
     expect(schema.models.find((model) => model.name === 'comments')?.primaryKey).toBe('comment_id');
-    expect(schema.models.find((model) => model.name === 'nodes')?.columns.find((entry) => entry.name === 'node_type')?.type)
-      .toContain('ENUM(');
+    expect(
+      schema.models.find((model) => model.name === 'nodes')?.columns.find((entry) => entry.name === 'node_type')?.type
+    ).toContain('ENUM(');
 
-    const usage = await ava.query(`SELECT c.name AS component, count(n.node_id) AS instances
+    const usage = await ava.query(`SELECT c.node_id AS component_id, c.name AS component, count(n.node_id) AS instances
       FROM components c
       LEFT JOIN nodes n
         ON n.node_type = 'INSTANCE'
        AND n.component_id = c.node_id
        AND NOT n.in_component_definition
-      GROUP BY c.name
-      ORDER BY instances DESC, c.name`);
+      GROUP BY c.node_id, c.name
+      ORDER BY instances DESC, component, component_id`);
     expect(usage.data).toEqual(fixture.expected.componentUsage);
+  });
+
+  it('keeps same-named components separate by node id', async () => {
+    const fixture = await loadFixture();
+    const components = fixture.file.components as Record<string, { name: string }>;
+    for (const component of Object.values(components)) component.name = 'Shared';
+    mockFigmaFetch(fixture);
+    await ava.source({ type: 'figma', options: { file: fixture.key, token: 'test-token' } });
+
+    const usage = await ava.query(`SELECT c.node_id AS component_id, c.name AS component, count(n.node_id) AS instances
+      FROM components c
+      LEFT JOIN nodes n
+        ON n.node_type = 'INSTANCE'
+       AND n.component_id = c.node_id
+       AND NOT n.in_component_definition
+      GROUP BY c.node_id, c.name
+      ORDER BY instances DESC, component, component_id`);
+    expect(usage.data).toEqual([
+      { component_id: '1:1', component: 'Shared', instances: 4 },
+      { component_id: '1:20', component: 'Shared', instances: 2 },
+      { component_id: '1:30', component: 'Shared', instances: 2 },
+      { component_id: '1:10', component: 'Shared', instances: 0 },
+      { component_id: '1:40', component: 'Shared', instances: 0 },
+      { component_id: '9:9', component: 'Shared', instances: 0 },
+    ]);
   });
 
   it('verifies comment resolution and author distribution', async () => {

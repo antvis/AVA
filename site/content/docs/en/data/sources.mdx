@@ -988,7 +988,7 @@ await ava.source({
 });
 ```
 
-Set `FIGMA_TOKEN` to a personal or plan access token with `file_content:read`, `file_comments:read`, and `file_versions:read`. The token's user must have access to the file. A token with write scopes is still read-only through this connector, which calls only the file, comment, and version GET endpoints. The `file` value can be a file key, a branch key, or a `figma.com/design|file|proto|board` URL; the `node-id` parameter is ignored because the whole file is loaded.
+Set `FIGMA_TOKEN` to a personal or plan access token with `file_content:read`, `file_comments:read`, and `file_versions:read`. The token's user must have access to the file. A token with write scopes is still read-only through this connector, which calls only the file, comment, and version GET endpoints. The `file` value can be a file key, a branch key, or a `figma.com/design|file|proto|board` URL; the `node-id` parameter is ignored because the whole file is loaded. A branch link of the form `/design/<main-key>/branch/<branch-key>/<name>` resolves to the branch key, and all three read endpoints use that key.
 
 Figma limits Tier 1 file reads heavily for Viewer/Collaborator seats (about 20 requests per month, with lower limits for some Starter-plan files). Dev/Full seats receive per-minute limits. The connector makes one file request, one optional comment request, and a bounded number of version-history requests per load; use a Dev or Full seat for repeated work.
 
@@ -1021,7 +1021,7 @@ In the SDK or a CLI `@file` configuration, set `type` to `figma` and put these p
 | `comments` | Comment thread, reply flag, message, author, created/resolved times, derived resolution hours, node/page context, position, and reaction count. |
 | `versions` | Version id, creation time, label, description, and author. |
 
-`nodes.in_component_definition` is true for descendants of `COMPONENT` and `COMPONENT_SET`. Component usage queries should exclude those nodes to avoid counting a design system's internal structure. `component_name`, `component_key`, and component-set fields are null when the file's component map does not contain a referenced remote component. `nodes.name` is the layer name; `component_name` is the component definition name.
+`nodes.in_component_definition` is true for descendants of `COMPONENT` and `COMPONENT_SET`. Component usage queries should exclude those nodes to avoid counting a design system's internal structure. Group component usage by `components.node_id`, not by name: different components can share a display name. `component_name`, `component_key`, and component-set fields are null when the file's component map does not contain a referenced remote component. `nodes.name` is the layer name; `component_name` is the component definition name.
 
 Timestamps are UTC `TIMESTAMP` values. Style references point into `styles`; fill colors, gradients, and effect parameters are not expanded. Comment positions use frame-relative node ids plus x/y, or canvas/region x/y, and node/page names are resolved when possible. FigJam files expose the same generic node, text, comment, and version tables; connector relationships are not modeled. Editor types other than `figma` and `figjam` fail the load.
 

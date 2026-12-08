@@ -451,12 +451,12 @@
     "pageCount": 3,
     "nodeCount": 22,
     "componentUsage": [
-      { "component": "Button/Primary", "instances": 4 },
-      { "component": "Card", "instances": 2 },
-      { "component": "Input", "instances": 2 },
-      { "component": "Badge", "instances": 0 },
-      { "component": "Button/Secondary", "instances": 0 },
-      { "component": "Icon", "instances": 0 }
+      { "component_id": "1:1", "component": "Button/Primary", "instances": 4 },
+      { "component_id": "1:30", "component": "Card", "instances": 2 },
+      { "component_id": "1:20", "component": "Input", "instances": 2 },
+      { "component_id": "1:40", "component": "Badge", "instances": 0 },
+      { "component_id": "1:10", "component": "Button/Secondary", "instances": 0 },
+      { "component_id": "9:9", "component": "Icon", "instances": 0 }
     ],
     "commentHealth": { "total_comments": 6, "resolved_comments": 2, "resolved_pct": 33.3, "avg_resolution_hours": 12 },
     "commentAuthors": [
