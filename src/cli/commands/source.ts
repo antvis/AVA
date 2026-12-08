@@ -280,4 +280,6 @@ Figma (Node.js / DuckDB):
   Comment and version reads can be disabled with includeComments:false and
   includeVersions:false. Node, comment and version counts fail rather than
   silently truncating. This is a load-time snapshot, not live synchronization.
+  v1 targets one small file snapshot per session; repeated reloads and files
+  above the response/node limits are outside the target.
 `;
