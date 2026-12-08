@@ -1,103 +1,141 @@
 import { Heading } from '../../../../mdx-components';
 
-<nav className="docs-source-grid" aria-label="Choose a data source">
-  <a href="/documentation/data/files/#csv">
-    <img src="/logos/csv.svg" alt="" width="28" height="28" />
-    <strong>CSV</strong>
-    <span>Inline &amp; file</span>
-    <span className="docs-source-type" data-type="file">File</span>
-  </a>
-  <a href="/documentation/data/files/#json">
-    <img src="/logos/json.svg" alt="" width="28" height="28" />
-    <strong>JSON</strong>
-    <span>Inline &amp; file</span>
-    <span className="docs-source-type" data-type="file">File</span>
-  </a>
-  <a href="/documentation/data/files/#parquet">
-    <img src="/logos/parquet.svg" alt="" width="28" height="28" />
-    <strong>Parquet</strong>
-    <span>Columnar file</span>
-    <span className="docs-source-type" data-type="file">File</span>
-  </a>
-  <a href="/documentation/data/files/#excel">
-    <img src="/logos/excel.svg" alt="" width="28" height="28" />
-    <strong>Excel</strong>
-    <span>Workbook sheets</span>
-    <span className="docs-source-type" data-type="file">File</span>
-  </a>
-  <a href="/documentation/data/files/#text">
-    <img src="/logos/text.svg" alt="" width="28" height="28" />
-    <strong>Text</strong>
-    <span>LLM extraction</span>
-    <span className="docs-source-type" data-type="text">Unstructured</span>
-  </a>
-  <a href="/documentation/data/databases/#sqlite">
-    <img src="/logos/sqlite.svg" alt="" width="28" height="28" />
-    <strong>SQLite</strong>
-    <span>Local database</span>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#mysql">
-    <img src="/logos/mysql.svg" alt="" width="28" height="28" />
-    <strong>MySQL</strong>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#postgresql">
-    <img src="/logos/postgresql.svg" alt="" width="28" height="28" />
-    <strong>PostgreSQL</strong>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#mongodb">
-    <img src="/logos/mongodb.svg" alt="" width="28" height="28" />
-    <strong>MongoDB</strong>
-    <span>Document database</span>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#supabase">
-    <img src="/logos/supabase.svg" alt="" width="28" height="28" />
-    <strong>Supabase</strong>
-    <span>Cloud database</span>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#clickhouse">
-    <img src="/logos/clickhouse.svg" alt="" width="28" height="28" />
-    <strong>ClickHouse</strong>
-    <span>Analytics database</span>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a href="/documentation/data/databases/#snowflake">
-    <img src="/logos/snowflake.svg" alt="" width="28" height="28" />
-    <strong>Snowflake</strong>
-    <span>Cloud data warehouse</span>
-    <span className="docs-source-type" data-type="database">Database</span>
-  </a>
-  <a id="online-services" href="/documentation/data/online-services/feishu-bitable/">
-    <img src="/logos/feishu-bitable.svg" alt="" width="28" height="28" />
-    <strong>Lark Base</strong>
-    <span>Table records</span>
-    <span className="docs-source-type" data-type="service">Online service</span>
-  </a>
-  <a href="/documentation/data/online-services/tencent-smartsheet/">
-    <img src="/logos/tencent-docs.png" alt="" width="28" height="28" />
-    <strong>Tencent Docs SmartSheet</strong>
-    <span>SmartSheet records</span>
-    <span className="docs-source-type" data-type="service">Online service</span>
-  </a>
-  <a href="/documentation/data/online-services/github/">
-    <img src="/logos/github.svg" alt="" width="28" height="28" />
-    <strong>GitHub</strong>
-    <span>Issues and pull requests</span>
-    <span className="docs-source-type" data-type="service">Online service</span>
-  </a>
-  <a href="/documentation/engines/custom/">
-    <img src="/logos/contribute.svg" alt="" width="28" height="28" />
-    <strong>Custom extension</strong>
-    <span>Register an engine</span>
-    <span className="docs-source-type" data-type="extension">Extension</span>
-  </a>
+<nav className="docs-source-catalog" aria-label="Data source catalog">
+  <section className="docs-source-group" aria-labelledby="source-files">
+    <Heading as="h2" id="source-files">Files and inline data</Heading>
+    <ul role="list">
+      <li>
+        <a href="/documentation/data/files/#csv">
+          <img src="/logos/csv.svg" alt="" width="28" height="28" />
+          <span><strong>CSV</strong><small>Comma-separated tabular text</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/files/#json">
+          <img src="/logos/json.svg" alt="" width="28" height="28" />
+          <span><strong>JSON</strong><small>Structured data exchange format</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/files/#parquet">
+          <img src="/logos/parquet.svg" alt="" width="28" height="28" />
+          <span><strong>Parquet</strong><small>Columnar file format for analytics</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/files/#excel">
+          <img src="/logos/excel.svg" alt="" width="28" height="28" />
+          <span><strong>Excel</strong><small>Spreadsheet workbooks</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/files/#text">
+          <img src="/logos/text.svg" alt="" width="28" height="28" />
+          <span><strong>Text</strong><small>Unstructured plain text</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section className="docs-source-group" aria-labelledby="source-databases">
+    <Heading as="h2" id="source-databases">Databases</Heading>
+    <ul role="list">
+      <li>
+        <a href="/documentation/data/databases/#sqlite">
+          <img src="/logos/sqlite.svg" alt="" width="28" height="28" />
+          <span><strong>SQLite</strong><small>Embedded relational database</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#mysql">
+          <img src="/logos/mysql.svg" alt="" width="28" height="28" />
+          <span><strong>MySQL</strong><small>General-purpose relational database</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#seekdb">
+          <img src="/logos/seekdb.png" alt="" width="28" height="28" />
+          <span><strong>seekdb</strong><small>Database for hybrid search</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#postgresql">
+          <img src="/logos/postgresql.svg" alt="" width="28" height="28" />
+          <span><strong>PostgreSQL</strong><small>Object-relational database</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#mongodb">
+          <img src="/logos/mongodb.svg" alt="" width="28" height="28" />
+          <span><strong>MongoDB</strong><small>Document database</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#sql-server">
+          <img src="/logos/sqlserver.svg" alt="" width="28" height="28" />
+          <span><strong>SQL Server</strong><small>Microsoft relational database</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#supabase">
+          <img src="/logos/supabase.svg" alt="" width="28" height="28" />
+          <span><strong>Supabase</strong><small>PostgreSQL-based backend platform</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#clickhouse">
+          <img src="/logos/clickhouse.svg" alt="" width="28" height="28" />
+          <span><strong>ClickHouse</strong><small>Columnar database for real-time analytics</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/databases/#snowflake">
+          <img src="/logos/snowflake.svg" alt="" width="28" height="28" />
+          <span><strong>Snowflake</strong><small>Cloud data warehouse</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section className="docs-source-group" aria-labelledby="online-services">
+    <Heading as="h2" id="online-services">Online services</Heading>
+    <ul role="list">
+      <li>
+        <a href="/documentation/data/online-services/feishu-bitable/">
+          <img src="/logos/feishu-bitable.svg" alt="" width="28" height="28" />
+          <span><strong>Lark Base</strong><small>Collaborative online tables</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/online-services/tencent-smartsheet/">
+          <img src="/logos/tencent-docs.png" alt="" width="28" height="28" />
+          <span><strong>Tencent Docs SmartSheet</strong><small>Collaborative data tables in Tencent Docs</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="/documentation/data/online-services/github/">
+          <img src="/logos/github.svg" alt="" width="28" height="28" />
+          <span><strong>GitHub</strong><small>Code hosting and collaboration platform</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section className="docs-source-group" aria-labelledby="source-actions">
+    <Heading as="h2" id="source-actions">Extensions and requests</Heading>
+    <ul role="list">
+      <li>
+        <a href="/documentation/engines/custom/">
+          <img src="/logos/contribute.svg" alt="" width="28" height="28" />
+          <span><strong>Custom data sources</strong><small>Connect your own data with a custom engine in the SDK</small></span>
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/antvis/AVA/issues/1132">
+          <img src="/logos/github.svg" alt="" width="28" height="28" />
+          <span><strong>What data sources should AVA support?</strong><small>In the GitHub issue, share the source name and what you want to analyze.</small></span>
+        </a>
+      </li>
+    </ul>
+  </section>
 </nav>
-
-Choose a data source above or open the [seekdb connection guide](/documentation/data/databases/#seekdb). CSV and JSON each support inline content and files.
 
 <Heading as="h2" id="connect-a-source">Connect data sources</Heading>
 

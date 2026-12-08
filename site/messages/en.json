@@ -74,7 +74,7 @@
     "startQuestion": "How can I get started?",
     "startAnswer": "Try the <playground>AI playground</playground>, add the <skill>Agent Skill</skill> to your agent, or follow the <sdk>TypeScript SDK quickstart</sdk>. You can also use AVA from the command line.",
     "sourcesQuestion": "Which data sources can I use?",
-    "sourcesAnswer": "AVA supports CSV, JSON, Excel, Parquet, and text, plus SQLite, MySQL, PostgreSQL, MongoDB, SQL Server, Supabase, ClickHouse, Snowflake, Feishu Bitable, Tencent Docs Smartsheet, and GitHub. Available sources and engines depend on your runtime.",
+    "sourcesAnswer": "AVA supports CSV, JSON, Excel, Parquet, and text, plus SQLite, MySQL, seekdb, PostgreSQL, MongoDB, SQL Server, Supabase, ClickHouse, Snowflake, Feishu Bitable, Tencent Docs Smartsheet, and GitHub. Available sources and engines depend on your runtime.",
     "keyQuestion": "Do I need a separate model API key?",
     "keyAnswer": "The Agent Skill uses your agent’s own reasoning, so it does not need a separate model key. AI-powered analysis through the SDK or CLI requires your model configuration. Direct queries and data profiling can run without an LLM.",
     "openQuestion": "Is AVA free and open source?",

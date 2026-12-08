@@ -26,7 +26,7 @@ ava source sales.csv customers.json costs.xlsx
 
 用返回的 `datasetId` 执行 `ava schema <datasetId>` 查看查询时使用的表名。支持一起分析的数据源见[接入多个数据源](/documentation/data/sources/#connect-multiple-sources)。
 
-使用 `--engine` 选择执行引擎。CLI 会为匹配的数据源配置推断 Supabase、ClickHouse、SQL Server、Snowflake，其余情况默认 DuckDB。引擎在会话期间固定，多源会话使用 DuckDB。连接和读取配置见[数据源配置](/documentation/data/sources/)。
+使用 `--engine` 选择执行引擎。CLI 会为匹配的数据源配置推断 Supabase、ClickHouse、SQL Server、Snowflake，其余数据源（包括 [seekdb](/documentation/data/databases/#seekdb)）默认使用 DuckDB。引擎在会话期间固定，多源会话使用 DuckDB。连接和读取配置见[数据源配置](/documentation/data/sources/)。
 
 <Heading as="h2" id="reuse-saved-metadata">复用已有元数据</Heading>
 

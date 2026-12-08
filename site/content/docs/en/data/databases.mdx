@@ -2,7 +2,7 @@ Pass the connection settings for your database to `ava.source()`. See the [data 
 
 ## SQLite
 
-Open a local SQLite database in read-only mode.
+<p><a className="docs-database-link" href="https://www.sqlite.org/"><img src="/logos/sqlite.svg" alt="" width="18" height="18" />SQLite</a> is an embedded relational database that typically stores data in a single file.</p>
 
 ```typescript
 await ava.source({
@@ -17,7 +17,7 @@ await ava.source({
 
 ## MySQL
 
-Connect to a database and discover its tables.
+<p><a className="docs-database-link" href="https://www.mysql.com/"><img src="/logos/mysql.svg" alt="" width="18" height="18" />MySQL</a> is an open-source relational database widely used in websites and business applications.</p>
 
 ```typescript
 await ava.source({
@@ -42,7 +42,7 @@ await ava.source({
 
 ## seekdb
 
-Connect to a seekdb server through DuckDB with a read-only account. Use the [MySQL connection fields](#mysql), including optional SSH settings.
+<p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> is a search database developed by the OceanBase team that combines vector search, full-text search, and relational queries.</p>
 
 ```typescript
 await ava.source({
@@ -57,9 +57,18 @@ await ava.source({
 });
 ```
 
+| Field | Type | Required | Meaning / default |
+| --- | --- | --- | --- |
+| `host` | `string` | Yes | Database hostname or IP address. |
+| `port` | `number` | No | SQL port. Defaults to `2881`. |
+| `database` | `string` | Yes | Database to analyze. |
+| `user` | `string` | No | Database username. |
+| `password` | `string` | No | Database password. |
+| `ssh` | `SSHOptions` | No | Connection settings for an optional [SSH tunnel](#ssh-options). |
+
 ## PostgreSQL
 
-Connect to a database and discover its tables.
+<p><a className="docs-database-link" href="https://www.postgresql.org/"><img src="/logos/postgresql.svg" alt="" width="18" height="18" />PostgreSQL</a> is an open-source relational database that supports custom data types and extensions.</p>
 
 ```typescript
 await ava.source({
@@ -91,7 +100,7 @@ First, obtain the SSH server's host key fingerprint from its administrator over 
 
 ```typescript
 await ava.source({
-  type: 'mysql', // PostgreSQL: 'postgresql'
+  type: 'mysql', // 'seekdb' and 'postgresql' use the same SSH options.
   options: {
     host: 'db.internal',
     database: 'analytics',
@@ -119,7 +128,7 @@ Fields inside `options.ssh`:
 
 ## MongoDB
 
-Load collections from the specified database. Use structured connection fields or supply `connection`, which takes precedence over them.
+<p><a className="docs-database-link" href="https://www.mongodb.com/"><img src="/logos/mongodb.svg" alt="" width="18" height="18" />MongoDB</a> is a document database suited to records with different fields.</p>
 
 ```typescript
 await ava.source({
@@ -148,7 +157,7 @@ await ava.source({
 
 ## SQL Server
 
-Provide a server hostname and database. Use SQL authentication.
+<p><a className="docs-database-link" href="https://www.microsoft.com/en-us/sql-server"><img src="/logos/sqlserver.svg" alt="" width="18" height="18" />SQL Server</a> is a relational database commonly used for business applications and reporting.</p>
 
 ```typescript
 const ava = new AVA({
@@ -183,7 +192,7 @@ Grant `SELECT` and `VIEW DEFINITION` permissions to the SQL login.
 
 ## Supabase
 
-Provide your project reference and a Supabase Management API access token. Your application obtains and refreshes the token.
+<p><a className="docs-database-link" href="https://supabase.com/"><img src="/logos/supabase.svg" alt="" width="18" height="18" />Supabase</a> is a backend platform built on PostgreSQL.</p>
 
 ```typescript
 const ava = new AVA({
@@ -201,12 +210,12 @@ await ava.source({
 
 | Field         | Type     | Required | Meaning / default                                                           |
 | ------------- | -------- | -------- | --------------------------------------------------------------------------- |
-| `accessToken` | `string` | Yes      | OAuth access token from the Supabase Management API OAuth flow              |
+| `accessToken` | `string` | Yes      | OAuth access token from the Supabase Management API OAuth flow. Your application obtains and refreshes it. |
 | `projectRef`  | `string` | Yes      | Project reference (as returned by GET https://api.supabase.com/v1/projects) |
 
 ## ClickHouse
 
-Provide a server endpoint and database. Use `url` or `host`; `url` takes precedence when both are present.
+<p><a className="docs-database-link" href="https://clickhouse.com/"><img src="/logos/clickhouse.svg" alt="" width="18" height="18" />ClickHouse</a> is a columnar database for real-time analytics, such as aggregating large volumes of logs and events.</p>
 
 ```typescript
 const ava = new AVA({
@@ -294,7 +303,7 @@ Zstd compression requires Node.js 22.15 or newer in this client. Response compre
 
 ## Snowflake
 
-Use the `snowflake` source and engine in Node.js to analyze tables and views on your Snowflake warehouse. Each source discovers one schema and returns query results to AVA.
+<p><a className="docs-database-link" href="https://www.snowflake.com/"><img src="/logos/snowflake.svg" alt="" width="18" height="18" />Snowflake</a> is a cloud data warehouse that separates storage from computing resources.</p>
 
 ### Permissions
 
