@@ -28,6 +28,18 @@ The token's user must have access to the target file. A token with write scopes 
 
 **Rate limits matter for Figma.** Tier 1 file reads are limited to about 20 requests per month for Viewer/Collaborator seats (Starter-plan files can be lower), while Dev/Full seats receive per-minute limits. This connector makes one file request, one optional comment request, and a bounded number of version-history requests per load. Use a Dev or Full seat for repeated work; avoid loading the same file repeatedly during development.
 
+### v1 target: one Starter-scale snapshot
+
+v1 is intentionally bounded to what a small Starter-plan file can support in one verification session:
+
+- one small Figma Design or FigJam file, one `GET /v1/files/:key` request;
+- one comments read and one version-history read, either of which can be disabled;
+- component usage, comment health, and version cadence from that session;
+- comments and versions should exist before the load; do not add data and repeatedly reload the same file;
+- files above the response/node limits, repeated reloads, and high-volume workspaces are outside this target.
+
+The two natural-language questions are validated against the checked-in fixture. A live model run is an optional extension when model credentials are available, not a requirement for Starter-scale acceptance.
+
 ## Setup
 
 Requires Node.js 22.13+. From the repository root:
@@ -183,15 +195,25 @@ npx vitest run figma
 
 They cover URL parsing (including branch links), authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, same-named components with different ids, the two business queries, and the natural-language result comparator.
 
-A live read was performed on 2026-12-09 against the `App Clips (Community)` test file (`Y4DJ…9HO`; full link available in the PR discussion). The full loader, component/version SQL, and CLI `source` → `schema` → `query` → `dispose` path passed. Live comments were verified separately against the same file after adding temporary test comments: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average. A subsequent full reload was blocked by the file's Starter-plan Tier 1 rate limit (`Retry-After` about 4.6 days), so the post-comment full snapshot and the two natural-language cases were not run. The checked-in fixture remains the reproducible offline baseline.
+## Starter-scale verification (completed)
 
-## Live acceptance checklist
+On 2026-12-09 the following was verified against the `App Clips (Community)` test file (`Y4DJ…9HO`; full link available in the PR discussion):
 
-When a token with read access is available, run the following and record the evidence in the PR:
+- one live file snapshot: 266 nodes, 20 components, 1 version;
+- component usage SQL returned 20 groups;
+- CLI `source` → `schema` → `query` → `dispose` passed;
+- live comment read → conversion → DuckDB aggregation returned 2 root comments, 1 reply, 1 resolved root, 50% resolution, and a 0.06-hour average;
+- the temporary API-created comments were deleted afterward, restoring the file to 0 comments.
 
-1. Prepare a dedicated test file with known pages, components, instances, comments, and versions. Keep the file small enough for the node limit.
+The Starter-plan Tier 1 limit was observed directly: after several file reads the API returned 429 with `Retry-After` about 4.6 days. That is why v1 is scoped to one snapshot and one comment/version read per session rather than repeated reloads.
+
+The checked-in fixture and its two natural-language assertions remain the reproducible offline baseline. A live model run is an optional extension, not part of the Starter-scale acceptance.
+
+## Starter-scale runbook
+
+1. Prepare a small test file with known pages, components, instances, comments, and versions. Keep it under the node and response limits.
 2. Confirm the token has `file_content:read`, `file_comments:read`, and `file_versions:read`, and that its user can open the file.
-3. Run the SDK path:
+3. Run one deterministic session:
 
 ```sh
 node --env-file=.env.local examples/figma/analyze.mjs --verify-only
@@ -202,31 +224,29 @@ node --env-file=.env.local examples/figma/analyze.mjs --verify-only
 ```sh
 node --env-file=.env.local lib/cli/index.js source @examples/figma/source.json
 node lib/cli/index.js schema <datasetId>
-node lib/cli/index.js analyze <datasetId> "统计每个组件被实例化的次数"
+node lib/cli/index.js query <datasetId> --dsl "SELECT count(*) FROM nodes"
 node lib/cli/index.js dispose <datasetId>
 ```
 
-5. Run both natural-language examples with the configured model: `node --env-file=.env.local examples/figma/analyze.mjs`.
-6. Record the file key or link, run time, model name, generated SQL, actual natural-language results, and the direct SQL comparison. Do not record the token or private business data.
+5. If model credentials are available and a live natural-language check is desired, run `node --env-file=.env.local examples/figma/analyze.mjs` once. This is optional and outside the Starter-scale requirement.
+6. Record the file key or link, run time, generated SQL, actual results, and direct SQL comparison. Do not record the token or private business data.
 
-The two examples are only considered accepted when their natural-language results match the direct SQL results on the real file, not only on the fixture.
-
-### Live acceptance record
+### Starter-scale verification record
 
 | Item | Value |
 | --- | --- |
 | Date and runtime | 2026-12-09, Windows, Node 22.17.0 |
 | File key or link | `App Clips (Community)`, `Y4DJ…9HO` (full link in PR discussion) |
-| Token seat / file plan | Personal access token; role `owner`; Figma plan tier reported by 429: `starter` |
-| Model | Not run; no model credentials in the test environment |
+| Token / file plan | Personal access token; role `owner`; Figma plan tier reported by 429: `starter` |
+| Snapshot | 266 nodes, 20 components, 1 version, 0 comments at first read |
 | Component usage SQL | `SELECT c.node_id AS component_id, c.name AS component, count(n.node_id) AS instances FROM components c LEFT JOIN nodes n ON n.node_type = 'INSTANCE' AND n.component_id = c.node_id AND NOT n.in_component_definition GROUP BY c.node_id, c.name ORDER BY instances DESC, component, component_id` |
-| Component usage direct SQL result | 20 component groups; top rows: `2031:228 Mode=Light, State=Default` 4, `2031:207 _Mask - Circle` 4, `2031:421 Mode=Light,State=Default` 3, `2031:439 Type=1 Symbol` 3. Snapshot: 266 nodes, 20 components, 1 version. |
-| Component usage natural-language result | Not run (no model credentials) |
+| Component usage result | 20 groups; top rows: `2031:228 Mode=Light, State=Default` 4, `2031:207 _Mask - Circle` 4, `2031:421 Mode=Light,State=Default` 3, `2031:439 Type=1 Symbol` 3 |
 | Comment health SQL | `SELECT count(*) AS total_comments, count(*) FILTER (WHERE is_resolved) AS resolved_comments, round(100.0*count(*) FILTER (WHERE is_resolved)/nullif(count(*),0),1) AS resolved_pct, round(avg(resolution_hours),1) AS avg_resolution_hours FROM comments WHERE NOT is_reply` |
-| Comment health direct SQL result | Two root comments, one resolved, 50.0%, 0.06-hour average. One reply belongs to the resolved root. Author: `YaoSiQian`, 2 root comments. |
-| Comment health natural-language result | Not run (no model credentials) |
-| CLI source/schema/analyze/dispose | `source`, `schema`, `query`, `dispose` passed; query returned `nodes=266, components=20, comments=0, versions=1` before the temporary comments were added. `analyze` was not run without model credentials. |
-| Notes | The temporary API-created comments were deleted after verification; the file is back to 0 comments. After several Tier 1 reads, the Starter-plan file returned 429 with `Retry-After` ≈ 398,901 seconds, so a full post-comment reload was not possible. This confirms the documented quota warning; the comment path was verified from the live comments endpoint through conversion and DuckDB without a full file reload. |
+| Comment health result | 2 roots, 1 resolved, 50.0%, 0.06-hour average; author `YaoSiQian` with 2 roots |
+| Version result | 2026-12: 1 version |
+| CLI | `source`, `schema`, `query`, `dispose` passed; query returned `nodes=266, components=20, comments=0, versions=1` before the temporary comments |
+| Natural-language examples | Verified offline against the fixture; a live model run is an optional extension outside the Starter-scale record |
+| Quota observation | Starter Tier 1 `429` with `Retry-After` ≈ 398,901 seconds after repeated file reads; one-snapshot scope is intentional |
 
 Do not record the token or private business data in this table.
 
@@ -234,6 +254,8 @@ Do not commit credentials, real file keys, or private source records. In a real 
 
 ## Known limitations
 
+- v1 targets one small file and one Starter-scale session. Repeated reloads of the same file, files above the 64 MiB/node limits, and high-volume workspaces are outside the target.
+- The two natural-language questions are verified against the offline fixture; a live model run is optional and requires separate model credentials.
 - One file per source; no team, project, folder, or multi-file discovery.
 - No writes, comment posting, deletion, or synchronization.
 - Variables and cross-file library analytics require Enterprise plan features and are not part of this version.

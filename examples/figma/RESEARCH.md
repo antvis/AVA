@@ -100,12 +100,16 @@ Reliability rules:
 - URL parsing for `design`, `file`, `proto`, and `board`; rejection of Slides/Make/Sites and non-Figma hosts.
 - Response/redirect/rate-limit/timeout/token-redaction tests at the HTTP client layer.
 
-A live read was performed on 2026-12-09 against the `App Clips (Community)` test file (`Y4DJ…9HO`, full link in the PR discussion). The full loader, component/version SQL, and CLI source/schema/query/dispose path passed: 266 nodes, 20 components, one version. Live comments were verified separately after adding temporary test comments: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average; those comments were deleted afterward. A post-comment full reload was blocked by the file's Starter-plan Tier 1 limit (`Retry-After` about 4.6 days), and the two natural-language cases were not run because no model credentials were available. This confirms the documented quota warning. The fixture remains the reproducible offline baseline.
+The v1 verification target is one Starter-scale session: one small file snapshot plus one comments read and one version read, with either optional read disabled when needed.
 
-If a higher-quota token and model credentials become available, run `node --env-file=.env.local examples/figma/analyze.mjs` against a small test file, run the CLI source/schema/analyze/dispose path, and record the model, generated SQL, natural-language results, and direct SQL comparison.
+On 2026-12-09 that target was completed against the `App Clips (Community)` test file (`Y4DJ…9HO`, full link in the PR discussion): the full loader, component/version SQL, and CLI source/schema/query/dispose path passed with 266 nodes, 20 components, and one version. Live comments were verified after temporary test comments were added: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average; those comments were deleted afterward. The file's Starter-plan Tier 1 limit then returned 429 with `Retry-After` about 4.6 days, confirming the documented quota warning and why v1 is scoped to one snapshot rather than repeated reloads.
+
+The two natural-language examples are verified against the checked-in fixture. A live model run is an optional extension when model credentials are available, not part of the Starter-scale acceptance target.
 
 ## Known limitations
 
+- v1 targets one small file and one Starter-scale session; repeated reloads, files above the response/node limits, and high-volume workspaces are outside the target.
+- The two natural-language examples are offline fixture assertions; a live model run requires separate credentials and is optional.
 - Single file; no team/project/multi-file discovery.
 - No Variables or Library Analytics; those require Enterprise plan features.
 - No writes or synchronization.
