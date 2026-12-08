@@ -88,16 +88,15 @@ Each method file covers overview, when to use, data requirements, analysis logic
 - Bind the placeholders in the opening source CTE and `params`. Replace `{{source_relation}}` with the qualified `tableReference` from `ava schema` or a scoped read-only subquery. Replace field placeholders with actual columns or expressions, and parameter placeholders with literals such as `'2026-09-01'` or `30`. Keep the logical column aliases. Check that all placeholders are bound and use the resulting single read-only `SELECT` in the session's SQL dialect. See [Queries](references/queries.md).
 - Keep measured zeros, confirmed absence of activity, and unknown values distinct. Only use zero for an absent group with verified coverage and zero-activity semantics. For known counts, recompute rates from summed numerators and denominators. Reconcile additive contributions over a mutually exclusive, exhaustive partition.
 - State task settings such as materiality, support, and run length. Compute denominators, totals, and ranks for the full comparison scope before selecting rows for display. Retain the values and support behind the comparison.
+- Before choosing a chart, look for a match in the [methods list](#methods). Use the method's `Visualization` guidance for chart type, marks, annotations, and color roles.
 
 ### Deliver Findings
 
-Verify the result before writing the conclusion. Check coverage and truncation, reconcile identities and partitions against independently scoped totals, and confirm the denominator for each material rate or share. Give signed amounts when a share is undefined or dominated by offsetting changes. Preserve any supported observations when a comparison is unavailable.
-
-Lead with the supported result, its unit, and what it was compared with. Describe arithmetic allocation, association, or scenario value at the level the evidence supports. Keep the executed query and result behind the claim, and follow the requested output shape. For a report, use [recorded query evidence](references/reports.md). For SQL-only work, label execution status and list the checks needed before interpreting the query.
-
-## Visualize Results
-
-**Before choosing a chart for an analysis question, check the [methods list](#methods) for a match, even when the request names no method.** Read the matching method's `Visualization` section and start from its `gpt-vis` template and notes. Use its chart type, key marks, annotations, and color roles with the executed query results. Follow [Build a Method Chart](references/visualization.md#build-a-method-chart) to render the native GPT-Vis 1.4.1 config with `ava viz --spec` or in a report.
+- **Verify the evidence.** Check coverage, truncation, and denominators. Reconcile breakdowns against independently computed totals. Use signed changes when contribution shares are undefined or misleading.
+- **Lead with findings.** Give the result, unit, and available comparison. Tie key claims to the executed query and result, and distinguish measured findings from hypotheses.
+- **Show supporting charts.** Reuse relevant analysis charts beside the findings they support, keeping their verified data, units, and comparison scope. When a new chart is needed, prefer GPT-Vis for rendering and use the [Visualization spec](references/visualization.md#spec-and-field-mapping) for configuration.
+- **Match the deliverable.** Follow the requested format and path. For SQL-only work, state execution status and remaining checks. For reports, use [recorded query evidence](references/reports.md). For a styled report, write the HTML directly from the analysis and verified results, tailoring the layout to the topic and requested style.
+- **Check the finished output.** Confirm that key figures agree across text, tables, and charts. For a static preview, check that findings and supporting data remain visible with scripts disabled.
 
 ## Read as Needed
 
