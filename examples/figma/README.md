@@ -49,7 +49,7 @@ OPENAI_MODEL=<model available from your provider>
 OPENAI_BASE_URL=<optional OpenAI-compatible endpoint>
 ```
 
-`.env.local` is ignored by Git. AVA does not implicitly load it: the commands below use Node's explicit `--env-file`. A token in `options.token` overrides `FIGMA_TOKEN`. The file can be a key, a branch key, or a `figma.com/design|file|proto|board` URL; the URL's `node-id` parameter is ignored because the whole file is loaded.
+`.env.local` is ignored by Git. AVA does not implicitly load it: the commands below use Node's explicit `--env-file`. A token in `options.token` overrides `FIGMA_TOKEN`. The file can be a key, a branch key, or a `figma.com/design|file|proto|board` URL; the URL's `node-id` parameter is ignored because the whole file is loaded. A branch link of the form `/design/<main-key>/branch/<branch-key>/<name>` resolves to the branch key, and all three read endpoints use that key.
 
 ### SDK
 
@@ -149,7 +149,7 @@ npm run build
 node examples/figma/analyze.mjs --fixture
 ```
 
-This mode replaces `fetch` only inside the example process, serves the checked-in fixture, and asserts exact SQL results. It does not require a token or network.
+This mode replaces `fetch` only inside the example process, serves the checked-in fixture, and asserts exact SQL results. It does not require a token or network. With a model configured, it also runs the two natural-language examples and compares their results with the direct SQL results; without a model it performs deterministic checks only. Pass `--verify-only` to force deterministic checks.
 
 To run against a real file, set `FIGMA_FILE` and `FIGMA_TOKEN`, then use:
 
@@ -157,7 +157,7 @@ To run against a real file, set `FIGMA_FILE` and `FIGMA_TOKEN`, then use:
 node --env-file=.env.local examples/figma/analyze.mjs --verify-only
 ```
 
-The real-file mode prints the component usage, comment health, author distribution, and version months; expected values depend on your file. With a model configured, omit `--verify-only` to run the two natural-language examples.
+The real-file mode prints the component usage, comment health, author distribution, and version months; expected values depend on your file. With a model configured, omit `--verify-only` to run the two natural-language examples. Each natural-language result is compared with the direct SQL result before `PASS` is printed: exact semantic columns, exact row counts, exact ordering, integer counts, a 0.1 tolerance for the resolution rate and average duration, and a no-truncation check. A wrong or partially projected result fails the script.
 
 1. **Component usage:** how many times is each component instantiated on product pages, excluding instances inside component definitions? Which defined components are never used?
 2. **Comment health:** how many root comments are there, how many are resolved, what is the resolution rate, and what is the average resolution duration? Who comments most?
@@ -166,10 +166,12 @@ The fixture's verified results:
 
 | Example | Result |
 | --- | --- |
-| Component usage | `Button/Primary` 4, `Card` 2, `Input` 2, `Badge` 0, `Button/Secondary` 0, `Icon` 0 |
+| Component usage | `1:1 Button/Primary` 4, `1:30 Card` 2, `1:20 Input` 2, `1:40 Badge` 0, `1:10 Button/Secondary` 0, `9:9 Icon` 0 |
 | Comment health | 6 root comments, 2 resolved, 33.3% resolution rate, 12.0 hours average |
 | Comment authors | Alice 3, Bob 2, Carol 1 |
 | Version months | 2026-01 1, 2026-02 1, 2026-03 1 |
+
+Component usage groups by `components.node_id`, not by name. Two components can share a display name while remaining distinct definitions, so the stable id is part of the identity and result ordering.
 
 ## Tests
 
@@ -179,9 +181,35 @@ Offline tests use mocked Figma REST responses and a real in-memory DuckDB; no ne
 npx vitest run figma
 ```
 
-They cover URL parsing, authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, and the two business queries.
+They cover URL parsing (including branch links), authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, same-named components with different ids, the two business queries, and the natural-language result comparator.
 
 A live Figma read has not been performed in this checkout because no account/token was available. The checked-in fixture is validated against the official REST response shapes, and the end-to-end SQL assertions pass; live comments, versions, remote component resolution, and real 429 behavior remain unverified.
+
+## Live acceptance checklist
+
+When a token with read access is available, run the following and record the evidence in the PR:
+
+1. Prepare a dedicated test file with known pages, components, instances, comments, and versions. Keep the file small enough for the node limit.
+2. Confirm the token has `file_content:read`, `file_comments:read`, and `file_versions:read`, and that its user can open the file.
+3. Run the SDK path:
+
+```sh
+node --env-file=.env.local examples/figma/analyze.mjs --verify-only
+```
+
+4. Run the CLI path:
+
+```sh
+node --env-file=.env.local lib/cli/index.js source @examples/figma/source.json
+node lib/cli/index.js schema <datasetId>
+node lib/cli/index.js analyze <datasetId> "统计每个组件被实例化的次数"
+node lib/cli/index.js dispose <datasetId>
+```
+
+5. Run both natural-language examples with the configured model: `node --env-file=.env.local examples/figma/analyze.mjs`.
+6. Record the file key or link, run time, model name, generated SQL, actual natural-language results, and the direct SQL comparison. Do not record the token or private business data.
+
+The two examples are only considered accepted when their natural-language results match the direct SQL results on the real file, not only on the fixture.
 
 Do not commit credentials, real file keys, or private source records. In a real deployment, confirm which data/schema/profile the configured model receives before using business data; these examples use only synthetic records.
 

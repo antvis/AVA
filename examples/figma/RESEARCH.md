@@ -25,7 +25,7 @@ The token's user must have access to the file. The connector never sends a write
 
 In scope:
 
-- One Figma Design or FigJam file, current snapshot (a branch key is accepted).
+- One Figma Design or FigJam file, current snapshot (a branch key is accepted; `/branch/<branch-key>` links resolve to the branch key for all three reads).
 - Pages, scene nodes, hierarchy, visibility/lock, geometry, component instances, component/component-set definitions, style references, text and basic typography.
 - Comment threads, replies, resolution state and duration, authors, positions, reactions.
 - Paginated version history.
@@ -68,6 +68,7 @@ The connector exposes only `getFile`, `getComments`, and `getVersions`; there is
 Derived semantics:
 
 - `in_component_definition` marks descendants of `COMPONENT`/`COMPONENT_SET`; component usage queries exclude them.
+- Component usage groups by `components.node_id`, not by name: different components can share a display name while remaining separate definitions.
 - `component_id` is the instance's referenced component node id. Component key/name/component-set fields are resolved from the file's component map; unresolved remote components keep only the id.
 - `frame_id/name` is the nearest FRAME/COMPONENT/COMPONENT_SET ancestor, falling back to the page's top-level object.
 - `resolution_hours` is computed only for resolved root comments; replies have null.
@@ -91,12 +92,15 @@ Reliability rules:
 - Offline mocked-REST tests over the real loader and a real in-memory DuckDB.
 - Checked-in synthetic fixture with three pages, 22 nodes, six components, one component set, four styles, eight comments, and three versions.
 - Deterministic SQL assertions for component usage, comment resolution, author distribution, and version months.
+- A branch-link case asserting that `/design/<main-key>/branch/<branch-key>/<name>` sends all three requests with the branch key.
+- A same-name regression: all fixture components are renamed to one shared display name; the query still returns separate rows by `node_id` with their original counts.
+- Natural-language result comparator tests: correct results pass; unrelated, merged, reordered, over-projected, non-integer, out-of-tolerance, and truncated results fail.
 - Empty-table/schema tests, limit failures, cleanup idempotence, and failed-load disposal.
 - CLI detection, token fallback, invalid option rejection, and DuckDB-only routing.
 - URL parsing for `design`, `file`, `proto`, and `board`; rejection of Slides/Make/Sites and non-Figma hosts.
 - Response/redirect/rate-limit/timeout/token-redaction tests at the HTTP client layer.
 
-No live Figma file was read: no account/token was available in this checkout. The fixture follows the official Figma REST response shapes, and the deterministic end-to-end results pass. Live comments, versions, remote-component resolution, and real 429 behavior remain unverified. If a token becomes available, run `node --env-file=.env.local examples/figma/analyze.mjs --verify-only` against a small test file and record the output.
+No live Figma file was read: no account/token was available in this checkout. The fixture follows the official Figma REST response shapes, and the deterministic end-to-end results pass. Live comments, versions, remote-component resolution, and real 429 behavior remain unverified. If a token becomes available, run `node --env-file=.env.local examples/figma/analyze.mjs` against a small test file, run the CLI source/schema/analyze/dispose path, and record the model, generated SQL, natural-language results, and direct SQL comparison.
 
 ## Known limitations
 
