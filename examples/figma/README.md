@@ -183,7 +183,7 @@ npx vitest run figma
 
 They cover URL parsing (including branch links), authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, same-named components with different ids, the two business queries, and the natural-language result comparator.
 
-A live Figma read has not been performed in this checkout because no account/token was available. The checked-in fixture is validated against the official REST response shapes, and the end-to-end SQL assertions pass; live comments, versions, remote component resolution, and real 429 behavior remain unverified.
+A live read was performed on 2026-12-09 against the `App Clips (Community)` test file (`Y4DJ…9HO`; full link available in the PR discussion). The full loader, component/version SQL, and CLI `source` → `schema` → `query` → `dispose` path passed. Live comments were verified separately against the same file after adding temporary test comments: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average. A subsequent full reload was blocked by the file's Starter-plan Tier 1 rate limit (`Retry-After` about 4.6 days), so the post-comment full snapshot and the two natural-language cases were not run. The checked-in fixture remains the reproducible offline baseline.
 
 ## Live acceptance checklist
 
@@ -211,22 +211,22 @@ node lib/cli/index.js dispose <datasetId>
 
 The two examples are only considered accepted when their natural-language results match the direct SQL results on the real file, not only on the fixture.
 
-### Live acceptance record (fill after a real run)
+### Live acceptance record
 
 | Item | Value |
 | --- | --- |
-| Date and runtime | |
-| File key or link | |
-| Token seat / file plan | |
-| Model | |
-| Component usage SQL | |
-| Component usage natural-language result | |
-| Component usage direct SQL result | |
-| Comment health SQL | |
-| Comment health natural-language result | |
-| Comment health direct SQL result | |
-| CLI source/schema/analyze/dispose | |
-| Notes | |
+| Date and runtime | 2026-12-09, Windows, Node 22.17.0 |
+| File key or link | `App Clips (Community)`, `Y4DJ…9HO` (full link in PR discussion) |
+| Token seat / file plan | Personal access token; role `owner`; Figma plan tier reported by 429: `starter` |
+| Model | Not run; no model credentials in the test environment |
+| Component usage SQL | `SELECT c.node_id AS component_id, c.name AS component, count(n.node_id) AS instances FROM components c LEFT JOIN nodes n ON n.node_type = 'INSTANCE' AND n.component_id = c.node_id AND NOT n.in_component_definition GROUP BY c.node_id, c.name ORDER BY instances DESC, component, component_id` |
+| Component usage direct SQL result | 20 component groups; top rows: `2031:228 Mode=Light, State=Default` 4, `2031:207 _Mask - Circle` 4, `2031:421 Mode=Light,State=Default` 3, `2031:439 Type=1 Symbol` 3. Snapshot: 266 nodes, 20 components, 1 version. |
+| Component usage natural-language result | Not run (no model credentials) |
+| Comment health SQL | `SELECT count(*) AS total_comments, count(*) FILTER (WHERE is_resolved) AS resolved_comments, round(100.0*count(*) FILTER (WHERE is_resolved)/nullif(count(*),0),1) AS resolved_pct, round(avg(resolution_hours),1) AS avg_resolution_hours FROM comments WHERE NOT is_reply` |
+| Comment health direct SQL result | Two root comments, one resolved, 50.0%, 0.06-hour average. One reply belongs to the resolved root. Author: `YaoSiQian`, 2 root comments. |
+| Comment health natural-language result | Not run (no model credentials) |
+| CLI source/schema/analyze/dispose | `source`, `schema`, `query`, `dispose` passed; query returned `nodes=266, components=20, comments=0, versions=1` before the temporary comments were added. `analyze` was not run without model credentials. |
+| Notes | The temporary API-created comments were deleted after verification; the file is back to 0 comments. After several Tier 1 reads, the Starter-plan file returned 429 with `Retry-After` ≈ 398,901 seconds, so a full post-comment reload was not possible. This confirms the documented quota warning; the comment path was verified from the live comments endpoint through conversion and DuckDB without a full file reload. |
 
 Do not record the token or private business data in this table.
 

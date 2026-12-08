@@ -216,4 +216,4 @@ The source exposes `file_info`, `pages`, `nodes`, `components`, `component_sets`
 
 Options: `includeComments` and `includeVersions` default true; `maxNodes` 50,000, `maxComments` 10,000, `maxVersions` 500, `timeoutMs` 60,000 and `maxRetries` 2. Limits fail instead of truncating. Tier 1 file reads are heavily limited for Viewer/Collaborator seats (about 20 per month), so use a Dev or Full seat for repeated work. Only the file, comment and version GET endpoints are called; there are no writes or synchronization.
 
-See [examples/figma](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, offline fixture mode, and two business examples. A live Figma read was not available in this checkout.
+See [examples/figma](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, offline fixture mode, and two business examples. A live read was verified on 2026-12-09 for the file/component/version and comment paths; the two natural-language cases and a post-comment full reload remain unverified due to missing model credentials and a Starter-plan Tier 1 rate limit.
