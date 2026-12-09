@@ -64,13 +64,13 @@ AKernel 每批使用一个原生 Ant-Harbor Job。CLI 默认每 3 秒轮询 Tria
 
 - `datasets/dataset.toml` 列出 Task ID。题目目录就在 `datasets/` 下。可选 `jobs/research-cases.toml` 运行带 AVA Skill 的版本，或用 `jobs/compare-skill.toml` 比较两种版本。
 - 每个 Task 提供 `instruction.md`、`task.toml` 和 Docker 环境。任务产物统一为 `/app/report.html`。可在任务根目录的 `judge-input.toml` 填写 `question` 和 `reference`。
-- `configs/report-judge.md` 保存 22 个细项的四维评审提示词。`configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。
+- `configs/report-judge.md` 保存 AVA Rubric 1.0 的五维二十项评审提示词。`configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。
 - `runs/<run-id>/<variant>/<dataset-id>/<task-id>/` 保存 HTML、截图、评分 JSON 和单条用例状态。AKernel 日志集中在运行目录的批次下。运行根目录的 `report.json` 按数据集和变体汇总平均分与错误数。
 
 ## 评分
 
-评审模型为每个细项给出 0–4 分和依据。数据计算的每个细项独立按错误定档，无错 4 分、仅轻微错误 3 分、一条中等错误 2 分、至少两条中等错误 1 分、出现严重错误 0 分。
+评审模型为每项给出状态、0–4 等级、证据、定档理由和具体问题。五维权重依次为分析可靠性 25、分析专业性 20、洞察质量 25、叙事表达 15、可视化表达 15。
 
-维度分为适用细项的均分 × 2.5。题目未要求且报告未做推算或外推时，C5 记为不适用。总分为数据挖掘 × 30% + 数据计算 × 25% + 叙事 × 25% + 可视化 × 20%，满分 10。程序用未舍入的维度分加权，输出保留最多两位小数。`score.json` 保存总分、各维度分和细项证据。
+单项按权重乘以等级除以 4 计分，再把适用项归一化到 100。题目预先在 `judge-input.toml` 的 `not_applicable` 声明不适用项。缺失项记零。出现无法验证项时，`score.json` 保存覆盖率及得分区间。质量门槛只在严重缺陷已确认时生效，取触发门槛的最低上限。
 
 [原文评分标准](https://yuque.antfin.com/ix/xiaohu/wapc0ekcv33lvbno#ZFUBy)

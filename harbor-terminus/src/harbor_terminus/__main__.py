@@ -182,7 +182,12 @@ async def evaluate(
                     inputs = load(judge_input) if judge_input.is_file() else {}
                     rating = await score(client, judge_model, prompt, report_html, screenshot, inputs)
                     write_json(directory / "score.json", rating)
-                    entry.update(status="scored", score=rating["score"])
+                    entry.update(
+                        status="scored",
+                        score=rating["score"],
+                        score_range=rating["score_range"],
+                        verification_coverage=rating["verification_coverage"],
+                    )
                     print(f"{trial.label} score={rating['score']}", flush=True)
             except Exception as error:
                 entry.update(status="error", stage=stage, error=str(error))
