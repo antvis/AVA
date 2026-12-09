@@ -104,12 +104,12 @@ The v1 verification target is one Starter-scale session: one small file snapshot
 
 On 2026-12-09 that target was completed against the `App Clips (Community)` test file (`Y4DJ…9HO`, full link in the PR discussion): the full loader, component/version SQL, and CLI source/schema/query/dispose path passed with 266 nodes, 20 components, and one version. Live comments were verified after temporary test comments were added: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average; those comments were deleted afterward. The file's Starter-plan Tier 1 limit then returned 429 with `Retry-After` about 4.6 days, confirming the documented quota warning and why v1 is scoped to one snapshot rather than repeated reloads.
 
-The two natural-language examples are verified against the checked-in fixture. A live model run is an optional extension when model credentials are available, not part of the Starter-scale acceptance target.
+The two natural-language examples are required for #1015 acceptance. A live model run is blocked by the current Figma API quota; the checked-in fixture assertions validate the SQL shape but do not replace the live model result.
 
 ## Known limitations
 
 - v1 targets one small file and one Starter-scale session; repeated reloads, files above the response/node limits, and high-volume workspaces are outside the target.
-- The two natural-language examples are offline fixture assertions; a live model run requires separate credentials and is optional.
+- The two natural-language examples require a live model run; the current Figma API quota blocks that run.
 - Single file; no team/project/multi-file discovery.
 - No Variables or Library Analytics; those require Enterprise plan features.
 - No writes or synchronization.
