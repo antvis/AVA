@@ -217,6 +217,7 @@ const chart = await ava.visualize({
     <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#supabase"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*IWbeTqNDuu4AAAAAFFAAAAgAegfkAQ/original" width="32" height="32" alt="Supabase" /><br />Supabase</a></td>
     <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#clickhouse"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*o0VuQ5NvHZ8AAAAAELAAAAgAegfkAQ/original" width="32" height="32" alt="ClickHouse" /><br />ClickHouse</a></td>
     <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#snowflake"><img src="site/public/logos/snowflake.svg" width="32" height="32" alt="Snowflake" /><br />Snowflake</a></td>
+    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#starrocks"><img src="site/public/logos/starrocks.svg" width="32" height="32" alt="StarRocks" /><br />StarRocks</a></td>
   </tr>
 </table>
 
