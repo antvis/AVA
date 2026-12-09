@@ -115,9 +115,6 @@ export class DuckDBEngine implements AnalysisEngine {
     await conn.run(`SET temp_directory = ${sqlStringLiteral(this.tempDirectory)}`);
     await conn.run('SET enable_external_access = false');
     // Lock last so the settings above cannot be changed again.
-    // StarRocks / Doris 等 MySQL 兼容库不支持 READ ONLY 事务修饰，
-    // 关闭扩展事务以免 DuckDB mysql 扩展发送这些库不认的事务语句。
-    await conn.run('SET mysql_enable_transactions = false');
     await conn.run('SET lock_configuration = true');
   }
 
