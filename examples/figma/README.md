@@ -199,11 +199,11 @@ They cover URL parsing (including branch links), authentication headers, retry/b
 
 ### Primary live session: public component file
 
-On 2026-12-09, a public Community file was loaded read-only and one `source()` load produced 152 component groups, 0 comments, and 3 versions. The direct component SQL returned 152 groups; top rows: `1:422 outline/x-mark` 105, `36:2519 Type=Protected by privy` 77, `1:1977` 54, `1:428` 46, `1:990 circle` 46.
+On 2026-12-09, the public Community file `Sample Privy UIs (Community)` (`https://www.figma.com/design/WpfsCP3U8m38cTcsbBJlds`) was loaded read-only and one `source()` load produced 152 component groups, 0 comments, and 3 versions. The direct component SQL returned 152 groups; top rows: `1:422 outline/x-mark` 105, `36:2519 Type=Protected by privy` 77, `1:1977` 54, `1:428` 46, `1:990 circle` 46.
 
 ### Public comment file
 
-A public comment file was read through the comments endpoint and converted to a local DuckDB table without loading the full file. It returned 249 comments, 218 root comments, 65 resolved roots, a 29.8% resolution rate, and an average resolution time of about 1193.0 hours. The full file exceeds the 64 MiB response cap, so only the comment module is used.
+The public `Bürokratt` file (`https://www.figma.com/design/JYnmhsKixyUSCSUXXfwTAA`) was read through the comments endpoint and converted to a local DuckDB table without loading the full file. It returned 249 comments, 218 root comments, 65 resolved roots, a 29.8% resolution rate, and an average resolution time of about 1193.0 hours. The full file exceeds the 64 MiB response cap, so only the comment module is used.
 
 ### Two live natural-language cases
 
