@@ -44,9 +44,15 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 .venv/bin/harbor-terminus jobs/research-cases.toml --execute-only --concurrency 4 --capacity 8
 ```
 
-`--concurrency` 设置 AKernel 的同时执行数，默认 4。`--capacity` 设置每批入队和执行中的 Trial 总数上限，默认 8。CLI 将每批按 Job 计划顺序提交，由 Arise 排队并调度。整批结果收齐后开始下一批。命令行参数优先于 Job TOML 的 `concurrency`、`capacity`，其次使用 `configs/terminus.toml` 的 `[akernel]` 默认值。本地 Docker 逐条执行。
+`--concurrency` 设置 AKernel 的同时执行数，默认 4。`--capacity` 设置每批入队和执行中的 Trial 总数上限，默认 8。CLI 以完整的并发轮次安排前面的批次，避免前一批还剩一条时下一批持续等待。仅最后一批可以留有未填满的并发位，因此容量与并发不是整数倍时，可能会产生更多 Job。若最近 5 次运行里每条 Trial 都有同模型的成功耗时记录，则按耗时从长到短安排，把耗时相近的 Trial 放在同批。否则沿用 Job 计划顺序。每批由 Arise 排队并调度，结果收齐后开始下一批。命令行参数优先于 Job TOML 的 `concurrency`、`capacity`，其次使用 `configs/terminus.toml` 的 `[akernel]` 默认值。本地 Docker 逐条执行。
 
 这些限制作用于一次 runner 调用。AKernel 的实际并发还受 Arise 空间配额、资源池以及模型网关限制。
+
+## AKernel 内存
+
+远端默认读取每条任务在 `task.toml` 的 `[environment].memory_mb`，现有常规用例为 3072 MiB。需要仅为 AKernel 提高内存时，可在同一文件的 `[metadata]` 设置 `akernel_memory_mb`。Online Retail 的远端请求为 8192 MiB，本地 Docker 继续按其 `[environment]` 申请 3072 MiB。
+
+如需为整个 Job 统一指定远端内存，可在 `configs/terminus.toml` 的 `[akernel]` 设置 `override_memory_mb`，它优先于任务设置。`status.json` 和单条用例的 `result.json` 会记录 `requested_memory_mb`。
 
 ## 远端状态与代码
 
