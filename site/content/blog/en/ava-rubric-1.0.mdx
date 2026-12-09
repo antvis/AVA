@@ -1,0 +1,107 @@
+A correct query is not necessarily a professional analysis, and a beautiful report is not necessarily insightful. As data agents move from question answering to open-ended analysis, SQL accuracy alone cannot measure the quality of the final deliverable.
+
+AVA Rubric 1.0 is a proposed, literature-informed evaluation specification. Its weights and thresholds require empirical calibration.
+
+![AVA Rubric 1.0](/blog/images/ava-rubric/cover.svg)
+
+## Foundations
+
+The ASA GAISE report provides a starting point for computation, analysis, synthesis, verbal and visual presentation. Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility. InsightBench extends evaluation to multi-step business analytics and insight discovery. Rubric research motivates analytic scoring and rater calibration.
+
+![Five dimensions grouped into trust, analysis and delivery](/blog/images/ava-rubric/framework.svg)
+
+## Five dimensions and twenty criteria
+
+### R1. Reliability (30)
+
+| ID | Criterion | Weight | Evidence |
+| --- | --- | ---: | --- |
+| R1.1 | Data fidelity | 6 | Source, grain, scope and semantics |
+| R1.2 | Computational accuracy | 12 | Independently recompute metrics |
+| R1.3 | Evidence grounding | 7 | Trace material claims to evidence |
+| R1.4 | Uncertainty and limitations | 5 | Distinguish facts, inference and assumptions |
+
+### R2. Methodology (25)
+
+| ID | Criterion | Weight | Evidence |
+| --- | --- | ---: | --- |
+| R2.1 | Problem formulation | 5 | Formulate the analytical question |
+| R2.2 | Analytical strategy | 7 | Develop a coherent analytical path |
+| R2.3 | Method appropriateness | 7 | Match methods to goals and data |
+| R2.4 | Analytical rigor | 6 | Check assumptions and alternatives |
+
+### R3. Insight (25)
+
+| ID | Criterion | Weight | Evidence |
+| --- | --- | ---: | --- |
+| R3.1 | Insight coverage | 7 | Cover important reference findings |
+| R3.2 | Insight depth | 7 | Reveal structures, relationships or drivers |
+| R3.3 | Non-obviousness | 5 | Discover valid non-obvious information |
+| R3.4 | Practical significance | 6 | Improve understanding or decisions |
+
+### R4. Narrative (10)
+
+| ID | Criterion | Weight | Evidence |
+| --- | --- | ---: | --- |
+| R4.1 | Relevance | 3 | Address the user goal |
+| R4.2 | Coherence | 3 | Connect conclusions and evidence |
+| R4.3 | Clarity and conciseness | 2 | Reduce comprehension effort |
+| R4.4 | Actionability | 2 | Offer grounded next steps when applicable |
+
+### R5. Visualization (10)
+
+| ID | Criterion | Weight | Evidence |
+| --- | --- | ---: | --- |
+| R5.1 | Chart appropriateness | 3 | Match charts to tasks and data |
+| R5.2 | Visual integrity | 3 | Preserve data, scales and encodings |
+| R5.3 | Visual effectiveness | 2 | Communicate key findings |
+| R5.4 | Visual design | 2 | Layout, labeling and readability |
+
+Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, proficient, and fully appropriate for the task. A production evaluator should maintain criterion-specific behavioral anchors and expert examples rather than rely on these generic labels alone.
+
+## What makes an insight valuable?
+
+![From observation to explanation and validation](/blog/images/ava-rubric/depth.svg)
+
+In a synthetic sales example, total sales fall from 100k to 85k. Online sales fall by 18k, offset by 3k elsewhere. A decomposition attributes the online change to traffic (−12k), conversion (−8k), and order value (+2k). These illustrative contributions are not causal estimates or measured benchmark results. Simple methods can earn full credit when they adequately answer the question.
+
+## Scoring and quality gates
+
+Multiply each criterion weight by its rating divided by four. Normalize applicable weights to 100. Fix applicability before evaluation. Missing required content receives zero; unavailable evidence is marked unverifiable. Publish coverage and bounds rather than an official total when verification is incomplete.
+
+| Confirmed defect | Score cap |
+| --- | ---: |
+| Fabricated core evidence | 0 |
+| Core computational error invalidates conclusion | 49 |
+| Wrong core metric scope or unanswered central question | 59 |
+| Materially misleading causal inference | 69 |
+
+These provisional caps require evidence and calibration. Apply the lowest confirmed cap.
+
+## Evidence-driven evaluation
+
+![Evaluation pipeline](/blog/images/ava-rubric/pipeline.svg)
+
+Inputs include the question, source data, business semantics, report, execution trace and reference insights. Independently recompute atomic claims; match and deduplicate insights; verify novel findings; judge methodology and narrative; inspect chart integrity. A deterministic aggregator computes scores and gates.
+
+Track numerical accuracy, verification coverage, weighted insight recall, valid novel insights and invalid insight rate. Reference insights are not the only acceptable answers.
+
+## Validate the rubric
+
+![Controlled perturbation design](/blog/images/ava-rubric/validation.svg)
+
+Start with 15–20 public-data tasks, expert reference insights and independent verification queries. Test blinded expert agreement, judge calibration, controlled defect injection and weight sensitivity. The figure depicts expected affected dimensions, not measured outcomes.
+
+For paired AVA Skill A/B tests, hold model, data, tools and budget fixed. Report overall quality, normalized methodology-plus-insight score, reliability, tokens and latency. Do not count unverifiable claims as correct.
+
+## Conclusion
+
+The goal is not to reward adherence to a particular playbook, but to establish a testable quality contract. This article describes a proposed specification; implementation, expert calibration and empirical evaluation remain future work.
+
+## References
+
+- American Statistical Association. [GAISE College Report (2016)](https://www.amstat.org/asa/files/pdfs/GAISE/GaiseCollege_Full.pdf).
+- D’Agostino McGowan, Peng & Hicks. [Design Principles for Data Analysis](https://arxiv.org/abs/2105.13440).
+- [InsightBench: Evaluating Business Analytics Agents Through Multi-Step Insight Generation](https://arxiv.org/abs/2407.06423).
+- Jönsson & Svingby. [The use of scoring rubrics: Reliability, validity and educational consequences](https://doi.org/10.1016/j.edurev.2007.05.002).
+- Tamara Munzner. [Visualization Analysis and Design](https://www.cs.ubc.ca/~tmm/vadbook/).
