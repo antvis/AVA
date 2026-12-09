@@ -10,3 +10,4 @@ name = "without-skill"
 [[variants]]
 name = "with-skill"
 skills = ["../../skills/ava"]
+instruction_file = "../configs/ava-cli.md"

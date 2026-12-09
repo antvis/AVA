@@ -14,6 +14,7 @@ async def run(
     model: str,
     base_url: str,
     skills: list[Path],
+    instruction_file: Path | None = None,
 ) -> str:
     from harbor.models.trial.config import (
         AgentConfig,
@@ -23,6 +24,10 @@ async def run(
         VerifierConfig,
     )
     from harbor.trial.trial import Trial
+
+    instruction_paths = [skill / "SKILL.md" for skill in skills]
+    if instruction_file:
+        instruction_paths.append(instruction_file)
 
     trial = await Trial.create(
         TrialConfig(
@@ -43,7 +48,7 @@ async def run(
             environment=EnvironmentConfig(type="docker"),
             verifier=VerifierConfig(disable=True),
             artifacts=[REPORT_PATH],
-            extra_instruction_paths=[skill / "SKILL.md" for skill in skills],
+            extra_instruction_paths=instruction_paths,
             extra_instructions=[SKILL_HINT] if skills else [],
         )
     )

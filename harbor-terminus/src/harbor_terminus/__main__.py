@@ -95,6 +95,8 @@ async def evaluate(
         if not variants:
             raise ValueError(f"Unknown variant: {selected}")
     for variant in variants:
+        if "instruction_file" in variant and not (root / variant["instruction_file"]).is_file():
+            raise ValueError(f"Missing variant instruction file: {variant['instruction_file']}")
         for path in variant.get("skills", []):
             if not (root / path / "SKILL.md").is_file():
                 raise ValueError(f"Missing SKILL.md in {path}")
@@ -103,13 +105,18 @@ async def evaluate(
     output.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=output))
     plan = [
-        (variant["name"], dataset, task, tuple((root / path).resolve() for path in variant.get("skills", [])))
+        (variant, dataset, task)
         for variant in variants
         for dataset, task in tasks
     ]
     trials = [
-        Trial(i, dataset, task, variant, skills, run_dir / variant / dataset / task.name)
-        for i, (variant, dataset, task, skills) in enumerate(plan, 1)
+        Trial(
+            i, dataset, task, variant["name"],
+            tuple((root / path).resolve() for path in variant.get("skills", [])),
+            run_dir / variant["name"] / dataset / task.name,
+            (root / variant["instruction_file"]).resolve() if "instruction_file" in variant else None,
+        )
+        for i, (variant, dataset, task) in enumerate(plan, 1)
     ]
     print(f"Run directory: {run_dir} (backend: {backend})", flush=True)
     status = None
@@ -152,7 +159,7 @@ async def evaluate(
                 if remote is None:
                     print(f"Running {trial.label}", flush=True)
                     report_html = await run(
-                        task, directory, terminus, agent_model, agent_base_url, list(trial.skills),
+                        task, directory, terminus, agent_model, agent_base_url, list(trial.skills), trial.instruction_file,
                     )
                 else:
                     if remote.error:

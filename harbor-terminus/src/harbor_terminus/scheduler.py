@@ -13,6 +13,7 @@ class Trial:
     variant: str
     skills: tuple[Path, ...]
     directory: Path
+    instruction_file: Path | None = None
 
     @property
     def label(self) -> str:

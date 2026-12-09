@@ -36,7 +36,7 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 .venv/bin/harbor-terminus jobs/compare-skill.toml
 ```
 
-也可以在 Job TOML 中设置 `backend = "local"` 或 `backend = "akernel"`，命令行参数优先。使用 `--variant` 可只运行一个变体，例如 `--variant with-skill`。带 Skill 的变体会把 Skill 正文加入首轮指令，并在沙箱中提供引用文件。题目、数据版本和来源见[案例索引](datasets/README.md)。
+也可以在 Job TOML 中设置 `backend = "local"` 或 `backend = "akernel"`，命令行参数优先。使用 `--variant` 可只运行一个变体，例如 `--variant with-skill`。带 Skill 的变体会把 Skill 正文加入首轮指令，并在沙箱中提供引用文件。两个 Job 的 AVA 变体通过 `instruction_file` 加载[本组 CLI 执行条件](configs/ava-cli.md)，该路径相对于 Job TOML。无技能变体使用案例原题面。题目、数据版本和来源见[案例索引](datasets/README.md)。
 
 ## 并发与排队
 

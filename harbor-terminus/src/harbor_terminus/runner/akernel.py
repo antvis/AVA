@@ -23,7 +23,9 @@ def resolve_cli() -> str:
     return str(Path(path).resolve())
 
 
-def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> None:
+def prepare_task(
+    source: Path, target: Path, skills: tuple[Path, ...], instruction_file: Path | None = None,
+) -> None:
     # Only task inputs go to the remote agent. Judge references stay on the host.
     config = TaskConfig.model_validate_toml((source / "task.toml").read_text(encoding="utf-8"))
     artifact_sources = [entry if isinstance(entry, str) else entry.source for entry in config.artifacts]
@@ -50,6 +52,9 @@ def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> None:
             *((skill / "SKILL.md").read_text(encoding="utf-8").rstrip() for skill in skills),
             SKILL_HINT,
         ])
+
+    if instruction_file:
+        instruction += "\n\n" + instruction_file.read_text(encoding="utf-8").strip()
 
     (target / "instruction.md").write_text(instruction + "\n", encoding="utf-8")
     (target / "task.toml").write_text(config.model_dump_toml(), encoding="utf-8")
@@ -107,7 +112,7 @@ async def run_batch(
         key = f"{trial.number:06d}-{trial.task.name[:80]}"
         prepared = folder / "staging" / key
         try:
-            prepare_task(trial.task, prepared, trial.skills)
+            prepare_task(trial.task, prepared, trial.skills, trial.instruction_file)
             prepared.rename(tasks_path / key)
         except (OSError, ValueError) as exc:
             shutil.rmtree(prepared, ignore_errors=True)

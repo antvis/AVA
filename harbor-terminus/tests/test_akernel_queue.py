@@ -24,7 +24,12 @@ class AKernelQueueTests(unittest.IsolatedAsyncioTestCase):
             (source / "task.toml").write_text('[task]\nname = "tests/case"\n')
             (source / "instruction.md").write_text("Create a report.\n")
             (source / "judge-input.toml").write_text('reference = "private"\n')
-            trials = [Trial(i, "dataset", source, f"v{i}", (), root / f"trial-{i}") for i in (1, 2)]
+            condition = root / "condition.md"
+            condition.write_text("Use the experiment CLI.\n")
+            trials = [
+                Trial(1, "dataset", source, "baseline", (), root / "trial-1"),
+                Trial(2, "dataset", source, "with-cli", (), root / "trial-2", condition),
+            ]
             status = RunStatus(root / "status.json", "akernel", trials, concurrency=2, capacity=2)
             cli = root / "ant-harbor-test"
             cli.write_text(f"#!{sys.executable}\n" + '''
@@ -36,6 +41,8 @@ job = json.loads(Path(sys.argv[3]).read_text())
 assert job["n_concurrent_trials"] == 2
 keys = sorted(Path(job["tasks"]["path"]).iterdir())
 assert len(keys) == 2 and not any((task / "judge-input.toml").exists() for task in keys)
+assert (keys[0] / "instruction.md").read_text().strip() == "Create a report."
+assert (keys[1] / "instruction.md").read_text().splitlines()[-1] == "Use the experiment CLI."
 output = Path(job["output_dir"])
 output.mkdir()
 (output / "config.json").write_text('{"jobId":"job-1"}')
