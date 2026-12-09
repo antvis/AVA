@@ -1,6 +1,8 @@
-The quality of a data analysis report depends on reliable computation, sound methodology, meaningful insights and effective communication. Query correctness is necessary, but not sufficient.
+What makes a data analysis report professional? Getting the numbers right is only the first step. A good report also uses appropriate methods, uncovers meaningful findings and explains them with clear evidence.
 
-**AVA Rubric 1.0** defines a quality evaluation framework for AI-generated data analysis reports: five dimensions, twenty criteria, graded scoring and independent quality gates. It supports report assessment, agent comparison and failure diagnosis.
+AVA Rubric 1.0 defines five dimensions and twenty criteria for assessing AI-generated data analysis reports, comparing agents and diagnosing quality issues.
+
+<aside className="blog-rubric-highlight">Correctness is the foundation. Analysis creates value. Communication amplifies it.</aside>
 
 ![AVA Rubric 1.0](/blog/images/ava-rubric/cover.svg)
 
@@ -11,6 +13,8 @@ The ASA GAISE report provides a starting point for computation, analysis, synthe
 ![Five dimensions grouped into trust, analysis and delivery](/blog/images/ava-rubric/framework.svg)
 
 ## Five dimensions and twenty criteria
+
+<aside className="blog-rubric-highlight">Reliability accounts for 30%, methodology and insight for 50%, and narrative and visualization for 20%.</aside>
 
 ### R1. Reliability (30)
 
@@ -63,7 +67,11 @@ Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, profici
 
 ![From observation to explanation and validation](/blog/images/ava-rubric/depth.svg)
 
-In a synthetic sales example, total sales fall from 100k to 85k. Online sales fall by 18k, offset by 3k elsewhere. A decomposition attributes the online change to traffic (−12k), conversion (−8k), and order value (+2k). These illustrative contributions are not causal estimates or measured benchmark results. Simple methods can earn full credit when they adequately answer the question.
+In a synthetic sales example, total sales fall from 100k to 85k. Online sales fall by 18k, offset by 3k elsewhere. A decomposition attributes the online change to traffic (−12k), conversion (−8k), and order value (+2k). These illustrative contributions are not causal estimates or measured benchmark results. 
+
+<aside className="blog-rubric-highlight">Professional analysis is about choosing the right methods, not using more methods.</aside>
+
+Simple methods can earn full credit when they adequately answer the question.
 
 ## Scoring and quality gates
 
@@ -76,7 +84,9 @@ Multiply each criterion weight by its rating divided by four. Normalize applicab
 | Wrong core metric scope or unanswered central question | 59 |
 | Materially misleading causal inference | 69 |
 
-These provisional caps require evidence and calibration. Apply the lowest confirmed cap.
+<aside className="blog-rubric-highlight">Strong writing and beautiful charts cannot compensate for material errors in data or conclusions.</aside>
+
+Apply the lowest confirmed cap.
 
 ## Evidence-driven evaluation
 
@@ -84,7 +94,9 @@ These provisional caps require evidence and calibration. Apply the lowest confir
 
 Inputs include the question, source data, business semantics, report, execution trace and reference insights. Independently recompute atomic claims; match and deduplicate insights; verify novel findings; judge methodology and narrative; inspect chart integrity. A deterministic aggregator computes scores and gates.
 
-Track numerical accuracy, verification coverage, weighted insight recall, valid novel insights and invalid insight rate. Reference insights are not the only acceptable answers.
+Track numerical accuracy, verification coverage, weighted insight recall, valid novel insights and invalid insight rate. 
+
+<aside className="blog-rubric-highlight">Reference insights are not the only acceptable answers. Verified, valuable new findings deserve credit too.</aside>
 
 ## Evaluation validity and scope
 
