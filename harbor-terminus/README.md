@@ -38,13 +38,24 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 
 也可以在 Job TOML 中设置 `backend = "local"` 或 `backend = "akernel"`，命令行参数优先。使用 `--variant` 可只运行一个变体，例如 `--variant with-skill`。带 Skill 的变体会把 Skill 正文加入首轮指令，并在沙箱中提供引用文件。题目、数据版本和来源见[案例索引](datasets/README.md)。
 
+## 并发与排队
+
+```sh
+.venv/bin/harbor-terminus jobs/research-cases.toml --execute-only --concurrency 4 --capacity 8
+```
+
+`--concurrency` 设置 AKernel 的同时执行数，默认 4。`--capacity` 设置每批入队和执行中的 Trial 总数上限，默认 8。CLI 将每批按 Job 计划顺序提交，由 Arise 排队并调度。整批结果收齐后开始下一批。命令行参数优先于 Job TOML 的 `concurrency`、`capacity`，其次使用 `configs/terminus.toml` 的 `[akernel]` 默认值。本地 Docker 逐条执行。
+
+这些限制作用于一次 runner 调用。AKernel 的实际并发还受 Arise 空间配额、资源池以及模型网关限制。
+
 ## 远端状态与代码
 
-AKernel 后端按用例和 Skill 变体提交 Job，终端实时显示 Ant-Harbor 返回的 Job 链接、Trial 状态与下载进度。默认每 3 秒轮询 Trial、每 5 秒发送 Job 心跳。间隔可在 `configs/terminus.toml` 的 `[akernel]` 中调整。远端产物和状态文件保存在对应试题的 `harbor/` 目录。按 Ctrl+C 会交由 Ant-Harbor CLI 处理取消。
+AKernel 每批使用一个原生 Ant-Harbor Job。CLI 默认每 3 秒轮询 Trial、每 5 秒发送 Job 心跳，并负责取消和产物下载。间隔可在 `[akernel]` 调整。终端保留 Job 链接、Trial 排队与运行状态、下载进度。运行目录的 `status.json` 会更新等待数、Trial 状态、远端 Job ID 和下载状态。每批的 CLI 日志、原始输出和状态文件保存在 `akernel/batch-*/`，每条用例仍在原目录收集 HTML 和 `result.json`。
 
 | 维护内容 | 入口 |
 | --- | --- |
 | 后端选择、运行目录、截图和评分调度 | `src/harbor_terminus/__main__.py` |
+| 批次容量与运行状态快照 | `src/harbor_terminus/scheduler.py` |
 | AKernel 任务打包、提交和 HTML 收集 | `src/harbor_terminus/runner/akernel.py` |
 | 本地 Docker 执行 | `src/harbor_terminus/runner/__init__.py` |
 | 轮询、心跳、取消与下载 | 独立安装的 Ant-Harbor CLI |
@@ -54,7 +65,7 @@ AKernel 后端按用例和 Skill 变体提交 Job，终端实时显示 Ant-Harbo
 - `datasets/dataset.toml` 列出 Task ID。题目目录就在 `datasets/` 下。可选 `jobs/research-cases.toml` 运行带 AVA Skill 的版本，或用 `jobs/compare-skill.toml` 比较两种版本。
 - 每个 Task 提供 `instruction.md`、`task.toml` 和 Docker 环境。任务产物统一为 `/app/report.html`。可在任务根目录的 `judge-input.toml` 填写 `question` 和 `reference`。
 - `configs/report-judge.md` 保存 22 个细项的四维评审提示词。`configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。
-- `runs/<run-id>/<variant>/<dataset-id>/<task-id>/` 保存 HTML、截图、评分 JSON、运行状态和 Harbor 日志。运行根目录的 `report.json` 按数据集和变体汇总平均分与错误数。
+- `runs/<run-id>/<variant>/<dataset-id>/<task-id>/` 保存 HTML、截图、评分 JSON 和单条用例状态。AKernel 日志集中在运行目录的批次下。运行根目录的 `report.json` 按数据集和变体汇总平均分与错误数。
 
 ## 评分
 

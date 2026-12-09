@@ -1,12 +1,15 @@
 import asyncio
 import json
 import os
+import re
 import shutil
 import signal
+from dataclasses import dataclass
 from pathlib import Path
 
 from harbor.models.task.config import TaskConfig
 
+from ..scheduler import RunStatus, Trial
 from . import REPORT_PATH, SKILL_HINT
 
 SKILLS_PATH = "/runtime/skills"
@@ -20,7 +23,7 @@ def resolve_cli() -> str:
     return str(Path(path).resolve())
 
 
-def prepare_task(source: Path, target: Path, skills: list[Path]) -> None:
+def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> None:
     # Only task inputs go to the remote agent. Judge references stay on the host.
     config = TaskConfig.model_validate_toml((source / "task.toml").read_text(encoding="utf-8"))
     artifact_sources = [entry if isinstance(entry, str) else entry.source for entry in config.artifacts]
@@ -52,20 +55,124 @@ def prepare_task(source: Path, target: Path, skills: list[Path]) -> None:
     (target / "task.toml").write_text(config.model_dump_toml(), encoding="utf-8")
 
 
-async def run(
-    task: Path,
-    trial_dir: Path,
+# The CLI prints these transitions before its per-Trial sidecars exist.
+# The sidecars and job summary remain the source of truth for final results.
+APPENDED = re.compile(r"已提交 trial：task=(\S+) .*?trial id=(\d+)（([^）]+)）")
+RUNNING = re.compile(r"trial id=(\d+) 开始运行：task=(\S+)")
+JOB_LINK = re.compile(r"Job 详情：(https://\S+)")
+
+
+@dataclass
+class RemoteResult:
+    remote: dict
+    report: str = ""
+    error: str | None = None
+
+
+def read_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def read_report(directory: Path) -> str:
+    result = read_json(directory / "result.json")
+    if not result or result.get("exception_info"):
+        raise ValueError(f"Missing or failed Harbor result in {directory}.")
+    artifacts = directory / "artifacts"
+    for report in (artifacts / REPORT_PATH.lstrip("/"), artifacts / "report.html"):
+        if report.is_file():
+            return report.read_text(encoding="utf-8")
+    raise ValueError(f"Ant-Harbor completed without {REPORT_PATH}. See {directory}.")
+
+
+async def run_batch(
+    batch: tuple[Trial, ...],
+    batch_number: int,
+    run_dir: Path,
     config: dict,
     model: str,
     base_url: str,
-    skills: list[Path],
-) -> str:
-    cli = config["cli"]
-    staging = trial_dir / "task" / task.name
-    prepare_task(task, staging, skills)
-    output = trial_dir / "harbor"
+    status: RunStatus,
+) -> dict[int, RemoteResult]:
+    folder = run_dir / "akernel" / f"batch-{batch_number:04d}"
+    folder.mkdir(parents=True)
+    output = folder / "harbor"
+    tasks_path = folder / "tasks"
+    tasks_path.mkdir()
+    results: dict[int, RemoteResult] = {}
+    staged: dict[str, Trial] = {}
+    for trial in batch:
+        key = f"{trial.number:06d}-{trial.task.name[:80]}"
+        prepared = folder / "staging" / key
+        try:
+            prepare_task(trial.task, prepared, trial.skills)
+            prepared.rename(tasks_path / key)
+        except (OSError, ValueError) as exc:
+            shutil.rmtree(prepared, ignore_errors=True)
+            results[trial.number] = RemoteResult({}, error=f"Task packaging failed: {exc}")
+        else:
+            staged[key] = trial
+    if not staged:
+        return results
+
+    job_info = {"batch": batch_number, "status": "SUBMITTING", "trials": len(staged), "directory": str(output)}
+    status.jobs[batch_number] = job_info
+    states: dict[str, dict] = {}
+    markers: dict[str, Path] = {}
+
+    def record(key: str, **fields) -> None:
+        if key in staged:
+            remote = {"batch": batch_number, "status": "QUEUED", "downloaded": False, **states.get(key, {}), **fields}
+            if remote == states.get(key):
+                return
+            states[key] = remote
+            phase = {"QUEUED": "queued", "RUNNING": "running"}.get(remote["status"], "collecting")
+            status.set_trial(staged[key], phase, remote=dict(remote))
+
+    for key in staged:
+        record(key)
+
+    def collect_markers() -> None:
+        for path in output.glob("*/ant-harbor-meta.json"):
+            data = read_json(path)
+            key = data.get("task")
+            if key in staged:
+                markers[key] = path
+                record(key, trial_id=data["trial_id"], status=data["status"],
+                       downloaded=data.get("downloaded", False), directory=str(path.parent))
+
+    def observe(line: str) -> None:
+        if "job_id" not in job_info:
+            if job_id := read_json(output / "config.json").get("jobId"):
+                job_info.update(job_id=job_id, status="SUBMITTED")
+                status.save()
+        if match := JOB_LINK.search(line):
+            job_info["url"] = match[1]
+            status.save()
+        if match := APPENDED.search(line):
+            record(match[1], trial_id=int(match[2]), status="RUNNING" if match[3] == "运行中" else "QUEUED")
+        if match := RUNNING.search(line):
+            job_info["status"] = "RUNNING"
+            record(match[2], trial_id=int(match[1]), status="RUNNING")
+        if "下载" in line or "失败，状态" in line:
+            collect_markers()
+
+    def settle(exit_code: int | None) -> None:
+        summary = read_json(output / "ant-harbor-meta.json")
+        job_info.update(
+            job_id=summary.get("job_id") or job_info.get("job_id"),
+            status=summary.get("job_status") or "UNKNOWN",
+            exit_code=exit_code,
+        )
+        for data in summary.get("trials", []):
+            record(data.get("task"), **{key: data[key] for key in ("trial_id", "status", "downloaded") if key in data})
+        collect_markers()
+        status.save()
+
     job = {
-        "name": f"ava-terminus-{task.name}-{trial_dir.parents[1].name}-{trial_dir.parents[2].name}",
+        "name": f"ava-terminus-{run_dir.name}-batch-{batch_number:04d}",
         "agents": [{
             "name": config["agent"],
             "model_name": model.removeprefix("openai/"),
@@ -74,7 +181,7 @@ async def run(
             "api_key": "${oc.env:" + config["api_key_env"] + "}",
             "kwargs": {"max_turns": config["max_turns"], "record_terminal_session": False},
         }],
-        "tasks": {"path": str(staging)},
+        "tasks": {"path": str(tasks_path)},
         "environment": {
             "backend": "akernel",
             **{key: config[key] for key in ("override_memory_mb", "override_storage_mb") if key in config},
@@ -82,45 +189,52 @@ async def run(
         "verifier": {"disable": True},
         "n_attempts": 1,
         "max_retries": 0,
-        "n_concurrent_trials": 1,
+        "n_concurrent_trials": min(status.concurrency, len(staged)),
         "poll_interval": config["poll_interval"],
         "heartbeat_interval": config["heartbeat_interval"],
         "output_dir": str(output),
     }
-    job_path = trial_dir / "akernel.yaml"
+    job_path = folder / "akernel.yaml"
     with open(job_path, "x", encoding="utf-8", opener=lambda path, flags: os.open(path, flags, 0o600)) as file:
-        # JSON is valid YAML. The model key is resolved from the child process environment.
         json.dump(job, file, indent=2)
         file.write("\n")
 
-    process = await asyncio.create_subprocess_exec(
-        cli, "run", "--config", str(job_path), start_new_session=True
-    )
-    try:
-        status = await process.wait()
-    except asyncio.CancelledError:
-        if process.returncode is None:
-            try:
-                process.send_signal(signal.SIGINT)
-            except ProcessLookupError:
-                pass
-        await process.wait()
-        raise
+    with (folder / "ant-harbor.log").open("x", encoding="utf-8") as log:
+        process = await asyncio.create_subprocess_exec(
+            config["cli"], "run", "--config", str(job_path), start_new_session=True,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            env={**os.environ, "TQDM_DISABLE": "1"}, limit=1024 * 1024,
+        )
+        assert process.stdout is not None
+        try:
+            async for raw in process.stdout:
+                line = raw.decode(errors="replace")
+                log.write(line)
+                log.flush()
+                print(line, end="", flush=True)
+                observe(line)
+            exit_code = await process.wait()
+        except BaseException:
+            if process.returncode is None:
+                try:
+                    process.send_signal(signal.SIGINT)
+                except ProcessLookupError:
+                    pass
+                await process.communicate()
+            settle(process.returncode)
+            raise
 
-    if status:
-        raise RuntimeError(f"Ant-Harbor exited with status {status}. See {output} and the Job link above.")
+    settle(exit_code)
 
-    results = list(output.glob("*/result.json"))
-    if len(results) != 1:
-        raise RuntimeError(f"Expected one Ant-Harbor trial result in {output}; found {len(results)}.")
-    result_path = results[0]
-    with result_path.open(encoding="utf-8") as file:
-        result = json.load(file)
-    if result.get("exception_info"):
-        raise RuntimeError(f"Ant-Harbor trial failed. See {result_path}.")
-
-    artifacts = result_path.parent / "artifacts"
-    for report in (artifacts / REPORT_PATH.lstrip("/"), artifacts / "report.html"):
-        if report.is_file():
-            return report.read_text(encoding="utf-8")
-    raise RuntimeError(f"Ant-Harbor completed without {REPORT_PATH}. See {output}.")
+    for key, trial in staged.items():
+        remote = {"job_id": job_info.get("job_id"), **states[key]}
+        marker = markers.get(key)
+        if remote["status"] != "COMPLETED" or not remote["downloaded"] or marker is None:
+            error = f"Trial status {remote['status']}, downloaded={remote['downloaded']}. See {folder / 'ant-harbor.log'}."
+            results[trial.number] = RemoteResult(remote, error=error)
+            continue
+        try:
+            results[trial.number] = RemoteResult(remote, report=read_report(marker.parent))
+        except (OSError, ValueError) as exc:
+            results[trial.number] = RemoteResult(remote, error=str(exc))
+    return results

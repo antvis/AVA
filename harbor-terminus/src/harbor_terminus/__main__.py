@@ -5,6 +5,7 @@ import re
 import tempfile
 import tomllib
 from contextlib import AsyncExitStack
+from itertools import batched
 from pathlib import Path
 
 import httpx
@@ -13,6 +14,7 @@ from playwright.async_api import async_playwright
 
 from .capture import capture
 from .reporting import summarize, write_json
+from .scheduler import RunStatus, Trial, limits
 from .scoring import score
 
 
@@ -36,14 +38,19 @@ def unique_ids(ids: list[str], label: str) -> None:
 
 
 async def evaluate(
-    job_path: Path, selected: str | None, backend: str | None = None, execute_only: bool = False
+    job_path: Path,
+    selected: str | None,
+    backend: str | None = None,
+    execute_only: bool = False,
+    concurrency: int | None = None,
+    capacity: int | None = None,
 ) -> int:
     job = load(job_path)
     root = job_path.parent
     backend = backend or job.get("backend", "akernel")
     terminus = load(root / job["terminus"])
     if backend == "akernel":
-        from .runner.akernel import resolve_cli, run
+        from .runner.akernel import resolve_cli, run_batch
 
         terminus = {
             **terminus,
@@ -52,7 +59,10 @@ async def evaluate(
             **terminus.get("akernel", {}),
             "cli": resolve_cli(),
         }
+        concurrency, capacity = limits({**terminus, **job}, concurrency, capacity)
     elif backend == "local":
+        if concurrency is not None or capacity is not None:
+            raise ValueError("Concurrency and capacity apply to AKernel runs.")
         # Harbor reads environment settings when its local runner is loaded.
         from .runner import run
     else:
@@ -92,8 +102,22 @@ async def evaluate(
     output = (root / job["output"]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=output))
+    plan = [
+        (variant["name"], dataset, task, tuple((root / path).resolve() for path in variant.get("skills", [])))
+        for variant in variants
+        for dataset, task in tasks
+    ]
+    trials = [
+        Trial(i, dataset, task, variant, skills, run_dir / variant / dataset / task.name)
+        for i, (variant, dataset, task, skills) in enumerate(plan, 1)
+    ]
     print(f"Run directory: {run_dir} (backend: {backend})", flush=True)
-    results = []
+    status = None
+    if backend == "akernel":
+        status = RunStatus(run_dir / "status.json", backend, trials, concurrency, capacity)
+        status.save()
+        print(f"Queue: {len(trials)} trials, concurrency={concurrency}, capacity={capacity}", flush=True)
+    results: dict[int, dict] = {}
 
     async with AsyncExitStack() as resources:
         if not execute_only:
@@ -108,55 +132,79 @@ async def evaluate(
             )
             resources.push_async_callback(browser.close)
 
-        for variant in variants:
-            skills = [(root / path).resolve() for path in variant.get("skills", [])]
-            for dataset, task in tasks:
-                name = variant["name"]
-                trial_dir = run_dir / name / dataset / task.name
-                trial_dir.mkdir(parents=True)
-                entry = {
-                    "dataset": dataset,
-                    "task": task.name,
-                    "variant": name,
-                    "agent_model": agent_model,
-                    "backend": backend,
-                }
-                if not execute_only:
-                    entry["judge_model"] = judge_model
-                label = f"{name}/{dataset}/{task.name}"
-                print(f"Running {label}", flush=True)
-                stage = "terminus"
-                try:
+        async def execute(trial: Trial, remote=None) -> None:
+            task = trial.task
+            directory = trial.directory
+            directory.mkdir(parents=True)
+            entry = {
+                "dataset": trial.dataset,
+                "task": task.name,
+                "variant": trial.variant,
+                "agent_model": agent_model,
+                "backend": backend,
+            }
+            if not execute_only:
+                entry["judge_model"] = judge_model
+            if remote is not None:
+                entry["remote"] = remote.remote
+            stage = "terminus"
+            try:
+                if remote is None:
+                    print(f"Running {trial.label}", flush=True)
                     report_html = await run(
-                        task, trial_dir, terminus, agent_model, agent_base_url, skills,
+                        task, directory, terminus, agent_model, agent_base_url, list(trial.skills),
                     )
-                    if execute_only and not report_html.strip():
-                        raise RuntimeError("Terminus completed without a nonempty report.html.")
-                    (trial_dir / "report.html").write_text(report_html, encoding="utf-8")
-                    if execute_only:
-                        entry["status"] = "executed"
-                        print(f"{label} report.html saved", flush=True)
-                    else:
-                        stage = "capture"
-                        screenshot = trial_dir / "screenshot.png"
-                        await capture(browser, report_html, screenshot, capture_config)
-                        stage = "judge"
-                        judge_input = task / "judge-input.toml"
-                        if not judge_input.is_file():
-                            judge_input = task / "tests" / "judge-input.toml"
-                        inputs = load(judge_input) if judge_input.is_file() else {}
-                        rating = await score(client, judge_model, prompt, report_html, screenshot, inputs)
-                        write_json(trial_dir / "score.json", rating)
-                        entry.update(status="scored", score=rating["score"])
-                        print(f"{label} score={rating['score']}", flush=True)
-                except Exception as error:
-                    entry.update(status="error", stage=stage, error=str(error))
-                    print(f"{label} failed during {stage}: {error}", flush=True)
-                write_json(trial_dir / "result.json", entry)
-                results.append(entry)
+                else:
+                    if remote.error:
+                        raise RuntimeError(remote.error)
+                    report_html = remote.report
+                if execute_only and not report_html.strip():
+                    raise RuntimeError("Terminus completed without a nonempty report.html.")
+                (directory / "report.html").write_text(report_html, encoding="utf-8")
+                if execute_only:
+                    entry["status"] = "executed"
+                    print(f"{trial.label} report.html saved", flush=True)
+                else:
+                    stage = "capture"
+                    screenshot = directory / "screenshot.png"
+                    await capture(browser, report_html, screenshot, capture_config)
+                    stage = "judge"
+                    judge_input = task / "judge-input.toml"
+                    if not judge_input.is_file():
+                        judge_input = task / "tests" / "judge-input.toml"
+                    inputs = load(judge_input) if judge_input.is_file() else {}
+                    rating = await score(client, judge_model, prompt, report_html, screenshot, inputs)
+                    write_json(directory / "score.json", rating)
+                    entry.update(status="scored", score=rating["score"])
+                    print(f"{trial.label} score={rating['score']}", flush=True)
+            except Exception as error:
+                entry.update(status="error", stage=stage, error=str(error))
+                print(f"{trial.label} failed during {stage}: {error}", flush=True)
+            write_json(directory / "result.json", entry)
+            results[trial.number] = entry
+            if status is not None:
+                status.set_trial(trial, entry["status"], result=str(directory / "result.json"))
 
-    write_json(run_dir / "report.json", summarize(results))
-    return int(any(result["status"] == "error" for result in results))
+        try:
+            if status is not None:
+                for number, batch in enumerate(batched(trials, status.capacity), 1):
+                    print(f"Submitting AKernel batch {number} ({len(batch)} trials)", flush=True)
+                    remote_results = await run_batch(
+                        batch, number, run_dir, terminus, agent_model, agent_base_url, status,
+                    )
+                    for trial in batch:
+                        await execute(trial, remote_results[trial.number])
+            else:
+                for trial in trials:
+                    await execute(trial)
+        except asyncio.CancelledError:
+            if status is not None:
+                status.cancel_open_trials()
+            raise
+        finally:
+            write_json(run_dir / "report.json", summarize([results[i] for i in sorted(results)]))
+
+    return int(any(result["status"] == "error" for result in results.values()))
 
 
 def main() -> int:
@@ -165,10 +213,16 @@ def main() -> int:
     parser.add_argument("--variant", help="Run only the named job variant")
     parser.add_argument("--backend", choices=("akernel", "local"), help="Execution backend (default: akernel)")
     parser.add_argument("--execute-only", action="store_true", help="Save the HTML report without rendering or scoring")
+    parser.add_argument("--concurrency", type=int, help="Maximum simultaneous AKernel trials")
+    parser.add_argument("--capacity", type=int, help="Maximum AKernel trials per batch, queued and running combined")
     args = parser.parse_args()
     try:
         load_dotenv(Path.cwd() / ".env", override=True)
-        return asyncio.run(evaluate(args.job.resolve(), args.variant, args.backend, args.execute_only))
+        return asyncio.run(evaluate(
+            args.job.resolve(), args.variant, args.backend, args.execute_only, args.concurrency, args.capacity,
+        ))
+    except KeyboardInterrupt:
+        return 130
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"{error}\n")
 
