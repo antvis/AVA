@@ -1,24 +1,46 @@
-What makes a data analysis report professional? Getting the numbers right is only the first step. A good report also uses appropriate methods, uncovers meaningful findings and explains them with clear evidence.
+What makes a data analysis report professional? Correct numbers and attractive charts alone do not guarantee meaningful analysis.
 
-AVA Rubric 1.0 defines five dimensions and twenty criteria for assessing AI-generated data analysis reports, comparing agents and diagnosing quality issues.
+AVA Rubric 1.0 defines five dimensions, twenty criteria, 100 behavioral anchors and independent quality gates for AI-generated data analysis reports.
 
 <aside className="blog-rubric-highlight">Trust is the foundation. Insight creates value. Communication delivers it.</aside>
 
-![AVA Rubric 1.0](/blog/images/ava-rubric/cover.svg)
+## 01. Dimensions and weights
 
-## Theoretical foundations
+![Five dimensions and twenty criteria](/blog/images/ava-rubric/cover.svg)
 
-The ASA GAISE report provides a starting point for computation, analysis, synthesis, verbal and visual presentation [1](#ref-1). Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility [2](#ref-2). InsightBench extends evaluation to multi-step business analytics and insight discovery [3](#ref-3). Rubric research motivates analytic scoring and rater calibration [4](#ref-4).
+| Dimension | Weight | Core question |
+| --- | ---: | --- |
+| Reliability | 25% | Are results correct and trustworthy? |
+| Methodology | 20% | Are strategy and methods appropriate? |
+| Insight | 25% | Are findings important and valuable? |
+| Narrative | 15% | Does the report clearly answer the question? |
+| Visualization | 15% | Do charts communicate accurately and effectively? |
 
-![Five dimensions grouped into trust, analysis and delivery](/blog/images/ava-rubric/framework.svg)
+Trust accounts for 25%, analytical capability for 45%, and delivery for 30%. These weights assess the complete report.
 
-## Five dimensions and twenty criteria
+![Three layers of quality](/blog/images/ava-rubric/framework.svg)
 
-The weights assess the complete report, not just the agent's analytical process. Of the 15 visualization points, 12 measure chart fit, integrity and effectiveness, and three measure visual design. Chart fit and visual encoding draw on visualization design theory [5](#ref-5).
+### Theoretical foundations
 
-<aside className="blog-rubric-highlight">Reliability accounts for 25%, methodology and insight for 45%, and narrative and visualization for 30%.</aside>
+GAISE provides a starting point for statistical analysis competencies [1](#ref-1). Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility [2](#ref-2). InsightBench extends evaluation to multi-step insight discovery [3](#ref-3). Rubric research supports analytic scoring and calibration [4](#ref-4); visualization design theory motivates task and encoding fit [5](#ref-5).
+
+| GAISE competency | AVA Rubric |
+| --- | --- |
+| Computation | Reliability |
+| Analysis | Methodology |
+| Synthesis | Insight |
+| Verbal | Narrative |
+| Visual Presentation | Visualization |
+
+This mapping is a synthesis, not a claim that the sources prescribe AVA's weights.
+
+## 02. Complete scoring criteria
+
+Each criterion uses behavioral anchors from 0 to 4: invalid or missing, deficient, adequate, proficient, and fully appropriate for the task. Ratings reflect observable performance, not report length or method count.
 
 ### R1. Reliability (25)
+
+Reliability is the foundation of analysis. Material errors in data grain, metric definitions or computation can invalidate even a persuasive explanation. This dimension assesses whether the report's facts are trustworthy, not merely whether SQL ran successfully.
 
 | ID | Criterion | Weight | Evidence |
 | --- | --- | ---: | --- |
@@ -36,8 +58,11 @@ Behavioral scoring anchors：
 | Evidence grounding | No evidence | Many unsupported claims | Main claims partly supported | Core claims well supported | Material claims traceable and verifiable |
 | Uncertainty and limitations | Seriously misleading | Important limits ignored | Some limits stated | Reasonable boundaries | Task-relevant uncertainty fully addressed |
 
+Typical defects: confusing revenue and profit, duplicate rows after joins, incorrect averages, or presenting speculation as fact. Foundations: GAISE and data analysis design principles [1](#ref-1) [2](#ref-2).
 
 ### R2. Methodology (20)
+
+Methodology evaluates how the analyst answers the question: formulation, strategy, method selection and appropriate checks. Complexity earns no credit by itself; suitability does.
 
 | ID | Criterion | Weight | Evidence |
 | --- | --- | ---: | --- |
@@ -55,8 +80,11 @@ Behavioral scoring anchors：
 | Method appropriateness | Invalid method | Clearly unsuitable | Suitable but insufficient | Appropriate methods | Fully suited to task and data without redundancy |
 | Analytical rigor | Serious misuse | Key assumptions ignored | Basic execution correct | Necessary conditions met | Task-proportionate validation and robustness checks |
 
+Typical defects: causal claims from correlation, missing baselines, and irrelevant statistical complexity. Simple sufficient methods can earn full credit. Foundations: GAISE, design principles and InsightBench [1](#ref-1) [2](#ref-2) [3](#ref-3).
 
 ### R3. Insight (25)
+
+Insight measures the valid information value created by analysis. It is distinct from methodology: a sound method may yield little insight, while a simple comparison may reveal something important. Only supported findings earn insight credit.
 
 | ID | Criterion | Weight | Evidence |
 | --- | --- | ---: | --- |
@@ -74,8 +102,11 @@ Behavioral scoring anchors：
 | Non-obviousness | No valid information | Repeats known facts | Some new information | Meaningful latent patterns | Important valid non-obvious insights |
 | Practical significance | Irrelevant or misleading | Limited value | Some practical value | Clearly valuable to goal | Materially improves understanding or decisions |
 
+Typical defects: restating charts, reporting only extrema, missing important structure, or producing irrelevant facts. Novelty is not mandatory for simple tasks; applicability is fixed in advance. Foundations: GAISE synthesis and InsightBench [1](#ref-1) [3](#ref-3).
 
 ### R4. Narrative (15)
+
+Narrative assesses whether readers can understand the conclusions, evidence and implications. A report should organize evidence around the question rather than recount every analytical step.
 
 | ID | Criterion | Weight | Evidence |
 | --- | --- | ---: | --- |
@@ -93,8 +124,11 @@ Behavioral scoring anchors：
 | Clarity and conciseness | Incomprehensible | Obscure | Readable | Clear and accurate | Efficient information density |
 | Actionability | Wrong advice | Generic advice | Some useful guidance | Specific grounded advice | Clear priorities, conditions or validation steps |
 
+Typical defects: buried conclusions, disconnected sections and unsupported generic advice. Foundations: GAISE verbal presentation, clarity and InsightBench [1](#ref-1) [2](#ref-2) [3](#ref-3).
 
 ### R5. Visualization (15)
+
+Visualization is an analytical communication medium, not decoration. Charts must fit the task, encode data accurately and communicate findings clearly. Twelve of fifteen points concern fit, integrity and effectiveness; three concern visual design.
 
 | ID | Criterion | Weight | Evidence |
 | --- | --- | ---: | --- |
@@ -112,10 +146,9 @@ Behavioral scoring anchors：
 | Visual effectiveness | Fails to communicate | High comprehension cost | Readable | Clear focus | Efficiently communicates key findings |
 | Visual design | Unreadable | Obvious design defects | Usable | Attractive and readable | Coherent professional and accessible |
 
+Typical defects: pie charts for trends, misleading truncated bar baselines and inconsistent chart values. Foundations: GAISE visual presentation and Munzner's design theory [1](#ref-1) [5](#ref-5).
 
-Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, proficient, and fully appropriate for the task. Criterion-specific evidence and task requirements determine ratings; generic labels alone do not establish a score.
-
-## What makes an insight valuable?
+## 03. What makes analysis valuable?
 
 ![From observation to explanation and validation](/blog/images/ava-rubric/depth.svg)
 
@@ -125,7 +158,7 @@ In a synthetic sales example, total sales fall from 100k to 85k. Online sales fa
 
 Simple methods can earn full credit when they adequately answer the question.
 
-## Scoring and quality gates
+## 04. Scoring rules
 
 Multiply each criterion weight by its rating divided by four. Normalize applicable weights to 100. Fix applicability before evaluation. Missing required content receives zero; unavailable evidence is marked unverifiable. Publish coverage and bounds rather than an official total when verification is incomplete.
 
@@ -138,7 +171,7 @@ Multiply each criterion weight by its rating divided by four. Normalize applicab
 
 Let A be applicable criteria, w the weight and r the rating. Raw score = 100 × Σ(w × r / 4) / Σ(w), with both sums over A. For unverifiable criteria, calculate bounds using possible ratings 0–4 and disclose verified weight divided by applicable weight.
 
-### Independent quality gates
+## 05. Independent quality gates
 
 | Confirmed defect | Score cap |
 | --- | ---: |
@@ -151,7 +184,7 @@ Let A be applicable criteria, w the weight and r the rating. Raw score = 100 × 
 
 Apply the lowest confirmed cap.
 
-## Scoring example
+## 06. Scoring example
 
 Consider an illustrative sales diagnosis report. Assume all criteria within each dimension receive ratings of 4, 3, 3, 3 and 2 respectively, with full applicability and verification.
 
@@ -166,9 +199,9 @@ Consider an illustrative sales diagnosis report. Assume all criteria within each
 
 With no confirmed quality gate, the final score is 77.5. If a core computational error invalidates the conclusion, reassess affected criteria and cap the final score at 49. This is an illustrative calculation, not a measured result.
 
-## Version and scope
+## Scope
 
-AVA Rubric 1.0 is a literature-informed specification for open-ended analysis reports. It does not reward unnecessary complexity or require recommendations for every task. Weights and gates are not yet empirically calibrated; this article makes no claim of a deployed evaluator or measured benchmark results.
+AVA Rubric 1.0 is a literature-informed specification for open-ended reports. Weights and gates have not been empirically calibrated; examples are illustrative.
 
 ## References
 
