@@ -40,6 +40,34 @@ await ava.source({
 | `password` | `string`     | No       | Database password; omitted if not supplied. |
 | `ssh`      | `SSHOptions` | No       | Optional [SSH tunnel](#ssh-options).        |
 
+## StarRocks
+
+<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> is a high-performance analytical (OLAP) database. It speaks the MySQL wire protocol, so AVA connects to it through the MySQL source.</p>
+
+```typescript
+await ava.source({
+  type: 'starrocks',
+  options: {
+    host: 'localhost',
+    port: 9030,
+    database: 'analytics',
+    user: 'reader',
+    password: process.env.STARROCKS_PASSWORD,
+  },
+});
+```
+
+| Field      | Type         | Required | Meaning / default                           |
+| ---------- | ------------ | -------- | ------------------------------------------- |
+| `host`     | `string`     | Yes      | FE node hostname.                           |
+| `port`     | `number`     | No       | FE MySQL-protocol query port. Default: `9030`. |
+| `database` | `string`     | Yes      | Database to expose.                         |
+| `user`     | `string`     | No       | Database user; omitted if not supplied.     |
+| `password` | `string`     | No       | Database password; omitted if not supplied. |
+| `ssh`      | `SSHOptions` | No       | Optional [SSH tunnel](#ssh-options).        |
+
+> StarRocks accepts `START TRANSACTION` but not the `READ ONLY` modifier. The `starrocks` source therefore disables the underlying driver's read-only transaction statements automatically, so no extra configuration is required.
+
 ## seekdb
 
 <p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> is a search database developed by the OceanBase team that combines vector search, full-text search, and relational queries.</p>
