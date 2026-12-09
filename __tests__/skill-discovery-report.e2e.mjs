@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { discover, kinds } from '../skills/ava/scripts/discover.mjs';
 import { discoveryPage, figureColors } from '../skills/ava/scripts/insight-view.mjs';
 import { createDraft, verifyDraft } from '../skills/ava/scripts/insight-draft.mjs';
-import { recordQuery, renderReport, queryIndex } from '../skills/ava/scripts/report.mjs';
+import { recordQuery, writeEvidence, queryIndex } from '../skills/ava/scripts/evidence.mjs';
 
 const rows = [
   ['2026-04', 'Billing', 800, 720],
@@ -334,7 +334,7 @@ test('detectors exercise daily patterns, paired measures, group shape and count 
   assert.equal(new Set(kinds).size, kinds.length);
 });
 
-test('render rechecks edited drafts, checked notes and content-addressed evidence; output has offline components', async (t) => {
+test('evidence export rechecks edited drafts, checked notes and content-addressed queries', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'ava-discovery-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const evidence = join(root, 'evidence'),
@@ -364,13 +364,12 @@ test('render rechecks edited drafts, checked notes and content-addressed evidenc
     },
   ];
   draft.sections[0].headlineNote = 0;
-  const spec = join(root, 'draft.json'),
-    output = join(root, 'report.html');
-  const render = async (d) => {
+  const spec = join(root, 'draft.json');
+  const output = join(root, 'evidence.html');
+  const dataOutput = join(root, 'evidence.json');
+  const write = async (d) => {
     await writeFile(spec, JSON.stringify(d));
-    return renderReport({ evidence, spec, output }, () => {
-      assert.fail('Discovery rendering does not invoke AVA viz.');
-    });
+    return writeEvidence({ evidence, spec, output });
   };
   for (const [alter, pattern] of [
     [(d) => (d.sections[0].claim = 'The rate rose 22 pp.'), /claim differs/],
@@ -383,26 +382,21 @@ test('render rechecks edited drafts, checked notes and content-addressed evidenc
   ]) {
     const bad = structuredClone(draft);
     alter(bad);
-    await assert.rejects(render(bad), pattern);
+    await assert.rejects(write(bad), pattern);
     await assert.rejects(access(output));
-    await assert.rejects(access(join(root, 'report.json')));
+    await assert.rejects(access(dataOutput));
   }
-  const out = await render(draft);
-  assert.equal(out.staticChartCount, draft.sections.length);
-  assert.equal(out.interactiveChartCount, 0);
-  assert.deepEqual(out.chartErrors, []);
+  const out = await write(draft);
+  assert.deepEqual(out, { output, dataOutput, queryCount: 2 });
   const html = await readFile(output, 'utf8');
-  assert.match(html, /<svg/);
-  assert.match(html, /class="kpi"/);
-  assert.match(html, /<mark>/);
-  assert.match(html, /class="bars"/);
-  assert.doesNotMatch(html, /<table>|Explore interactively|View plotted values|gpt-vis/);
-  const prior = JSON.parse(await readFile(join(root, 'report.json'), 'utf8'));
+  assert.match(html, /href="evidence.json"/);
+  assert.match(html, /SELECT \* FROM recorded_scope/);
+  assert.doesNotMatch(html, /<svg|<canvas|<script/);
+  const prior = JSON.parse(await readFile(dataOutput, 'utf8'));
   assert.equal(prior.summary, draft.sections[0].notes[0].text);
-  assert.ok(html.includes('<p id="lead-finding" class="lead">' + prior.summary + '</p>'));
-  assert.ok(html.includes('<p class="figure-note">' + draft.sections[0].claim));
-  assert.ok(html.includes('Did staffing levels change?</strong> The data has no record of &lt;staffing&gt;.'));
-  assert.deepEqual(prior.charts, []);
+  assert.ok(html.includes(prior.summary));
+  assert.ok(html.includes(draft.sections[0].claim));
+  assert.ok(html.includes('Did staffing levels change? The data has no record of &lt;staffing&gt;.'));
   assert.deepEqual(prior.questions, verifyDraft(draft, available).questions);
   assert.deepEqual(prior.limitations, ['Did staffing levels change? ' + limitation]);
   assert.deepEqual(
@@ -412,10 +406,15 @@ test('render rechecks edited drafts, checked notes and content-addressed evidenc
       ...figure,
     }))
   );
-  assert.ok(html.includes('linear-gradient(') && !html.includes('/* AVA_REPORT_STYLE */'));
   assert.equal(prior.queries.length, 2);
   assert.deepEqual(prior.discoveryDraft, draft);
-  await assert.rejects(render(draft), /EEXIST/);
+  await assert.rejects(write(draft), /EEXIST/);
+  const conflictingOutput = join(root, 'taken.html');
+  const existingData = join(root, 'taken.json');
+  await writeFile(existingData, 'previous evidence');
+  await assert.rejects(writeEvidence({ evidence, spec, output: conflictingOutput }), /EEXIST/);
+  await assert.rejects(access(conflictingOutput));
+  assert.equal(await readFile(existingData, 'utf8'), 'previous evidence');
   const broken = JSON.parse(await readFile(raw.evidenceOutput, 'utf8'));
   broken.result.data[0].volume = 12;
   await writeFile(raw.evidenceOutput, JSON.stringify(broken));

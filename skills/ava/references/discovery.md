@@ -1,13 +1,13 @@
 # Automatic discovery, ranking and checked drafts
 
-Use this workflow for an open investigation or an evidence-backed report. A direct lookup still ends with its scoped answer. The commands below use Node.js 22.13+ and the skill's `scripts/report.mjs`. Set `REPORT` to its absolute path. Run from the task directory.
+Use this workflow for an open investigation or an evidence-backed report. A direct lookup still ends with its scoped answer. The commands below use Node.js 22.13+ and the skill's `scripts/evidence.mjs`. Set `EVIDENCE` to its absolute path. Run from the task directory.
 
 ## Prepare the evidence once
 
 Use the relevant playbook to choose a meaningful measure, population, and grain. Record a query which returns one row per group, period, or group × period. Include real denominators for rates, disjoint components for amounts, and comparable snapshots for levels. For a wide source, produce the needed long-form comparison in SQL. Keep groups and periods with unknown measures as null. A missing row has unknown value. A known zero requires an explicit row. State the population and filters in `scope`.
 
 ```sh
-node "$REPORT" query "$DATASET_ID" --dsl scoped.sql --source tickets.csv --evidence evidence --max-rows 10000
+node "$EVIDENCE" query "$DATASET_ID" --dsl scoped.sql --source tickets.csv --evidence evidence --max-rows 10000
 ```
 
 Copy its `queryId` into the plan. Check the scope in SQL before scanning. The scanner rejects truncated, empty and duplicate-cell inputs. Aggregate a large table to the comparison grain in SQL before the response limit applies. The scanner treats labels and source values as data.
@@ -36,7 +36,7 @@ Choose `amount` for additive totals, `level` for nonadditive measurements, or `r
 ## Discover, rank and investigate
 
 ```sh
-node "$REPORT" discover --evidence evidence --spec plan.json --output draft.json
+node "$EVIDENCE" discover --evidence evidence --spec plan.json --output draft.json
 ```
 
 One scan runs all applicable detectors over the recorded inputs. Read `ranked` for the full candidate set and `coverage` for which observations support it. `primaryInput` identifies the outcome that should lead the report. The initial draft skips repeated headlines and identical figures. Its selections are editable, and the catalog retains the original scores. If two populations share a metric name, label the scope in the metric when readers must distinguish them.
@@ -52,7 +52,7 @@ Write each material question in the plan and name the input IDs that can answer 
 ]
 ```
 
-With `questions`, `discover` proposes one eligible finding per question in plan order, with the strongest eligible pattern from `primaryInput` first when supplied. Review each answer and keep distinct evidence where it changes the interpretation. `check` and `render` require a selected finding that matches each question's inputs and kinds, or an `unanswered` entry in the draft such as `{"drivers": "Historic queue volumes are unavailable, so within-queue rates and shifts in queue mix cannot be separated."}`. An empty `inputs` array is valid for a question with no measurable input. A plain `observed-range` finding is eligible only if named in `kinds`. The delivered report includes any evidence gaps. Without `questions`, the initial draft uses up to three ranked findings.
+With `questions`, `discover` proposes one eligible finding per question in plan order, with the strongest eligible pattern from `primaryInput` first when supplied. Review each answer and keep distinct evidence where it changes the interpretation. `check` and `write` require a selected finding that matches each question's inputs and kinds, or an `unanswered` entry in the draft such as `{"drivers": "Historic queue volumes are unavailable, so within-queue rates and shifts in queue mix cannot be separated."}`. An empty `inputs` array is valid for a question with no measurable input. A plain `observed-range` finding is eligible only if named in `kinds`. The evidence file includes any unanswered questions and their limitations. Without `questions`, the initial draft uses up to three ranked findings.
 
 If a question has candidates but none offer a useful answer, choose a more decisive comparison and run `discover` again. Candidate scores prioritize patterns within the prepared inputs. Covering the report's questions still depends on choosing suitable inputs, windows and denominators.
 
@@ -71,7 +71,7 @@ The score is a screening priority on a 0–100 scale: `round(100 × impact × (0
 
 The rate decomposition uses the mean of the endpoint weights for within-group changes and the mean endpoint rates for changes in group weights. Publish it only when both sets of rates exist and the contributions reconcile. A local turn or two-bin peak is a lead to investigate. A split selected by maximizing the difference in segment means can also reflect a smooth trend. Pearson and rank correlation describe paired observations within the stated scope.
 
-Choose the main finding, its context, and a comparison that tests its explanation. Reorder or remove entries in `sections`, or copy another `{findingId, claim}` from the catalog (use its `id` as `findingId`). For a new breakdown, record its SQL, add it to the plan and rediscover into a new draft. For a short answer in chat, use the verified evidence without generating HTML.
+Choose the main finding, its context, and a comparison that tests its explanation. Reorder or remove entries in `sections`, or copy another `{findingId, claim}` from the catalog (use its `id` as `findingId`). For a new breakdown, record its SQL, add it to the plan and rediscover into a new draft. For a short answer in chat, use the verified evidence directly.
 
 ## Attach an independently checked interpretation
 
@@ -103,13 +103,13 @@ When a different population, denominator, or exclusion tests the main interpreta
 
 The two labels identify the baseline and alternative, in that order. The paired view draws both on a common axis and reports each endpoint change even when their directions agree. Overlapping populations are kept separate. An unobserved endpoint prevents a comparison. Plot the *same subject and metric* under both definitions. A total amount and an average ticket warrant separate views.
 
-## Check and render the same draft
+## Check and save evidence
 
 ```sh
-node "$REPORT" check --evidence evidence --spec draft.json
-node "$REPORT" render --evidence evidence --spec draft.json --output report.html
+node "$EVIDENCE" check --evidence evidence --spec draft.json
+node "$EVIDENCE" write --evidence evidence --spec draft.json --output evidence.html
 ```
 
-Both commands recompute the findings and their order from the content-addressed evidence, compare the saved catalog and every selected claim, and validate each note and its Boolean assertion. Stale catalogs, changed values in claims, unknown or repeated findings, and unsupported notes stop delivery. Correct the query, plan or selection and check again. Keep the topic title descriptive. The check covers the structured draft and its evidence. Review the meaning of the SQL, the choice of scope, causality and the reading order yourself.
+Both commands recompute the findings from saved queries and verify the selected claims, notes and Boolean assertions against the evidence. Correct the query, plan or selection when a check fails. The HTML and matching JSON record the findings, query results and evidence gaps. Keep the draft and query JSON to repeat the check or revise a finding later.
 
-The offline page shows a headline, headline metrics and one annotated figure per selected finding. Trend plots label observed endpoints and mark the period or change that supports the finding. Comparison lines use directly labeled endpoints and retain gaps for missing observations. Bars give the category and value directly, including the sign for contributions. Inspect the page at the delivery width. Keep the matching report JSON, which contains exact figure values in `figures`, plus the draft and the query evidence. For follow-ups, reuse the saved draft, edit the selection or evidence-backed notes, and render to a new path. A material change to the scope or focus requires a fresh scan.
+When the user asks for a report or a chart, use these findings and the [visualization guide](visualization.md) to compose the requested artifact. Match each visible chart and annotation to the scoped evidence.

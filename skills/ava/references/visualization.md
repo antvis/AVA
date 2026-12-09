@@ -2,7 +2,33 @@
 
 **Start with the finding.** Write the comparison in one sentence, pick a view below, and mark the observation that supports it. Use the chart title to tell the reader what to look for. If a value or table answers the question on its own, use it directly.
 
-The [discovery report](discovery.md#check-and-render-the-same-draft) renders the selected findings as headline metrics and annotated figures that read without interaction. Exact plotted values are available in the report JSON. Use the native options below for standalone charts and custom reports.
+Use the [checked discovery evidence](discovery.md#check-and-save-evidence) to choose what the figure should show. Bind each chart to the relevant saved query and inspect the final display at the requested size.
+
+## Default data report style
+
+Use Google style for reader-facing reports by default. Use a white page, Roboto or a system sans-serif, dark text and restrained gray dividers. Give the headline and key findings a clear hierarchy and leave room around charts. Use blue for links or a small reading cue. Follow an explicit style or template supplied by the user.
+
+Use [ColorBrewer Set3](https://colorbrewer2.org/?n=8&scheme=Set3&type=qualitative) for categorical marks. Keep each category's swatch consistent across figures. Use the Set3 swatches for fills and darker outlines, direct labels or line patterns for fine marks against white. For GPT-Vis charts in the report, set `config.theme` using the light base and the palette below.
+
+```json
+{
+  "id": "ava-google-set3",
+  "label": "Google style with Set3",
+  "baseTheme": "light",
+  "tokens": {
+    "colorDefault": "#8dd3c7",
+    "colorBackground": "#ffffff",
+    "colorSurface": "#ffffff",
+    "colorText": "#202124",
+    "colorTextSecondary": "#5f6368",
+    "colorStroke": "#dadce0",
+    "fontFamily": "Roboto, Arial, 'PingFang SC', sans-serif",
+    "category10": ["#8dd3c7", "#ffffb3", "#bebada", "#fb8072", "#80b1d3", "#fdb462", "#b3de69", "#fccde5"]
+  }
+}
+```
+
+This product includes color specifications and designs developed by Cynthia Brewer. Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University. [Palette license](https://colorbrewer2.org/export/LICENSE.txt)
 
 ## Choose the comparison the reader should see
 
@@ -51,11 +77,7 @@ Put the selected object in `config.annotations`. Choose one primary cue. Paramet
 }
 ```
 
-For a standalone chart, validate with `ava viz --spec @chart.json` and write the HTML with `ava viz --spec @chart.json --output chart.html`. For a [bundled report](reports.md#assemble-a-report), bind the same rows with `chartFields`. Use `chartConfigField` for a recorded single-row object such as a histogram's raw-number array inside `{ "data": [...] }`. The report renderer supplies data and the chart container.
-
-Reports use the eight-class Set3 palette on a cream canvas. Use the original colors for category fills. Thin lines and annotations also use darker outlines and direct labels so pastel colors remain distinct at narrow widths. Signed comparisons keep a zero line, with mint for gains and coral for offsets. Keep each group’s color consistent across views. A user-specified theme takes precedence. For a custom theme, use `baseTheme` and `tokens` for shared choices such as `category10` and `fontFamily`. [ColorBrewer Set3](https://colorbrewer2.org/?n=8&scheme=Set3&type=qualitative)
-
-This product includes color specifications and designs developed by Cynthia Brewer. Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University. [Palette license](https://colorbrewer2.org/export/LICENSE.txt)
+Validate standalone charts with `ava viz --spec @chart.json` and write the HTML with `ava viz --spec @chart.json --output chart.html`. Reuse the saved query rows for charts that support a report. Keep each group’s color consistent across views. For a requested theme, use `baseTheme` and `tokens` for common settings such as `category10` and `fontFamily`.
 
 Preview at delivery width. Verify the named mark, runner-up or reference, labels, and units against the recorded result. If rendering fails, report it and provide the verified values.
 
@@ -70,7 +92,7 @@ Use these types with `ava viz`. Values must be finite numbers. AVA fills in `con
 | `scatter`, `histogram`, `boxplot`, `violin` | Scatter rows use `x, y` and optional `group`. Histogram takes a flat array of raw numbers. Boxplot and violin take repeated `category, value` rows. |
 | `radar`, `treemap`, `sankey`, `venn`, `word-cloud` | Respectively `name, value[, group]`; `name, value[, children]`; `source, target, value`; `sets, value`; `text, value`. |
 | `liquid`, `dual-axes` | A top-level `percent` in [0, 1]; or ordered `categories` with `series` of type `line` or `column` and aligned numeric `data`. Label each series' units. |
-| `table`, `summary` | Table uses the original rows. Standalone `summary` takes GPT-Vis summary text as its entire `config`. In a bundled report use the report's `summary` field for prose. |
+| `table`, `summary` | Table uses the original rows. Standalone `summary` takes GPT-Vis summary text as its entire `config`. |
 
 ## Annotation support in GPT-Vis 1.4.1
 

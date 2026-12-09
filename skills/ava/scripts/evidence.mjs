@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Report assembly; upstream attribution and MIT terms are in ../assets/LICENSE.
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { access, mkdir, open, readFile, readdir, rm } from 'node:fs/promises';
@@ -7,7 +6,6 @@ import { basename, delimiter, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createDraft, verifyDraft, workflow } from './insight-draft.mjs';
-import { discoveryPage, modernReportTheme } from './insight-view.mjs';
 
 const check = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -24,7 +22,7 @@ function validateResult(result) {
     result.schema.every((column) => object(column) && text(column.name)),
     'Invalid result schema.'
   );
-  check(result.data.every(object), 'Report queries must return rows as objects.');
+  check(result.data.every(object), 'Queries must return rows as objects.');
   check(result.truncated === undefined || result.truncated === true, 'Invalid truncation flag.');
 }
 
@@ -43,9 +41,14 @@ function validateEvidence(record) {
 async function writeNew(path, value) {
   const file = await open(path, 'wx', 0o600);
   try {
-    await file.writeFile(value);
-  } finally {
-    await file.close();
+    try {
+      await file.writeFile(value);
+    } finally {
+      await file.close();
+    }
+  } catch (error) {
+    await rm(path);
+    throw error;
   }
 }
 
@@ -148,70 +151,31 @@ function evidenceValue(query, { field, rowIndex = 0 }, label) {
   return query.result.data[rowIndex]?.[field];
 }
 
-function bindReportText(report, get) {
+function bindEvidenceText(evidence, get) {
   const facts = new Map();
-  for (const [id, binding] of Object.entries(report.facts ?? {})) {
-    check(/^[a-z][a-z0-9_-]{0,63}$/.test(id) && object(binding), `Invalid report fact: ${id}.`);
+  for (const [id, binding] of Object.entries(evidence.facts ?? {})) {
+    check(/^[a-z][a-z0-9_-]{0,63}$/.test(id) && object(binding), `Invalid evidence fact: ${id}.`);
     const value = evidenceValue(get(binding.queryId), binding, `Fact ${id}`);
     check(numeric(value) || text(value), `Fact ${id} must reference a number or nonempty text.`);
     facts.set(id, String(value));
   }
 
   const templates = {
-    title: report.title,
-    summary: report.summary,
-    sections: Object.fromEntries(report.sections.map(({ id, conclusion }) => [id, conclusion])),
+    title: evidence.title,
+    summary: evidence.summary,
+    sections: Object.fromEntries(evidence.sections.map(({ id, conclusion }) => [id, conclusion])),
   };
   let used = false;
   const bind = (value) =>
     value.replace(/\{\{fact:([a-z][a-z0-9_-]*)\}\}|\{\{fact:/g, (_, id) => {
-      check(id && facts.has(id), `Unknown or invalid report fact: ${id ?? '(malformed token)'}.`);
+      check(id && facts.has(id), `Unknown or invalid evidence fact: ${id ?? '(malformed token)'}.`);
       used = true;
       return facts.get(id);
     });
-  report.title = bind(report.title);
-  report.summary = bind(report.summary);
-  for (const section of report.sections) section.conclusion = bind(section.conclusion);
+  evidence.title = bind(evidence.title);
+  evidence.summary = bind(evidence.summary);
+  for (const section of evidence.sections) section.conclusion = bind(section.conclusion);
   return used ? templates : undefined;
-}
-
-function bindChart(section, query) {
-  const { chart, chartFields, chartConfigField } = section;
-  check(chart || (chartFields === undefined && chartConfigField === undefined), 'Chart bindings require chart.');
-  if (!chart) return;
-  check(text(chart.chartType) && object(chart.config), 'Chart requires chartType and config.');
-  check(
-    !['data', 'categories', 'series', 'percent'].some((key) => Object.hasOwn(chart.config, key)),
-    'Chart data must come from query evidence.'
-  );
-  check(chartFields === undefined || chartConfigField === undefined, 'Use chartFields or chartConfigField, not both.');
-  const columns = new Set(query.result.schema.map((column) => column.name));
-  if (chartFields !== undefined)
-    check(object(chartFields) && Object.keys(chartFields).length, 'chartFields must be a nonempty mapping.');
-  for (const name of chartFields !== undefined
-    ? Object.values(chartFields)
-    : chartConfigField !== undefined
-    ? [chartConfigField]
-    : []) {
-    check(text(name) && columns.has(name), `Unknown query column: ${name}. Available: ${[...columns].join(', ')}.`);
-  }
-  if (!query.result.data.length) return;
-  let bound = { data: query.result.data };
-  if (chartFields !== undefined) {
-    bound = {
-      data: query.result.data.map((row) =>
-        Object.fromEntries(Object.entries(chartFields).map(([native, name]) => [native, row[name]]))
-      ),
-    };
-  }
-  if (chartConfigField !== undefined) {
-    check(
-      query.result.data.length === 1 && object(query.result.data[0][chartConfigField]),
-      'chartConfigField requires one row containing a config object.'
-    );
-    bound = query.result.data[0][chartConfigField];
-  }
-  return { chartType: chart.chartType, config: { ...chart.config, ...bound } };
 }
 
 function evidenceBindings({ facts = {}, metrics = [], sections }) {
@@ -225,8 +189,8 @@ function evidenceBindings({ facts = {}, metrics = [], sections }) {
     .join('\n');
 }
 
-function prepareReport(spec, previous, available) {
-  check(object(spec), 'Report spec must be an object.');
+function prepareEvidence(spec, previous, available) {
+  check(object(spec), 'Evidence spec must be an object.');
   const previousText = previous?.textTemplates;
   const sections = new Map(
     (previous?.sections ?? []).map((section) => [
@@ -245,7 +209,7 @@ function prepareReport(spec, previous, available) {
     seen.add(section.id);
     sections.set(section.id, section);
   }
-  const report = {
+  const evidence = {
     metrics: [],
     definitions: [],
     limitations: [],
@@ -260,15 +224,15 @@ function prepareReport(spec, previous, available) {
       (previous?.facts === undefined || object(previous.facts)) && (spec.facts === undefined || object(spec.facts)),
       'facts must map IDs to query bindings.'
     );
-    report.facts = { ...previous?.facts, ...spec.facts };
+    evidence.facts = { ...previous?.facts, ...spec.facts };
   }
   check(
-    text(report.title) && text(report.summary) && report.sections.length,
-    'Report requires title, summary and at least one section.'
+    text(evidence.title) && text(evidence.summary) && evidence.sections.length,
+    'Evidence spec requires title, summary and at least one section.'
   );
   for (const key of ['definitions', 'limitations'])
-    check(Array.isArray(report[key]) && report[key].every(text), `${key} must contain strings.`);
-  check(Array.isArray(report.metrics), 'metrics must be an array.');
+    check(Array.isArray(evidence[key]) && evidence[key].every(text), `${key} must contain strings.`);
+  check(Array.isArray(evidence.metrics), 'metrics must be an array.');
   const queries = new Map();
   const get = (id) => {
     check(queryIdPattern.test(id) && available.has(id), `Unknown queryId: ${id}. Use the saved evidence index.`);
@@ -276,7 +240,7 @@ function prepareReport(spec, previous, available) {
     queries.set(id, query);
     return query;
   };
-  for (const metric of report.metrics) {
+  for (const metric of evidence.metrics) {
     const query = get(metric.queryId);
     check(text(metric.label) && text(metric.field), 'Metrics require label and field.');
     metric.rowIndex ??= 0;
@@ -286,193 +250,172 @@ function prepareReport(spec, previous, available) {
       `Metric ${metric.label} must reference a finite number.`
     );
   }
-  check(report.checks === undefined || Array.isArray(report.checks), 'checks must be an array.');
+  check(evidence.checks === undefined || Array.isArray(evidence.checks), 'checks must be an array.');
   const failures = [];
-  for (const assertion of report.checks ?? []) {
-    check(object(assertion) && text(assertion.label), 'Each report check needs a label and query binding.');
+  for (const assertion of evidence.checks ?? []) {
+    check(object(assertion) && text(assertion.label), 'Each check needs a label and query binding.');
     const value = evidenceValue(get(assertion.queryId), assertion, `Check ${assertion.label}`);
     if (value !== true) failures.push(assertion.label);
   }
-  check(!failures.length, `Report checks did not return true: ${failures.join('; ')}.`);
+  check(!failures.length, `Checks did not return true: ${failures.join('; ')}.`);
 
-  const plans = [];
-  const chartErrors = [];
-  for (const [index, section] of report.sections.entries()) {
+  for (const section of evidence.sections) {
     check(text(section.question) && text(section.conclusion), 'Sections require question and conclusion.');
-    const query = get(section.queryId);
-    const chart = bindChart(section, query);
-    if (!section.chart) continue;
-    if (query.result.truncated || !chart) {
-      chartErrors.push({
-        section: index + 1,
-        message: query.result.truncated
-          ? '查询结果已截断，暂不绘图；请获取完整聚合结果。'
-          : '查询没有返回数据，暂不绘图。',
-      });
-    } else plans.push({ section: index + 1, spec: chart });
+    get(section.queryId);
   }
-  const textTemplates = bindReportText(report, get);
+  const textTemplates = bindEvidenceText(evidence, get);
   if (previous?.checks?.length && spec.checks === undefined) {
-    check(evidenceBindings(previous) === evidenceBindings(report), 'Report evidence changed. Supply updated checks.');
+    check(evidenceBindings(previous) === evidenceBindings(evidence), 'Evidence bindings changed. Supply updated checks.');
   }
-  return { report, queries: [...queries.values()], plans, chartErrors, textTemplates };
+  const { title, summary, metrics, checks, facts, definitions, limitations } = evidence;
+  return {
+    title,
+    summary,
+    metrics,
+    checks,
+    facts,
+    definitions,
+    limitations,
+    sections: evidence.sections.map(({ id, question, conclusion, queryId }) => ({ id, question, conclusion, queryId })),
+    textTemplates,
+    queries: [...queries.values()],
+  };
 }
 
-export async function renderReport({ evidence, spec, output, previous, template }, invoke = runAVA) {
-  check(
-    text(spec) && text(output) && extname(output).toLowerCase() === '.html',
-    'render requires --spec and a new --output .html path.'
-  );
+const escapeHTML = (value) =>
+  String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
+function evidencePage(data, jsonFilename) {
+  const queryLink = (id) => `<a href="#${escapeHTML(id)}"><code>${escapeHTML(id)}</code></a>`;
+  const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+  const notes = (heading, items) => (items.length ? `<h2>${heading}</h2>${list(items)}` : '');
+  const queries = new Map(data.queries.map((query) => [query.queryId, query]));
+  const sections = data.sections.map(({ question, conclusion, queryId, queryIds = [queryId] }) => `
+    <section>
+      <h3>${escapeHTML(question)}</h3>
+      <p>${escapeHTML(conclusion)}</p>
+      <p>查询 ${queryIds.map(queryLink).join('、')}</p>
+    </section>`);
+  const metrics = (data.metrics ?? []).map(({ label, field, rowIndex, queryId, unit }) => {
+    const value = queries.get(queryId).result.data[rowIndex][field];
+    return `${escapeHTML(label)} ${escapeHTML(value)} ${escapeHTML(unit ?? '')}（${queryLink(queryId)}）`;
+  });
+  const checks = (data.checks ?? []).map(({ label, queryId }) => `${escapeHTML(label)}（${queryLink(queryId)}）`);
+  const records = data.queries.map(({ queryId, datasetId, source, sql, executedAt, result }) => `
+    <section id="${escapeHTML(queryId)}">
+      <h3><code>${escapeHTML(queryId)}</code></h3>
+      <p>数据源 ${escapeHTML(source)} · 数据集 ${escapeHTML(datasetId)} · ${escapeHTML(executedAt)}</p>
+      <details><summary>SQL</summary><pre>${escapeHTML(sql)}</pre></details>
+      <details><summary>查询结果 · ${result.data.length} 行${result.truncated ? '（已截断）' : ''}</summary>
+        <pre>${escapeHTML(JSON.stringify(result, null, 2))}</pre>
+      </details>
+    </section>`);
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>证据</title>
+<style>
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #202124; font: 1rem/1.6 system-ui, sans-serif; }
+  h3 { overflow-wrap: anywhere; }
+  section { border-top: 1px solid #dadce0; padding: .5rem 0 1rem; }
+  details { margin-bottom: .5rem; }
+  pre { overflow: auto; background: #f5f5f5; padding: .75rem; }
+  code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>证据</h1>
+  ${data.title ? `<p>${escapeHTML(data.title)}</p>` : ''}
+  <p><a href="${encodeURIComponent(jsonFilename)}" download>下载证据 JSON</a></p>
+  ${data.summary ? `<p>${escapeHTML(data.summary)}</p>` : ''}
+  ${sections.length ? `<h2>结论与依据</h2>${sections.join('')}` : ''}
+  ${notes('指标', metrics)}
+  ${notes('已通过的核验', checks)}
+  ${notes('口径', (data.definitions ?? []).map(escapeHTML))}
+  ${notes('局限', (data.limitations ?? []).map(escapeHTML))}
+  <h2>查询记录</h2>
+  ${records.join('')}
+</main>
+</body>
+</html>
+`;
+}
+
+export async function writeEvidence({ evidence, spec, output = 'evidence.html', previous }) {
+  check(text(output) && extname(output).toLowerCase() === '.html', 'write requires a new .html output path.');
+  check(text(evidence) || (text(previous) && text(spec)), 'write requires --evidence or both --previous and --spec.');
+  check(!previous || text(spec), '--previous requires --spec.');
   const prior = previous ? await readJSON(previous) : undefined;
-  check(!prior || (Array.isArray(prior.queries) && Array.isArray(prior.sections)), 'Invalid previous report JSON.');
+  check(!prior || (Array.isArray(prior.queries) && Array.isArray(prior.sections)), 'Invalid previous evidence JSON.');
   const available = new Map();
   for (const query of [...(prior?.queries ?? []), ...(evidence ? await queryIndex(evidence) : [])]) {
     available.set(query.queryId, validateEvidence(query));
   }
-  const raw = await readJSON(spec);
-  const isDiscovery = raw.workflow === workflow;
-  check(raw.workflow === undefined || isDiscovery, 'Unknown report workflow.');
-  check(!prior?.discoveryDraft || isDiscovery, 'For a discovery report, revise its saved discoveryDraft.');
-  const verified = isDiscovery ? verifyDraft(raw, available) : undefined;
-  const assembly = verified
-    ? {
+
+  let data = { sections: [], queries: [...available.values()] };
+  if (spec) {
+    const raw = await readJSON(spec);
+    check(object(raw), 'Evidence spec must be an object.');
+    check(raw.workflow === undefined || raw.workflow === workflow, 'Unknown evidence workflow.');
+    check(!prior?.discoveryDraft || raw.workflow === workflow, 'Revise the saved discovery draft.');
+    if (raw.workflow === workflow) {
+      const verified = verifyDraft(raw, available);
+      data = {
         title: raw.plan.title,
         summary: verified.selected[0].headline,
-        limitations: verified.questions.flatMap(({ text, limitation }) =>
-          limitation ? [text + ' ' + limitation] : []
-        ),
-        sections: verified.selected.map((f, i) => ({
-          id: 'finding-' + (i + 1),
-          question: f.headline,
-          conclusion: f.notes.join(' ') || (f.openQuestion ? f.followUp : f.claim),
-          queryId: f.queryId,
-        })),
-      }
-    : raw;
-  const { report, queries, plans, chartErrors, textTemplates } = prepareReport(
-    assembly,
-    verified ? undefined : prior,
-    available
-  );
-  const defaultName = verified ? 'insight-report.html' : 'report.html';
-  const templatePath =
-    template === undefined ? new URL('../assets/' + defaultName, import.meta.url) : resolve(template);
-  const logo = await readFile(new URL('../assets/icon.svg', import.meta.url));
-  let reportTemplate = (await readFile(templatePath, 'utf8')).replace(
-    'src="icon.svg"',
-    () => `src="data:image/svg+xml;base64,${logo.toString('base64')}"`
-  );
-  const themeSlot = '/* AVA_REPORT_STYLE */';
-  const modern = reportTemplate.includes(themeSlot);
-  if (modern) {
-    const css = await readFile(new URL('../assets/report-style.css', import.meta.url), 'utf8');
-    reportTemplate = reportTemplate.replace(themeSlot, () => css);
+        discoveryDraft: raw,
+        sections: verified.selected.map((finding, i) => {
+          const notes = raw.sections[i].notes ?? [];
+          const ids = new Set([finding.queryId, ...notes.flatMap(({ queryId, checkQueryId }) => [queryId, checkQueryId])]);
+          return {
+            id: finding.id,
+            question: finding.headline,
+            conclusion: [finding.claim, ...finding.notes].join(' '),
+            queryId: finding.queryId,
+            queryIds: [...ids],
+          };
+        }),
+        questions: verified.questions,
+        limitations: verified.questions
+          .filter(({ limitation }) => limitation)
+          .map(({ text, limitation }) => `${text} ${limitation}`),
+        figures: verified.selected.map(({ id, figure }) => ({ findingId: id, ...figure })),
+        queries: verified.queries,
+      };
+    } else data = prepareEvidence(raw, prior, available);
   }
-  check(
-    reportTemplate.split('<!-- ARTIFACT_DATA -->').length === 2,
-    'Report template must contain exactly one ARTIFACT_DATA slot.'
-  );
-  if (verified)
-    check(
-      reportTemplate.split('<!-- DISCOVERY_CONTENT -->').length === 2,
-      'Discovery template requires one DISCOVERY_CONTENT slot.'
-    );
+  check(data.queries.length, 'No saved queries to include.');
+  data.generatedAt = new Date().toISOString();
   const destination = resolve(output);
   const dataOutput = destination.slice(0, -extname(destination).length) + '.json';
-  // Reserve both outputs before rendering; collisions never replace existing artifacts.
-  const htmlFile = await open(destination, 'wx', 0o600);
-  let dataFile;
+  const html = evidencePage(data, basename(dataOutput));
+  const json = JSON.stringify(data, null, 2) + '\n';
+  await writeNew(destination, html);
   try {
-    dataFile = await open(dataOutput, 'wx', 0o600);
-    const charts = [];
-    for (const plan of plans) {
-      try {
-        const spec = plan.spec;
-        const chosen =
-          modern && spec.config.theme === undefined
-            ? { ...spec, config: { ...spec.config, theme: modernReportTheme } }
-            : spec;
-        const { config } = await invoke(['viz', '--spec', '-'], JSON.stringify(chosen));
-        check(object(config) && config.type === plan.spec.chartType, 'AVA returned an invalid chart config.');
-        charts.push({ section: plan.section, config });
-      } catch (error) {
-        chartErrors.push({ section: plan.section, message: error.message });
-      }
-    }
-    const payload = {
-      title: report.title,
-      summary: report.summary,
-      metrics: report.metrics,
-      sections: report.sections,
-      definitions: report.definitions,
-      limitations: report.limitations,
-      generatedAt: new Date().toISOString(),
-      queries: verified?.queries ?? queries,
-      charts,
-      chartErrors: chartErrors.sort((a, b) => a.section - b.section),
-    };
-    if (verified) {
-      payload.discoveryDraft = raw;
-      payload.figures = verified.selected.map(({ id, figure }) => ({ findingId: id, ...figure }));
-      if (verified.questions.length) payload.questions = verified.questions;
-      reportTemplate = discoveryPage(reportTemplate, raw, verified);
-    }
-    if (report.facts !== undefined) payload.facts = report.facts;
-    if (report.checks !== undefined) payload.checks = report.checks;
-    if (textTemplates) payload.textTemplates = textTemplates;
-    if (previous) payload.previousReport = basename(previous);
-    const json = JSON.stringify(payload)
-      .replace(/</g, '\\u003c')
-      .replace(/\u2028/g, '\\u2028')
-      .replace(/\u2029/g, '\\u2029');
-    await htmlFile.writeFile(
-      reportTemplate.replace(
-        '<!-- ARTIFACT_DATA -->',
-        () => `<script id="artifact-data" type="application/json">${json}</script>`
-      )
-    );
-    await dataFile.writeFile(JSON.stringify(payload, null, 2));
-    return {
-      output: destination,
-      dataOutput,
-      sectionCount: report.sections.length,
-      queryCount: payload.queries.length,
-      chartCount: verified ? verified.selected.length : charts.length,
-      ...(verified && {
-        staticChartCount: verified.selected.length,
-        interactiveChartCount: 0,
-        verifiedFindingCount: verified.selected.length,
-      }),
-      chartErrors: payload.chartErrors,
-      chartPreviewVerified: false,
-      ...(report.facts !== undefined && { factCount: Object.keys(report.facts).length }),
-      ...(report.checks !== undefined && { checkCount: report.checks.length }),
-    };
+    await writeNew(dataOutput, json);
   } catch (error) {
     await rm(destination);
-    if (dataFile) await rm(dataOutput);
     throw error;
-  } finally {
-    await htmlFile.close();
-    await dataFile?.close();
   }
+  return { output: destination, dataOutput, queryCount: data.queries.length };
 }
 
-const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
+const help = `AVA Skill evidence (Node.js 22.13+, AVA CLI on PATH)
 
-  node report.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence /task/evidence
+  node evidence.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence evidence
       [--max-rows 10000] [--max-result-bytes 1048576]
-  node report.mjs index --evidence /task/evidence
-  node report.mjs discover --evidence /task/evidence --spec plan.json --output draft.json
-  node report.mjs check --evidence /task/evidence --spec draft.json
-  node report.mjs render --evidence /task/evidence --spec report-spec.json --output /task/report-v1.html
-      [--previous /task/report-v0.json] [--template /task/report-template.html]
+  node evidence.mjs index --evidence evidence
+  node evidence.mjs discover --evidence evidence --spec plan.json --output draft.json
+  node evidence.mjs check --evidence evidence --spec draft.json
+  node evidence.mjs write --evidence evidence [--spec draft.json] [--output evidence.html]
+      [--previous evidence-v1.json]
 
-query executes SQL once and saves content-addressed evidence; index lists its metadata.
-render consumes saved results and optionally merges sections by stable id with a previous report.
-Facts such as {{fact:revenue}} are bound to query values, and declared checks must return true before rendering.
-It uses the bundled default layout unless --template selects a task-local customized template.
-It does not rerun queries. Existing output files are never overwritten.
+write exports saved SQL, results and findings as matching HTML and JSON evidence files.
+The default pair is evidence.html and evidence.json. Existing files are never overwritten.
 `;
 
 async function main() {
@@ -482,7 +425,7 @@ async function main() {
     args,
     allowPositionals: true,
     options: Object.fromEntries(
-      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'template', 'max-rows', 'max-result-bytes'].map(
+      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'max-rows', 'max-result-bytes'].map(
         (key) => [key, { type: 'string' }]
       )
     ),
@@ -529,8 +472,10 @@ async function main() {
       result = { verified: true, findingCount: verified.selected.length, queryCount: verified.queries.length };
       if (verified.questions.length) result.questions = verified.questions;
     }
-  } else if (command === 'render') result = await renderReport(values);
-  else throw new Error(`Unknown command: ${command}. Use --help.`);
+  } else if (command === 'write') {
+    check(!positionals.length, 'write accepts named options only.');
+    result = await writeEvidence(values);
+  } else throw new Error(`Unknown command: ${command}. Use --help.`);
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
