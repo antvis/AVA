@@ -6,6 +6,8 @@ import { access, mkdir, open, readFile, readdir, rm } from 'node:fs/promises';
 import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { createDraft, verifyDraft, workflow } from './insight-draft.mjs';
+import { discoveryPage, modernReportTheme } from './insight-view.mjs';
 
 const check = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -327,17 +329,54 @@ export async function renderReport({ evidence, spec, output, previous, template 
   for (const query of [...(prior?.queries ?? []), ...(evidence ? await queryIndex(evidence) : [])]) {
     available.set(query.queryId, validateEvidence(query));
   }
-  const { report, queries, plans, chartErrors, textTemplates } = prepareReport(await readJSON(spec), prior, available);
-  const templatePath = template === undefined ? new URL('../assets/report.html', import.meta.url) : resolve(template);
+  const raw = await readJSON(spec);
+  const isDiscovery = raw.workflow === workflow;
+  check(raw.workflow === undefined || isDiscovery, 'Unknown report workflow.');
+  check(!prior?.discoveryDraft || isDiscovery, 'For a discovery report, revise its saved discoveryDraft.');
+  const verified = isDiscovery ? verifyDraft(raw, available) : undefined;
+  const assembly = verified
+    ? {
+        title: raw.plan.title,
+        summary: verified.selected[0].headline,
+        limitations: verified.questions.flatMap(({ text, limitation }) =>
+          limitation ? [text + ' ' + limitation] : []
+        ),
+        sections: verified.selected.map((f, i) => ({
+          id: 'finding-' + (i + 1),
+          question: f.headline,
+          conclusion: f.notes.join(' ') || (f.openQuestion ? f.followUp : f.claim),
+          queryId: f.queryId,
+        })),
+      }
+    : raw;
+  const { report, queries, plans, chartErrors, textTemplates } = prepareReport(
+    assembly,
+    verified ? undefined : prior,
+    available
+  );
+  const defaultName = verified ? 'insight-report.html' : 'report.html';
+  const templatePath =
+    template === undefined ? new URL('../assets/' + defaultName, import.meta.url) : resolve(template);
   const logo = await readFile(new URL('../assets/icon.svg', import.meta.url));
-  const reportTemplate = (await readFile(templatePath, 'utf8')).replace(
+  let reportTemplate = (await readFile(templatePath, 'utf8')).replace(
     'src="icon.svg"',
     () => `src="data:image/svg+xml;base64,${logo.toString('base64')}"`
   );
+  const themeSlot = '/* AVA_REPORT_STYLE */';
+  const modern = reportTemplate.includes(themeSlot);
+  if (modern) {
+    const css = await readFile(new URL('../assets/report-style.css', import.meta.url), 'utf8');
+    reportTemplate = reportTemplate.replace(themeSlot, () => css);
+  }
   check(
     reportTemplate.split('<!-- ARTIFACT_DATA -->').length === 2,
     'Report template must contain exactly one ARTIFACT_DATA slot.'
   );
+  if (verified)
+    check(
+      reportTemplate.split('<!-- DISCOVERY_CONTENT -->').length === 2,
+      'Discovery template requires one DISCOVERY_CONTENT slot.'
+    );
   const destination = resolve(output);
   const dataOutput = destination.slice(0, -extname(destination).length) + '.json';
   // Reserve both outputs before rendering; collisions never replace existing artifacts.
@@ -348,7 +387,12 @@ export async function renderReport({ evidence, spec, output, previous, template 
     const charts = [];
     for (const plan of plans) {
       try {
-        const { config } = await invoke(['viz', '--spec', '-'], JSON.stringify(plan.spec));
+        const spec = plan.spec;
+        const chosen =
+          modern && spec.config.theme === undefined
+            ? { ...spec, config: { ...spec.config, theme: modernReportTheme } }
+            : spec;
+        const { config } = await invoke(['viz', '--spec', '-'], JSON.stringify(chosen));
         check(object(config) && config.type === plan.spec.chartType, 'AVA returned an invalid chart config.');
         charts.push({ section: plan.section, config });
       } catch (error) {
@@ -363,10 +407,16 @@ export async function renderReport({ evidence, spec, output, previous, template 
       definitions: report.definitions,
       limitations: report.limitations,
       generatedAt: new Date().toISOString(),
-      queries,
+      queries: verified?.queries ?? queries,
       charts,
       chartErrors: chartErrors.sort((a, b) => a.section - b.section),
     };
+    if (verified) {
+      payload.discoveryDraft = raw;
+      payload.figures = verified.selected.map(({ id, figure }) => ({ findingId: id, ...figure }));
+      if (verified.questions.length) payload.questions = verified.questions;
+      reportTemplate = discoveryPage(reportTemplate, raw, verified);
+    }
     if (report.facts !== undefined) payload.facts = report.facts;
     if (report.checks !== undefined) payload.checks = report.checks;
     if (textTemplates) payload.textTemplates = textTemplates;
@@ -386,8 +436,13 @@ export async function renderReport({ evidence, spec, output, previous, template 
       output: destination,
       dataOutput,
       sectionCount: report.sections.length,
-      queryCount: queries.length,
-      chartCount: charts.length,
+      queryCount: payload.queries.length,
+      chartCount: verified ? verified.selected.length : charts.length,
+      ...(verified && {
+        staticChartCount: verified.selected.length,
+        interactiveChartCount: 0,
+        verifiedFindingCount: verified.selected.length,
+      }),
       chartErrors: payload.chartErrors,
       chartPreviewVerified: false,
       ...(report.facts !== undefined && { factCount: Object.keys(report.facts).length }),
@@ -408,6 +463,8 @@ const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
   node report.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence /task/evidence
       [--max-rows 10000] [--max-result-bytes 1048576]
   node report.mjs index --evidence /task/evidence
+  node report.mjs discover --evidence /task/evidence --spec plan.json --output draft.json
+  node report.mjs check --evidence /task/evidence --spec draft.json
   node report.mjs render --evidence /task/evidence --spec report-spec.json --output /task/report-v1.html
       [--previous /task/report-v0.json] [--template /task/report-template.html]
 
@@ -453,6 +510,25 @@ async function main() {
         truncated: result.truncated === true,
       })
     );
+  } else if (command === 'discover' || command === 'check') {
+    check(text(values.evidence) && text(values.spec), 'discover and check require --evidence and --spec.');
+    const available = new Map((await queryIndex(values.evidence)).map((q) => [q.queryId, q]));
+    const spec = await readJSON(values.spec);
+    if (command === 'discover') {
+      check(text(values.output) && extname(values.output) === '.json', 'discover requires a new --output .json file.');
+      const draft = createDraft(spec, available);
+      await writeNew(resolve(values.output), JSON.stringify(draft, null, 2));
+      result = {
+        output: resolve(values.output),
+        candidateCount: draft.ranked.length,
+        selected: draft.sections.map((s) => s.findingId),
+        coverage: draft.coverage,
+      };
+    } else {
+      const verified = verifyDraft(spec, available);
+      result = { verified: true, findingCount: verified.selected.length, queryCount: verified.queries.length };
+      if (verified.questions.length) result.questions = verified.questions;
+    }
   } else if (command === 'render') result = await renderReport(values);
   else throw new Error(`Unknown command: ${command}. Use --help.`);
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

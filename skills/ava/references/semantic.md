@@ -16,6 +16,8 @@ Use user-confirmed or authoritative documented definitions within their applicab
 - Classify the metric before aggregating over time. For a stock such as population or inventory, compare like-for-like snapshots. For a flow such as sales, sum over equivalent complete windows. For a rate, recompute it from its numerator and denominator at the comparison grain.
 - Check completeness on both sides of a comparison. Distinguish an absent period, a null measurement, and a measured zero. If the last period is incomplete, restrict the comparison to equivalent coverage or label the partial period and limit the conclusion. Keep the source period and comparison grain with the recorded result.
 
+Before an important comparison, resolve material quality signals such as an unexpected jump, a repeated total, mixed units, or an incomplete window. Inspect the affected records and reconcile a plausible correction against the source definition. Keep the handling decision, affected scope, and its effect on the result with the evidence. If the signal remains unexplained, retain that uncertainty when interpreting the finding.
+
 ## Resolve and Confirm
 
 ```text

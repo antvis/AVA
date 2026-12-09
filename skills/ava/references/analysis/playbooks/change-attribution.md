@@ -36,7 +36,7 @@ Compare each decomposition with the independently computed change and quantify t
 
 ## Expected Output
 
-State the overall change and period definition, the largest signed contributions, any meaningful offset, and the residual. Show a reconciled waterfall or diverging bars for a single partition and include a table with baseline/current values, denominators, and the drill-down path.
+State the overall change and period definition, the largest signed contributions, any meaningful offset, and the residual. Keep baseline and current values, denominators, and the drill-down path with the evidence. For a report about offsetting contributions, show their direction and magnitude together in a reconciled waterfall or signed bars.
 
 ## Principles
 

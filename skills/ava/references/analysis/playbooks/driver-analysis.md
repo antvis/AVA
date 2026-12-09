@@ -34,7 +34,7 @@ Check whether the signal repeats in an independent period or population and whet
 
 ## Expected Output
 
-Give a short list of supported candidates with relationship direction or shape, pair count, missingness, comparison scope, and relevant stratum results. Show a coefficient matrix or table and the most informative paired scatter or binned response chart. State which hypothesis merits verification and what evidence could test it.
+Give a short list of supported candidates with relationship direction or shape, pair count, missingness, comparison scope, and relevant stratum results. Use a matrix or table when the reader needs to compare several candidate factors. To explain the shape of a relationship, show the paired observations or a binned response with its support. State which hypothesis merits verification and what evidence could test it.
 
 ## Principles
 

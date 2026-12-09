@@ -34,7 +34,7 @@ Use [Anomaly Impact](../methods/anomaly/anomaly-impact.md) to reconcile observed
 
 ## Expected Output
 
-Give the flag dates, reference and bounds, duration, affected segments, and signed baseline-relative gap. Use an observed/baseline line with marked dates, a cell heatmap or signed cell bars, and a supporting table with coverage and baseline support.
+Give the flag dates, reference and bounds, duration, affected segments, and signed baseline-relative gap. Keep coverage and baseline support available for inspection. For a visual explanation, compare the observation with the baseline over time. A heatmap or signed bars can locate the affected cells when that distinction matters.
 
 ## Principles
 

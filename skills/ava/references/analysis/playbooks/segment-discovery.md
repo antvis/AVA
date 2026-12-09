@@ -34,7 +34,7 @@ For a comparison sensitive to strata, follow [Driver Analysis](driver-analysis.m
 
 ## Expected Output
 
-Give each selected group rule, group and comparison sizes, outcome, absolute and relative gaps, and stability across periods. Explain any small-sample screen that affects the priority. Use centered gap bars or a grouped line for comparable-period outcomes. Identify material differences that still need validation.
+Give each selected group rule, group and comparison sizes, outcome, absolute and relative gaps, and stability across periods. Explain any small-sample screen that affects the priority. For a visual comparison, use centered bars to locate the largest gaps or a grouped line to show whether the gaps persist. Identify material differences that still need validation.
 
 ## Principles
 

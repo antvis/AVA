@@ -79,7 +79,7 @@
         margin: 0 auto;
       }
       .report-intro {
-        padding: 36px 40px 22px;
+        padding: clamp(3rem,7vw,6.7rem) 40px 2.7rem;
       }
       h1 {
         margin: 0 0 12px;
@@ -114,7 +114,7 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
         padding: 22px 0;
-        border-radius: 18px;
+        border-radius: 0;
         background: var(--surface);
       }
       .metric {
@@ -193,7 +193,7 @@
        章节、图表、数据表与 SQL
        ----------------------------------------------------------------------- */
       .analysis {
-        padding: 30px 40px 34px;
+        padding: clamp(2.75rem,5vw,4.3rem) 40px;
       }
       .analysis + .analysis {
         border-top: 1px solid var(--line);
@@ -227,8 +227,7 @@
       .panel {
         position: relative;
         padding-top: 56px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
+        border-block: 1px solid var(--line);
         overflow: hidden;
         background: #fff;
       }
@@ -243,7 +242,7 @@
         border: 1px solid var(--line);
         border-radius: 11px;
         background: #fff;
-        box-shadow: 0 2px 8px #00000008;
+        box-shadow: none;
       }
       .view-tabs button {
         border: 0;
@@ -279,8 +278,8 @@
         width: 100%;
         height: 250px;
         border: 0;
-        background: white;
-        border-radius: 8px;
+        background: var(--paper);
+        border-radius: 0;
       }
       .data-count {
         margin: 0;
@@ -368,24 +367,24 @@
         font: inherit;
       }
       .sql-token-keyword {
-        color: #0550ae;
+        color: var(--ink);
         font-weight: 600;
       }
       .sql-token-function {
-        color: #8250df;
+        color: var(--ink);
       }
       .sql-token-string {
-        color: #116329;
+        color: var(--ink);
       }
       .sql-token-number {
-        color: #953800;
+        color: var(--ink);
       }
       .sql-token-comment {
         color: #6e7781;
         font-style: italic;
       }
       .sql-token-identifier {
-        color: #57606a;
+        color: var(--ink);
       }
       .query-id {
         margin: 0;
@@ -476,6 +475,7 @@
         display: block;
         width: 14px;
         height: auto;
+        filter: grayscale(1);
       }
       /* -----------------------------------------------------------------------
        可访问性与状态反馈
@@ -535,7 +535,7 @@
         .metrics {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           padding: 6px 0;
-          border-radius: 15px;
+          border-radius: 0;
         }
         .metric {
           padding: 16px 18px;
@@ -560,7 +560,7 @@
           max-width: 100%;
         }
         .analysis {
-          padding: 26px 22px 28px;
+          padding: 2.25rem 22px;
         }
         .section-label {
           margin-top: 3px;
@@ -572,7 +572,7 @@
           font-size: 13px;
         }
         .panel {
-          border-radius: 15px;
+          border-radius: 0;
         }
         .view-panel {
           min-height: 267px;
@@ -664,6 +664,7 @@
           height: 220px;
         }
       }
+      /* AVA_REPORT_STYLE */
     </style>
   </head>
   <body>
