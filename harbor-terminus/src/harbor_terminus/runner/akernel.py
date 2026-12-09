@@ -24,9 +24,14 @@ def resolve_cli() -> str:
     return str(Path(path).resolve())
 
 
-def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> None:
+def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> int | None:
     # Only task inputs go to the remote agent. Judge references stay on the host.
     config = TaskConfig.model_validate_toml((source / "task.toml").read_text(encoding="utf-8"))
+    memory_override = config.metadata.get("akernel_memory_mb")
+    if memory_override is not None:
+        if type(memory_override) is not int or memory_override < 1:
+            raise ValueError(f"{source / 'task.toml'} requires a positive integer metadata.akernel_memory_mb.")
+        config.environment.memory_mb = memory_override
     artifact_sources = [entry if isinstance(entry, str) else entry.source for entry in config.artifacts]
     if REPORT_PATH not in artifact_sources:
         config.artifacts.append(REPORT_PATH)
@@ -54,6 +59,7 @@ def prepare_task(source: Path, target: Path, skills: tuple[Path, ...]) -> None:
 
     (target / "instruction.md").write_text(instruction + "\n", encoding="utf-8")
     (target / "task.toml").write_text(config.model_dump_toml(), encoding="utf-8")
+    return config.environment.memory_mb
 
 
 # The CLI prints these transitions before its per-Trial sidecars exist.
@@ -113,17 +119,19 @@ async def run_batch(
     tasks_path.mkdir()
     results: dict[int, RemoteResult] = {}
     staged: dict[str, Trial] = {}
+    memory_requests: dict[str, int | None] = {}
     for position, trial in enumerate(batch, 1):
         key = f"{position:06d}-{trial.task.name[:80]}"
         prepared = folder / "staging" / key
         try:
-            prepare_task(trial.task, prepared, trial.skills)
+            memory_mb = prepare_task(trial.task, prepared, trial.skills)
             prepared.rename(tasks_path / key)
         except (OSError, ValueError) as exc:
             shutil.rmtree(prepared, ignore_errors=True)
             results[trial.number] = RemoteResult({}, error=f"Task packaging failed: {exc}")
         else:
             staged[key] = trial
+            memory_requests[key] = config.get("override_memory_mb", memory_mb)
     if not staged:
         return results
 
@@ -142,7 +150,7 @@ async def run_batch(
             status.set_trial(staged[key], phase, remote=dict(remote))
 
     for key in staged:
-        record(key)
+        record(key, requested_memory_mb=memory_requests[key])
 
     def collect_markers() -> None:
         for path in output.glob("*/ant-harbor-meta.json"):

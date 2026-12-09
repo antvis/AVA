@@ -12,5 +12,4 @@ base_url_env = "AKERNEL_BASE_URL"
 api_key_env = "AKERNEL_API_KEY"
 poll_interval = 3
 heartbeat_interval = 5
-override_memory_mb = 8192
 override_storage_mb = 20480

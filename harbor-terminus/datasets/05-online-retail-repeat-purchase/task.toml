@@ -4,6 +4,9 @@ schema_version = "1.4"
 name = "harbor-terminus-research-cases/05-online-retail-repeat-purchase"
 description = "在线零售客户复购与跟进优先级"
 
+[metadata]
+akernel_memory_mb = 8192
+
 [agent]
 timeout_sec = 720.0
 

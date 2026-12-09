@@ -1,11 +1,12 @@
 import json
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from math import ceil
 
-from harbor_terminus.runner.akernel import run_batch
+from harbor_terminus.runner.akernel import prepare_task, run_batch
 from harbor_terminus.scheduler import RunStatus, Trial, limits, plan_batches, recent_durations
 
 
@@ -42,13 +43,35 @@ class AKernelQueueTests(unittest.IsolatedAsyncioTestCase):
             del history[trials[0].label]
             self.assertEqual(list(plan_batches(trials, 2, 3, history)), [tuple(trials[:2]), tuple(trials[2:])])
 
+    def test_remote_memory_is_applied_to_the_package_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "case"
+            (source / "environment").mkdir(parents=True)
+            (source / "instruction.md").write_text("Create a report.\n")
+            config = source / "task.toml"
+            local = '[task]\nname = "tests/case"\n[environment]\nmemory_mb = 3072\n'
+            config.write_text(local)
+            self.assertEqual(prepare_task(source, root / "standard", ()), 3072)
+
+            remote = local + '[metadata]\nakernel_memory_mb = 8192\n'
+            config.write_text(remote)
+            target = root / "high-memory"
+            self.assertEqual(prepare_task(source, target, ()), 8192)
+            self.assertEqual(tomllib.loads((target / "task.toml").read_text())["environment"]["memory_mb"], 8192)
+            self.assertEqual(config.read_text(), remote)
+
+            config.write_text(remote.replace("8192", "true"))
+            with self.assertRaisesRegex(ValueError, "positive integer"):
+                prepare_task(source, root / "invalid", ())
+
     async def test_failed_job_preserves_downloaded_trials(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "case"
             (source / "environment").mkdir(parents=True)
             (source / "environment/Dockerfile").write_text("FROM scratch\n")
-            (source / "task.toml").write_text('[task]\nname = "tests/case"\n')
+            (source / "task.toml").write_text('[task]\nname = "tests/case"\n[environment]\nmemory_mb = 3072\n')
             (source / "instruction.md").write_text("Create a report.\n")
             (source / "judge-input.toml").write_text('reference = "private"\n')
             trials = [Trial(i, "dataset", source, f"v{i}", (), root / f"trial-{i}") for i in (1, 2)]
@@ -62,6 +85,7 @@ from math import ceil
 
 job = json.loads(Path(sys.argv[3]).read_text())
 assert job["n_concurrent_trials"] == 2
+assert job["environment"]["override_memory_mb"] == 4096
 keys = sorted(Path(job["tasks"]["path"]).iterdir())
 assert len(keys) == 2 and not any((task / "judge-input.toml").exists() for task in keys)
 output = Path(job["output_dir"])
@@ -86,12 +110,13 @@ raise SystemExit(1)
             cli.chmod(0o700)
             config = {
                 "cli": str(cli), "agent": "terminus-2", "api_key_env": "TEST_KEY",
-                "max_turns": 10, "poll_interval": 3, "heartbeat_interval": 5,
+                "max_turns": 10, "poll_interval": 3, "heartbeat_interval": 5, "override_memory_mb": 4096,
             }
             results = await run_batch(tuple(trials), 1, root, config, "model", "https://example.test/v1", status)
             self.assertEqual(results[1].report, "<html>completed</html>")
             self.assertTrue(results[1].remote["downloaded"])
             self.assertEqual(results[1].remote["duration_sec"], 2.5)
+            self.assertEqual(results[1].remote["requested_memory_mb"], 4096)
             self.assertEqual(results[2].remote["status"], "FAILED")
             self.assertIn("downloaded=False", results[2].error)
             snapshot = json.loads(status.path.read_text())
