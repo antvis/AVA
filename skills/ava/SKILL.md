@@ -36,7 +36,7 @@ Requires Node.js ≥22.13 and the AVA CLI on `PATH`. For installation or runtime
 
 ```sh
 node --version
-ava --version
+ava --help
 ```
 
 Reuse available sessions and results. For a new session, work in a task-specific directory. Use the PowerShell commands in [Setup](references/setup.md) on Windows:
@@ -51,6 +51,8 @@ To analyze multiple sources together, pass their paths in the same `ava source` 
 
 Read `schema.json` (or use the supplied schema) and identify the metric, eligible population, time range, comparison, and available dimensions. Read [Semantic](references/semantic.md) before analysis. Reuse applicable confirmed definitions from the request, project documentation, `ava semantic "$DATASET_ID"`, and `.ava/semantics/` without asking again.
 
+For exploratory, diagnostic, or report work, inspect row grain, duplicate keys, missing values, period coverage, and whether detail rows coexist with totals. Use [Mixed Grain and Periods](references/semantic.md#mixed-grain-and-periods) to establish valid aggregation and comparison before choosing a method.
+
 For missing, unclear, or conflicting definitions, propose a rule and scope and wait for explicit confirmation before dependent analysis. A clear user instruction counts as confirmation. Keep pending assumptions in the conversation.
 
 Merge and save only confirmed reusable changes when persistence is authorized. Preserve unrelated definitions and provenance.
@@ -58,6 +60,8 @@ Merge and save only confirmed reusable changes when persistence is authorized. P
 ## Execute the Analysis
 
 Use the selected playbook's first decision to choose the initial comparison. Read a method when it affects the calculation, inputs, or validity of that comparison. For a named method or an ID from M01 to M30, use the [method list](#methods).
+
+For a time series, establish the direction and magnitude before investigating composition, contributors, or turning points. For a snapshot, start with size, concentration, or distribution. Calculate an independently scoped total before decomposing it, reconcile disjoint contributions against it, and explain any residual. Investigate material offsets and incomplete windows when they affect the conclusion.
 
 For reports, read [Reports](references/reports.md) before running queries so the recorder captures their evidence. For a direct query, use:
 
@@ -99,7 +103,7 @@ For SQL-only work, return SQL in the requested format and state its execution st
 
 1. **Verify the evidence.** Trace each key finding to the rows and fields of a [recorded query](references/reports.md). Check the metric definition, time range, group, unit, and denominator. Check coverage and truncation, reconcile breakdowns with independently computed totals, and verify derived metrics.
 2. **Outline the report.** Pair each key finding with a visible table, chart, or evidence paragraph. Lead with the results and their comparisons, distinguish facts from hypotheses, and state what remains to verify.
-3. **Write the report.** Follow the requested format, path, and style. Build the summary, KPI cards, tables, and charts from the same verified results. Round only for display. Reuse relevant analysis charts. For new charts, follow the method's visualization guidance, read the [Visualization spec](references/visualization.md), and render with GPT-Vis.
+3. **Write the report.** Follow the requested format, path, and style. Build the summary, KPI cards, tables, and charts from the same verified results. Round only for display. In a bundled HTML report, [bind key figures to saved query values](references/reports.md#verify-report-claims) and run SQL checks for material comparisons, rankings, and reconciliation before rendering. Reuse relevant analysis charts. For new charts, follow the method's visualization guidance, read the [Visualization spec](references/visualization.md), and render with GPT-Vis.
 4. **Review the finished report.** Check that every outlined finding and its supporting detail are present. Compare the summary and details with the query results for values, units, scope, and direction. Fix discrepancies wherever they appear. For a static preview, check that findings and supporting data remain visible with scripts disabled.
 
 ## Read as Needed
