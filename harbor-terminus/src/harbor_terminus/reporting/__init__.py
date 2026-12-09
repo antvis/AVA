@@ -19,7 +19,8 @@ def summarize(results: list[dict]) -> dict:
             "dataset": dataset,
             "variant": variant,
             "scored": len(scores),
-            "errors": len(group) - len(scores),
+            "executed": sum(entry["status"] == "executed" for entry in group),
+            "errors": sum(entry["status"] == "error" for entry in group),
             "mean_score": mean(scores) if scores else None,
         })
     return {"summaries": summaries, "results": results}

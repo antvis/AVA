@@ -1,57 +1,53 @@
 # Harbor Terminus
 
-Harbor 的 `terminus-2` 使用执行模型，在可联网的独立 Docker 沙箱内根据题面生成 `/app/report.html`。本地 runner 收集 HTML，在浏览器渲染后截图，再把 HTML、截图、原始问题和可信参考交给多模态评审模型。
+Harbor 的 `terminus-2` 使用执行模型，在独立沙箱内根据题面生成 `/app/report.html`。默认后端是 Ant-Harbor AKernel。本地后端使用 Docker。需要评分时，runner 在本机渲染报告，并将截图、报告和参考依据交给多模态评审模型。
 
-## 本地运行
+## 安装与运行
 
-需要 Python 3.12、正在运行的 Docker、Google Chrome 和 OpenAI 兼容网关。评审模型需要支持图片输入与 JSON 输出。从 AVA 仓库根目录执行以下命令。
+需要 Python 3.12。默认的 AKernel 后端需要独立安装 `ant-harbor`，然后运行 `ant-harbor setup` 选择 Arise 租户和空间。如果 CLI 未加入 PATH，在 `.env` 设置 `ANT_HARBOR_BIN`。使用本地后端时需要 Docker。截图和评分需要 Google Chrome。
+
+从 AVA 仓库根目录安装 runner。
 
 ```sh
 cd harbor-terminus
 uv venv --python 3.12
 uv pip install -e .
-```
-
-### 配置模型
-
-| 用途 | 配置文件 | 环境变量 |
-| --- | --- | --- |
-| Terminus 执行 | `configs/terminus.toml` | `OPENAI_MODEL`、`OPENAI_BASE_URL`、`OPENAI_API_KEY` |
-| 多模态评审 | `configs/judge.toml` | `JUDGE_MODEL`、`JUDGE_BASE_URL`、`JUDGE_API_KEY` |
-
-首次配置时，在 `harbor-terminus/` 下复制模板。
-
-```sh
 test -e .env || (umask 077 && cp .env.example .env)
 ```
 
-在 `.env` 中填入现有网关的 API 根地址和密钥。执行和评审可以共用同一网关与密钥，各自选择模型。
+在 `harbor-terminus/.env` 配置所用模型的 API 根地址和密钥。
 
-```dotenv
-OPENAI_BASE_URL=https://example.invalid/v1
-OPENAI_API_KEY=your-api-key
-OPENAI_MODEL=Kimi-K2.5
+| 用途 | 配置文件 | 环境变量 |
+| --- | --- | --- |
+| AKernel 执行 | `configs/terminus.toml` 的 `[akernel]` | `AKERNEL_MODEL`、`AKERNEL_BASE_URL`、`AKERNEL_API_KEY` |
+| 本地 Docker 执行 | `configs/terminus.toml` | `OPENAI_MODEL`、`OPENAI_BASE_URL`、`OPENAI_API_KEY` |
+| 多模态评审 | `configs/judge.toml` | `JUDGE_MODEL`、`JUDGE_BASE_URL`、`JUDGE_API_KEY` |
 
-JUDGE_BASE_URL=${OPENAI_BASE_URL}
-JUDGE_API_KEY=${OPENAI_API_KEY}
-JUDGE_MODEL=Kimi-K2.5
-```
-
-CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境变量，未写入文件的变量仍可从终端继承。`.env` 已由 Git 忽略。
-
-内网网关需要直连时，把网关主机名加入 `.env` 的 `NO_PROXY`，并同步设置 `no_proxy=${NO_PROXY}`。本机使用 OrbStack 时，可在同一个文件里设置 `DOCKER_CONTEXT=orbstack`。
-
-### 运行两个 Skill 变体
-
-在 `harbor-terminus/` 下运行评测。
+CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境变量，未写入文件的变量仍可从终端继承。`.env` 已由 Git 忽略。内网网关需要直连时，将网关和 Arise 域名加入 `NO_PROXY` 和 `no_proxy`。本机使用 OrbStack 时可设置 `DOCKER_CONTEXT=orbstack`。
 
 ```sh
+# 默认使用 AKernel，只执行并保存 HTML
+.venv/bin/harbor-terminus jobs/research-cases.toml --execute-only
+
+# 切换到本地 Docker
+.venv/bin/harbor-terminus jobs/research-cases.toml --backend local --execute-only
+
+# 运行两个 Skill 变体，并在本地截图和评分
 .venv/bin/harbor-terminus jobs/compare-skill.toml
 ```
 
-该 Job 对同一批研究案例分别运行两种配置。案例题面、固定数据版本和来源列在[案例索引](datasets/README.md)。
+也可以在 Job TOML 中设置 `backend = "local"` 或 `backend = "akernel"`，命令行参数优先。使用 `--variant` 可只运行一个变体，例如 `--variant with-skill`。带 Skill 的变体会把 Skill 正文加入首轮指令，并在沙箱中提供引用文件。题目、数据版本和来源见[案例索引](datasets/README.md)。
 
-默认分别运行带 AVA Skill 和不带 Skill 的版本。带 Skill 的版本把配置的 `SKILL.md` 正文加入首轮模型指令，并在容器里提供相关引用文件。只跑一组时追加 `--variant with-skill` 或 `--variant without-skill`。CLI 会打印本次运行目录，目录内的 `report.json` 汇总两组的评分与错误数。
+## 远端状态与代码
+
+AKernel 后端按用例和 Skill 变体提交 Job，终端实时显示 Ant-Harbor 返回的 Job 链接、Trial 状态与下载进度。默认每 3 秒轮询 Trial、每 5 秒发送 Job 心跳。间隔可在 `configs/terminus.toml` 的 `[akernel]` 中调整。远端产物和状态文件保存在对应试题的 `harbor/` 目录。按 Ctrl+C 会交由 Ant-Harbor CLI 处理取消。
+
+| 维护内容 | 入口 |
+| --- | --- |
+| 后端选择、运行目录、截图和评分调度 | `src/harbor_terminus/__main__.py` |
+| AKernel 任务打包、提交和 HTML 收集 | `src/harbor_terminus/runner/akernel.py` |
+| 本地 Docker 执行 | `src/harbor_terminus/runner/__init__.py` |
+| 轮询、心跳、取消与下载 | 独立安装的 Ant-Harbor CLI |
 
 ## 数据集和产物
 

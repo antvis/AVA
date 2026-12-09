@@ -3,3 +3,12 @@ model_env = "OPENAI_MODEL"
 base_url_env = "OPENAI_BASE_URL"
 api_key_env = "OPENAI_API_KEY"
 max_turns = 50
+
+[akernel]
+model_env = "AKERNEL_MODEL"
+base_url_env = "AKERNEL_BASE_URL"
+api_key_env = "AKERNEL_API_KEY"
+poll_interval = 3
+heartbeat_interval = 5
+override_memory_mb = 8192
+override_storage_mb = 20480

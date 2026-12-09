@@ -1,15 +1,10 @@
 from pathlib import Path
 
-from harbor.models.trial.config import (
-    AgentConfig,
-    EnvironmentConfig,
-    TaskConfig,
-    TrialConfig,
-    VerifierConfig,
-)
-from harbor.trial.trial import Trial
-
 REPORT_PATH = "/app/report.html"
+SKILL_HINT = (
+    "The skill instructions above are active for this task. Resolve their relative "
+    "references using the installed SKILL.md locations in the available skills list."
+)
 
 
 async def run(
@@ -20,6 +15,15 @@ async def run(
     base_url: str,
     skills: list[Path],
 ) -> str:
+    from harbor.models.trial.config import (
+        AgentConfig,
+        EnvironmentConfig,
+        TaskConfig,
+        TrialConfig,
+        VerifierConfig,
+    )
+    from harbor.trial.trial import Trial
+
     trial = await Trial.create(
         TrialConfig(
             task=TaskConfig(path=task),
@@ -40,14 +44,7 @@ async def run(
             verifier=VerifierConfig(disable=True),
             artifacts=[REPORT_PATH],
             extra_instruction_paths=[skill / "SKILL.md" for skill in skills],
-            extra_instructions=(
-                [
-                    "The skill instructions above are active for this task. Resolve their relative "
-                    "references using the installed SKILL.md locations in the available skills list."
-                ]
-                if skills
-                else []
-            ),
+            extra_instructions=[SKILL_HINT] if skills else [],
         )
     )
     result = await trial.run()
