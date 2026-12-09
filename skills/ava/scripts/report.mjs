@@ -212,6 +212,17 @@ function bindChart(section, query) {
   return { chartType: chart.chartType, config: { ...chart.config, ...bound } };
 }
 
+function evidenceBindings({ facts = {}, metrics = [], sections }) {
+  return [
+    ...Object.entries(facts).map(([id, { queryId, field, rowIndex = 0 }]) => ['fact', id, queryId, field, rowIndex]),
+    ...metrics.map(({ queryId, field, rowIndex = 0 }) => ['metric', queryId, field, rowIndex]),
+    ...sections.map(({ id, queryId }) => ['section', id, queryId]),
+  ]
+    .map((binding) => JSON.stringify(binding))
+    .sort()
+    .join('\n');
+}
+
 function prepareReport(spec, previous, available) {
   check(object(spec), 'Report spec must be an object.');
   const previousText = previous?.textTemplates;
@@ -299,6 +310,9 @@ function prepareReport(spec, previous, available) {
     } else plans.push({ section: index + 1, spec: chart });
   }
   const textTemplates = bindReportText(report, get);
+  if (previous?.checks?.length && spec.checks === undefined) {
+    check(evidenceBindings(previous) === evidenceBindings(report), 'Report evidence changed. Supply updated checks.');
+  }
   return { report, queries: [...queries.values()], plans, chartErrors, textTemplates };
 }
 

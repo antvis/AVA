@@ -63,7 +63,7 @@ Use the selected playbook's first decision to choose the initial comparison. Rea
 
 For a time series, establish the direction and magnitude before investigating composition, contributors, or turning points. For a snapshot, start with size, concentration, or distribution. Calculate an independently scoped total before decomposing it, reconcile disjoint contributions against it, and explain any residual. Investigate material offsets and incomplete windows when they affect the conclusion.
 
-For reports, read [Reports](references/reports.md) before running queries so the recorder captures their evidence. For a direct query, use:
+When the user explicitly requests a report, read [Reports](references/reports.md) before running queries so the recorder captures their evidence. For a direct query, use:
 
 ```sh
 ava query "$DATASET_ID" --dsl @query.sql > result.json
@@ -99,7 +99,9 @@ Each method file covers overview, when to use, data requirements, analysis logic
 
 ## Deliver Findings
 
-For SQL-only work, return SQL in the requested format and state its execution status and remaining checks.
+For SQL-only work, return SQL in the requested format and state its execution status and remaining checks. For a lookup or analysis answered in chat, lead with the verified result, its scope, and any material limitations.
+
+### When the user explicitly requests a report
 
 1. **Verify the evidence.** Trace each key finding to the rows and fields of a [recorded query](references/reports.md). Check the metric definition, time range, group, unit, and denominator. Check coverage and truncation, reconcile breakdowns with independently computed totals, and verify derived metrics.
 2. **Outline the report.** Pair each key finding with a visible table, chart, or evidence paragraph. Lead with the results and their comparisons, distinguish facts from hypotheses, and state what remains to verify.

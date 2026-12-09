@@ -78,7 +78,9 @@ When using the bundled renderer, use its default layout. To customize the bundle
 
 ## Follow-up questions and revisions
 
-Read the previous JSON and evidence index; query only for new computations. In a patch spec, omitted fields persist and supplied arrays replace prior arrays, except `sections`: matching `id` replaces the whole section, new IDs append, and omitted IDs remain. `facts` merge by ID. Retained text templates render again with the current facts. Update summary, metrics, and checks when the scope or findings change.
+Read the previous JSON and evidence index; query only for new computations. In a patch spec, omitted fields persist and supplied arrays replace prior arrays, except `sections`: matching `id` replaces the whole section, new IDs append, and omitted IDs remain. `facts` merge by ID. Retained text templates render again with the current facts.
+
+When the previous report has checks, supply `checks` explicitly if a patch adds, removes, or changes the saved query, field, or row used by a fact, metric, or section. Use checks that cover the updated claims. Presentation edits that keep the same evidence bindings can reuse the previous checks. Update the summary and metrics when the scope or findings change.
 
 ```sh
 node /absolute/path/to/ava/scripts/report.mjs render \
