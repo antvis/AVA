@@ -83,8 +83,19 @@ function buildConnectionString(options: ConnectionOptions): string {
   return parts.map(([key, value]) => `${key}=${value}`).join(' ');
 }
 
-/** Open optional SSH forwarding and prepare a read-only MySQL protocol attachment. */
-export async function createMySQLAttachment(options: ConnectionOptions, alias: string) {
+/**
+ * Open optional SSH forwarding and prepare a MySQL protocol attachment.
+ *
+ * By default read-only + transactions allowed. StarRocks/Doris reject the
+ * READ ONLY transaction modifier, so callers can opt out via overrides.
+ */
+export async function createMySQLAttachment(
+  options: ConnectionOptions,
+  alias: string,
+  overrides: { readOnly?: boolean; disableTransactions?: boolean } = {}
+) {
+  const readOnly = overrides.readOnly ?? true;
+  const disableTransactions = overrides.disableTransactions ?? false;
   const tunnel = options.ssh ? await createSshTunnel(options.ssh, options.host, options.port) : undefined;
   const attachOptions = tunnel ? { ...options, host: '127.0.0.1', port: tunnel.localPort } : options;
   const query = (conn: DuckDBConnection, sql: string) =>
@@ -94,8 +105,15 @@ export async function createMySQLAttachment(options: ConnectionOptions, alias: s
     attach: async (conn: DuckDBConnection) => {
       await conn.run('INSTALL mysql');
       await conn.run('LOAD mysql');
+      // StarRocks/Doris reject START TRANSACTION READ ONLY. Disabling the
+      // extension transactions keeps DuckDB from sending them; must run
+      // before the engine locks the configuration.
+      if (disableTransactions) {
+        await conn.run('SET mysql_enable_transactions = false');
+      }
+      const attachClause = readOnly ? '(TYPE mysql, READ_ONLY)' : '(TYPE mysql)';
       await conn.run(
-        `ATTACH '${escapeSql(buildConnectionString(attachOptions))}' AS ${sqlIdentifier(alias)} (TYPE mysql, READ_ONLY)`
+        `ATTACH '${escapeSql(buildConnectionString(attachOptions))}' AS ${sqlIdentifier(alias)} ${attachClause}`
       );
     },
     query,

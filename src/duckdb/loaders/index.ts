@@ -9,6 +9,7 @@ import { loadExcel } from './excel';
 import { loadJson } from './json';
 import { loadJSONFile } from './json-file';
 import { loadMySQL } from './mysql';
+import { loadStarRocks } from './starrocks';
 import { loadSeekDB } from './seekdb';
 import { loadMongoDB } from './mongodb';
 import { loadParquetFile } from './parquet';
@@ -48,6 +49,8 @@ export async function loadSource(
       return loadExcel(config.options);
     case 'mysql':
       return loadMySQL(config.options, attachAlias);
+    case 'starrocks':
+      return loadStarRocks(config.options, attachAlias);
     case 'seekdb':
       return loadSeekDB(config.options, attachAlias);
     case 'mongodb':

@@ -42,6 +42,34 @@ await ava.source({
 | `password` | `string` | 否 | 数据库密码，不提供则省略。 |
 | `ssh` | `SSHOptions` | 否 | 可选的 [SSH 隧道](#ssh-options)。 |
 
+<Heading as="h2" id="starrocks">StarRocks</Heading>
+
+<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> 是高性能的分析型（OLAP）数据库，兼容 MySQL 通信协议，因此 AVA 通过 MySQL 数据源连接它。</p>
+
+```typescript
+await ava.source({
+  type: 'starrocks',
+  options: {
+    host: 'localhost',
+    port: 9030,
+    database: 'analytics',
+    user: 'reader',
+    password: process.env.STARROCKS_PASSWORD,
+  },
+});
+```
+
+| 字段 | 类型 | 必填 | 含义与默认值 |
+| ---------- | ------------ | -------- | ------------------------------------------- |
+| `host` | `string` | 是 | FE 节点主机名。 |
+| `port` | `number` | 否 | FE 的 MySQL 协议查询端口，默认 `9030`。 |
+| `database` | `string` | 是 | 要暴露的数据库。 |
+| `user` | `string` | 否 | 数据库用户，不提供则省略。 |
+| `password` | `string` | 否 | 数据库密码，不提供则省略。 |
+| `ssh` | `SSHOptions` | 否 | 可选的 [SSH 隧道](#ssh-options)。 |
+
+> StarRocks 接受 `START TRANSACTION`，但不支持 `READ ONLY` 修饰符。`starrocks` 数据源会自动禁用底层驱动的只读事务语句，因此无需额外配置。
+
 <Heading as="h2" id="seekdb">seekdb</Heading>
 
 <p><a className="docs-database-link" href="https://www.seekdb.ai/"><img src="/logos/seekdb.png" alt="" width="18" height="18" />seekdb</a> 是 OceanBase 团队开发的搜索数据库，可结合向量检索、全文检索和关系查询。</p>
