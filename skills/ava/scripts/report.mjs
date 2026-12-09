@@ -136,6 +136,43 @@ export async function queryIndex(evidence) {
 
 const numeric = (value) => typeof value === 'number' && Number.isFinite(value);
 
+function evidenceValue(query, { field, rowIndex = 0 }, label) {
+  check(!query.result.truncated, `${label} cannot use truncated results.`);
+  check(Number.isSafeInteger(rowIndex) && rowIndex >= 0, `Invalid rowIndex for ${label}.`);
+  check(
+    text(field) && query.result.schema.some((column) => column.name === field),
+    `Unknown query field for ${label}: ${field}.`
+  );
+  return query.result.data[rowIndex]?.[field];
+}
+
+function bindReportText(report, get) {
+  const facts = new Map();
+  for (const [id, binding] of Object.entries(report.facts ?? {})) {
+    check(/^[a-z][a-z0-9_-]{0,63}$/.test(id) && object(binding), `Invalid report fact: ${id}.`);
+    const value = evidenceValue(get(binding.queryId), binding, `Fact ${id}`);
+    check(numeric(value) || text(value), `Fact ${id} must reference a number or nonempty text.`);
+    facts.set(id, String(value));
+  }
+
+  const templates = {
+    title: report.title,
+    summary: report.summary,
+    sections: Object.fromEntries(report.sections.map(({ id, conclusion }) => [id, conclusion])),
+  };
+  let used = false;
+  const bind = (value) =>
+    value.replace(/\{\{fact:([a-z][a-z0-9_-]*)\}\}|\{\{fact:/g, (_, id) => {
+      check(id && facts.has(id), `Unknown or invalid report fact: ${id ?? '(malformed token)'}.`);
+      used = true;
+      return facts.get(id);
+    });
+  report.title = bind(report.title);
+  report.summary = bind(report.summary);
+  for (const section of report.sections) section.conclusion = bind(section.conclusion);
+  return used ? templates : undefined;
+}
+
 function bindChart(section, query) {
   const { chart, chartFields, chartConfigField } = section;
   check(chart || (chartFields === undefined && chartConfigField === undefined), 'Chart bindings require chart.');
@@ -175,9 +212,26 @@ function bindChart(section, query) {
   return { chartType: chart.chartType, config: { ...chart.config, ...bound } };
 }
 
+function evidenceBindings({ facts = {}, metrics = [], sections }) {
+  return [
+    ...Object.entries(facts).map(([id, { queryId, field, rowIndex = 0 }]) => ['fact', id, queryId, field, rowIndex]),
+    ...metrics.map(({ queryId, field, rowIndex = 0 }) => ['metric', queryId, field, rowIndex]),
+    ...sections.map(({ id, queryId }) => ['section', id, queryId]),
+  ]
+    .map((binding) => JSON.stringify(binding))
+    .sort()
+    .join('\n');
+}
+
 function prepareReport(spec, previous, available) {
   check(object(spec), 'Report spec must be an object.');
-  const sections = new Map((previous?.sections ?? []).map((section) => [section.id, section]));
+  const previousText = previous?.textTemplates;
+  const sections = new Map(
+    (previous?.sections ?? []).map((section) => [
+      section.id,
+      { ...section, conclusion: previousText?.sections?.[section.id] ?? section.conclusion },
+    ])
+  );
   check(spec.sections === undefined || Array.isArray(spec.sections), 'sections must be an array.');
   const seen = new Set();
   for (const section of spec.sections ?? []) {
@@ -194,9 +248,18 @@ function prepareReport(spec, previous, available) {
     definitions: [],
     limitations: [],
     ...previous,
+    title: previousText?.title ?? previous?.title,
+    summary: previousText?.summary ?? previous?.summary,
     ...spec,
     sections: [...sections.values()],
   };
+  if (previous?.facts !== undefined || spec.facts !== undefined) {
+    check(
+      (previous?.facts === undefined || object(previous.facts)) && (spec.facts === undefined || object(spec.facts)),
+      'facts must map IDs to query bindings.'
+    );
+    report.facts = { ...previous?.facts, ...spec.facts };
+  }
   check(
     text(report.title) && text(report.summary) && report.sections.length,
     'Report requires title, summary and at least one section.'
@@ -214,19 +277,22 @@ function prepareReport(spec, previous, available) {
   for (const metric of report.metrics) {
     const query = get(metric.queryId);
     check(text(metric.label) && text(metric.field), 'Metrics require label and field.');
-    check(!query.result.truncated, 'Metrics cannot use truncated results.');
     metric.rowIndex ??= 0;
-    check(Number.isSafeInteger(metric.rowIndex) && metric.rowIndex >= 0, 'Invalid metric rowIndex.');
-    check(
-      query.result.schema.some((column) => column.name === metric.field),
-      `Unknown metric field: ${metric.field}.`
-    );
-    const value = query.result.data[metric.rowIndex]?.[metric.field];
+    const value = evidenceValue(query, metric, `Metric ${metric.label}`);
     check(
       numeric(value) || (text(value) && Number.isFinite(Number(value))),
       `Metric ${metric.label} must reference a finite number.`
     );
   }
+  check(report.checks === undefined || Array.isArray(report.checks), 'checks must be an array.');
+  const failures = [];
+  for (const assertion of report.checks ?? []) {
+    check(object(assertion) && text(assertion.label), 'Each report check needs a label and query binding.');
+    const value = evidenceValue(get(assertion.queryId), assertion, `Check ${assertion.label}`);
+    if (value !== true) failures.push(assertion.label);
+  }
+  check(!failures.length, `Report checks did not return true: ${failures.join('; ')}.`);
+
   const plans = [];
   const chartErrors = [];
   for (const [index, section] of report.sections.entries()) {
@@ -243,7 +309,11 @@ function prepareReport(spec, previous, available) {
       });
     } else plans.push({ section: index + 1, spec: chart });
   }
-  return { report, queries: [...queries.values()], plans, chartErrors };
+  const textTemplates = bindReportText(report, get);
+  if (previous?.checks?.length && spec.checks === undefined) {
+    check(evidenceBindings(previous) === evidenceBindings(report), 'Report evidence changed. Supply updated checks.');
+  }
+  return { report, queries: [...queries.values()], plans, chartErrors, textTemplates };
 }
 
 export async function renderReport({ evidence, spec, output, previous, template }, invoke = runAVA) {
@@ -257,7 +327,7 @@ export async function renderReport({ evidence, spec, output, previous, template 
   for (const query of [...(prior?.queries ?? []), ...(evidence ? await queryIndex(evidence) : [])]) {
     available.set(query.queryId, validateEvidence(query));
   }
-  const { report, queries, plans, chartErrors } = prepareReport(await readJSON(spec), prior, available);
+  const { report, queries, plans, chartErrors, textTemplates } = prepareReport(await readJSON(spec), prior, available);
   const templatePath = template === undefined ? new URL('../assets/report.html', import.meta.url) : resolve(template);
   const logo = await readFile(new URL('../assets/icon.svg', import.meta.url));
   const reportTemplate = (await readFile(templatePath, 'utf8')).replace(
@@ -297,6 +367,9 @@ export async function renderReport({ evidence, spec, output, previous, template 
       charts,
       chartErrors: chartErrors.sort((a, b) => a.section - b.section),
     };
+    if (report.facts !== undefined) payload.facts = report.facts;
+    if (report.checks !== undefined) payload.checks = report.checks;
+    if (textTemplates) payload.textTemplates = textTemplates;
     if (previous) payload.previousReport = basename(previous);
     const json = JSON.stringify(payload)
       .replace(/</g, '\\u003c')
@@ -317,6 +390,8 @@ export async function renderReport({ evidence, spec, output, previous, template 
       chartCount: charts.length,
       chartErrors: payload.chartErrors,
       chartPreviewVerified: false,
+      ...(report.facts !== undefined && { factCount: Object.keys(report.facts).length }),
+      ...(report.checks !== undefined && { checkCount: report.checks.length }),
     };
   } catch (error) {
     await rm(destination);
@@ -338,6 +413,7 @@ const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
 
 query executes SQL once and saves content-addressed evidence; index lists its metadata.
 render consumes saved results and optionally merges sections by stable id with a previous report.
+Facts such as {{fact:revenue}} are bound to query values, and declared checks must return true before rendering.
 It uses the bundled default layout unless --template selects a task-local customized template.
 It does not rerun queries. Existing output files are never overwritten.
 `;

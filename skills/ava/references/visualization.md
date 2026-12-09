@@ -110,4 +110,8 @@ Render each native object as `{ "chartType": config.type, "config": config }` wi
 ava viz --spec @chart.json --output chart.html
 ```
 
-`viz` needs no dataset ID. With `--output`, it writes HTML, returns an absolute `output` path and does not overwrite existing files. Without `--output`, it returns the validated `{ chartType, config }`, filling in a missing `config.type`, for direct rendering in a page. The CLI validates the native chart contract; it does not execute browser rendering. Charts load GPT-Vis from the internet. Preview labels, ordering, units, values, and theme when a browser is available; otherwise disclose that no preview was performed. On failure, correct the cause or deliver the table with the error explained.
+`viz` needs no dataset ID. With `--output`, it writes a new HTML file and returns its absolute `output` path. Without `--output`, it returns the validated `{ chartType, config }`, filling in a missing `config.type`.
+
+For a custom HTML page with network access, load the [GPT-Vis 1.4.1 UMD bundle](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js). Give the chart container a visible width and height and pass the validated `config` to `new GPTVis.GPTVis({ container }).render(config)`.
+
+Check labels, ordering, units, values, and theme in a browser preview. If a browser preview is unavailable, state that in the handoff. For an offline or script-disabled deliverable, embed a static chart image or include the verified table directly in the HTML.

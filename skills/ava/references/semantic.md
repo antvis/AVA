@@ -10,6 +10,12 @@ Read existing session definitions and saved files alongside the actual schema. C
 
 Use user-confirmed or authoritative documented definitions within their applicable scope. A value appearing in a saved file or session alone does not establish that it was confirmed. Data checks can verify uniqueness or reconcile totals but do not establish business meaning.
 
+## Mixed Grain and Periods
+
+- Check whether a file includes leaf records, subtotals, or grand totals in the same columns. Use entity codes, known categories, and source definitions to classify rows. Test each proposed set of leaves for overlap and reconcile it to the published total on the same dates. Keep the total series and disjoint leaf series separate. For example, use the published World series for overall population and country rows for contributions. Report the difference where the leaf series has different coverage.
+- Classify the metric before aggregating over time. For a stock such as population or inventory, compare like-for-like snapshots. For a flow such as sales, sum over equivalent complete windows. For a rate, recompute it from its numerator and denominator at the comparison grain.
+- Check completeness on both sides of a comparison. Distinguish an absent period, a null measurement, and a measured zero. If the last period is incomplete, restrict the comparison to equivalent coverage or label the partial period and limit the conclusion. Keep the source period and comparison grain with the recorded result.
+
 ## Resolve and Confirm
 
 ```text
