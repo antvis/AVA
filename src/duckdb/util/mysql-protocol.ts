@@ -95,7 +95,7 @@ export async function createMySQLAttachment(options: ConnectionOptions, alias: s
       await conn.run('INSTALL mysql');
       await conn.run('LOAD mysql');
       await conn.run(
-        `ATTACH '${escapeSql(buildConnectionString(attachOptions))}' AS ${sqlIdentifier(alias)} (TYPE mysql, READ_ONLY)`
+        `ATTACH '${escapeSql(buildConnectionString(attachOptions))}' AS ${sqlIdentifier(alias)} (TYPE mysql)`
       );
     },
     query,
