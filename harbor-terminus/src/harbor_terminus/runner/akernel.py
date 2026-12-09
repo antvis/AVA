@@ -5,6 +5,7 @@ import re
 import shutil
 import signal
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from harbor.models.task.config import TaskConfig
@@ -76,14 +77,23 @@ def read_json(path: Path) -> dict:
         return {}
 
 
-def read_report(directory: Path) -> str:
+def read_report(directory: Path) -> tuple[str, float | None]:
     result = read_json(directory / "result.json")
     if not result or result.get("exception_info"):
         raise ValueError(f"Missing or failed Harbor result in {directory}.")
+    duration = None
+    try:
+        started = datetime.fromisoformat(result["started_at"])
+        finished = datetime.fromisoformat(result["finished_at"])
+        seconds = (finished - started).total_seconds()
+        if seconds > 0:
+            duration = round(seconds, 3)
+    except (KeyError, TypeError, ValueError):
+        pass
     artifacts = directory / "artifacts"
     for report in (artifacts / REPORT_PATH.lstrip("/"), artifacts / "report.html"):
         if report.is_file():
-            return report.read_text(encoding="utf-8")
+            return report.read_text(encoding="utf-8"), duration
     raise ValueError(f"Ant-Harbor completed without {REPORT_PATH}. See {directory}.")
 
 
@@ -103,8 +113,8 @@ async def run_batch(
     tasks_path.mkdir()
     results: dict[int, RemoteResult] = {}
     staged: dict[str, Trial] = {}
-    for trial in batch:
-        key = f"{trial.number:06d}-{trial.task.name[:80]}"
+    for position, trial in enumerate(batch, 1):
+        key = f"{position:06d}-{trial.task.name[:80]}"
         prepared = folder / "staging" / key
         try:
             prepare_task(trial.task, prepared, trial.skills)
@@ -234,7 +244,10 @@ async def run_batch(
             results[trial.number] = RemoteResult(remote, error=error)
             continue
         try:
-            results[trial.number] = RemoteResult(remote, report=read_report(marker.parent))
+            report, duration = read_report(marker.parent)
+            if duration is not None:
+                remote["duration_sec"] = duration
+            results[trial.number] = RemoteResult(remote, report=report)
         except (OSError, ValueError) as exc:
             results[trial.number] = RemoteResult(remote, error=str(exc))
     return results

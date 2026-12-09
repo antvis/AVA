@@ -5,7 +5,6 @@ import re
 import tempfile
 import tomllib
 from contextlib import AsyncExitStack
-from itertools import batched
 from pathlib import Path
 
 import httpx
@@ -14,7 +13,7 @@ from playwright.async_api import async_playwright
 
 from .capture import capture
 from .reporting import summarize, write_json
-from .scheduler import RunStatus, Trial, limits
+from .scheduler import RunStatus, Trial, limits, plan_batches, recent_durations
 from .scoring import score
 
 
@@ -183,11 +182,13 @@ async def evaluate(
             write_json(directory / "result.json", entry)
             results[trial.number] = entry
             if status is not None:
-                status.set_trial(trial, entry["status"], result=str(directory / "result.json"))
+                status.set_trial(trial, entry["status"], result=str(directory / "result.json"), remote=entry["remote"])
 
         try:
             if status is not None:
-                for number, batch in enumerate(batched(trials, status.capacity), 1):
+                durations = recent_durations(output, agent_model)
+                planned = plan_batches(trials, status.concurrency, status.capacity, durations)
+                for number, batch in enumerate(planned, 1):
                     print(f"Submitting AKernel batch {number} ({len(batch)} trials)", flush=True)
                     remote_results = await run_batch(
                         batch, number, run_dir, terminus, agent_model, agent_base_url, status,
