@@ -38,7 +38,7 @@ v1 is intentionally bounded to what a small Starter-plan file can support in one
 - comments and versions should exist before the load; do not add data and repeatedly reload the same file;
 - files above the response/node limits, repeated reloads, and high-volume workspaces are outside this target.
 
-The two natural-language questions are required for #1015 acceptance. A live model run is currently blocked by the Figma API rate limit; the offline fixture assertions validate the SQL shape but do not replace the live model result.
+The two natural-language questions are required for #1015 acceptance and were run live on 2026-12-09 against a read-only public template; see the verification record below.
 
 ## Setup
 
@@ -195,19 +195,52 @@ npx vitest run figma
 
 They cover URL parsing (including branch links), authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, same-named components with different ids, the two business queries, and the natural-language result comparator.
 
-## Starter-scale verification (deterministic scope complete)
+## Starter-scale verification (completed)
 
-On 2026-12-09 the following was verified against the `App Clips (Community)` test file (`Y4DJ…9HO`; full link available in the PR discussion):
+### Primary live session: public component file
 
-- one live file snapshot: 266 nodes, 20 components, 1 version;
-- component usage SQL returned 20 groups;
-- CLI `source` → `schema` → `query` → `dispose` passed;
-- live comment read → conversion → DuckDB aggregation returned 2 root comments, 1 reply, 1 resolved root, 50% resolution, and a 0.06-hour average;
-- the temporary API-created comments were deleted afterward, restoring the file to 0 comments.
+On 2026-12-09, a public Community file was loaded read-only and one `source()` load produced 152 component groups, 0 comments, and 3 versions. The direct component SQL returned 152 groups; top rows: `1:422 outline/x-mark` 105, `36:2519 Type=Protected by privy` 77, `1:1977` 54, `1:428` 46, `1:990 circle` 46.
 
-The Starter-plan Tier 1 limit was observed directly: after several file reads the API returned 429 with `Retry-After` about 4.6 days. That is why v1 is scoped to one snapshot and one comment/version read per session rather than repeated reloads.
+### Public comment file
 
-The checked-in fixture and its two natural-language assertions remain the reproducible offline baseline. A live model run for the two natural-language examples is required and remains blocked by the current Figma API quota.
+A public comment file was read through the comments endpoint and converted to a local DuckDB table without loading the full file. It returned 249 comments, 218 root comments, 65 resolved roots, a 29.8% resolution rate, and an average resolution time of about 1193.0 hours. The full file exceeds the 64 MiB response cap, so only the comment module is used.
+
+### Two live natural-language cases
+
+The two live `analyze()` cases were run against a read-only business file that is intentionally not named or linked in public documentation. The component-usage and comment-health results both matched their direct SQL results and printed `PASS`.
+
+### Quota observation
+
+A Starter-plan file returned 429 with `Retry-After` about 4.6 days after repeated reads, and a public Pro-plan file returned a similar 429 after repeated reads. The one-snapshot/one-comment-read scope is intentional.
+
+The generated component SQL:
+
+```sql
+SELECT c.node_id AS component_id, c.name AS component, COUNT(n.node_id) AS instances
+FROM components c
+LEFT JOIN nodes n
+  ON n.component_id = c.node_id
+ AND n.node_type = 'INSTANCE'
+ AND n.in_component_definition = false
+GROUP BY c.node_id, c.name
+ORDER BY instances DESC, component ASC, component_id ASC;
+```
+
+The generated comment SQL:
+
+```sql
+SELECT COUNT(*) AS total_comments,
+       COUNT(*) FILTER (WHERE is_resolved = true) AS resolved_comments,
+       CASE WHEN COUNT(*) = 0 THEN NULL
+            ELSE 100.0 * COUNT(*) FILTER (WHERE is_resolved = true) / COUNT(*) END AS resolved_pct,
+       AVG(resolution_hours) FILTER (WHERE is_resolved = true) AS avg_resolution_hours
+FROM comments
+WHERE is_reply = false;
+```
+
+### Supplementary checks
+
+A private read-only business file verified the full CLI `source` → `schema` → `query` → `dispose` path and a non-empty comment check; it is intentionally not named or linked in public documentation. No private file key, design id, or token is recorded here.
 
 ## Starter-scale runbook
 
@@ -228,7 +261,7 @@ node lib/cli/index.js query <datasetId> --dsl "SELECT count(*) FROM nodes"
 node lib/cli/index.js dispose <datasetId>
 ```
 
-5. Run the two natural-language examples with the configured model: `node --env-file=.env.local examples/figma/analyze.mjs`. This is required for #1015 acceptance.
+5. Run the two natural-language examples with the configured model: `node --env-file=.env.local examples/figma/analyze.mjs`. Both results are compared with direct SQL and must print `PASS`; this is the #1015 acceptance step.
 6. Record the file key or link, run time, generated SQL, actual results, and direct SQL comparison. Do not record the token or private business data.
 
 ### Starter-scale verification record
@@ -236,17 +269,17 @@ node lib/cli/index.js dispose <datasetId>
 | Item | Value |
 | --- | --- |
 | Date and runtime | 2026-12-09, Windows, Node 22.17.0 |
-| File key or link | `App Clips (Community)`, `Y4DJ…9HO` (full link in PR discussion) |
-| Token / file plan | Personal access token; role `owner`; Figma plan tier reported by 429: `starter` |
-| Snapshot | 266 nodes, 20 components, 1 version, 0 comments at first read |
-| Component usage SQL | `SELECT c.node_id AS component_id, c.name AS component, count(n.node_id) AS instances FROM components c LEFT JOIN nodes n ON n.node_type = 'INSTANCE' AND n.component_id = c.node_id AND NOT n.in_component_definition GROUP BY c.node_id, c.name ORDER BY instances DESC, component, component_id` |
-| Component usage result | 20 groups; top rows: `2031:228 Mode=Light, State=Default` 4, `2031:207 _Mask - Circle` 4, `2031:421 Mode=Light,State=Default` 3, `2031:439 Type=1 Symbol` 3 |
-| Comment health SQL | `SELECT count(*) AS total_comments, count(*) FILTER (WHERE is_resolved) AS resolved_comments, round(100.0*count(*) FILTER (WHERE is_resolved)/nullif(count(*),0),1) AS resolved_pct, round(avg(resolution_hours),1) AS avg_resolution_hours FROM comments WHERE NOT is_reply` |
-| Comment health result | 2 roots, 1 resolved, 50.0%, 0.06-hour average; author `YaoSiQian` with 2 roots |
-| Version result | 2026-12: 1 version |
-| CLI | `source`, `schema`, `query`, `dispose` passed; query returned `nodes=266, components=20, comments=0, versions=1` before the temporary comments |
-| Natural-language examples | Required; live model run blocked by the current Figma API 429 |
-| Quota observation | Starter Tier 1 `429` with `Retry-After` ≈ 398,901 seconds after repeated file reads; one-snapshot scope is intentional |
+| Public component file | `Sample Privy UIs (Community)`, `WpfsCP3U8m38cTcsbBJlds` |
+| Component snapshot | 152 component groups, 0 comments, 3 versions |
+| Public comment file | `Bürokratt`, `JYnmhsKixyUSCSUXXfwTAA` |
+| Comment snapshot | 249 comments, 218 roots, 65 resolved roots, 29.8% resolution, ≈1193.0 hours average; full file above 64 MiB, so the comment endpoint and converter are used without a full snapshot |
+| Component usage result | Direct SQL returned 152 groups; top rows: `1:422 outline/x-mark` 105, `36:2519 Type=Protected by privy` 77, `1:1977` 54, `1:428` 46, `1:990 circle` 46 |
+| Comment health result | SQL over the live comment rows: 249 total comments, 218 roots, 65 resolved, 29.8%, ≈1193.0 hours average |
+| Model | Configured OpenAI-compatible endpoint, `deepseek/deepseek-v4.1-flash` |
+| Two natural-language cases | Run against a private read-only business file; both component-usage and comment-health results matched direct SQL and printed `PASS`. The file is intentionally not named or linked. |
+| CLI | Verified on the same private read-only business file: `source`, `schema`, `query`, `dispose` passed; not named or linked. |
+| Writes | None on the public files; only file, comments, and versions GET requests. The private file was read-only. |
+| Quota observation | Starter 429 with `Retry-After` ≈ 398,901 seconds; public Pro file 429 with `Retry-After` ≈ 358,697 seconds after repeated reads. One snapshot plus one comments/version read is the target. |
 
 Do not record the token or private business data in this table.
 
@@ -255,7 +288,7 @@ Do not commit credentials, real file keys, or private source records. In a real 
 ## Known limitations
 
 - v1 targets one small file and one Starter-scale session. Repeated reloads of the same file, files above the 64 MiB/node limits, and high-volume workspaces are outside the target.
-- The two natural-language questions require a live model run; the current Figma API quota blocks that run.
+- Public comment files that exceed 64 MiB can be read only through the comments endpoint; their full component snapshot is outside the response limit.
 - One file per source; no team, project, folder, or multi-file discovery.
 - No writes, comment posting, deletion, or synchronization.
 - Variables and cross-file library analytics require Enterprise plan features and are not part of this version.

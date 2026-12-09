@@ -102,14 +102,18 @@ Reliability rules:
 
 The v1 verification target is one Starter-scale session: one small file snapshot plus one comments read and one version read, with either optional read disabled when needed.
 
-On 2026-12-09 that target was completed against the `App Clips (Community)` test file (`Y4DJ…9HO`, full link in the PR discussion): the full loader, component/version SQL, and CLI source/schema/query/dispose path passed with 266 nodes, 20 components, and one version. Live comments were verified after temporary test comments were added: two roots, one reply, one resolved root, 50% resolution, and a 0.06-hour average; those comments were deleted afterward. The file's Starter-plan Tier 1 limit then returned 429 with `Retry-After` about 4.6 days, confirming the documented quota warning and why v1 is scoped to one snapshot rather than repeated reloads.
+On 2026-12-09 public Community files provided the reproducible evidence. `Sample Privy UIs (Community)` (`WpfsCP3U8m38cTcsbBJlds`) loaded in one snapshot with 152 component groups, 0 comments, and 3 versions; its component SQL returned all 152 groups. `Bürokratt` (`JYnmhsKixyUSCSUXXfwTAA`) provided the non-empty comment check: its live comments endpoint returned 249 comments, 218 roots, 65 resolved roots, 29.8% resolution, and about 1193.0 hours average; the full file exceeds 64 MiB, so only the comment module was used.
 
-The two natural-language examples are required for #1015 acceptance. A live model run is blocked by the current Figma API quota; the checked-in fixture assertions validate the SQL shape but do not replace the live model result.
+The two required live `analyze()` cases were run against a read-only business file that is intentionally not named or linked in public documentation. The component-usage and comment-health results both matched direct SQL and printed `PASS`.
+
+Both a Starter-plan file and a public Pro file returned 429 after repeated reads (`Retry-After` about 4.6 days and 4.15 days), confirming why v1 uses one snapshot plus one comments/version read rather than repeated reloads.
+
+The checked-in fixture assertions remain the reproducible offline baseline; the two live `analyze()` results above satisfy the #1015 business-case requirement.
 
 ## Known limitations
 
 - v1 targets one small file and one Starter-scale session; repeated reloads, files above the response/node limits, and high-volume workspaces are outside the target.
-- The two natural-language examples require a live model run; the current Figma API quota blocks that run.
+- Public comment files above 64 MiB can be read only through the comments endpoint; their full component snapshot is outside the response limit.
 - Single file; no team/project/multi-file discovery.
 - No Variables or Library Analytics; those require Enterprise plan features.
 - No writes or synchronization.
