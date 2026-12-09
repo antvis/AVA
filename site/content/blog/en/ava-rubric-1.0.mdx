@@ -1,10 +1,10 @@
-A correct query is not necessarily a professional analysis, and a beautiful report is not necessarily insightful. As data agents move from question answering to open-ended analysis, SQL accuracy alone cannot measure the quality of the final deliverable.
+The quality of a data analysis report depends on reliable computation, sound methodology, meaningful insights and effective communication. Query correctness is necessary, but not sufficient.
 
-AVA Rubric 1.0 is a proposed, literature-informed evaluation specification. Its weights and thresholds require empirical calibration.
+**AVA Rubric 1.0** defines a quality evaluation framework for AI-generated data analysis reports: five dimensions, twenty criteria, graded scoring and independent quality gates. It supports report assessment, agent comparison and failure diagnosis.
 
 ![AVA Rubric 1.0](/blog/images/ava-rubric/cover.svg)
 
-## Foundations
+## Theoretical foundations
 
 The ASA GAISE report provides a starting point for computation, analysis, synthesis, verbal and visual presentation. Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility. InsightBench extends evaluation to multi-step business analytics and insight discovery. Rubric research motivates analytic scoring and rater calibration.
 
@@ -57,7 +57,7 @@ The ASA GAISE report provides a starting point for computation, analysis, synthe
 | R5.3 | Visual effectiveness | 2 | Communicate key findings |
 | R5.4 | Visual design | 2 | Layout, labeling and readability |
 
-Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, proficient, and fully appropriate for the task. A production evaluator should maintain criterion-specific behavioral anchors and expert examples rather than rely on these generic labels alone.
+Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, proficient, and fully appropriate for the task. Criterion-specific evidence and task requirements determine ratings; generic labels alone do not establish a score.
 
 ## What makes an insight valuable?
 
@@ -86,17 +86,17 @@ Inputs include the question, source data, business semantics, report, execution 
 
 Track numerical accuracy, verification coverage, weighted insight recall, valid novel insights and invalid insight rate. Reference insights are not the only acceptable answers.
 
-## Validate the rubric
+## Evaluation validity and scope
 
 ![Controlled perturbation design](/blog/images/ava-rubric/validation.svg)
 
-Start with 15–20 public-data tasks, expert reference insights and independent verification queries. Test blinded expert agreement, judge calibration, controlled defect injection and weight sensitivity. The figure depicts expected affected dimensions, not measured outcomes.
+Evaluation validity depends on content validity, inter-rater agreement, sensitivity to defects and robustness to weight changes. Controlled perturbations test whether scoring responds appropriately to computational errors, methodological defects, missing insights and communication problems. The figure illustrates expected effects, not measured outcomes.
 
-For paired AVA Skill A/B tests, hold model, data, tools and budget fixed. Report overall quality, normalized methodology-plus-insight score, reliability, tokens and latency. Do not count unverifiable claims as correct.
+Overall quality measures the complete deliverable; analytical intelligence measures methodology and insight; reliability measures factual and evidential quality. Paired agent comparisons require fixed models, data, tools and budgets, alongside reporting of tokens, latency and verification coverage.
 
-## Conclusion
+## Version and scope
 
-The goal is not to reward adherence to a particular playbook, but to establish a testable quality contract. This article describes a proposed specification; implementation, expert calibration and empirical evaluation remain future work.
+AVA Rubric 1.0 is a literature-informed specification for open-ended analysis reports. It does not reward unnecessary complexity or require recommendations for every task. Weights and gates are not yet empirically calibrated; this article makes no claim of a deployed evaluator or measured benchmark results.
 
 ## References
 
