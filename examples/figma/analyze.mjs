@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 import { AVA } from '../../lib/index.js';
 import { assertCommentHealth, assertComponentUsage, assertNotTruncated } from './verify.mjs';
+import { createFigmaFetch } from './mock-fetch.mjs';
 
 const fixtureMode = process.argv.includes('--fixture');
 const requestedVerifyOnly = process.argv.includes('--verify-only');
@@ -24,15 +25,7 @@ if (!fixtureMode && !requestedVerifyOnly && !hasModel) {
 
 const realFetch = globalThis.fetch;
 if (fixtureMode) {
-  globalThis.fetch = async (input) => {
-    const url = new URL(String(input));
-    if (url.pathname.endsWith('/comments')) return Response.json(fixture.comments);
-    if (url.pathname.endsWith('/versions')) {
-      return Response.json(url.searchParams.has('before') ? fixture.versions[1] : fixture.versions[0]);
-    }
-    if (url.pathname === `/v1/files/${fixture.key}`) return Response.json(fixture.file);
-    throw new Error(`Unexpected Figma request: ${url.pathname}`);
-  };
+  globalThis.fetch = createFigmaFetch(fixture, realFetch.bind(globalThis));
 }
 
 const ava = new AVA({
