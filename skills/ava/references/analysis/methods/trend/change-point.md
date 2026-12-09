@@ -58,18 +58,6 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 {
   "type": "line",
   "data": [
-    {"time": "10/17", "value": 43.1, "group": "前段"},
-    {"time": "10/18", "value": 42.7, "group": "前段"},
-    {"time": "10/19", "value": 41.1, "group": "前段"},
-    {"time": "10/20", "value": 40, "group": "前段"},
-    {"time": "10/21", "value": 40.4, "group": "前段"},
-    {"time": "10/22", "value": 42.4, "group": "前段"},
-    {"time": "10/23", "value": 44.8, "group": "前段"},
-    {"time": "10/24", "value": 46.1, "group": "前段"},
-    {"time": "10/25", "value": 45.6, "group": "前段"},
-    {"time": "10/26", "value": 40.3, "group": "前段"},
-    {"time": "10/27", "value": 39.1, "group": "前段"},
-    {"time": "10/28", "value": 39.6, "group": "前段"},
     {"time": "10/29", "value": 41.6, "group": "前段"},
     {"time": "10/30", "value": 55, "group": "前段"},
     {"time": "10/31", "value": 45.2, "group": "前段"},
@@ -87,36 +75,22 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
     {"time": "11/11", "value": 27.8, "group": "后段"},
     {"time": "11/12", "value": 29.8, "group": "后段"},
     {"time": "11/13", "value": 28.4, "group": "后段"},
-    {"time": "11/14", "value": 29.5, "group": "后段"},
-    {"time": "11/15", "value": 29, "group": "后段"},
-    {"time": "11/16", "value": 27.4, "group": "后段"},
-    {"time": "11/17", "value": 26.4, "group": "后段"},
-    {"time": "11/18", "value": 26.9, "group": "后段"},
-    {"time": "11/19", "value": 29, "group": "后段"},
-    {"time": "11/20", "value": 31.3, "group": "后段"},
-    {"time": "11/21", "value": 32.5, "group": "后段"},
-    {"time": "11/22", "value": 28.1, "group": "后段"},
-    {"time": "11/23", "value": 26.5, "group": "后段"},
-    {"time": "11/24", "value": 25.5, "group": "后段"},
-    {"time": "11/25", "value": 26.1, "group": "后段"},
-    {"time": "11/26", "value": 28.2, "group": "后段"},
-    {"time": "11/27", "value": 30.5, "group": "后段"},
-    {"time": "11/28", "value": 31.6, "group": "后段"}
+    {"time": "11/14", "value": 29.5, "group": "后段"}
   ],
   "axisYTitle": "拣货耗时（分钟）",
   "annotations": [
-    {"type": "rangeX", "range": ["11/08", "11/28"], "label": "", "style": {"fill": "#b82b70", "fillOpacity": 0.08}},
+    {"type": "rangeX", "range": ["11/08", "11/14"], "label": "", "style": {"fill": "#b82b70", "fillOpacity": 0.08}},
     {"type": "thresholdX", "threshold": "11/08", "label": "11/08 候选变化点"},
     {
       "type": "path",
-      "data": [{"time": "10/25", "value": 43.1}, {"time": "11/07", "value": 43.1}],
-      "label": "前段均值 43.1",
+      "data": [{"time": "11/01", "value": 42.5}, {"time": "11/07", "value": 42.5}],
+      "label": "前段均值 42.5",
       "style": {"lineDash": [4, 3], "stroke": "#225ba7"}
     },
     {
       "type": "path",
-      "data": [{"time": "11/08", "value": 28.8}, {"time": "11/21", "value": 28.8}],
-      "label": "后段均值 28.8",
+      "data": [{"time": "11/08", "value": 28.7}, {"time": "11/14", "value": 28.7}],
+      "label": "后段均值 28.7",
       "style": {"lineDash": [4, 3], "stroke": "#b82b70"}
     },
     {"type": "point", "data": {"time": "11/08", "group": "后段"}},
@@ -127,6 +101,8 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 ```
 
 Bind scoped daily observations to `time` and `value`, separating the supported phases with `group` at `candidate_day`. Mark the observed boundary with `thresholdX` and shade the displayed post-boundary interval with `rangeX`. Draw separate horizontal `path` annotations for `before_mean` and `after_mean` over their actual windows. Use `point` for the observed boundary or a supported isolated spike.
+
+The example uses seven-day windows and repeats the boundary observation only to connect the two plotted lines, not to calculate the means.
 
 Do not label an incomplete window as a change point. Use a plain observation view with coverage notes when the comparison is unavailable.
 
