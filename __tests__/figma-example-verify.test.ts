@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { createFigmaFetch } from '../examples/figma/mock-fetch.mjs';
 import { assertCommentHealth, assertComponentUsage, assertNotTruncated } from '../examples/figma/verify.mjs';
 
 const usage = [
@@ -12,6 +13,39 @@ const usage = [
 const health = [
   { total_comments: 6, resolved_comments: 2, resolved_pct: 33.3, avg_resolution_hours: 12 },
 ];
+
+describe('Figma example fixture fetch', () => {
+  const fixture = {
+    key: 'fixture-key',
+    file: { name: 'Fixture' },
+    comments: { comments: [] },
+    versions: [{ versions: [], pagination: {} }],
+  };
+
+  it('passes non-Figma requests to the original fetch', async () => {
+    const realFetch = vi.fn(async () => Response.json({ model: true }));
+    const fetchMock = createFigmaFetch(fixture, realFetch);
+    const response = await fetchMock('https://api.openai.com/v1/chat/completions', { method: 'POST' });
+    expect(await response.json()).toEqual({ model: true });
+    expect(realFetch).toHaveBeenCalledOnce();
+    expect(realFetch).toHaveBeenCalledWith('https://api.openai.com/v1/chat/completions', { method: 'POST' });
+  });
+
+  it('serves only Figma API paths from the fixture', async () => {
+    const realFetch = vi.fn(async () => {
+      throw new Error('should not pass through');
+    });
+    const fetchMock = createFigmaFetch(fixture, realFetch);
+    expect(await (await fetchMock(new URL('https://api.figma.com/v1/files/fixture-key'))).json()).toEqual(fixture.file);
+    expect(
+      await (await fetchMock(new URL('https://api.figma.com/v1/files/fixture-key/comments'))).json()
+    ).toEqual(fixture.comments);
+    expect(realFetch).not.toHaveBeenCalled();
+    await expect(fetchMock(new URL('https://api.figma.com/v1/unknown'))).rejects.toThrow(
+      'Unexpected Figma request'
+    );
+  });
+});
 
 describe('Figma example result assertions', () => {
   it('accepts the expected component and comment rows', () => {
