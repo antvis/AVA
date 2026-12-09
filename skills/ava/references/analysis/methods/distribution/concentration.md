@@ -50,26 +50,54 @@ FROM metrics ORDER BY position;
 
 ```gpt-vis
 {
-  "type": "bar",
-  "title": "集中度分析",
-  "subtitle": "全量 24 款 · 前 3 款贡献 52.1% · HHI 0.129 · 展示前 8 款",
-  "axisYTitle": "单品销售额占比（%）",
-  "style": {"label": {"fontSize": 14}},
-  "annotations": [{"type": "highlight", "data": {"group": "前三商品"}, "label": "", "style": {"dimOpacity": 0.5}}],
+  "type": "line",
   "data": [
-    {"category": "SKU 01", "value": 29.3, "group": "前三商品"},
-    {"category": "SKU 02", "value": 13.8, "group": "前三商品"},
-    {"category": "SKU 03", "value": 9, "group": "前三商品"},
-    {"category": "SKU 04", "value": 6.5, "group": "其余商品"},
-    {"category": "SKU 05", "value": 5.1, "group": "其余商品"},
-    {"category": "SKU 06", "value": 4.3, "group": "其余商品"},
-    {"category": "SKU 07", "value": 3.5, "group": "其余商品"},
-    {"category": "SKU 08", "value": 3.1, "group": "其余商品"}
-  ]
+    {"time": 0, "value": 0, "group": "上季度"},
+    {"time": 0, "value": 0, "group": "本季度"},
+    {"time": 1, "value": 17, "group": "上季度"},
+    {"time": 1, "value": 27, "group": "本季度"},
+    {"time": 2, "value": 31, "group": "上季度"},
+    {"time": 2, "value": 44, "group": "本季度"},
+    {"time": 3, "value": 42, "group": "上季度"},
+    {"time": 3, "value": 57, "group": "本季度"},
+    {"time": 4, "value": 52, "group": "上季度"},
+    {"time": 4, "value": 66, "group": "本季度"},
+    {"time": 5, "value": 61, "group": "上季度"},
+    {"time": 5, "value": 73, "group": "本季度"},
+    {"time": 6, "value": 69, "group": "上季度"},
+    {"time": 6, "value": 79, "group": "本季度"},
+    {"time": 7, "value": 76, "group": "上季度"},
+    {"time": 7, "value": 83, "group": "本季度"},
+    {"time": 8, "value": 82, "group": "上季度"},
+    {"time": 8, "value": 87, "group": "本季度"},
+    {"time": 9, "value": 87, "group": "上季度"},
+    {"time": 9, "value": 90, "group": "本季度"},
+    {"time": 10, "value": 91, "group": "上季度"},
+    {"time": 10, "value": 93, "group": "本季度"},
+    {"time": 11, "value": 94, "group": "上季度"},
+    {"time": 11, "value": 95, "group": "本季度"},
+    {"time": 12, "value": 96, "group": "上季度"},
+    {"time": 12, "value": 97, "group": "本季度"},
+    {"time": 13, "value": 98, "group": "上季度"},
+    {"time": 13, "value": 98, "group": "本季度"},
+    {"time": 14, "value": 99, "group": "上季度"},
+    {"time": 14, "value": 99, "group": "本季度"},
+    {"time": 15, "value": 100, "group": "上季度"},
+    {"time": 15, "value": 100, "group": "本季度"}
+  ],
+  "axisYTitle": "累计销售额占比（%）",
+  "annotations": [
+    {"type": "thresholdX", "threshold": 3, "label": "前三名"},
+    {"type": "point", "data": {"time": 3, "value": 42}, "label": "42%"},
+    {"type": "point", "data": {"time": 3, "value": 57}, "label": "57%"}
+  ],
+  "axisXTitle": "累计客户数"
 }
 ```
 
-For a positive total, plot `share` for the selected ranks and use `highlight` with the leading rows' color group. Use the full-result HHI, entity count, and top share, with the number of ranks displayed made clear. Use the table to show a zero total and its undefined shares and indices. Compare snapshots on consistent entity definitions and share scales.
+Map ranked `position` to `time` and the running sum of `share × 100` to `value`. Start each supported cumulative line at rank zero and zero share. For a period comparison, run the ranking separately for each comparable period, bind period to `group`, and keep all shares on their own full-population denominator.
+
+Place `thresholdX` at the chosen `top_n` and annotate the supported cumulative points there using each period's `top_n_share`. If fewer than N groups exist, do not invent subsequent ranks. Report HHI and effective segment count beside the chart, not on the cumulative share axis.
 
 ## Interpretation
 

@@ -109,38 +109,17 @@ ORDER BY stage_order;
 ## Visualization
 
 ```gpt-vis
-[
-  {
-    "type": "funnel",
-    "title": "漏斗瓶颈分析",
-    "subtitle": "7 天成熟队列 · 最终转化 30.0% · 访问 → 注册流失最多",
-    "style": {
-      "palette": ["#5B6CFF", "#EF6A6A", "#2DAF9E"],
-      "mark": {"interval": {"radius": 3, "fillOpacity": 0.72, "lineWidth": 1}}
-    },
-    "data": [
-      {"category": "访问", "value": 1000},
-      {"category": "注册 · 流失 380 人", "value": 620},
-      {"category": "购买 · 流失 320 人", "value": 300}
-    ]
-  },
-  {
-    "type": "bar",
-    "title": "各步提高 1 pp 对最终购买的影响",
-    "subtitle": "单步改善情景 · 固定下游转化率 · 注册 → 购买优先",
-    "axisYTitle": "条件新增购买（人）",
-    "annotations": [{"type": "highlight", "data": {"group": "情景增量最大"}, "label": "", "style": {"dimOpacity": 0.5}}],
-    "data": [
-      {"category": "注册 → 购买", "value": 6.2, "group": "情景增量最大"},
-      {"category": "访问 → 注册", "value": 4.84, "group": "其余步骤"}
-    ]
-  }
-]
+{
+  "type": "funnel",
+  "title": "阶段流失人数",
+  "subtitle": "访问 → 注册：380 人 · 注册 → 购买：320 人",
+  "data": [{"category": "访问", "value": 1000}, {"category": "注册", "value": 620}, {"category": "购买", "value": 300}]
+}
 ```
 
-Order the mature cohort by `stage_order`. Keep stage counts, prior-step conversion, observed losses, and final conversion visible. Use a bar companion for the finite `scenario_additional_completions` values, with the assumed improvement and downstream-rate assumption. Use `highlight` for the leading row in a simple bar, and format fractional expected completions for display. Derive largest-loss and largest-scenario highlights separately.
+For a mature, verified cohort, map `stage → category` and `users → value` in `stage_order`, with no extra text in the stage names. Explain the losses from `lost_users` in the subtitle or beside the chart. Check the displayed adjacent rates against `users / previous_users`; the first stage has no previous-step rate and a zero denominator is undefined. The overall rate uses `entry_users`, not the previous stage.
 
-For incomplete or invalid cohort settings, show the coverage status and the unknown counts in the table. A mature cohort with zero entrants supports zero counts and undefined conversion. Use the table for this state and for undefined scenario estimates.
+Report `scenario_additional_completions` separately, stating the single-step improvement and fixed downstream rate assumption. Rank observed losses and conditional extra completions independently. Use `coverage_status` to distinguish unknown from verified zero; for immature, unusable, or zero-entrant cohorts, show coverage and known counts in a table instead of a misleading funnel.
 
 ## Interpretation
 

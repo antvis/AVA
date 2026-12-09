@@ -59,32 +59,80 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "bar",
-  "group": true,
-  "title": "特殊子群体发现",
-  "subtitle": "华东 × App 在独立样本仍高 23.5 pp · 样本外共 1,800 人",
-  "axisYTitle": "与其余人群的激活率差（百分点）",
-  "style": {
-    "mark": {"interval": {"radius": 3, "fillOpacity": 0.88, "stroke": "transparent"}},
-    "axis": {"labelFontSize": 15}
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "华东 × App", "value": 19.4},
+      {"category": "华东 × App", "value": 24.3},
+      {"category": "华北 × 网页", "value": -16.1},
+      {"category": "华北 × 网页", "value": -19.3},
+      {"category": "App", "value": 8.7},
+      {"category": "App", "value": 11.6},
+      {"category": "沉默用户", "value": -17.3},
+      {"category": "沉默用户", "value": -17.3}
+    ],
+    "axisYTitle": "相对其余用户的转化率差（百分点）",
+    "label": false,
+    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
+    "annotations": [
+      {"type": "thresholdY", "threshold": 0, "label": "无差异"},
+      {
+        "type": "path",
+        "data": [{"category": "华东 × App", "value": 19.4}, {"category": "华东 × App", "value": 24.3}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "华北 × 网页", "value": -16.1}, {"category": "华北 × 网页", "value": -19.3}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "App", "value": 8.7}, {"category": "App", "value": 11.6}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "point",
+        "data": [
+          {"category": "华东 × App", "value": 19.4},
+          {"category": "华北 × 网页", "value": -16.1},
+          {"category": "App", "value": 8.7},
+          {"category": "沉默用户", "value": -17.3}
+        ],
+        "pulse": false,
+        "style": {"fill": "#225ba7", "stroke": "#225ba7"}
+      },
+      {
+        "type": "point",
+        "data": [
+          {"category": "华东 × App", "value": 24.3},
+          {"category": "华北 × 网页", "value": -19.3},
+          {"category": "App", "value": 11.6},
+          {"category": "沉默用户", "value": -17.3}
+        ],
+        "pulse": false,
+        "style": {"fill": "#b82b70", "stroke": "#b82b70"}
+      }
+    ],
+    "title": "蓝：发现样本 / 粉：独立验证"
   },
-  "annotations": [
-    {"type": "group", "data": {"group": "独立验证样本"}, "label": "", "style": {"dimOpacity": 0.5}},
-    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2}}
-  ],
-  "data": [
-    {"category": "华东 × App", "value": 26.4, "group": "发现样本"},
-    {"category": "华东 × App", "value": 23.5, "group": "独立验证样本"},
-    {"category": "华北 × 网页", "value": -25.9, "group": "发现样本"},
-    {"category": "华北 × 网页", "value": -19.8, "group": "独立验证样本"},
-    {"category": "App", "value": 18.2, "group": "发现样本"},
-    {"category": "App", "value": 14.3, "group": "独立验证样本"}
-  ]
-}
+  {
+    "type": "table",
+    "title": "百分点差与样本数（门槛 ≥ 120 人）",
+    "data": [
+      {"子群体": "华东 × App", "发现：差 / n": "19.4 / 390", "验证：差 / n": "24.3 / 290"},
+      {"子群体": "华北 × 网页", "发现：差 / n": "-16.1 / 338", "验证：差 / n": "-19.3 / 252"},
+      {"子群体": "App", "发现：差 / n": "8.7 / 910", "验证：差 / n": "11.6 / 725"},
+      {"子群体": "沉默用户", "发现：差 / n": "-17.3 / 300", "验证：差 / n": "-17.3 / 213"}
+    ]
+  }
+]
 ```
 
-Freeze the selected predicate keys from discovery and evaluate them on independent data. Use the same zero line and complement comparison for both series, and carry support for both samples. If independent data are unavailable, show discovery evidence with its validation status.
+Freeze the discovered predicates and recompute the same complement comparison on independent data. Use a transparent `bar` layer with both observed `rate_gap × 100` values per supported subgroup, a zero `thresholdY`, and two `point` layers for discovery and validation. Add a `path` between the two values for each complete pair. Show the two scopes' support and gap in the companion table.
+
+If validation is unavailable or undersupported, plot only the supported discovery point and label the validation evidence unavailable. Do not draw a link or fill in zero.
 
 ## Interpretation
 

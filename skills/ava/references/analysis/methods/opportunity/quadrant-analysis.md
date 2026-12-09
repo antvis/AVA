@@ -44,44 +44,83 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ```gpt-vis
 {
   "type": "scatter",
-  "title": "四象限机会分析",
-  "subtitle": "阈值 1,000 人和 20% · 优先高规模低覆盖 · 3 个群体",
-  "axisXTitle": "可触达人数（人）",
-  "axisYTitle": "当前触达率（%）",
-  "style": {
-    "palette": ["#5B6CFF", "#F2B84B", "#667085", "#2DAF9E"],
-    "axis": {"grid": true},
-    "mark": {"point": {"size": 5, "lineWidth": 1}}
-  },
+  "axisXTitle": "90 天客均净贡献（元）",
+  "axisYTitle": "已覆盖客户（%）",
   "data": [
-    {"x": 2670, "y": 37, "group": "高规模·高覆盖", "segment": "活跃会员"},
-    {"x": 2410, "y": 10, "group": "高规模·低覆盖", "segment": "沉睡会员"},
-    {"x": 1950, "y": 31, "group": "高规模·高覆盖", "segment": "高频用户"},
-    {"x": 1880, "y": 17, "group": "高规模·低覆盖", "segment": "首购访客"},
-    {"x": 1610, "y": 14.0, "group": "高规模·低覆盖", "segment": "复购访客"},
-    {"x": 1300, "y": 28.0, "group": "高规模·高覆盖", "segment": "企业账户"},
-    {"x": 900, "y": 5.2, "group": "低规模·低覆盖", "segment": "低频游客"},
-    {"x": 827, "y": 31, "group": "低规模·高覆盖", "segment": "门店会员"},
-    {"x": 770, "y": 41, "group": "低规模·高覆盖", "segment": "高价值老客"},
-    {"x": 670, "y": 14.0, "group": "低规模·低覆盖", "segment": "短期访客"},
-    {"x": 470, "y": 8.5, "group": "低规模·低覆盖", "segment": "社区访客"}
+    {"name": "高潜老客", "x": 870, "y": 23, "count": 1450, "group": "待优先覆盖"},
+    {"name": "沉睡高额", "x": 722, "y": 18, "count": 950, "group": "待优先覆盖"},
+    {"name": "常规会员", "x": 420, "y": 45, "count": 2100, "group": "其他群体"},
+    {"name": "促销访客", "x": 233, "y": 16, "count": 2900, "group": "其他群体"},
+    {"name": "新付费", "x": 655, "y": 55, "count": 1300, "group": "其他群体"},
+    {"name": "轻度复购", "x": 488, "y": 31, "count": 1800, "group": "其他群体"},
+    {"name": "核心会员", "x": 1012, "y": 73, "count": 700, "group": "其他群体"}
   ],
+  "style": {
+    "palette": ["#a66000", "#225ba7"],
+    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "pointerEvents": "none"}}
+  },
   "annotations": [
-    {"type": "range", "data": {"x": [1000, 2910], "y": [0, 20]}, "label": "", "style": {"fill": "#F2B84B", "fillOpacity": 0.09, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "thresholdX", "threshold": 1000, "label": "1,000 人", "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.25, "labelFontSize": 16}},
-    {"type": "thresholdY", "threshold": 20, "label": "20%", "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.25, "labelFontSize": 16}},
-    {"type": "text", "data": {"x": 2670, "y": 38.8}, "label": "活跃会员", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 2410, "y": 11.8}, "label": "沉睡会员", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 1880, "y": 18.8}, "label": "首购访客", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 1610, "y": 15.8}, "label": "复购访客", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 770, "y": 42.8}, "label": "高价值老客", "style": {"labelFontSize": 15}}
+    {
+      "type": "quadrant",
+      "data": {"x": 600, "y": 40},
+      "labels": {"topLeft": "", "topRight": "", "bottomLeft": "", "bottomRight": "高价值 · 低覆盖"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 870, "y": 23},
+      "label": "高潜老客 · 1,450 人",
+      "pulse": false,
+      "style": {"size": 5.76, "fill": "#a66000", "stroke": "#a66000"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 722, "y": 18},
+      "label": "沉睡高额 · 950 人",
+      "pulse": false,
+      "style": {"size": 4.66, "fill": "#a66000", "stroke": "#a66000"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 420, "y": 45},
+      "label": "常规会员 · 2,100 人",
+      "pulse": false,
+      "style": {"size": 6.93, "fill": "#225ba7", "stroke": "#225ba7"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 233, "y": 16},
+      "label": "促销访客 · 2,900 人",
+      "pulse": false,
+      "style": {"size": 8.14, "fill": "#225ba7", "stroke": "#225ba7"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 655, "y": 55},
+      "label": "新付费 · 1,300 人",
+      "pulse": false,
+      "style": {"size": 5.45, "fill": "#225ba7", "stroke": "#225ba7"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 488, "y": 31},
+      "label": "轻度复购 · 1,800 人",
+      "pulse": false,
+      "style": {"size": 6.41, "fill": "#225ba7", "stroke": "#225ba7"}
+    },
+    {
+      "type": "point",
+      "data": {"x": 1012, "y": 73},
+      "label": "核心会员 · 700 人",
+      "pulse": false,
+      "style": {"size": 4, "fill": "#225ba7", "stroke": "#225ba7"}
+    }
   ]
 }
 ```
 
-Use `volume_cutoff` and `performance_cutoff` for the crossing lines. Generate the shaded area and its accent color from the priority quadrant in this question. Use consistent quadrant colors and label the supported candidates inside it. Disclose the desirable axis directions.
+Bind two decision metrics to numeric `x` and `y` and put their matching cutoffs in the `quadrant` annotation. For the method's default inputs, these are `volume` and `performance` with their respective cutoffs. The example instead places value on x and coverage on y; always orient the quadrant labels and priority to the actual axes and question. Exclude invalid rows from the plot but retain them in the evidence.
 
-Set both cutoff lines with the `threshold` property on their `thresholdX` and `thresholdY` annotations. Match the plot units after scaling, and extend the domains to cover both cutoffs and all plotted groups. Keep invalid rows in the evidence table. With no valid points, report the available coverage and cutoffs in the table.
+Keep the underlying scatter points transparent so they establish the axes without duplicating the marks. Build one `point` annotation per displayed row, deriving the label and color from the row and the chosen priority. If a separate population count is available, scale marker size in proportion to its square root so area is proportional to count; use a common size otherwise. Do not rely on a native size field or selective quadrant shading for this configuration.
 
 ## Interpretation
 

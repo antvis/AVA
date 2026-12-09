@@ -63,77 +63,66 @@ FROM summary ORDER BY stratum NULLS LAST;
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "scatter",
-  "title": "辛普森悖论检查",
-  "data": [{"x": -21, "y": 0}, {"x": 107, "y": 4.1}],
-  "style": {
-    "mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}},
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "整体", "value": 74},
+      {"category": "整体", "value": 33.8},
+      {"category": "低意向", "value": 20},
+      {"category": "低意向", "value": 28},
+      {"category": "高意向", "value": 80},
+      {"category": "高意向", "value": 86}
+    ],
+    "axisYTitle": "转化率（%）",
+    "label": false,
+    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
+    "annotations": [
+      {
+        "type": "path",
+        "data": [{"category": "整体", "value": 74}, {"category": "整体", "value": 33.8}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "低意向", "value": 20}, {"category": "低意向", "value": 28}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "高意向", "value": 80}, {"category": "高意向", "value": 86}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "point",
+        "data": [{"category": "整体", "value": 74}, {"category": "低意向", "value": 20}, {"category": "高意向", "value": 80}],
+        "pulse": false,
+        "style": {"fill": "#225ba7", "stroke": "#225ba7"}
+      },
+      {
+        "type": "point",
+        "data": [{"category": "整体", "value": 33.8}, {"category": "低意向", "value": 28}, {"category": "高意向", "value": 86}],
+        "pulse": false,
+        "style": {"fill": "#b82b70", "stroke": "#b82b70"}
+      }
+    ],
+    "title": "蓝：方案 A / 粉：方案 B"
   },
-  "annotations": [
-    {"type": "range", "data": {"x": [0, 100], "y": [2.62, 3.38]}, "label": "", "style": {"fill": "#F2B84B", "fillOpacity": 0.09, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": 25, "y": 3.86}, "label": "● 方案 A", "style": {"labelFill": "#4655B9", "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 72, "y": 3.86}, "label": "● 方案 B", "style": {"labelFill": "#28807A", "labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 0, "y": 0.38}, {"x": 100, "y": 0.38}],
-      "label": "",
-      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
-    },
-    {"type": "text", "data": {"x": 0, "y": 0.18}, "label": "0%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 20, "y": 0.18}, "label": "20%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 40, "y": 0.18}, "label": "40%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 60, "y": 0.18}, "label": "60%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 80, "y": 0.18}, "label": "80%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 100, "y": 0.18}, "label": "100%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": -10, "y": 3}, "label": "整体", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 74, "y": 3}, {"x": 33.8, "y": 3}],
-      "label": "",
-      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
-    },
-    {"type": "text", "data": {"x": 74, "y": 3.24}, "label": "74.0% · n=1,000", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 33.8, "y": 2.76}, "label": "33.8% · n=1,000", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": -10, "y": 2}, "label": "低意向", "style": {"labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 20, "y": 2}, {"x": 28, "y": 2}], "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 20, "y": 2.24}, "label": "20.0% · n=100", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 28, "y": 1.76}, "label": "28.0% · n=900", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": -10, "y": 1}, "label": "高意向", "style": {"labelFontSize": 15}},
-    {"type": "path", "data": [{"x": 80, "y": 1}, {"x": 86, "y": 1}], "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}},
-    {"type": "text", "data": {"x": 80, "y": 1.24}, "label": "80.0% · n=900", "style": {"labelFill": "#4655B9", "labelFontSize": 13}},
-    {"type": "text", "data": {"x": 86, "y": 0.76}, "label": "86.0% · n=100", "style": {"labelFill": "#28807A", "labelFontSize": 13}},
-    {
-      "type": "point",
-      "data": [{"x": 74, "y": 3}, {"x": 20, "y": 2}, {"x": 80, "y": 1}],
-      "label": "",
-      "pulse": false,
-      "style": {
-        "fill": "#5B6CFF",
-        "lineWidth": 1,
-        "size": 4,
-        "labelFontSize": 15
-      }
-    },
-    {
-      "type": "point",
-      "data": [{"x": 33.8, "y": 3}, {"x": 28, "y": 2}, {"x": 86, "y": 1}],
-      "label": "",
-      "pulse": false,
-      "style": {
-        "fill": "#2DAF9E",
-        "lineWidth": 1,
-        "size": 4,
-        "labelFontSize": 15
-      }
-    }
-  ],
-  "subtitle": "B 分层均领先 · 汇总落后 40.2 pp · 高意向流量 A 90% / B 10%"
-}
+  {
+    "type": "table",
+    "title": "各意向层的转化率及样本数",
+    "data": [
+      {"意向层": "整体", "A：转化率 / n": "74% / 1000", "B：转化率 / n": "33.8% / 1000"},
+      {"意向层": "低意向", "A：转化率 / n": "20% / 100", "B：转化率 / n": "28% / 900"},
+      {"意向层": "高意向", "A：转化率 / n": "80% / 900", "B：转化率 / n": "86% / 100"}
+    ]
+  }
+]
 ```
 
-Compute overall rates from summed successes and eligibility, and put overall and stratum comparisons on the same percent scale. Keep A/B colors fixed and place the rate and denominator labels on opposite sides of each connector so close results stay readable. Show the exposure-specific weights. Apply the overall emphasis when `reversal_status` supports strict reversal. Preserve missing group support visibly.
+Use the reported overall and stratum-specific rates for variants A and B. Bind both `rate × 100` values by stratum to a transparent `bar` layer for categorical positions and the common percent scale. Draw paired `point` annotations with a consistent color per variant, and a short `path` between the two values of each supported category. Show each rate and denominator in the table, including the aggregate.
+
+Report the observed comparison and any standardized rates separately. Do not draw a connector for an unsupported pair or call a reversal without a supported `reversal_status`.
 
 ## Interpretation
 

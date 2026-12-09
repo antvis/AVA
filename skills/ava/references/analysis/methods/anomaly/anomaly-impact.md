@@ -49,26 +49,17 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 ```gpt-vis
 {
   "type": "waterfall",
-  "title": "异常影响量分析",
-  "subtitle": "11/12–11/14 履约较历史基准少 475 单 · 36 个互斥单元格",
   "axisYTitle": "履约量（单）",
-  "style": {
-    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
-    "axis": {"labelFontSize": 14},
-    "mark": {"link": {"lineDash": [4, 3]}}
-  },
   "data": [
-    {"category": "历史基准 8,567", "value": 8567.125},
-    {"category": "华东 −478", "value": -478.125},
-    {"category": "华北 −162", "value": -162.375},
-    {"category": "西部 +120", "value": 119.625},
-    {"category": "华南 +46", "value": 45.75},
-    {"category": "实际履约 8,092", "isTotal": true}
+    {"category": "历史基准", "value": 8567},
+    {"category": "短缺小计", "value": -745},
+    {"category": "超出小计", "value": 270},
+    {"category": "实际履约", "isTotal": true}
   ]
 }
 ```
 
-Use a waterfall for one complete episode with disjoint cell or segment gaps reconciled to the expected and observed totals. Label the shortfalls, offsets, and net gap. For multiple episodes, compare `net_gap` around zero and retain the episode window and the missing-cell status.
+For one fully covered episode, start the waterfall at `expected_total`. Pass `-baseline_shortfall` and `baseline_excess` as signed steps, then a computed total with `isTotal: true` and no `value`. Verify the end against `observed_total` and the two effects against `net_gap`. Keep actuals and expected values in the same units. For multiple episodes compare supported net gaps and keep missing-cell status visible; do not create a bridge for an incomplete episode.
 
 ## Interpretation
 

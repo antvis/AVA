@@ -64,42 +64,38 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "bar",
-  "title": "显著变化分析",
-  "subtitle": "整体销售额 −3.88 万元 · 11/08–11/14 对比 11/01–11/07",
-  "axisYTitle": "销售额变化（万元）",
-  "label": false,
-  "style": {
-    "palette": ["#EF6A6A", "#5B6CFF"],
-    "mark": {"interval": {"radius": 3, "fillOpacity": 0.82, "stroke": "transparent"}},
-    "label": {"fontSize": 15}
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "华东", "value": -18.48, "group": "下降达标"},
+      {"category": "华南", "value": 11.07, "group": "上升达标"},
+      {"category": "西部", "value": 10.91, "group": "上升达标"},
+      {"category": "华北", "value": -7.38, "group": "未达双门槛"}
+    ],
+    "axisYTitle": "销售额变动（万元）",
+    "style": {"palette": ["#b82b70", "#225ba7", "#626a75"]},
+    "annotations": [
+      {"type": "thresholdY", "threshold": -8, "label": "−8 万元"},
+      {"type": "thresholdY", "threshold": 8, "label": "+8 万元"}
+    ]
   },
-  "annotations": [
-    {"type": "thresholdY", "threshold": 0, "label": "", "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.3}},
-    {"type": "text", "data": {"category": "华东", "value": -16.5808}, "label": "−18.48", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华东", "value": 13.8}, "label": "−16.9%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"category": "华南", "value": 9.167}, "label": "+11.07", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华南", "value": 13.8}, "label": "9.8%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"category": "西部", "value": 9.0158}, "label": "+10.92", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"category": "西部", "value": 13.8}, "label": "9.8%", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"category": "华北", "value": -5.478}, "label": "−7.38", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"category": "华北", "value": 13.8}, "label": "−6.7%", "style": {"labelFontSize": 15}}
-  ],
-  "data": [
-    {"category": "华东", "value": -18.4808, "group": "减少"},
-    {"category": "华南", "value": 11.067, "group": "增加"},
-    {"category": "西部", "value": 10.9158, "group": "增加"},
-    {"category": "华北", "value": -7.378, "group": "减少"}
-  ],
-  "group": false,
-  "stack": false
-}
+  {
+    "type": "table",
+    "title": "双门槛：绝对变化 ≥ 8 万元，且相对变化 ≥ 8%（均取绝对值）",
+    "data": [
+      {"地区": "华东", "相对变化（%）": -16.9, "双门槛": "达标"},
+      {"地区": "华南", "相对变化（%）": 9.8, "双门槛": "达标"},
+      {"地区": "西部", "相对变化（%）": 9.8, "双门槛": "达标"},
+      {"地区": "华北", "相对变化（%）": -6.8, "双门槛": "未达标"}
+    ]
+  }
+]
 ```
 
-Use the overall row for the headline and both period labels. Draw comparable segment rows by absolute impact, using `absolute_change` for the signed bar and `relative_change` for its adjacent percentage. For a zero or negative baseline, show the absolute movement and an unavailable percentage. Keep missing-period rows in the evidence table.
+Use the overall row for the headline and both period labels. Draw comparable segment rows around zero with `segment → category` and `absolute_change → value`. Put absolute amount cutoffs on the bar axis with `thresholdY` and put `relative_change × 100` and the change decision in the companion table. Keep the same segment order on both panels and assign colors from the signed outcome and actual threshold rule.
 
-Set `group` from the signed movement and order the palette by groups actually present after sorting or filtering. Keep the category label to the segment name. Place the formatted percentage at a separate annotation anchor or in the adjacent evidence table. Use a short visible label such as “基期为零” for a true zero baseline where space allows, with the exact baseline and unavailable percentage in the table. For a rate question, recompute rates from counts and label the difference in percentage points.
+This example illustrates a configured dual cutoff. The SQL's `material_change_flag` uses the amount threshold only; apply a relative cutoff only when the task supplies one, and do not substitute it for an unavailable relative change. Preserve zero and negative baseline statuses and missing-period rows in the table.
 
 ## Interpretation
 

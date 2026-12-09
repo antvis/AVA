@@ -77,24 +77,19 @@ FROM effects;
 ```gpt-vis
 {
   "type": "waterfall",
-  "title": "指标因素拆解",
-  "subtitle": "销售额减少 12.11 万元 · 销量 327 → 103 件 · 单位成交额 520 → 475 元",
   "axisYTitle": "销售额（万元）",
-  "style": {
-    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
-    "axis": {"labelFontSize": 14},
-    "mark": {"link": {"lineDash": [4, 3]}}
-  },
   "data": [
-    {"category": "基准期 17.00", "value": 17.004},
-    {"category": "销量变化 −11.14", "value": -11.144},
-    {"category": "单位成交额变化 −0.97", "value": -0.9675},
-    {"category": "对比期 4.89", "isTotal": true}
+    {"category": "基准期", "value": 17},
+    {"category": "销量：327 → 103 件", "value": -11.14},
+    {"category": "单价：520 → 475 元", "value": -0.97},
+    {"category": "对比期", "isTotal": true}
   ]
 }
 ```
 
-Bridge `revenue0` and `revenue1` using the reconciled `quantity_effect` and `unit_value_effect` in revenue units. Label the original `q0 → q1` and `p0 → p1` values. If the factor estimate is undefined, show observed revenue and the missing factor evidence.
+When `status = 'defined'`, bind `revenue0`, signed `quantity_effect` and signed `unit_value_effect` to the first three values. Keep the last row as `{ "category": "对比期", "isTotal": true }` with no `value`. Verify the summed end against `revenue1` and `reconciliation_residual`; do not add `revenue1` as another step. Convert all amounts to one unit and round for display only. Use `q0 → q1` and `p0 → p1` in step labels or the subtitle, not as bar values.
+
+If `status = 'undefined_quantity'`, show the available observed period amounts and explain the missing factors instead of plotting zero effects.
 
 ## Interpretation
 

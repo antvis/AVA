@@ -65,37 +65,83 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "多维贡献分析",
-  "data": [{"x": 0, "y": 0}, {"x": 3.85, "y": 3.03}],
-  "style": {
-    "mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}},
-    "axis": {"line": false, "tick": false, "grid": false, "labelFillOpacity": 0, "titleOpacity": 0}
-  },
-  "annotations": [
-    {"type": "text", "data": {"x": 1.3, "y": 2.58}, "label": "线上商城", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 2.3, "y": 2.58}, "label": "合作渠道", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 3.3, "y": 2.58}, "label": "直营门店", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 2}, "label": "华东", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 0.32, "y": 1}, "label": "华南", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.68, "stroke": "#1F2937", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 2}, "label": "-14.8", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.22, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 2}, "label": "-3", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [1.59, 2.41]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.13, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 2}, "label": "-0.7", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [0.84, 1.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.25, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 1.3, "y": 1}, "label": "+3.8", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [1.84, 2.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.24, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 2.3, "y": 1}, "label": "+3.7", "style": {"labelFontSize": 18}},
-    {"type": "range", "data": {"x": [2.84, 3.76], "y": [0.59, 1.41]}, "label": "", "style": {"fill": "#5B6CFF", "fillOpacity": 0.24, "stroke": "#D0D5DD", "lineWidth": 1.2}},
-    {"type": "text", "data": {"x": 3.3, "y": 1}, "label": "+3.6", "style": {"labelFontSize": 18}}
+  "type": "table",
+  "title": "销售额变化（万元）；色域 −15 至 +15",
+  "data": [
+    {"地区": "华东", "线上商城": -14.81, "合作渠道": -2.94, "直营门店": -0.73},
+    {"地区": "华南", "线上商城": 3.8, "合作渠道": 3.7, "直营门店": 3.6},
+    {"地区": "华北", "线上商城": -0.8, "合作渠道": -5.9, "直营门店": -0.7},
+    {"地区": "西部", "线上商城": 1.5, "合作渠道": 1.5, "直营门店": 7.9}
   ],
-  "subtitle": "对比期减基准期 · 华东 × 线上商城下降最多 · 万元"
+  "subtitle": "蓝色为正，粉色为负，颜色越深代表绝对值越大",
+  "annotations": [
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "线上商城"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.59, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "合作渠道"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.12, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华东"}, "column": "直营门店"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "线上商城"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "合作渠道"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华南"}, "column": "直营门店"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.14, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "线上商城"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "合作渠道"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.24, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "华北"}, "column": "直营门店"},
+      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "线上商城"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "合作渠道"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
+    },
+    {
+      "type": "highlight",
+      "data": {"row": {"地区": "西部"}, "column": "直营门店"},
+      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
+    }
+  ]
 }
 ```
 
-Populate the grid from one joint partition using `key1` and `key2`. Use `delta` for signed labels and a zero-centered color scale shared across comparable views. Outline the most material supported cell. Render missing cells distinctly and give units and period coverage. Recompute the grid bounds as categories change.
+Pivot a single comparison's signed cell changes into a `table` with one row per region and one column per channel (substitute the actual dimensions). Use cell `highlight` with `data.row` and `data.column`, coloring positive and negative `delta` differently and deriving opacity from the absolute value on one symmetric scale. Leave verified zero neutral and label unavailable cells separately.
+
+Reconcile the full grid with the scoped total before highlighting top contributors. Keep marginal totals and any reported shares in the evidence, with their denominators.
 
 ## Interpretation
 

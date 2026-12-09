@@ -47,51 +47,51 @@ FROM stats ORDER BY segment NULLS LAST;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "特殊分布分析",
-  "subtitle": "720 条请求 · 20 ms 等宽分箱 · P50 89.5 ms，P90 258.5 ms",
-  "axisXTitle": "响应耗时（毫秒）",
-  "axisYTitle": "请求数（条）",
-  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
-  "annotations": [
-    {"type": "range", "data": {"x": [41.25, 58.75], "y": [0, 39]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [61.25, 78.75], "y": [0, 204]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [81.25, 98.75], "y": [0, 172]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [101.25, 118.75], "y": [0, 18]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [121.25, 138.75], "y": [0, 1]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [141.25, 158.75], "y": [0, 1]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [161.25, 178.75], "y": [0, 10]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [181.25, 198.75], "y": [0, 22]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [201.25, 218.75], "y": [0, 45]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [221.25, 238.75], "y": [0, 74]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [241.25, 258.75], "y": [0, 66]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [261.25, 278.75], "y": [0, 45]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [281.25, 298.75], "y": [0, 21]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "range", "data": {"x": [301.25, 318.75], "y": [0, 2]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {
-      "type": "path",
-      "data": [{"x": 89.55, "y": 0}, {"x": 89.55, "y": 215.424}],
-      "label": "P50 89.5 ms",
-      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
-    },
-    {
-      "type": "path",
-      "data": [{"x": 141.04778, "y": 0}, {"x": 141.04778, "y": 225.216}],
-      "label": "均值 141.0 ms",
-      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
-    },
-    {
-      "type": "path",
-      "data": [{"x": 258.54, "y": 0}, {"x": 258.54, "y": 173.808}],
-      "label": "P90 258.5 ms",
-      "style": {"stroke": "#2DAF9E", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
-    }
+  "type": "column",
+  "axisXTitle": "耗时（毫秒；正值标各箱上界）",
+  "axisYTitle": "请求数",
+  "label": false,
+  "data": [
+    {"category": "零值", "value": 96},
+    {"category": "20", "value": 11},
+    {"category": "40", "value": 74},
+    {"category": "60", "value": 184},
+    {"category": "80", "value": 109},
+    {"category": "100", "value": 19},
+    {"category": "120", "value": 0},
+    {"category": "140", "value": 9},
+    {"category": "160", "value": 14},
+    {"category": "180", "value": 48},
+    {"category": "200", "value": 58},
+    {"category": "220", "value": 64},
+    {"category": "240", "value": 42},
+    {"category": "260", "value": 24},
+    {"category": "280", "value": 15},
+    {"category": "300", "value": 5},
+    {"category": "320", "value": 0},
+    {"category": "340", "value": 0},
+    {"category": "360", "value": 1},
+    {"category": "380", "value": 3},
+    {"category": "400", "value": 2},
+    {"category": "420", "value": 1},
+    {"category": "440", "value": 2},
+    {"category": "460", "value": 4},
+    {"category": "480", "value": 3},
+    {"category": "500", "value": 2},
+    {"category": "520", "value": 2},
+    {"category": "540", "value": 0},
+    {"category": "560", "value": 3},
+    {"category": "580", "value": 4},
+    {"category": "600", "value": 1},
+    {"category": "620", "value": 0}
   ],
-  "data": [{"x": 35, "y": 0}, {"x": 325, "y": 244.8}]
+  "annotations": [{"type": "highlight", "data": {"category": "零值"}, "label": "96 次零值"}]
 }
 ```
 
-Use original observations or evidence-backed bin counts. Match bin edges across compared groups and use proportions when comparing groups of different sizes. Draw reference lines at the observed statistics that explain the shape. Use a second color only for a defined or supported range, such as the separated high-latency cluster in this example.
+For a selected scope or segment, fetch the finite observed `metric_value` values from the same input as the summary query and count them into bins before rendering. Bind bin labels to `category` and counts to `value` in numeric bin order. In a nonnegative distribution with a distinct zero mass, give zero its own category, highlight it with `zero_n`, and bin only positive values into the remaining categories. Choose bounds and units appropriate to the metric; do not discard negative values for a signed metric.
+
+Show empty bins as zero counts when the binning covered the full observed range. Exclude missing observations, report their count separately, and reconcile displayed bins to `observed_n`. Use the same bin edges for comparable segments. The chart is a column view of precomputed bins, not raw input to `histogram`.
 
 ## Interpretation
 

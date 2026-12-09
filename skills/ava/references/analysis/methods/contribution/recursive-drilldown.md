@@ -73,82 +73,23 @@ Repeat the same aggregation and comparison for each level. Carry the selected pa
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "递归下钻分析",
-  "subtitle": "华东 → 线上商城 · 父级减少 14.81 万元 · 智能手表贡献最大",
-  "style": {
-    "axis": {"line": false, "tick": false, "grid": false, "labelOpacity": 0, "labelFillOpacity": 0, "titleOpacity": 0},
-    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "opacity": 0, "size": 1}}
-  },
-  "annotations": [
-    {"type": "range", "data": {"x": [-14.53159, 3.17326], "y": [0.57, 4.46]}, "label": "", "style": {"fill": "#E7EAF0", "fillOpacity": 0.28, "stroke": "#D0D5DD", "lineWidth": 0.8}},
-    {
-      "type": "path",
-      "data": [{"x": -12, "y": 0.57}, {"x": -12, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -12, "y": 0.34}, "label": "−12", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": -9, "y": 0.57}, {"x": -9, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -9, "y": 0.34}, "label": "−9", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": -6, "y": 0.57}, {"x": -6, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -6, "y": 0.34}, "label": "−6", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": -3, "y": 0.57}, {"x": -3, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -3, "y": 0.34}, "label": "−3", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 0, "y": 0.57}, {"x": 0, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 0, "y": 0.34}, "label": "0", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 3, "y": 0.57}, {"x": 3, "y": 4.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 3, "y": 0.34}, "label": "3", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": -5.67916, "y": 0.08}, "label": "销售额变化（万元）", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 4.6, "y": 4.64}, "label": "变动额", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 8.4, "y": 4.64}, "label": "占父级净变动", "style": {"labelFontSize": 16}},
-    {"type": "range", "data": {"x": [-12.1115, 0], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 4}, "label": "智能手表", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.6, "y": 4}, "label": "−12.11", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 8.4, "y": 4}, "label": "81.8%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-3.136, 0], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 3}, "label": "无线耳机", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.6, "y": 3}, "label": "−3.14", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 8.4, "y": 3}, "label": "21.2%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0, 0.6258], "y": [1.74, 2.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 2}, "label": "移动电源", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.6, "y": 2}, "label": "+0.63", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 8.4, "y": 2}, "label": "−4.2%", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-0.1869, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -16.30207, "y": 1}, "label": "充电套装", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 4.6, "y": 1}, "label": "−0.19", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 8.4, "y": 1}, "label": "1.3%", "style": {"labelFontSize": 15}}
+  "type": "bar",
+  "data": [
+    {"category": "地区 · 华东", "value": -18.48, "group": "下降"},
+    {"category": "地区 · 华北", "value": -7.38, "group": "下降"},
+    {"category": "地区 · 西部", "value": 10.91, "group": "上升"},
+    {"category": "地区 · 华南", "value": 11.07, "group": "上升"},
+    {"category": "华东 › 线上商城", "value": -14.81, "group": "下降"},
+    {"category": "华东 › 合作渠道", "value": -2.94, "group": "下降"},
+    {"category": "华东 › 直营门店", "value": -0.73, "group": "下降"}
   ],
-  "data": [{"x": -18.07256, "y": 0}, {"x": 11.2, "y": 5}]
+  "axisYTitle": "销售额变动（万元）",
+  "style": {"palette": ["#b82b70", "#225ba7"]},
+  "annotations": [{"type": "highlight", "data": [{"category": "地区 · 华东"}, {"category": "华东 › 线上商城"}]}]
 }
 ```
 
-Use the complete parent path and period in the title or subtitle. Draw children by signed `delta` and check their sum against the independently scoped parent. Format `parent_net_share` as a signed percentage with one decimal in its own column or the evidence table. Leave room between the longest amount label and that column. When the parent net change is below the materiality setting, show the signed amounts and optionally `parent_movement_share`, labeled with its absolute-movement denominator.
+Make a signed bar for each displayed parent and immediate child using the query's `delta`. Prefix `category` with its dimension or parent path so bars are distinguishable. Use the sign for `group` and `highlight` to follow the selected supported path. Do not sum a parent bar with its children: the same change is represented at different levels. Reconcile children to their parent before marking a branch and keep other branches and their support in the evidence.
 
 ## Interpretation
 
