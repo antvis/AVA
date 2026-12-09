@@ -65,89 +65,101 @@ ORDER BY b.bin_id;
 ## Visualization
 
 ```gpt-vis
-[
-  {
-    "type": "scatter",
-    "title": "非线性关联分析",
-    "subtitle": "24 对观测 · 4 个等宽分箱 · 最后两箱均值仅差 2.2 分",
-    "axisXTitle": "投入时长（分钟）",
-    "axisYTitle": "得分（分）",
-    "style": {"mark": {"point": {"size": 3.5, "fillOpacity": 0.4, "strokeOpacity": 0.4}}},
-    "data": [
-      {"x": 2, "y": 39},
-      {"x": 5, "y": 46},
-      {"x": 9, "y": 43},
-      {"x": 14, "y": 52},
-      {"x": 18, "y": 57},
-      {"x": 19, "y": 64},
-      {"x": 23, "y": 65},
-      {"x": 26, "y": 72},
-      {"x": 28, "y": 75},
-      {"x": 32, "y": 73},
-      {"x": 36, "y": 79},
-      {"x": 43, "y": 86},
-      {"x": 46, "y": 83},
-      {"x": 49, "y": 89},
-      {"x": 52, "y": 91},
-      {"x": 55, "y": 83},
-      {"x": 56, "y": 88},
-      {"x": 58, "y": 90},
-      {"x": 62, "y": 88},
-      {"x": 65, "y": 91},
-      {"x": 69, "y": 86},
-      {"x": 76, "y": 92},
-      {"x": 81, "y": 89},
-      {"x": 82, "y": 90}
-    ],
-    "annotations": [
-      {"type": "range", "data": {"x": [42, 82], "y": [30, 100]}, "label": "", "style": {"fill": "#8B6FD6", "fillOpacity": 0.065, "lineWidth": 0}},
-      {
-        "type": "path",
-        "data": [
-          {"x": 11.16667, "y": 50.16667},
-          {"x": 29, "y": 72.8},
-          {"x": 51.28571, "y": 87.14286},
-          {"x": 72.5, "y": 89.33333}
-        ],
-        "label": "分箱均值",
-        "style": {"stroke": "#8B6FD6", "lineDash": [0, 0], "lineWidth": 1.8, "labelFontSize": 15}
-      },
-      {
-        "type": "point",
-        "data": {"x": 51.28571, "y": 87.14286},
-        "label": "观察到的平台区间",
-        "pulse": false,
-        "style": {
-          "fill": "#8B6FD6",
-          "lineWidth": 1,
-          "size": 4,
-          "labelFontSize": 15
-        }
-      }
-    ]
-  },
-  {
-    "type": "scatter",
-    "title": "同一分箱的配对样本数",
-    "axisXTitle": "投入时长（分钟）",
-    "axisYTitle": "样本数",
-    "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
-    "data": [{"x": 2, "y": 0}, {"x": 82, "y": 8}],
-    "annotations": [
-      {"type": "range", "data": {"x": [3, 21], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [23, 41], "y": [0, 5]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [43, 61], "y": [0, 7]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "range", "data": {"x": [63, 81], "y": [0, 6]}, "label": "", "style": {"fill": "#667085", "fillOpacity": 0.75, "stroke": "transparent", "lineWidth": 0}},
-      {"type": "text", "data": {"x": 12, "y": 6.32}, "label": "n=6"},
-      {"type": "text", "data": {"x": 32, "y": 5.32}, "label": "n=5"},
-      {"type": "text", "data": {"x": 52, "y": 7.32}, "label": "n=7"},
-      {"type": "text", "data": {"x": 72, "y": 6.32}, "label": "n=6"}
-    ]
-  }
-]
+{
+  "type": "scatter",
+  "data": [
+    {"x": 2.95, "y": 86.8},
+    {"x": 3.29, "y": 93.3},
+    {"x": 3.04, "y": 109.9},
+    {"x": 1.54, "y": 67.7},
+    {"x": 1.44, "y": 82.1},
+    {"x": 0.96, "y": 82.9},
+    {"x": 2.77, "y": 84.5},
+    {"x": 5.28, "y": 101.5},
+    {"x": 1.71, "y": 76.2},
+    {"x": 8.37, "y": 107.5},
+    {"x": 11.84, "y": 134.7},
+    {"x": 7, "y": 121.4},
+    {"x": 8.12, "y": 129.5},
+    {"x": 6.05, "y": 111.5},
+    {"x": 8.09, "y": 118.9},
+    {"x": 9.74, "y": 129.9},
+    {"x": 7.64, "y": 98.5},
+    {"x": 10.96, "y": 138.6},
+    {"x": 15.81, "y": 141.8},
+    {"x": 14.86, "y": 142},
+    {"x": 17.52, "y": 147.2},
+    {"x": 12.91, "y": 130.2},
+    {"x": 15.56, "y": 152.8},
+    {"x": 14.55, "y": 140.6},
+    {"x": 12.72, "y": 146.5},
+    {"x": 16.1, "y": 150},
+    {"x": 15.62, "y": 143.6},
+    {"x": 23.94, "y": 155.8},
+    {"x": 23.84, "y": 150.3},
+    {"x": 18.58, "y": 149.3},
+    {"x": 21.03, "y": 151.7},
+    {"x": 22.76, "y": 154.7},
+    {"x": 23.07, "y": 155},
+    {"x": 22.8, "y": 157.5},
+    {"x": 20.72, "y": 169.7},
+    {"x": 21.29, "y": 152.7},
+    {"x": 25.31, "y": 156.2},
+    {"x": 25.58, "y": 157.8},
+    {"x": 26.25, "y": 152.1},
+    {"x": 29.21, "y": 145.3},
+    {"x": 25.99, "y": 166.8},
+    {"x": 25.18, "y": 149.9},
+    {"x": 24.24, "y": 138.3},
+    {"x": 29.97, "y": 156.5},
+    {"x": 25.17, "y": 157.1},
+    {"x": 35.63, "y": 157.7},
+    {"x": 34.87, "y": 154.3},
+    {"x": 34.46, "y": 156.7},
+    {"x": 30.19, "y": 165.3},
+    {"x": 35.22, "y": 147},
+    {"x": 30.19, "y": 157.6},
+    {"x": 34.25, "y": 160.7},
+    {"x": 31.79, "y": 152.9},
+    {"x": 33.95, "y": 168.7},
+    {"x": 41.58, "y": 159.4},
+    {"x": 38.2, "y": 157.9},
+    {"x": 40.49, "y": 147.8},
+    {"x": 37.65, "y": 148.6},
+    {"x": 40.96, "y": 154.1},
+    {"x": 37.47, "y": 166.8},
+    {"x": 41.58, "y": 147.7},
+    {"x": 41.67, "y": 155.9},
+    {"x": 38.72, "y": 164.1}
+  ],
+  "axisXTitle": "折扣率（%）",
+  "axisYTitle": "销量（件/日）",
+  "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
+  "annotations": [
+    {
+      "type": "path",
+      "data": [
+        {"x": 3, "y": 84.5},
+        {"x": 9, "y": 121.4},
+        {"x": 15, "y": 143.6},
+        {"x": 21, "y": 154.7},
+        {"x": 27, "y": 156.2},
+        {"x": 33, "y": 157.6},
+        {"x": 39, "y": 155.9}
+      ],
+      "label": "分箱中位销量",
+      "style": {"stroke": "#b82b70"}
+    },
+    {"type": "rangeX", "range": [24, 42], "label": "高折扣段（≥ 24%）"}
+  ]
+}
 ```
 
-Use scoped raw pairs with low visual weight. Overlay `mean_x → profile_value` for supported bins, with breaks across unsupported bins. Align the count panel to the same numeric bin edges. Annotate a bend or plateau only where the observed means and support justify it. This example uses four bins with a floor of five complete pairs per bin.
+Bind scatter `data` to the complete observed `x/y` pairs in the same scope. If only bin results are available, also fetch the same scoped `paired_metrics` rows with finite complete pairs and the same eligibility filters. For large inputs, sample only the displayed scatter and disclose it; compute the bin profile with all complete pairs.
+
+Keep the raw observations visually secondary to the median line. Preserve `style.mark.point.fillOpacity: 0.3` and `style.mark.point.strokeOpacity: 0` even for a small displayed sample. With substantial overlap, lower the fill opacity or shrink the point size instead of adding outlines. Check both fields in the final JSON.
+
+In `bin_id` order, bind `(lower_x + upper_x) / 2` and `median_y` to the `path`, using only `supported_bin` rows and the same x display units as the scatter. Emit a separate path per contiguous run of at least two supported bins. Do not bridge missing or thin bins or invent points from them. Use `rangeX` only for a high-x or plateau interval supported by the analysis; bind its limits to observed bounds, not the example's 24%. The example uses fixed 6-point bins over 0–42%; its line medians are computed from the observations shown.
 
 ## Interpretation
 

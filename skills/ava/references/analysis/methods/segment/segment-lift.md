@@ -51,64 +51,20 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "群体 Lift 分析",
-  "subtitle": "高频会员续订率 72.0% · 比其余会员高 26.2 pp · 相对 Lift 1.57×",
-  "style": {
-    "axis": {"line": false, "tick": false, "grid": false, "labelOpacity": 0, "labelFillOpacity": 0, "titleOpacity": 0},
-    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "opacity": 0, "size": 1}}
-  },
-  "annotations": [
-    {"type": "range", "data": {"x": [-33.77768, 36.24135], "y": [0.57, 5.46]}, "label": "", "style": {"fill": "#E7EAF0", "fillOpacity": 0.28, "stroke": "#D0D5DD", "lineWidth": 0.8}},
-    {
-      "type": "path",
-      "data": [{"x": -20, "y": 0.57}, {"x": -20, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": -20, "y": 0.34}, "label": "−20", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 0, "y": 0.57}, {"x": 0, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#667085", "lineDash": [0, 0], "lineWidth": 1.2, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 0, "y": 0.34}, "label": "0", "style": {"labelFontSize": 15}},
-    {
-      "type": "path",
-      "data": [{"x": 20, "y": 0.57}, {"x": 20, "y": 5.46}],
-      "label": "",
-      "style": {"stroke": "#D0D5DD", "lineDash": [0, 0], "lineWidth": 0.55, "labelFontSize": 16}
-    },
-    {"type": "text", "data": {"x": 20, "y": 0.34}, "label": "20", "style": {"labelFontSize": 15}},
-    {"type": "text", "data": {"x": 1.23183, "y": 0.08}, "label": "续订率差（百分点）", "style": {"labelFontSize": 16}},
-    {"type": "text", "data": {"x": 49.54496, "y": 5.64}, "label": "相对 Lift", "style": {"labelFontSize": 16}},
-    {"type": "range", "data": {"x": [0, 26.16667], "y": [4.74, 5.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -40.77958, "y": 5}, "label": "高频会员", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 31.90823, "y": 5}, "label": "+26.2", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 49.54496, "y": 5}, "label": "1.57×", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-24.20673, 0], "y": [3.74, 4.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -40.77958, "y": 4}, "label": "沉睡会员", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -29.94829, "y": 4}, "label": "−24.2", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 49.54496, "y": 4}, "label": "0.55×", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-9.60317, 0], "y": [2.74, 3.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -40.77958, "y": 3}, "label": "轻度会员", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -15.34473, "y": 3}, "label": "−9.6", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 49.54496, "y": 3}, "label": "0.82×", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [0, 9.47464], "y": [1.74, 2.26]}, "label": "", "style": {"fillOpacity": 0.88, "lineWidth": 0}},
-    {"type": "text", "data": {"x": -40.77958, "y": 2}, "label": "常规会员", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 15.2162, "y": 2}, "label": "+9.5", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 49.54496, "y": 2}, "label": "1.20×", "style": {"labelFontSize": 15}},
-    {"type": "range", "data": {"x": [-4.5274, 0], "y": [0.74, 1.26]}, "label": "", "style": {"fill": "#EF6A6A", "fillOpacity": 0.88, "stroke": "transparent", "lineWidth": 0}},
-    {"type": "text", "data": {"x": -40.77958, "y": 1}, "label": "新注册", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": -10.26896, "y": 1}, "label": "−4.5", "style": {"labelFontSize": 17}},
-    {"type": "text", "data": {"x": 49.54496, "y": 1}, "label": "0.91×", "style": {"labelFontSize": 15}}
+  "type": "bar",
+  "data": [
+    {"category": "高频会员 · 1.57×", "value": 26.2, "group": "高于其余会员"},
+    {"category": "沉睡会员 · 0.55×", "value": -24.2, "group": "低于其余会员"},
+    {"category": "轻度会员 · 0.82×", "value": -9.6, "group": "低于其余会员"},
+    {"category": "常规会员 · 1.20×", "value": 9.5, "group": "高于其余会员"},
+    {"category": "新注册 · 0.91×", "value": -4.5, "group": "低于其余会员"}
   ],
-  "data": [{"x": -47.78148, "y": 0}, {"x": 58.64743, "y": 6}]
+  "axisYTitle": "续订率差（百分点）",
+  "style": {"palette": ["#225ba7", "#b82b70"]}
 }
 ```
 
-Use `difference_percentage_points` for bar length and `lift` as a row label. Both use the same named reference population. Keep both denominators in the evidence table and mark unsupported comparisons or a zero reference instead of assigning a lift.
+Bind each supported segment's `difference_percentage_points` to a signed bar, and add the formatted `lift` to the category when the reference rate is positive. Color by the direction of the percentage-point gap, not by the size of the ratio. Keep group and reference rates and denominators in the evidence. If lift is undefined, omit the multiplier; do not replace it with zero or imply the absolute gap is also undefined.
 
 ## Interpretation
 

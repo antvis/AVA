@@ -73,25 +73,18 @@ The detail query returns the three classes in fixed order, with zero counts and 
 ```gpt-vis
 {
   "type": "waterfall",
-  "title": "新增流失存量分解",
-  "subtitle": "订单净增 191 单 · 按门店是否在两期有活动分组",
-  "axisYTitle": "订单量（单）",
-  "style": {
-    "palette": ["#5B6CFF", "#EF6A6A", "#667085"],
-    "axis": {"labelFontSize": 14},
-    "mark": {"link": {"lineDash": [4, 3]}}
-  },
+  "axisYTitle": "销售额（万元）",
   "data": [
-    {"category": "基准期 1,152", "value": 1152},
-    {"category": "仅本期（8 家） +389", "value": 389},
-    {"category": "仅基准期（6 家） −288", "value": -288},
-    {"category": "两期均有（18 家） +90", "value": 90},
-    {"category": "对比期 1,343", "isTotal": true}
+    {"category": "基期", "value": 125},
+    {"category": "新增 · 37 人", "value": 35},
+    {"category": "流失 · 28 人", "value": -24},
+    {"category": "存量变化 · 134 人", "value": 11},
+    {"category": "本期", "isTotal": true}
   ]
 }
 ```
 
-Use `step_order` for class order and `entities` for each step label. Color `contribution` by its actual sign. Bridge the independently queried period totals over the reconciled classes. The class labels describe presence in the two scoped periods.
+Start with `baseline_total`, bind the signed `contribution` for each population class in `step_order`, and use a final computed total without `value`. Label the class sizes from `entities`, not from the bar units. Reconcile the computed end to `current_total` and the steps to `net_change`. Use zero class contributions only for verified empty classes; do not fill in missing-period coverage.
 
 ## Interpretation
 

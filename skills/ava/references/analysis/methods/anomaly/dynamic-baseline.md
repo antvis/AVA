@@ -73,95 +73,34 @@ ORDER BY day;
 
 ```gpt-vis
 {
-  "type": "scatter",
-  "title": "动态基线异常检测",
-  "subtitle": "过去 8 个同星期观测 · 均值 ±3σ · 11/19 缺测",
-  "axisXTitle": "11 月日序",
-  "axisYTitle": "日支付量（笔）",
-  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
-  "annotations": [
-    {"type": "range", "data": {"x": [11.5, 12.5], "y": [902.54636, 1044.20364]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [12.5, 13.5], "y": [844.30469, 991.19531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [13.5, 14.5], "y": [798.80469, 945.69531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [14.5, 15.5], "y": [753.30469, 900.19531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [15.5, 16.5], "y": [1043.80469, 1190.69531]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [16.5, 17.5], "y": [990.79636, 1132.45364]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [17.5, 18.5], "y": [937.62489, 1094.62511]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [18.5, 19.5], "y": [676.88123, 1206.86877]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [19.5, 20.5], "y": [846.62489, 1003.62511]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [20.5, 21.5], "y": [800.06349, 938.93651]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [21.5, 22.5], "y": [739.66394, 908.33606]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {"type": "range", "data": {"x": [22.5, 23.5], "y": [1045.06349, 1183.93651]}, "label": "", "style": {"fillOpacity": 0.16, "lineWidth": 0}},
-    {
-      "type": "path",
-      "data": [
-        {"x": 12, "y": 973.375},
-        {"x": 13, "y": 917.75},
-        {"x": 14, "y": 872.25},
-        {"x": 15, "y": 826.75},
-        {"x": 16, "y": 1117.25},
-        {"x": 17, "y": 1061.625},
-        {"x": 18, "y": 1016.125},
-        {"x": 19, "y": 941.875},
-        {"x": 20, "y": 925.125},
-        {"x": 21, "y": 869.5},
-        {"x": 22, "y": 824},
-        {"x": 23, "y": 1114.5}
-      ],
-      "label": "同星期均值",
-      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
-    },
-    {
-      "type": "path",
-      "data": [
-        {"x": 12, "y": 731},
-        {"x": 13, "y": 956},
-        {"x": 14, "y": 870},
-        {"x": 15, "y": 784},
-        {"x": 16, "y": 1115},
-        {"x": 17, "y": 1029},
-        {"x": 18, "y": 1024}
-      ],
-      "label": "",
-      "style": {"lineDash": [0, 0], "lineWidth": 2.2, "labelFontSize": 16}
-    },
-    {
-      "type": "path",
-      "data": [{"x": 20, "y": 933}, {"x": 21, "y": 847}, {"x": 22, "y": 999}, {"x": 23, "y": 1092}],
-      "label": "",
-      "style": {"lineDash": [0, 0], "lineWidth": 2.2, "labelFontSize": 16}
-    },
-    {
-      "type": "point",
-      "data": {"x": 12, "y": 731},
-      "label": "11/12  −242 笔",
-      "pulse": false,
-      "style": {
-        "fill": "#EF6A6A",
-        "lineWidth": 1.2,
-        "size": 4.3,
-        "labelFontSize": 16
-      }
-    },
-    {
-      "type": "point",
-      "data": {"x": 22, "y": 999},
-      "label": "11/22  +175 笔",
-      "pulse": false,
-      "style": {
-        "fill": "#F2B84B",
-        "lineWidth": 1.2,
-        "size": 4.3,
-        "labelFontSize": 16
-      }
-    },
-    {"type": "thresholdX", "threshold": 19, "label": "11/19 缺测", "style": {"stroke": "#667085", "lineWidth": 1.2, "lineDash": [4, 3], "labelFontSize": 15}}
+  "type": "line",
+  "data": [
+    {"time": "08/03", "value": 928, "group": "历史周一"},
+    {"time": "08/10", "value": 1016, "group": "历史周一"},
+    {"time": "08/17", "value": 972, "group": "历史周一"},
+    {"time": "08/24", "value": 955, "group": "历史周一"},
+    {"time": "08/31", "value": 1004, "group": "历史周一"},
+    {"time": "09/07", "value": 932, "group": "历史周一"},
+    {"time": "09/14", "value": 988, "group": "历史周一"},
+    {"time": "09/21", "value": 983, "group": "历史周一"},
+    {"time": "09/28", "value": 811, "group": "目标周一"}
   ],
-  "data": [{"x": 11.5, "y": 650}, {"x": 23.6, "y": 1250}]
+  "axisYTitle": "周一订单量（单）",
+  "annotations": [
+    {"type": "rangeY", "range": [876, 1068], "label": ""},
+    {"type": "thresholdY", "threshold": 972, "label": "历史均值 972"},
+    {"type": "thresholdY", "threshold": 876, "label": "历史下限 876"},
+    {"type": "thresholdX", "threshold": "09/28", "label": ""},
+    {"type": "point", "data": {"time": "09/28", "value": 811}, "label": "目标周一 811 单"}
+  ],
+  "title": "同星期基线",
+  "subtitle": "历史上限 1,068 单（超出当前绘图区）"
 }
 ```
 
-Draw each supported `lower_bound → upper_bound` interval behind the historical center and observed series. Generate signed point labels from `screening_flag` and `absolute_gap`. Break the actual path at missing observations and the band at unsupported history. Use the actual dates and screening parameters in the caption.
+For a selected supported target day, plot its observed `value` and the same weekday's historical observations used by the query as separate `group` values on the same date axis. Bind the selected day's `lower_bound` and `upper_bound` to a fixed `rangeY` for that comparison, with `thresholdY` for the `baseline` and any visible limit. Anchor `thresholdX` and `point` to the target observation and report `screening_status`. If a bound falls outside the plot, give its value in the subtitle or evidence table. Do not draw a varying band from a single day's bounds.
+
+The history and target must use the same weekday, scope and units. For insufficient history or a missing target, preserve the known observations and coverage and omit the unsupported band or point.
 
 ## Interpretation
 

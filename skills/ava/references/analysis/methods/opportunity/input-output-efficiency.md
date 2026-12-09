@@ -44,69 +44,49 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 ## Visualization
 
 ```gpt-vis
-{
-  "type": "scatter",
-  "title": "投入产出效率分析",
-  "subtitle": "站内推荐 4.62× · 同一归因窗口 · 组合基准 3.10×",
-  "axisXTitle": "投放额（万元）",
-  "axisYTitle": "归因收入（万元）",
-  "style": {"mark": {"point": {"opacity": 0, "fillOpacity": 0, "strokeOpacity": 0, "size": 1}}},
-  "annotations": [
-    {
-      "type": "path",
-      "data": [{"x": 0, "y": 0}, {"x": 9.34925, "y": 29}],
-      "label": "组合收入投放比 3.10×",
-      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
-    },
-    {
-      "type": "point",
-      "data": [{"x": 5.8, "y": 22.9}, {"x": 3.3, "y": 13.4}, {"x": 2.1, "y": 8.4}],
-      "label": "",
-      "pulse": false,
-      "style": {
-        "fill": "#5B6CFF",
-        "lineWidth": 1.2,
-        "size": 3.4,
-        "labelFontSize": 16
-      }
-    },
-    {
-      "type": "point",
-      "data": [{"x": 5.3, "y": 15}, {"x": 8.7, "y": 22.3}, {"x": 7.1, "y": 15.6}, {"x": 4.54, "y": 10.3}],
-      "label": "",
-      "pulse": false,
-      "style": {
-        "fill": "#EF6A6A",
-        "lineWidth": 1.2,
-        "size": 3.4,
-        "labelFontSize": 16
-      }
-    },
-    {"type": "text", "data": {"x": 5.8, "y": 23.81}, "label": "品牌搜索", "style": {"labelFontSize": 14}},
-    {
-      "type": "point",
-      "data": {"x": 4.2, "y": 19.4},
-      "label": "站内推荐  4.62×",
-      "pulse": false,
-      "style": {
-        "fill": "#5B6CFF",
-        "lineWidth": 1.2,
-        "size": 4.3,
-        "labelFontSize": 16
-      }
-    },
-    {"type": "text", "data": {"x": 3.3, "y": 14.31}, "label": "内容合作", "style": {"labelFontSize": 14}},
-    {"type": "text", "data": {"x": 5.3, "y": 15.91}, "label": "线下引流", "style": {"labelFontSize": 14}},
-    {"type": "text", "data": {"x": 8.7, "y": 23.21}, "label": "短视频", "style": {"labelFontSize": 14}},
-    {"type": "text", "data": {"x": 2.1, "y": 9.31}, "label": "短信召回", "style": {"labelFontSize": 14}},
-    {"type": "text", "data": {"x": 7.1, "y": 16.51}, "label": "信息流", "style": {"labelFontSize": 14}},
-    {"type": "text", "data": {"x": 4.54, "y": 11.21}, "label": "联盟广告", "style": {"labelFontSize": 14}}
-  ],
-  "data": [{"x": 0, "y": 0}, {"x": 10, "y": 29}]
-}
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "站内推荐", "value": 4.62},
+      {"category": "品牌搜索", "value": 4},
+      {"category": "短信召回", "value": 3.5},
+      {"category": "内容合作", "value": 3},
+      {"category": "短视频", "value": 2.42},
+      {"category": "信息流", "value": 2.2},
+      {"category": "联盟广告", "value": 2.1}
+    ],
+    "axisYTitle": "归因收入 / 投放额（元/元）",
+    "label": false,
+    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
+    "annotations": [
+      {"type": "thresholdY", "threshold": 2.95, "label": "组合基准 2.95×"},
+      {"type": "point", "data": {"category": "站内推荐", "value": 4.62}, "label": "4.62×", "pulse": false},
+      {"type": "point", "data": {"category": "品牌搜索", "value": 4}, "label": "4.00×", "pulse": false},
+      {"type": "point", "data": {"category": "短信召回", "value": 3.5}, "label": "3.50×", "pulse": false},
+      {"type": "point", "data": {"category": "内容合作", "value": 3}, "label": "3.00×", "pulse": false},
+      {"type": "point", "data": {"category": "短视频", "value": 2.42}, "label": "2.42×", "pulse": false},
+      {"type": "point", "data": {"category": "信息流", "value": 2.2}, "label": "2.20×", "pulse": false},
+      {"type": "point", "data": {"category": "联盟广告", "value": 2.1}, "label": "2.10×", "pulse": false}
+    ]
+  },
+  {
+    "type": "table",
+    "title": "渠道规模",
+    "data": [
+      {"渠道": "站内推荐", "花费（万元）": 4.2, "收入（万元）": 19.4},
+      {"渠道": "品牌搜索", "花费（万元）": 5.8, "收入（万元）": 23.2},
+      {"渠道": "短信召回", "花费（万元）": 2.2, "收入（万元）": 7.7},
+      {"渠道": "内容合作", "花费（万元）": 3.4, "收入（万元）": 10.2},
+      {"渠道": "短视频", "花费（万元）": 8.6, "收入（万元）": 20.8},
+      {"渠道": "信息流", "花费（万元）": 7.4, "收入（万元）": 16.3},
+      {"渠道": "联盟广告", "花费（万元）": 5, "收入（万元）": 10.5}
+    ]
+  }
+]
 ```
 
-Position points by `spend` and `attributed_revenue`. Use summed revenue divided by summed spend for the reference ray, with above and below colors based on position relative to it. Label relevant supported ratios and show zero-spend cases separately. Keep absolute profit and the included-cost scope available when the question concerns economics.
+For supported positive spend, bind the segment and `roas` to a transparent `bar` and draw labeled `point` annotations at the actual ratios. Use `thresholdY` for the combination benchmark: full-scope summed attributed revenue divided by summed comparable spend, not the mean of row ratios. Keep spend and attributed revenue in the companion table. Report unavailable ratios and zero-spend rows there, not as zero-return marks. Keep revenue return distinct from cost-scoped profit and ROI.
 
 ## Interpretation
 

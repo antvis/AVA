@@ -58,76 +58,64 @@ ORDER BY position;
 ```gpt-vis
 {
   "type": "line",
-  "title": "长尾价值分析",
-  "subtitle": "尾部 13 款仍贡献 18.0% 销售额",
-  "axisXTitle": "累计商品数量占比（%）",
+  "data": [
+    {"time": 0, "value": 0, "group": "头部"},
+    {"time": 4.17, "value": 29.33, "group": "头部"},
+    {"time": 8.33, "value": 43.16, "group": "头部"},
+    {"time": 12.5, "value": 52.13, "group": "头部"},
+    {"time": 16.67, "value": 58.63, "group": "头部"},
+    {"time": 20.83, "value": 63.77, "group": "头部"},
+    {"time": 25, "value": 68.03, "group": "头部"},
+    {"time": 29.17, "value": 71.57, "group": "头部"},
+    {"time": 33.33, "value": 74.66, "group": "头部"},
+    {"time": 37.5, "value": 77.44, "group": "头部"},
+    {"time": 41.67, "value": 79.83, "group": "头部"},
+    {"time": 45.83, "value": 82.03, "group": "头部"},
+    {"time": 45.83, "value": 82.03, "group": "尾部"},
+    {"time": 50, "value": 84.07, "group": "尾部"},
+    {"time": 54.17, "value": 85.85, "group": "尾部"},
+    {"time": 58.33, "value": 87.54, "group": "尾部"},
+    {"time": 62.5, "value": 89.15, "group": "尾部"},
+    {"time": 66.67, "value": 90.7, "group": "尾部"},
+    {"time": 70.83, "value": 92.06, "group": "尾部"},
+    {"time": 75, "value": 93.39, "group": "尾部"},
+    {"time": 79.17, "value": 94.69, "group": "尾部"},
+    {"time": 83.33, "value": 95.82, "group": "尾部"},
+    {"time": 87.5, "value": 96.95, "group": "尾部"},
+    {"time": 91.67, "value": 98.06, "group": "尾部"},
+    {"time": 95.83, "value": 99.03, "group": "尾部"},
+    {"time": 100, "value": 100, "group": "尾部"}
+  ],
   "axisYTitle": "累计销售额占比（%）",
-  "style": {"mark": {"line": {"lineWidth": 2.5}, "point": {"opacity": 0}}},
   "annotations": [
-    {"type": "rangeX", "range": [45.83333, 100], "label": "", "style": {"fill": "#2DAF9E", "fillOpacity": 0.09, "lineWidth": 0}},
+    {"type": "rangeX", "range": [45.83, 100], "label": "尾部 · 18.0%"},
     {
       "type": "path",
       "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}],
       "label": "等份参考",
-      "style": {"stroke": "#667085", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
+      "style": {"lineDash": [4, 3]}
     },
     {
       "type": "path",
-      "data": [{"time": 45.83333, "value": 0}, {"time": 45.83333, "value": 82.02722}],
+      "data": [{"time": 0, "value": 82.03}, {"time": 45.83, "value": 82.03}],
       "label": "",
-      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
+      "style": {"lineDash": [4, 3]}
     },
     {
       "type": "path",
-      "data": [{"time": 0, "value": 82.02722}, {"time": 45.83333, "value": 82.02722}],
+      "data": [{"time": 45.83, "value": 0}, {"time": 45.83, "value": 82.03}],
       "label": "",
-      "style": {"stroke": "#8B6FD6", "lineDash": [4, 3], "lineWidth": 1.4, "labelFontSize": 16}
+      "style": {"lineDash": [4, 3]}
     },
-    {
-      "type": "point",
-      "data": {"time": 45.83333, "value": 82.02722},
-      "label": "头部 11 款 · 82.0%",
-      "pulse": false,
-      "style": {
-        "fill": "#8B6FD6",
-        "lineWidth": 1.2,
-        "size": 4.3,
-        "labelFontSize": 16
-      }
-    }
+    {"type": "point", "data": {"time": 45.83, "value": 82.03}, "label": "头部 11 款 · 82.0%"}
   ],
-  "data": [
-    {"time": 0, "value": 0, "group": "头部"},
-    {"time": 4.16667, "value": 29.32563, "group": "头部"},
-    {"time": 8.33333, "value": 43.16354, "group": "头部"},
-    {"time": 12.5, "value": 52.13446, "group": "头部"},
-    {"time": 16.66667, "value": 58.63065, "group": "头部"},
-    {"time": 20.83333, "value": 63.76572, "group": "头部"},
-    {"time": 25, "value": 68.03465, "group": "头部"},
-    {"time": 29.16667, "value": 71.57146, "group": "头部"},
-    {"time": 33.33333, "value": 74.66488, "group": "头部"},
-    {"time": 37.5, "value": 77.43865, "group": "头部"},
-    {"time": 41.66667, "value": 79.83089, "group": "头部"},
-    {"time": 45.83333, "value": 82.02722, "group": "头部"},
-    {"time": 45.83333, "value": 82.02722, "group": "尾部"},
-    {"time": 50, "value": 84.06888, "group": "尾部"},
-    {"time": 54.16667, "value": 85.85275, "group": "尾部"},
-    {"time": 58.33333, "value": 87.54382, "group": "尾部"},
-    {"time": 62.5, "value": 89.1524, "group": "尾部"},
-    {"time": 66.66667, "value": 90.69911, "group": "尾部"},
-    {"time": 70.83333, "value": 92.06022, "group": "尾部"},
-    {"time": 75, "value": 93.39039, "group": "尾部"},
-    {"time": 79.16667, "value": 94.68963, "group": "尾部"},
-    {"time": 83.33333, "value": 95.82388, "group": "尾部"},
-    {"time": 87.5, "value": 96.94782, "group": "尾部"},
-    {"time": 91.66667, "value": 98.06146, "group": "尾部"},
-    {"time": 95.83333, "value": 99.03073, "group": "尾部"},
-    {"time": 100, "value": 100, "group": "尾部"}
-  ]
+  "axisXTitle": "累计商品数量占比（%）"
 }
 ```
 
-Plot `cumulative_segment_share` against `cumulative_amount_share`. Mark the last head row with its attained share and shade the tail from that boundary. Keep its count and contribution in view, using the bucket summary once. The equality diagonal is a reference; an empty tail needs only the head result.
+In `position` order, bind `cumulative_segment_share × 100` to `time` and `cumulative_amount_share × 100` to `value`. Use `bucket` for head and tail colors. Start at (0, 0) and repeat the last head point as the first tail point only to join the two visible parts of the same cumulative curve. Do not duplicate it in the evidence or totals.
+
+Draw the equal-share diagonal with `path`, and derive the shaded `rangeX`, point and guides from the observed head boundary. Label the actual head rank and share and the remaining tail share; do not hard-code the example cutoff. If shares are undefined, show only supported counts and amounts.
 
 ## Interpretation
 
