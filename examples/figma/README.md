@@ -38,7 +38,7 @@ v1 is intentionally bounded to what a small Starter-plan file can support in one
 - comments and versions should exist before the load; do not add data and repeatedly reload the same file;
 - files above the response/node limits, repeated reloads, and high-volume workspaces are outside this target.
 
-The two natural-language questions are validated against the checked-in fixture. A live model run is an optional extension when model credentials are available, not a requirement for Starter-scale acceptance.
+The two natural-language questions are required for #1015 acceptance. A live model run is currently blocked by the Figma API rate limit; the offline fixture assertions validate the SQL shape but do not replace the live model result.
 
 ## Setup
 
@@ -195,7 +195,7 @@ npx vitest run figma
 
 They cover URL parsing (including branch links), authentication headers, retry/backoff, `Retry-After`, redirect refusal, token redaction, node/component/style conversion, comment threads and resolution, version pagination, record limits, empty tables, CLI routing, same-named components with different ids, the two business queries, and the natural-language result comparator.
 
-## Starter-scale verification (completed)
+## Starter-scale verification (deterministic scope complete)
 
 On 2026-12-09 the following was verified against the `App Clips (Community)` test file (`Y4DJ…9HO`; full link available in the PR discussion):
 
@@ -207,7 +207,7 @@ On 2026-12-09 the following was verified against the `App Clips (Community)` tes
 
 The Starter-plan Tier 1 limit was observed directly: after several file reads the API returned 429 with `Retry-After` about 4.6 days. That is why v1 is scoped to one snapshot and one comment/version read per session rather than repeated reloads.
 
-The checked-in fixture and its two natural-language assertions remain the reproducible offline baseline. A live model run is an optional extension, not part of the Starter-scale acceptance.
+The checked-in fixture and its two natural-language assertions remain the reproducible offline baseline. A live model run for the two natural-language examples is required and remains blocked by the current Figma API quota.
 
 ## Starter-scale runbook
 
@@ -228,7 +228,7 @@ node lib/cli/index.js query <datasetId> --dsl "SELECT count(*) FROM nodes"
 node lib/cli/index.js dispose <datasetId>
 ```
 
-5. If model credentials are available and a live natural-language check is desired, run `node --env-file=.env.local examples/figma/analyze.mjs` once. This is optional and outside the Starter-scale requirement.
+5. Run the two natural-language examples with the configured model: `node --env-file=.env.local examples/figma/analyze.mjs`. This is required for #1015 acceptance.
 6. Record the file key or link, run time, generated SQL, actual results, and direct SQL comparison. Do not record the token or private business data.
 
 ### Starter-scale verification record
@@ -245,7 +245,7 @@ node lib/cli/index.js dispose <datasetId>
 | Comment health result | 2 roots, 1 resolved, 50.0%, 0.06-hour average; author `YaoSiQian` with 2 roots |
 | Version result | 2026-12: 1 version |
 | CLI | `source`, `schema`, `query`, `dispose` passed; query returned `nodes=266, components=20, comments=0, versions=1` before the temporary comments |
-| Natural-language examples | Verified offline against the fixture; a live model run is an optional extension outside the Starter-scale record |
+| Natural-language examples | Required; live model run blocked by the current Figma API 429 |
 | Quota observation | Starter Tier 1 `429` with `Retry-After` ≈ 398,901 seconds after repeated file reads; one-snapshot scope is intentional |
 
 Do not record the token or private business data in this table.
@@ -255,7 +255,7 @@ Do not commit credentials, real file keys, or private source records. In a real 
 ## Known limitations
 
 - v1 targets one small file and one Starter-scale session. Repeated reloads of the same file, files above the 64 MiB/node limits, and high-volume workspaces are outside the target.
-- The two natural-language questions are verified against the offline fixture; a live model run is optional and requires separate model credentials.
+- The two natural-language questions require a live model run; the current Figma API quota blocks that run.
 - One file per source; no team, project, folder, or multi-file discovery.
 - No writes, comment posting, deletion, or synchronization.
 - Variables and cross-file library analytics require Enterprise plan features and are not part of this version.
