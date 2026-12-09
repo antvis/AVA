@@ -14,7 +14,7 @@ export type BlogPost = {
 export const posts: readonly BlogPost[] = [
   {
     slug: 'ava-rubric-1.0',
-    title: { zh: 'AVA Rubric 1.0：如何科学评估 AI 数据分析报告的质量？', en: 'AVA Rubric 1.0: Evaluating AI-Generated Data Analysis Reports' },
+    title: { zh: 'AVA Rubric 1.0：数据分析报告质量评估标准', en: 'AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports' },
     description: { zh: '从统计分析方法论出发，建立五维二十项、证据驱动的数据分析报告质量评测规范。', en: 'A literature-informed, evidence-driven framework with five dimensions and twenty criteria.' },
     category: { zh: '分析方法', en: 'Analysis Methods' },
     cover: { src: '/blog/images/ava-rubric/cover.svg', width: 1200, height: 600 },
