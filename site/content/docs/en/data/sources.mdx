@@ -64,6 +64,11 @@
     <strong>Google BigQuery</strong>
     <span>Cloud data warehouse</span>
   </a>
+  <a href="#figma">
+    <img src="/logos/figma.svg" alt="" width="28" height="28" />
+    <strong>Figma</strong>
+    <span>Design &amp; review</span>
+  </a>
   <a href="/documentation/engines/custom/">
     <img src="/logos/contribute.svg" alt="" width="28" height="28" />
     <strong>Custom extension</strong>
@@ -971,3 +976,66 @@ In the SDK or a CLI `@file` configuration, set `type` to `github` and put these 
 | `since` | `string` | Optional ISO 8601 date or timestamp. Keeps all open items and closed items updated since that time. Without an offset, the time is UTC. |
 | `maxRecords` | `number` | Maximum number of distinct issues and pull requests combined. Defaults to 10,000 and accepts integers from 1 to 100,000. |
 | `timeoutMs` | `number` | Time limit for reading, including retries and rate-limit waits. Defaults to 60,000 ms and accepts integers from 1 to 110,000. |
+
+## Figma
+
+Load one authorized Figma Design or FigJam file as a read-only snapshot through the official [Figma REST API](https://developers.figma.com/docs/rest-api/), then analyze its pages, layers, components, styles, comments, and version history with DuckDB. This source requires the Node.js SDK or CLI with the DuckDB engine.
+
+```typescript
+await ava.source({
+  type: 'figma',
+  options: { file: 'https://www.figma.com/design/<key>/<name>' },
+});
+```
+
+Set `FIGMA_TOKEN` to a personal or plan access token with `file_content:read`, `file_comments:read`, and `file_versions:read`. The token's user must have access to the file. A token with write scopes is still read-only through this connector, which calls only the file, comment, and version GET endpoints. The `file` value can be a file key, a branch key, or a `figma.com/design|file|proto|board` URL; the `node-id` parameter is ignored because the whole file is loaded. A branch link of the form `/design/<main-key>/branch/<branch-key>/<name>` resolves to the branch key, and all three read endpoints use that key.
+
+Figma limits Tier 1 file reads heavily for Viewer/Collaborator seats (about 20 requests per month, with lower limits for some Starter-plan files). Dev/Full seats receive per-minute limits. The connector makes one file request, one optional comment request, and a bounded number of version-history requests per load; use a Dev or Full seat for repeated work.
+
+v1 is intentionally scoped to one small file and one Starter-scale session: one file snapshot plus one comments read and one version read, with either optional read disabled when needed. Repeated reloads of the same file, files above the response/node limits, and high-volume workspaces are outside the target.
+
+### Connection options
+
+In the SDK or a CLI `@file` configuration, set `type` to `figma` and put these parameters in `options`.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `file` | `string` | Required. File key, branch key, or a supported Figma file URL. |
+| `token` | `string` | Optional. Overrides `FIGMA_TOKEN`. |
+| `includeComments` | `boolean` | Default `true`. Set false to skip comments and leave the table empty. |
+| `includeVersions` | `boolean` | Default `true`. Set false to skip version history and leave the table empty. |
+| `maxNodes` | `number` | Default 50,000; 1–200,000. Exceeding it fails the load. |
+| `maxComments` | `number` | Default 10,000; 1–50,000. The comment endpoint is not paginated. |
+| `maxVersions` | `number` | Default 500; 1–5,000. Version pages are followed through `pagination.next_page`. |
+| `timeoutMs` | `number` | Default 60,000 ms; 1–110,000 ms for the whole load, including retries and pagination. |
+| `maxRetries` | `number` | Default 2; 0–5 for transient failures only. |
+
+### Tables
+
+| Table | What you can read |
+| --- | --- |
+| `file_info` | File key, name, version, last-modified time, editor type, role, link access, schema version, and main file key. |
+| `pages` | Page id, name, and index. |
+| `nodes` | Every scene node with page/frame context, type, visibility, lock, geometry, component reference, text, basic typography, and style references. |
+| `components` | Component definitions plus referenced remote components, with key, description, component set, and page. |
+| `component_sets` | Component sets (variant groups) with key, description, and page. |
+| `styles` | `FILL`, `TEXT`, `EFFECT`, and `GRID` styles with key, name, description, and remote state. |
+| `comments` | Comment thread, reply flag, message, author, created/resolved times, derived resolution hours, node/page context, position, and reaction count. |
+| `versions` | Version id, creation time, label, description, and author. |
+
+`nodes.in_component_definition` is true for descendants of `COMPONENT` and `COMPONENT_SET`. Component usage queries should exclude those nodes to avoid counting a design system's internal structure. Group component usage by `components.node_id`, not by name: different components can share a display name. `component_name`, `component_key`, and component-set fields are null when the file's component map does not contain a referenced remote component. `nodes.name` is the layer name; `component_name` is the component definition name.
+
+Timestamps are UTC `TIMESTAMP` values. Style references point into `styles`; fill colors, gradients, and effect parameters are not expanded. Comment positions use frame-relative node ids plus x/y, or canvas/region x/y, and node/page names are resolved when possible. FigJam files expose the same generic node, text, comment, and version tables; connector relationships are not modeled. Editor types other than `figma` and `figjam` fail the load.
+
+### Reliability and limits
+
+A single response is capped at 64 MiB, the load at 128 MiB, and the expanded snapshot at 64 MiB of UTF-8 JSON and 2,000,000 cells. Node, comment, and version counts fail rather than silently truncating. Duplicate ids, missing required fields, invalid timestamps/geometry, and unsupported editors fail closed.
+
+HTTP 429 honors `Retry-After` within the overall deadline and reports Figma's plan tier and seat-limit type. 5xx and network failures receive bounded backoff; 400/401/403/404 are not retried. Redirects are refused, and the configured token is redacted from diagnostics. This is a load-time snapshot, not synchronization: file, comments, and versions are read sequentially, so avoid editing the source during a load.
+
+Two natural-language examples are verified offline with a checked-in fixture:
+
+1. Component usage: count instances per component on product pages, excluding instances inside component definitions, and find defined components that are never used.
+2. Comment health: count root comments, resolution rate, average resolution duration, and the authors who comment most.
+
+See the [reproducible Figma example](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, fixture mode, two business queries, and the known limitations. On 2026-12-09 a Starter-scale live session against a read-only template verified the file/component/version path, live comment conversion, and both natural-language `analyze()` cases against their direct SQL results.

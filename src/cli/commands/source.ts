@@ -2,6 +2,7 @@ import { resolve } from 'path';
 
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
+import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
@@ -40,6 +41,9 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   } else if (isGitHubRepositoryUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitHub repository link.');
     input = { type: 'github', options: { repository: dataset } };
+  } else if (isFigmaFileUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
+    input = { type: 'figma', options: { file: dataset } };
   } else {
     const type = option(options, 'type') ?? inferFileSourceType(dataset);
     if (!type) {
@@ -48,9 +52,19 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
           'Only GitHub repository links are supported: https://github.com/<owner>/<repo>, or its /issues or /pulls page.'
         );
       }
+      if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only Figma Design or FigJam file links are supported: https://www.figma.com/design|file|proto|board/<key>/<name>.'
+        );
+      }
       throw new Error('Cannot infer the source type. Pass --type.');
     }
-    input = type === 'github' ? { type, options: { repository: dataset } } : { type, options: { path: dataset } };
+    input =
+      type === 'github'
+        ? { type, options: { repository: dataset } }
+        : type === 'figma'
+          ? { type, options: { file: dataset } }
+          : { type, options: { path: dataset } };
   }
 
   const config = sourceInputSchema.parse(input);
@@ -63,6 +77,10 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
 
   if (config.type === 'notion' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Notion sources require the duckdb engine.');
+  }
+
+  if (config.type === 'figma' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Figma sources require the duckdb engine.');
   }
 
   if (
@@ -81,6 +99,11 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
 
   if (config.type === 'github' && config.options.token === undefined) {
     const token = process.env.GH_TOKEN?.trim() || process.env.GITHUB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
+  if (config.type === 'figma' && config.options.token === undefined) {
+    const token = process.env.FIGMA_TOKEN?.trim();
     if (token) config.options.token = token;
   }
 
@@ -108,13 +131,14 @@ Arguments:
 
 Options:
   -t, --type <type>  Override the type inferred from the file extension.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github.
-                    With github, dataset is owner/name.
-                    Cannot be used with @file, stdin configs, Feishu or GitHub repository URLs.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, figma.
+                    With github, dataset is owner/name; with figma, dataset is a file key.
+                    Cannot be used with @file, stdin configs, Feishu or GitHub/Figma links.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
+                    github, notion, tencent-smartsheet and figma also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -146,6 +170,7 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -170,6 +195,7 @@ Examples:
   ava source @sqlserver.json
   ava source @snowflake.json
   ava source https://github.com/antvis/AVA
+  ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:
   Pass a "sqlserver" config via @file or stdin; its engine is selected automatically.
@@ -239,4 +265,21 @@ GitHub (Node.js / DuckDB):
   since keeps every open item and the closed ones updated since then (UTC).
   More than maxRecords distinct items (default 10000) fail the load.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
+
+Figma (Node.js / DuckDB):
+  A figma.com/design|file|proto|board link is detected automatically; a file key
+  or branch key works with --type figma. The node-id query parameter is ignored:
+  the whole file is loaded. Reads these tables (read-only):
+    file_info, pages, nodes, components, component_sets, styles, comments, versions.
+  Set FIGMA_TOKEN to a personal or plan access token with file_content:read,
+  file_comments:read and file_versions:read. The token's user must have access
+  to the file. Viewer/Collaborator seats have very low file-request limits; use
+  a Dev or Full seat for repeated loads.
+  figma.json:
+    { "type": "figma", "options": { "file": "https://www.figma.com/design/<key>/<name>" } }
+  Comment and version reads can be disabled with includeComments:false and
+  includeVersions:false. Node, comment and version counts fail rather than
+  silently truncating. This is a load-time snapshot, not live synchronization.
+  v1 targets one small file snapshot per session; repeated reloads and files
+  above the response/node limits are outside the target.
 `;

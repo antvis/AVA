@@ -77,6 +77,7 @@ export type {
   TencentDocsSourceOptions,
   GitHubSourceOptions,
   NotionSourceOptions,
+  FigmaSourceOptions,
   SchemaOptions,
   SemanticOptions,
   JSONReadOptions,
