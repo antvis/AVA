@@ -27,6 +27,16 @@ The weights assess the complete report, not just the agent's analytical process.
 | R1.3 | Evidence grounding | 6 | Trace material claims to evidence |
 | R1.4 | Uncertainty and limitations | 4 | Distinguish facts, inference and assumptions |
 
+Behavioral scoring anchors：
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Data fidelity | Fabricated or wrong source | Material misunderstanding | Mostly correct with local errors | Correct data understanding | Correct with scope and quality considered |
+| Computational accuracy | Core calculation wrong | Multiple material errors | Main calculations correct; local errors | All material calculations correct | Correct and key results independently checked |
+| Evidence grounding | No evidence | Many unsupported claims | Main claims partly supported | Core claims well supported | Material claims traceable and verifiable |
+| Uncertainty and limitations | Seriously misleading | Important limits ignored | Some limits stated | Reasonable boundaries | Task-relevant uncertainty fully addressed |
+
+
 ### R2. Methodology (20)
 
 | ID | Criterion | Weight | Evidence |
@@ -35,6 +45,16 @@ The weights assess the complete report, not just the agent's analytical process.
 | R2.2 | Analytical strategy | 6 | Develop a coherent analytical path |
 | R2.3 | Method appropriateness | 6 | Match methods to goals and data |
 | R2.4 | Analytical rigor | 4 | Check assumptions and alternatives |
+
+Behavioral scoring anchors：
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Problem formulation | Off target | Misunderstands question | Identifies main problem | Accurate formulation | Captures structure and necessary constraints |
+| Analytical strategy | No effective strategy | Disconnected queries | Basic analytical path | Logical progression | Sufficient coherent path adapted to findings |
+| Method appropriateness | Invalid method | Clearly unsuitable | Suitable but insufficient | Appropriate methods | Fully suited to task and data without redundancy |
+| Analytical rigor | Serious misuse | Key assumptions ignored | Basic execution correct | Necessary conditions met | Task-proportionate validation and robustness checks |
+
 
 ### R3. Insight (25)
 
@@ -45,6 +65,16 @@ The weights assess the complete report, not just the agent's analytical process.
 | R3.3 | Non-obviousness | 5 | Discover valid non-obvious information |
 | R3.4 | Practical significance | 6 | Improve understanding or decisions |
 
+Behavioral scoring anchors：
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Insight coverage | No valid findings | Most key findings missed | Some important findings | Main findings covered | Important task-relevant findings covered |
+| Insight depth | No valid explanation | Restates surface data | Reveals structure and differences | Identifies important relationships or drivers | Depth appropriate to available evidence |
+| Non-obviousness | No valid information | Repeats known facts | Some new information | Meaningful latent patterns | Important valid non-obvious insights |
+| Practical significance | Irrelevant or misleading | Limited value | Some practical value | Clearly valuable to goal | Materially improves understanding or decisions |
+
+
 ### R4. Narrative (15)
 
 | ID | Criterion | Weight | Evidence |
@@ -54,6 +84,16 @@ The weights assess the complete report, not just the agent's analytical process.
 | R4.3 | Clarity and conciseness | 3 | Reduce comprehension effort |
 | R4.4 | Actionability | 4 | Offer grounded next steps when applicable |
 
+Behavioral scoring anchors：
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Relevance | Question unanswered | Much irrelevant content | Partially addresses goal | Directly addresses goal | Complete and focused response |
+| Coherence | Incoherent | Disconnected sections | Basically coherent | Clear logic | Complete persuasive evidence chain |
+| Clarity and conciseness | Incomprehensible | Obscure | Readable | Clear and accurate | Efficient information density |
+| Actionability | Wrong advice | Generic advice | Some useful guidance | Specific grounded advice | Clear priorities, conditions or validation steps |
+
+
 ### R5. Visualization (15)
 
 | ID | Criterion | Weight | Evidence |
@@ -62,6 +102,16 @@ The weights assess the complete report, not just the agent's analytical process.
 | R5.2 | Visual integrity | 4 | Preserve data, scales and encodings |
 | R5.3 | Visual effectiveness | 4 | Communicate key findings |
 | R5.4 | Visual design | 3 | Layout, labeling and readability |
+
+Behavioral scoring anchors：
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Chart appropriateness | No effective chart | Clearly wrong choice | Basically suitable | Matches analytical task | Fully supports understanding |
+| Visual integrity | Seriously misleading | Material encoding errors | Local issues | Correct data and encoding | Correct with necessary context |
+| Visual effectiveness | Fails to communicate | High comprehension cost | Readable | Clear focus | Efficiently communicates key findings |
+| Visual design | Unreadable | Obvious design defects | Usable | Attractive and readable | Coherent professional and accessible |
+
 
 Rate each criterion from 0 to 4: absent or invalid, deficient, adequate, proficient, and fully appropriate for the task. Criterion-specific evidence and task requirements determine ratings; generic labels alone do not establish a score.
 
@@ -79,6 +129,17 @@ Simple methods can earn full credit when they adequately answer the question.
 
 Multiply each criterion weight by its rating divided by four. Normalize applicable weights to 100. Fix applicability before evaluation. Missing required content receives zero; unavailable evidence is marked unverifiable. Publish coverage and bounds rather than an official total when verification is incomplete.
 
+| Status | Treatment |
+| --- | --- |
+| Scored | Use the assigned rating |
+| Not Applicable | Exclude the weight |
+| Unverifiable | Withhold the official total |
+| Missing | Required but absent; score zero |
+
+Let A be applicable criteria, w the weight and r the rating. Raw score = 100 × Σ(w × r / 4) / Σ(w), with both sums over A. For unverifiable criteria, calculate bounds using possible ratings 0–4 and disclose verified weight divided by applicable weight.
+
+### Independent quality gates
+
 | Confirmed defect | Score cap |
 | --- | ---: |
 | Fabricated core evidence | 0 |
@@ -90,23 +151,20 @@ Multiply each criterion weight by its rating divided by four. Normalize applicab
 
 Apply the lowest confirmed cap.
 
-## Evidence-driven evaluation
+## Scoring example
 
-![Evaluation pipeline](/blog/images/ava-rubric/pipeline.svg)
+Consider an illustrative sales diagnosis report. Assume all criteria within each dimension receive ratings of 4, 3, 3, 3 and 2 respectively, with full applicability and verification.
 
-Inputs include the question, source data, business semantics, report, execution trace and reference insights. Independently recompute atomic claims; match and deduplicate insights; verify novel findings; judge methodology and narrative; inspect chart integrity. A deterministic aggregator computes scores and gates.
+| Dimension | Rating | Weighted score |
+| --- | ---: | ---: |
+| Reliability | 4 | 25 |
+| Methodology | 3 | 15 |
+| Insight | 3 | 18.75 |
+| Narrative | 3 | 11.25 |
+| Visualization | 2 | 7.5 |
+| Total | | 77.5 |
 
-Track numerical accuracy, verification coverage, weighted insight recall, valid novel insights and invalid insight rate. 
-
-<aside className="blog-rubric-highlight">Reference insights are not the only acceptable answers. Verified, valuable new findings deserve credit too.</aside>
-
-## Evaluation validity and scope
-
-![Controlled perturbation design](/blog/images/ava-rubric/validation.svg)
-
-Evaluation validity depends on content validity, inter-rater agreement, sensitivity to defects and robustness to weight changes. Controlled perturbations test whether scoring responds appropriately to computational errors, methodological defects, missing insights and communication problems. The figure illustrates expected effects, not measured outcomes.
-
-Overall quality measures the complete deliverable; analytical intelligence measures methodology and insight; reliability measures factual and evidential quality. Paired agent comparisons require fixed models, data, tools and budgets, alongside reporting of tokens, latency and verification coverage.
+With no confirmed quality gate, the final score is 77.5. If a core computational error invalidates the conclusion, reassess affected criteria and cap the final score at 49. This is an illustrative calculation, not a measured result.
 
 ## Version and scope
 
