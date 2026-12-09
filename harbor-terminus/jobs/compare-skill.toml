@@ -1,4 +1,4 @@
-datasets = ["../datasets/custom"]
+datasets = ["../datasets"]
 terminus = "../configs/terminus.toml"
 capture = "../configs/capture.toml"
 judge = "../configs/judge.toml"

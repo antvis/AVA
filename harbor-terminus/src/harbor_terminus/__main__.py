@@ -83,7 +83,9 @@ async def evaluate(job_path: Path, selected: str | None) -> int:
         headers={"Authorization": f"Bearer {judge_key}"},
         timeout=judge["timeout_sec"],
     ) as client:
-        browser = await playwright.chromium.launch(channel=capture_config["browser_channel"])
+        browser = await playwright.chromium.launch(
+            channel=capture_config["browser_channel"], chromium_sandbox=True,
+        )
         try:
             for variant in variants:
                 skills = [(root / path).resolve() for path in variant.get("skills", [])]
@@ -110,7 +112,9 @@ async def evaluate(job_path: Path, selected: str | None) -> int:
                         screenshot = trial_dir / "screenshot.png"
                         await capture(browser, report_html, screenshot, capture_config)
                         stage = "judge"
-                        judge_input = task / "tests" / "judge-input.toml"
+                        judge_input = task / "judge-input.toml"
+                        if not judge_input.is_file():
+                            judge_input = task / "tests" / "judge-input.toml"
                         inputs = load(judge_input) if judge_input.is_file() else {}
                         rating = await score(client, judge_model, prompt, report_html, screenshot, inputs)
                         write_json(trial_dir / "score.json", rating)

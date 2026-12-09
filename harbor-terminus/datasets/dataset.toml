@@ -1,0 +1,12 @@
+tasks = [
+    "01-flint-water-recovery",
+    "02-stats19-clock-change",
+    "03-backblaze-drive-reliability",
+    "04-german-negative-power-prices",
+    "05-online-retail-repeat-purchase",
+    "06-hiring-callback-disparities",
+    "07-wikispeedia-navigation",
+    "08-us-housing-flood-risk",
+    "09-coral-bleaching-monitoring",
+    "10-scientific-retraction-delays",
+]

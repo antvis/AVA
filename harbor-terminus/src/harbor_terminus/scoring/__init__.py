@@ -1,46 +1,51 @@
 import base64
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import httpx
 
-WEIGHTS = {
-    "relevance": 15,
-    "accuracy": 30,
-    "methodology": 20,
-    "insight": 15,
-    "visualization": 10,
-    "readability": 10,
+RUBRIC = {
+    "mining": (30, ("M1", "M2", "M3", "M4", "M5", "M6")),
+    "calculation": (25, ("C1", "C2", "C3", "C4", "C5")),
+    "narrative": (25, ("N1", "N2", "N3", "N4", "N5", "N6")),
+    "visualization": (20, ("V1", "V2", "V3", "V4", "V5")),
 }
 
 
 def validate_rating(rating: dict) -> dict:
-    if not isinstance(rating, dict) or set(rating) != {"score", "reason", "dimensions"}:
-        raise ValueError("Judge must return score, reason, and dimensions.")
-    if type(rating["score"]) is not int or not 0 <= rating["score"] <= 100:
-        raise ValueError("Judge score must be an integer from 0 to 100.")
+    if not isinstance(rating, dict) or set(rating) != {"reason", "dimensions"}:
+        raise ValueError("Judge must return reason and dimensions.")
     if not isinstance(rating["reason"], str) or not rating["reason"].strip():
         raise ValueError("Judge reason must be nonempty.")
     dimensions = rating["dimensions"]
-    if not isinstance(dimensions, dict) or set(dimensions) != set(WEIGHTS):
-        raise ValueError("Judge must return the six rubric dimensions.")
+    if not isinstance(dimensions, dict) or set(dimensions) != set(RUBRIC):
+        raise ValueError("Judge must return mining, calculation, narrative, and visualization.")
 
-    weighted = 0
-    for name, weight in WEIGHTS.items():
-        item = dimensions[name]
-        if not isinstance(item, dict) or set(item) != {"grade", "evidence"}:
-            raise ValueError(f"{name} must contain grade and evidence.")
-        grade, evidence = item["grade"], item["evidence"]
-        if type(grade) is not int or not 0 <= grade <= 5:
-            raise ValueError(f"{name} grade must be an integer from 0 to 5.")
-        if not isinstance(evidence, str) or not evidence.strip():
-            raise ValueError(f"{name} evidence must be nonempty.")
-        weighted += grade * weight
+    total = Fraction(0)
+    results = {}
+    for name, (weight, codes) in RUBRIC.items():
+        items = dimensions[name]
+        if not isinstance(items, dict) or set(items) != set(codes):
+            raise ValueError(f"{name} must contain {', '.join(codes)}.")
+        grades = []
+        for code in codes:
+            item = items[code]
+            if not isinstance(item, dict) or set(item) != {"grade", "evidence"}:
+                raise ValueError(f"{code} must contain grade and evidence.")
+            grade, evidence = item["grade"], item["evidence"]
+            if not isinstance(evidence, str) or not evidence.strip():
+                raise ValueError(f"{code} evidence must be nonempty.")
+            if code == "C5" and grade is None:
+                continue
+            if type(grade) is not int or not 0 <= grade <= 4:
+                raise ValueError(f"{code} grade must be an integer from 0 to 4 (only C5 may be null).")
+            grades.append(grade)
 
-    expected = weighted // 5
-    if rating["score"] != expected and not (expected > 49 and rating["score"] == 49):
-        raise ValueError(f"Total must equal the weighted score ({expected}), subject to the 49 cap.")
-    return rating
+        dimension_score = Fraction(5 * sum(grades), 2 * len(grades))
+        total += dimension_score * Fraction(weight, 100)
+        results[name] = {"score": float(round(dimension_score, 2)), "items": items}
+    return {"score": float(round(total, 2)), "reason": rating["reason"], "dimensions": results}
 
 
 async def score(
@@ -63,7 +68,7 @@ async def score(
     messages = [
         {
             "role": "system",
-            "content": prompt + "\n截图是同一份 HTML 的静态渲染，仅用作可见内容和版式的补充证据。",
+            "content": prompt,
         },
         {
             "role": "user",
@@ -83,7 +88,9 @@ async def score(
         answer = response.json()["choices"][0]["message"]["content"]
         try:
             rating = validate_rating(json.loads(answer))
-            if not report_html.strip() and rating["score"] != 0:
+            if not report_html.strip() and (
+                rating["score"] != 0 or rating["dimensions"]["calculation"]["items"]["C5"]["grade"] is None
+            ):
                 raise ValueError("An empty report must score zero in all dimensions.")
             return rating
         except (TypeError, ValueError) as error:
