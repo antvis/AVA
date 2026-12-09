@@ -9,4 +9,5 @@ tasks = [
     "08-us-housing-flood-risk",
     "09-coral-bleaching-monitoring",
     "10-scientific-retraction-delays",
+    "11-global-population",
 ]

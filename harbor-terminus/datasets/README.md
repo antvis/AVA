@@ -18,5 +18,6 @@
 | 美国住房洪水风险 | 县级 Excel 与县界 TopoJSON | [08](08-us-housing-flood-risk/sources.md) |
 | 珊瑚白化监测 | 调查 TSV 与热压力 NetCDF | [09](09-coral-bleaching-monitoring/sources.md) |
 | 科研撤稿时滞 | 通知 CSV 与期刊发表队列 JSONL | [10](10-scientific-retraction-delays/sources.md) |
+| 全球人口增长 | 1960–2024 年世界银行人口数据 CSV | [11](11-global-population/sources.md) |
 
 每题的 `sources.md` 记录论文链接、来源版本、具体裁剪、使用条款和输入文件 SHA-256，`environment/input/README.md` 说明字段。Docker 构建负责安装分析依赖，试题运行阶段可联网，题目数据位于镜像内，HTML 图表可从 HTTPS CDN 加载渲染资源。评审依据 `judge-input.toml` 中可复算的事实、口径与适用范围，也接受经数据支撑的其他方法。
