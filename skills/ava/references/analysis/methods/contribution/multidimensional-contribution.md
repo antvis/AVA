@@ -149,4 +149,4 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 
 ## 后续分析
 
-选中一个重要交叉项，把范围传给[递归下钻](recursive-drilldown.md)；其他维度作独立对照。见[变化贡献](change-contribution.md)。
+选中一个重要交叉项，把范围传给[递归下钻](references/analysis/methods/contribution/recursive-drilldown.md)；其他维度作独立对照。见[变化贡献](references/analysis/methods/contribution/change-contribution.md)。

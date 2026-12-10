@@ -146,4 +146,4 @@ ORDER BY flagged_days DESC, start_day;
 
 ## 后续分析
 
-结合[多维异常](multidimensional-anomaly.md)与[异常影响量](anomaly-impact.md)。
+结合[多维异常](references/analysis/methods/anomaly/multidimensional-anomaly.md)与[异常影响量](references/analysis/methods/anomaly/anomaly-impact.md)。

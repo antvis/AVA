@@ -78,4 +78,4 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 
 ## 后续分析
 
-用[基准差距](../opportunity/benchmark-gap.md)与[投入产出效率](../opportunity/input-output-efficiency.md)校验，必要时用试点或实验验证。
+用[基准差距](references/analysis/methods/opportunity/benchmark-gap.md)与[投入产出效率](references/analysis/methods/opportunity/input-output-efficiency.md)校验，必要时用试点或实验验证。

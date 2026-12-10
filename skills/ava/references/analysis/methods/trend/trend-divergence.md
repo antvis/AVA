@@ -154,5 +154,5 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 
 ## 后续分析
 
-- [变化贡献](../contribution/change-contribution.md)
-- [结构效应](../contribution/structural-effect.md)
+- [变化贡献](references/analysis/methods/contribution/change-contribution.md)
+- [结构效应](references/analysis/methods/contribution/structural-effect.md)

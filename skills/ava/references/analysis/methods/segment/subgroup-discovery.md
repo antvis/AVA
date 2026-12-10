@@ -140,4 +140,4 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 
 ## 后续分析
 
-进一步算[群体提升幅度](segment-lift.md)，用[群体稳定性](segment-stability.md)比较另一时期。
+进一步算[群体提升幅度](references/analysis/methods/segment/segment-lift.md)，用[群体稳定性](references/analysis/methods/segment/segment-stability.md)比较另一时期。

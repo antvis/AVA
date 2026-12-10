@@ -93,4 +93,4 @@ ORDER BY step_order;
 
 ## 后续分析
 
-查持续对象的[因素拆解](factor-decomposition.md)，或用[群体稳定性](../segment/segment-stability.md)与更多观察期复核。
+查持续对象的[因素拆解](references/analysis/methods/contribution/factor-decomposition.md)，或用[群体稳定性](references/analysis/methods/segment/segment-stability.md)与更多观察期复核。

@@ -293,4 +293,4 @@ ORDER BY scope, stratum NULLS LAST;
 
 ## 后续分析
 
-二元问题见[辛普森悖论](simpsons-paradox.md)，关系形状见[非线性关联](nonlinear-association.md)。
+二元问题见[辛普森悖论](references/analysis/methods/association/simpsons-paradox.md)，关系形状见[非线性关联](references/analysis/methods/association/nonlinear-association.md)。

@@ -73,4 +73,4 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 
 ## 后续分析
 
-用[群体稳定性](segment-stability.md)和[辛普森悖论检查](../association/simpsons-paradox.md)进一步验证。
+用[群体稳定性](references/analysis/methods/segment/segment-stability.md)和[辛普森悖论检查](references/analysis/methods/association/simpsons-paradox.md)进一步验证。

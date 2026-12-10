@@ -130,4 +130,4 @@ FROM summary ORDER BY stratum NULLS LAST;
 
 ## 后续分析
 
-结合[结构效应](../contribution/structural-effect.md)和[分层关联](stratified-association.md)。
+结合[结构效应](references/analysis/methods/contribution/structural-effect.md)和[分层关联](references/analysis/methods/association/stratified-association.md)。

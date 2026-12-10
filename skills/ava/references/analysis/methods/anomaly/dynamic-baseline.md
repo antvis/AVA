@@ -107,4 +107,4 @@ ORDER BY day;
 
 ## 后续分析
 
-[持续异常](persistent-anomaly.md)确定连续区间，[多维异常](multidimensional-anomaly.md)定位重要分组。
+[持续异常](references/analysis/methods/anomaly/persistent-anomaly.md)确定连续区间，[多维异常](references/analysis/methods/anomaly/multidimensional-anomaly.md)定位重要分组。

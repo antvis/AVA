@@ -1,6 +1,10 @@
 # 图表表达
 
-先确定读者需要看清的比较，再选择图形。每张交付的图表都带可见的标题和说明。正式报告将每张主图连到一条已核实的发现；单图任务按用户提出的问题选型。复杂分析优先读[对应方法](analysis/deep-analysis.md#分析方法)的图表示例。此处示例以当前项目使用的 GPT-Vis 1.4.1 为基准；已安装的 CLI 生成 HTML 时，确认实际挂载的版本。原生选项见[图表文档](https://gpt-vis.antv.vision/docs/charts)。
+先确定读者需要看清的比较，再选择图形。每张交付的图表都带可见的标题和说明。正式报告将每张主图连到一条已核实的发现；单图任务按用户提出的问题选型。复杂分析优先读[对应方法](references/analysis/deep-analysis.md#分析方法)的图表示例。此处示例以当前项目使用的 GPT-Vis 1.4.1 为基准；已安装的 CLI 生成 HTML 时，确认实际挂载的版本。原生选项见[图表文档](https://gpt-vis.antv.vision/docs/charts)。
+
+## 绘图要求
+
+HTML 报告中，只有 GPT-Vis 不支持所需图型时，才用其他绘图库或手绘图形。GPT-Vis 支持的图型遇到配置、联网或加载问题时，排查后重试。离线交付时在 HTML 中内嵌运行时和图表数据。禁用脚本或渲染失败时，可显示与图表数据一致的备用表格。
 
 ## 问题与视觉表达
 
@@ -68,6 +72,6 @@
 ava viz --spec @chart.json --output chart.html
 ```
 
-`viz` 不需要会话 ID。提供 `--output` 会写新 HTML 并返回绝对路径；省略时返回校验与标准化后的配置。报告中的交互图优先用 [国内 npmmirror 提供的 GPT-Vis 1.4.1 UMD 包](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js)，在正文对应位置创建有实际宽高的图表容器，再用 `new GPTVis.GPTVis({ container }).render(config)`。同页共用一个运行时。HTML 用 `figure` 和 `figcaption` 把可见标题和说明与图放在一起，图表容器用 `aria-labelledby` 与 `aria-describedby` 关联对应文字。单图任务可用 `--output` 生成 HTML，核实已有标题与说明，必要时在交付页面补齐。
+`viz` 不需要会话 ID。提供 `--output` 会写新 HTML 并返回绝对路径；省略时返回校验与标准化后的配置。报告内加载 GPT-Vis 运行时，在正文对应位置创建有实际宽高的图表容器，再用 `new GPTVis.GPTVis({ container }).render(config)`。同页共用一个运行时。HTML 用 `figure` 和 `figcaption` 把可见标题和说明与图放在一起，图表容器用 `aria-labelledby` 与 `aria-describedby` 关联对应文字。单图任务可用 `--output` 生成 HTML，核实已有标题与说明，必要时在交付页面补齐。
 
-预览显示宽度和窄屏，核对标注、单位、时间间隔、排序、色义、刻度、图例与提示框；检查每张图的标题与说明在成品上都能直接看到，文本无遮挡。未成功绘制时查配置、连网和图表报错，必要时交付核实的数据表或可渲染的替代图。需要离线或禁用脚本时，在页面直接呈现表或嵌入静态图。按实际查看情况说明核验范围。
+预览显示宽度和窄屏，确认 GPT-Vis 图表实际渲染，核对标注、单位、时间间隔、排序、色义、刻度、图例与提示框。检查每张图的标题与说明在成品上都能直接看到，文本无遮挡。按实际查看情况说明核验范围。

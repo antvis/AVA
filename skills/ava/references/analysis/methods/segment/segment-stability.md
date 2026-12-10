@@ -121,4 +121,4 @@ ORDER BY segment NULLS LAST, period_start;
 
 ## 后续分析
 
-结合[群体提升](segment-lift.md)、[分层关联](../association/stratified-association.md)和[进出分解](../contribution/entry-exit-decomposition.md)。
+结合[群体提升](references/analysis/methods/segment/segment-lift.md)、[分层关联](references/analysis/methods/association/stratified-association.md)和[进出分解](references/analysis/methods/contribution/entry-exit-decomposition.md)。

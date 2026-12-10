@@ -69,4 +69,4 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 
 ## 后续分析
 
-用[动态基线](dynamic-baseline.md)复查历史，或用[基准差距](../opportunity/benchmark-gap.md)确定后续对照。
+用[动态基线](references/analysis/methods/anomaly/dynamic-baseline.md)复查历史，或用[基准差距](references/analysis/methods/opportunity/benchmark-gap.md)确定后续对照。

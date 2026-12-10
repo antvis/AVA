@@ -171,4 +171,4 @@ ORDER BY position;
 
 ## 后续分析
 
-[集中度](concentration.md)量化依赖，[长尾价值](long-tail.md)查看余量，[变化贡献](../contribution/change-contribution.md)解释两期差值。
+[集中度](references/analysis/methods/distribution/concentration.md)量化依赖，[长尾价值](references/analysis/methods/distribution/long-tail.md)查看余量，[变化贡献](references/analysis/methods/contribution/change-contribution.md)解释两期差值。

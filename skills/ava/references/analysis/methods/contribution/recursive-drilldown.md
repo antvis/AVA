@@ -98,4 +98,4 @@ ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 
 ## 后续分析
 
-固定条件后进入[多维贡献](multidimensional-contribution.md)或检验[指标因素拆解](factor-decomposition.md)。
+固定条件后进入[多维贡献](references/analysis/methods/contribution/multidimensional-contribution.md)或检验[指标因素拆解](references/analysis/methods/contribution/factor-decomposition.md)。

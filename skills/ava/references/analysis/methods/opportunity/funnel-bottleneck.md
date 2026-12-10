@@ -125,4 +125,4 @@ ORDER BY stage_order;
 
 ## 后续分析
 
-可按进入前的群体做[子群体发现](../segment/subgroup-discovery.md)，再结合[基准差距](benchmark-gap.md)和[机会情景](../scenario/opportunity-impact.md)。
+可按进入前的群体做[子群体发现](references/analysis/methods/segment/subgroup-discovery.md)，再结合[基准差距](references/analysis/methods/opportunity/benchmark-gap.md)和[机会情景](references/analysis/methods/scenario/opportunity-impact.md)。

@@ -100,4 +100,4 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 
 ## 后续分析
 
-用[漏斗瓶颈](funnel-bottleneck.md)或[机会情景](../scenario/opportunity-impact.md)补足。
+用[漏斗瓶颈](references/analysis/methods/opportunity/funnel-bottleneck.md)或[机会情景](references/analysis/methods/scenario/opportunity-impact.md)补足。

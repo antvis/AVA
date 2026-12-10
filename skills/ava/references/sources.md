@@ -59,9 +59,9 @@ Excel 可选择工作表和含端点的 A1 范围，`header` 默认为 `true`：
 
 | `type` | `options` 中的连接项 | 说明 |
 | --- | --- | --- |
-| `mysql` | `host`、`database`、`user`、`password` | 可指定 `port` 与 [SSH](#ssh-转发) |
-| `seekdb` | `host`、`database`、`user`、`password` | MySQL 协议，默认 2881，可选 [SSH](#ssh-转发)。DuckDB 在本地过滤 `ENUM` 标签。 |
-| `postgresql` | `host`、`database`、`user`、`password`、`schema`（默认 `public`） | 可指定 `port` 与 [SSH](#ssh-转发) |
+| `mysql` | `host`、`database`、`user`、`password` | 可指定 `port` 与 [SSH](references/sources.md#ssh-转发) |
+| `seekdb` | `host`、`database`、`user`、`password` | MySQL 协议，默认 2881，可选 [SSH](references/sources.md#ssh-转发)。DuckDB 在本地过滤 `ENUM` 标签。 |
+| `postgresql` | `host`、`database`、`user`、`password`、`schema`（默认 `public`） | 可指定 `port` 与 [SSH](references/sources.md#ssh-转发) |
 | `mongodb` | `connection`、`database` | 与 URI 库名一致，每个集合映成一张表，抽样推断可能漏少见字段。 |
 | `clickhouse` | `url`、`database`、`username`、`password` | HTTP(S)，版本 ≥23.10 |
 | `sqlserver` | `host`、`database`、`user`、`password` | SQL 鉴权和已验证 TLS，需要 `SELECT` 与 `VIEW DEFINITION` |

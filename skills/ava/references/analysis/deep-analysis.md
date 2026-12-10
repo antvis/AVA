@@ -13,18 +13,18 @@
 | 量级与构成 | 核对单位、币种、异常占位、符号、计数的可加性和集中度。可疑值先用原始记录、上下文或同类分布验证。清洗改变结论时，记录规则、影响行数及其对关键数值的影响。 |
 | 可比性 | 写明按哪个业务时点归期、来源为何包含这批记录、有哪些人或期没被选入。缺少代表性、历史基线、完整对照或分母时，在该问题上收窄判断。 |
 
-用 `ava schema`、[按需统计和只读查询](../queries.md)验证风险。样本可用于理解字段，整体结论需在完整适用范围计算。已验证的变换用 SQL 中间结果或工作区可复现步骤保存。
+用 `ava schema`、[按需统计和只读查询](references/queries.md)验证风险。样本可用于理解字段，整体结论需在完整适用范围计算。已验证的变换用 SQL 中间结果或工作区可复现步骤保存。
 
 ## 选择分析路径
 
 | 问题 | 首个决策 | 参考 |
 | --- | --- | --- |
-| 这份数据值得看什么？ | 有无可比较的时间、维度和观测 | [主动洞察](playbooks/insight-discovery.md) |
-| 变化由哪些部分贡献？ | 确认总变化与指标能否分解 | [变化归因](playbooks/change-attribution.md) |
-| 这几天是否异常？ | 数据齐不齐，基线是否可比 | [异常诊断](playbooks/anomaly-diagnosis.md) |
-| 哪里还有改进空间？ | 判断目标、合格规模和可比较基准 | [机会发现](playbooks/opportunity-discovery.md) |
-| 哪些群体需要关注？ | 确认结果指标与群体定义 | [群体发现](playbooks/segment-discovery.md) |
-| 什么因素与结果有关？ | 区分指标恒等式与观察关联 | [驱动因素](playbooks/driver-analysis.md) |
+| 这份数据值得看什么？ | 有无可比较的时间、维度和观测 | [主动洞察](references/analysis/playbooks/insight-discovery.md) |
+| 变化由哪些部分贡献？ | 确认总变化与指标能否分解 | [变化归因](references/analysis/playbooks/change-attribution.md) |
+| 这几天是否异常？ | 数据齐不齐，基线是否可比 | [异常诊断](references/analysis/playbooks/anomaly-diagnosis.md) |
+| 哪里还有改进空间？ | 判断目标、合格规模和可比较基准 | [机会发现](references/analysis/playbooks/opportunity-discovery.md) |
+| 哪些群体需要关注？ | 确认结果指标与群体定义 | [群体发现](references/analysis/playbooks/segment-discovery.md) |
+| 什么因素与结果有关？ | 区分指标恒等式与观察关联 | [驱动因素](references/analysis/playbooks/driver-analysis.md) |
 
 ## 从全貌推进到含义
 
@@ -56,13 +56,13 @@
 
 | 方法 | 方法 | 方法 |
 | --- | --- | --- |
-| [显著变化](methods/trend/significant-change.md) | [持续趋势](methods/trend/sustained-trend.md) | [趋势分化](methods/trend/trend-divergence.md) |
-| [变点](methods/trend/change-point.md) | [变化贡献](methods/contribution/change-contribution.md) | [多维贡献](methods/contribution/multidimensional-contribution.md) |
-| [递归下钻](methods/contribution/recursive-drilldown.md) | [因素拆解](methods/contribution/factor-decomposition.md) | [结构效应](methods/contribution/structural-effect.md) |
-| [新增、流失与存续](methods/contribution/entry-exit-decomposition.md) | [帕累托](methods/distribution/pareto.md) | [集中度](methods/distribution/concentration.md) |
-| [长尾价值](methods/distribution/long-tail.md) | [分布特征](methods/distribution/distribution-pattern.md) | [动态基线](methods/anomaly/dynamic-baseline.md) |
-| [持续异常](methods/anomaly/persistent-anomaly.md) | [多维异常](methods/anomaly/multidimensional-anomaly.md) | [异常影响](methods/anomaly/anomaly-impact.md) |
-| [四象限](methods/opportunity/quadrant-analysis.md) | [对标缺口](methods/opportunity/benchmark-gap.md) | [投入产出效率](methods/opportunity/input-output-efficiency.md) |
-| [漏斗瓶颈](methods/opportunity/funnel-bottleneck.md) | [子群体发现](methods/segment/subgroup-discovery.md) | [群体提升幅度](methods/segment/segment-lift.md) |
-| [群体稳定性](methods/segment/segment-stability.md) | [相关矩阵](methods/association/correlation-matrix.md) | [非线性关联](methods/association/nonlinear-association.md) |
-| [分层关联](methods/association/stratified-association.md) | [辛普森悖论](methods/association/simpsons-paradox.md) | [机会影响情景](methods/scenario/opportunity-impact.md) |
+| [显著变化](references/analysis/methods/trend/significant-change.md) | [持续趋势](references/analysis/methods/trend/sustained-trend.md) | [趋势分化](references/analysis/methods/trend/trend-divergence.md) |
+| [变点](references/analysis/methods/trend/change-point.md) | [变化贡献](references/analysis/methods/contribution/change-contribution.md) | [多维贡献](references/analysis/methods/contribution/multidimensional-contribution.md) |
+| [递归下钻](references/analysis/methods/contribution/recursive-drilldown.md) | [因素拆解](references/analysis/methods/contribution/factor-decomposition.md) | [结构效应](references/analysis/methods/contribution/structural-effect.md) |
+| [新增、流失与存续](references/analysis/methods/contribution/entry-exit-decomposition.md) | [帕累托](references/analysis/methods/distribution/pareto.md) | [集中度](references/analysis/methods/distribution/concentration.md) |
+| [长尾价值](references/analysis/methods/distribution/long-tail.md) | [分布特征](references/analysis/methods/distribution/distribution-pattern.md) | [动态基线](references/analysis/methods/anomaly/dynamic-baseline.md) |
+| [持续异常](references/analysis/methods/anomaly/persistent-anomaly.md) | [多维异常](references/analysis/methods/anomaly/multidimensional-anomaly.md) | [异常影响](references/analysis/methods/anomaly/anomaly-impact.md) |
+| [四象限](references/analysis/methods/opportunity/quadrant-analysis.md) | [对标缺口](references/analysis/methods/opportunity/benchmark-gap.md) | [投入产出效率](references/analysis/methods/opportunity/input-output-efficiency.md) |
+| [漏斗瓶颈](references/analysis/methods/opportunity/funnel-bottleneck.md) | [子群体发现](references/analysis/methods/segment/subgroup-discovery.md) | [群体提升幅度](references/analysis/methods/segment/segment-lift.md) |
+| [群体稳定性](references/analysis/methods/segment/segment-stability.md) | [相关矩阵](references/analysis/methods/association/correlation-matrix.md) | [非线性关联](references/analysis/methods/association/nonlinear-association.md) |
+| [分层关联](references/analysis/methods/association/stratified-association.md) | [辛普森悖论](references/analysis/methods/association/simpsons-paradox.md) | [机会影响情景](references/analysis/methods/scenario/opportunity-impact.md) |

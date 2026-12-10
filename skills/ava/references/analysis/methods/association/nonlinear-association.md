@@ -164,4 +164,4 @@ ORDER BY b.bin_id;
 
 ## 后续分析
 
-用[分层关联](stratified-association.md)看构成，[相关矩阵](correlation-matrix.md)检查其他变量。
+用[分层关联](references/analysis/methods/association/stratified-association.md)看构成，[相关矩阵](references/analysis/methods/association/correlation-matrix.md)检查其他变量。

@@ -155,6 +155,6 @@ ORDER BY day;
 
 ## 后续分析
 
-- [趋势分化](trend-divergence.md)
-- [变点](change-point.md)
-- [动态基线](../anomaly/dynamic-baseline.md)
+- [趋势分化](references/analysis/methods/trend/trend-divergence.md)
+- [变点](references/analysis/methods/trend/change-point.md)
+- [动态基线](references/analysis/methods/anomaly/dynamic-baseline.md)

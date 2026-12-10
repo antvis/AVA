@@ -136,4 +136,4 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 
 ## 后续分析
 
-用[异常影响量](anomaly-impact.md)合计互斥区间，并在父条件内[下钻](../contribution/recursive-drilldown.md)。
+用[异常影响量](references/analysis/methods/anomaly/anomaly-impact.md)合计互斥区间，并在父条件内[下钻](references/analysis/methods/contribution/recursive-drilldown.md)。

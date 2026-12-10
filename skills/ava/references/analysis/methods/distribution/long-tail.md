@@ -123,4 +123,4 @@ ORDER BY position;
 
 ## 后续分析
 
-用[帕累托](pareto.md)定位长尾，再按[投入产出效率](../opportunity/input-output-efficiency.md)核实服务成本。
+用[帕累托](references/analysis/methods/distribution/pareto.md)定位长尾，再按[投入产出效率](references/analysis/methods/opportunity/input-output-efficiency.md)核实服务成本。

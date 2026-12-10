@@ -96,4 +96,4 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 
 ## 后续分析
 
-结合[基准差距](benchmark-gap.md)与[机会情景](../scenario/opportunity-impact.md)分析可行性和边际变化。
+结合[基准差距](references/analysis/methods/opportunity/benchmark-gap.md)与[机会情景](references/analysis/methods/scenario/opportunity-impact.md)分析可行性和边际变化。

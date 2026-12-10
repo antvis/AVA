@@ -83,4 +83,4 @@ ORDER BY segment NULLS LAST;
 
 ## 后续分析
 
-分别找影响组内项和结构项的分组。必要时查[辛普森悖论](../association/simpsons-paradox.md)与[新增、流失和存续](entry-exit-decomposition.md)。
+分别找影响组内项和结构项的分组。必要时查[辛普森悖论](references/analysis/methods/association/simpsons-paradox.md)与[新增、流失和存续](references/analysis/methods/contribution/entry-exit-decomposition.md)。

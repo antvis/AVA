@@ -98,4 +98,4 @@ FROM stats ORDER BY segment NULLS LAST;
 
 ## 后续分析
 
-用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
+用[子群体发现](references/analysis/methods/segment/subgroup-discovery.md)追查差异，[群体稳定性](references/analysis/methods/segment/segment-stability.md)检查复现。

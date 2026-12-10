@@ -87,6 +87,6 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 ## 后续分析
 
-- [递归下钻](recursive-drilldown.md)
-- [因素拆解](factor-decomposition.md)
-- [结构效应](structural-effect.md)
+- [递归下钻](references/analysis/methods/contribution/recursive-drilldown.md)
+- [因素拆解](references/analysis/methods/contribution/factor-decomposition.md)
+- [结构效应](references/analysis/methods/contribution/structural-effect.md)

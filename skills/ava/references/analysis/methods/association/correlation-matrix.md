@@ -214,4 +214,4 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ## 后续分析
 
-用[非线性关联](nonlinear-association.md)看形状，用[分层关联](stratified-association.md)核对群体构成。
+用[非线性关联](references/analysis/methods/association/nonlinear-association.md)看形状，用[分层关联](references/analysis/methods/association/stratified-association.md)核对群体构成。

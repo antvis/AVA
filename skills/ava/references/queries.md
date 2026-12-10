@@ -6,7 +6,7 @@
 ava profile "$DATASET_ID" --metrics row_count,null_count,min,max,mean > profile.json
 ```
 
-每次调用重新计算。指定 `--metrics` 会替换全部表的默认统计项，该选项不能指定某张表或某一列。远程大表优先用带过滤的针对性查询，涉及粒度和结构时见[分析前体检](analysis/deep-analysis.md#分析前体检)。
+每次调用重新计算。指定 `--metrics` 会替换全部表的默认统计项，该选项不能指定某张表或某一列。远程大表优先用带过滤的针对性查询，涉及粒度和结构时见[分析前体检](references/analysis/deep-analysis.md#分析前体检)。
 
 ## 执行查询
 
