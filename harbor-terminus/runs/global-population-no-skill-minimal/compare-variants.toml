@@ -1,0 +1,14 @@
+datasets = ["tasks"]
+terminus = "terminus.toml"
+output = "results"
+
+[[variants]]
+name = "without-skill"
+
+[[variants]]
+name = "ava-skill"
+skills = ["skills/ava"]
+
+[[variants]]
+name = "xiaohu-official-skill"
+skills = ["skills/data-analysis"]

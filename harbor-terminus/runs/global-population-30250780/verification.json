@@ -1,0 +1,149 @@
+{
+  "job": "01a25aca-050f-75f7-9272-e2e4b9e9aaaf",
+  "trial": 30250780,
+  "backend": "akernel",
+  "agent": "terminus-2",
+  "model": "DeepSeek-V4-Flash",
+  "agent_timeout_sec": null,
+  "additional_case_question": "请同时回答：按这份数据的逐年观测，印度人口首次超过中国是哪一年？在摘要中写明该年，并在展示两国人口走势的图上标注同一次反超及年份，方便读者对照。",
+  "source_sha256": "3d1547b84362500e9a958740449a1520d711f72f58f9122eda9dad44473e7650",
+  "html_sha256": "80c09e79b3e9f38e4db7b6185ceafa60bb239ce21db27a1aced96dedb52d0b16",
+  "outer_report_gate": {
+    "queries": 7,
+    "sections": 5,
+    "charts": 5
+  },
+  "skill_bundle_sha256": {
+    "SKILL.md": "1f2cf5452f841a590e3e5f54989b1eaaed81964302862f3877c9404f9dff1c32",
+    "assets/icon.svg": "19ef6e9ea47c183a501e727ef82f20e3c84bd7ce911218e705e809a80373f9df",
+    "assets/insight-report.html": "c17f44bc51d416177067dab8c9c7a8f2e42ac9114fa14d377e9ef6c22f27cd1a",
+    "assets/report-style.css": "305286205dc85a50b5925f1e1ffbf0fd05f1be86b9aa62de6f1717d70e65659c",
+    "assets/report.html": "4bfd57a08d2d98d74bc8d5f531735e6b61b4f7fa1bbed4a988d5d195b23468fb",
+    "references/analysis/methods/anomaly/anomaly-impact.md": "9ea346dc07bfbfa8b342470d8049b60ccc8ed9bad648a520968332ce0ab15514",
+    "references/analysis/methods/anomaly/dynamic-baseline.md": "6e3d63ab83729c5cd904aba83a8af204d0d89a6a24b7b9d5faf709bf2a28491b",
+    "references/analysis/methods/anomaly/multidimensional-anomaly.md": "44eebf5200cd828518b8140597203abee8c484c8dcc8753f273710319ade7806",
+    "references/analysis/methods/anomaly/persistent-anomaly.md": "eb6ce7d758898d48c68f5ab801f81471be93f47baa8778782d291061b0d21a84",
+    "references/analysis/methods/association/correlation-matrix.md": "dd8da137264feaa7618c0fc9e6df2069143db69be0ff9089d9a3b70cd8cfaf6e",
+    "references/analysis/methods/association/nonlinear-association.md": "3dbf9a097d00033c54fe225116881b34ff728ec2c0bdeb8865483287b9fe44b4",
+    "references/analysis/methods/association/simpsons-paradox.md": "3830875aa42d28ff761079dd1aff5e72c0a965010539c798e01fe8a28a84396f",
+    "references/analysis/methods/association/stratified-association.md": "aed9281e0966e899f96b4feb45922fc384d3f2e4be515428ed5b83f22c1d22b3",
+    "references/analysis/methods/contribution/change-contribution.md": "66ac65c9f1797bf2693258acd6d5a1a5a20e4e491197c10c830f3a173eec9a1b",
+    "references/analysis/methods/contribution/entry-exit-decomposition.md": "fbcd65342c2510d4ea45f4b17484ee401353b4b12cba316da7cdbe034dbdd1ad",
+    "references/analysis/methods/contribution/factor-decomposition.md": "f4ec9194cc7f62698c352b356cb17430eaea47f23b028ab082b84a1803ca8ddb",
+    "references/analysis/methods/contribution/multidimensional-contribution.md": "dba9d4339481c3a3728c494db3d447f5b2ecaa86bf1245c3aeb1fd1851772039",
+    "references/analysis/methods/contribution/recursive-drilldown.md": "9aa0e25d6fc33ebd5394da43e52d55065d48ff307ebc0bd25dcab51fba02b6f5",
+    "references/analysis/methods/contribution/structural-effect.md": "6a280973ace90f10f3ac4224c362faacbd768ba4c3823614faba4426843a7c1a",
+    "references/analysis/methods/distribution/concentration.md": "6309002d3a998feb9b478f006bebc1e0459b7194a9a0dba1504cadd9b97de90c",
+    "references/analysis/methods/distribution/distribution-pattern.md": "ee35c1ff4aba076c24bf25bdb96ba93b4e70e919fd41286dd9f81e1f2e24c9df",
+    "references/analysis/methods/distribution/long-tail.md": "a556a75549354f2c9ccff425a24c551cbac12da487b7a7bdb301d5a0ce33613c",
+    "references/analysis/methods/distribution/pareto.md": "ad6449bcae471211e5a7143f97f6fb96f0ee3f298b032aa3fea639e54049b9dd",
+    "references/analysis/methods/opportunity/benchmark-gap.md": "cc6e46cfbb9288e3f3ca2a53c2940bcc64b2fc3d5f1cb11385ac06ca8f79ec50",
+    "references/analysis/methods/opportunity/funnel-bottleneck.md": "1b2f8190cea58e9ae53ae93ea51e1a74d1c246d28c8284f85461a95f0bc3e396",
+    "references/analysis/methods/opportunity/input-output-efficiency.md": "c933df04321e11ba84e2a1b66ad6d94e15e3da0d066c8773a08b3fc1cc71d212",
+    "references/analysis/methods/opportunity/quadrant-analysis.md": "6bee338191abff26e1def42cf78635779012d4f305925e04d80bd44e84e5afcb",
+    "references/analysis/methods/scenario/opportunity-impact.md": "5f0bbf1f6a05ffec01b72ea09d84653f9880a23f35a7d69829b038737357b99a",
+    "references/analysis/methods/segment/segment-lift.md": "cbc2b63b4916e398f79fa3d654312e171b6247fe2edeba144f939e6410687f0c",
+    "references/analysis/methods/segment/segment-stability.md": "e1ff2df02e8af588aa52e4c5a42e3296aea5e0b56a68dd698d8b9122f0811f58",
+    "references/analysis/methods/segment/subgroup-discovery.md": "9bd8ead59678659aff291d863bb8d28405507708c3ed8aca6885a6a988dce34c",
+    "references/analysis/methods/trend/change-point.md": "c4caafb59b8785f67901b969f48e494f4de79600f43f254bca0ccdc3c44100f6",
+    "references/analysis/methods/trend/significant-change.md": "c36424a149067105b4781c13c057a3874e221be43b3881fc873ca36f26fb6b4a",
+    "references/analysis/methods/trend/sustained-trend.md": "3134700f8140bba16dcd5171d3bca175d1e849c3f2af7755af93690193a46113",
+    "references/analysis/methods/trend/trend-divergence.md": "6cf5dc05fa1c8c849bc7c5a34cd3464923eece062aa309b7c7aa9a9476bbbcf5",
+    "references/analysis/methods.md": "2ca3d14ba63f4b0ba5fa367b302ffc09b27b54205e673d84f9da337ad1647302",
+    "references/analysis/playbooks/anomaly-diagnosis.md": "bd0275a43d099877dced2d487be6d7e4edd8bd99f5e778cd0ed126bdbfda838d",
+    "references/analysis/playbooks/change-attribution.md": "3e4920ae9eb67fa52cb662efac944fed709bb1cf8d5b04b53433f2dc0eadcfa7",
+    "references/analysis/playbooks/driver-analysis.md": "d98a6e7d3634c09c8fc20c4e2345d1edfbfa6fef6990afe585110c0dd6b393c9",
+    "references/analysis/playbooks/insight-discovery.md": "03d80956f6a677877112e89dd83c73e942eaa2f95ad012c88a2ebc776898e91c",
+    "references/analysis/playbooks/opportunity-discovery.md": "02daec383df11f60a04e08070fd0568ac12ef96f034773399df2d1adc2e93d12",
+    "references/analysis/playbooks/segment-discovery.md": "51362f0c34f0c9eec2df3925936a368420c69864ab8d1d29b8e3841b1c45f674",
+    "references/discovery.md": "9947d0c9d0d802254fd46288407c9136daf8f0e6c012c990cd5ab841d83292a8",
+    "references/queries.md": "6af57d0a9ac376412cf2b197c4475098aab756b03f484e16400173c6bb3d1df5",
+    "references/reports.md": "660048051675bb83d0dbbce16c4545f95f94beb294b2504a9bf43ac275dec3a3",
+    "references/semantic.md": "89eb5f3138e0c5d96777baac63d7fa6716447172deaba6b8b0d491b49698adf0",
+    "references/setup.md": "c8cf32ce7d8181bfe853b9bf303b34fe3a6bf2dabd0017af3d9271607223f14d",
+    "references/sources.md": "23bdd3d6b811d30fa09e7be92e53d19e523845e47c89f140f82127d3be7bd91c",
+    "references/visualization.md": "d2667049b6b8464738ed3b7d7a060f7ae959fb7bf6f4ccc97af2128d2dea2213",
+    "scripts/discover.mjs": "98853fc9538eebb9be2cd592a6e28af4a7b1ecbd76ae88e0960feaeb1f45ac49",
+    "scripts/insight-draft.mjs": "e328745ad280f49d7a36c62f786afcb383d572cd3cf0aa343d2aa8b72fec9b29",
+    "scripts/insight-view.mjs": "361b7df0013028de00ac9102da53858d2dbbf981bd09b6736651e3b0dede3aa6",
+    "scripts/report.mjs": "e735ad5034254e631cbdc0d25d20ebe8851b7f55027eab431debdbfa58f50f6d"
+  },
+  "trace_steps": {
+    "ava_source": [
+      5
+    ],
+    "ava_schema": [
+      7
+    ],
+    "ava_query": [
+      8,
+      9,
+      10,
+      11,
+      15
+    ],
+    "report_query": [
+      17,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      28,
+      33,
+      45
+    ],
+    "report_render": [
+      31,
+      50
+    ],
+    "python_commands": []
+  },
+  "browser": {
+    "library": "https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js",
+    "loaded": true,
+    "canvas_count": 5,
+    "errors": [],
+    "observed_canvas_label": "2021: 印度首次超过中国"
+  },
+  "crossover": {
+    "full_series_matches_source": true,
+    "aligned_years": 65,
+    "crossing_years": [
+      2021
+    ],
+    "adjacent_observations": [
+      {
+        "year": 2020,
+        "IND": 1402617695,
+        "CHN": 1411100000,
+        "difference_IND_minus_CHN": -8482305
+      },
+      {
+        "year": 2021,
+        "IND": 1414203896,
+        "CHN": 1412360000,
+        "difference_IND_minus_CHN": 1843896
+      }
+    ],
+    "annotation": {
+      "type": "event",
+      "data": {
+        "time": 2021
+      },
+      "label": "2021: 印度首次超过中国"
+    },
+    "summary": "1960 年至 2024 年，全球人口从 30.2 亿增长至 81.4 亿，增幅约 169%。增长速度在 1960 年代达到顶峰（年均约 2.1%），此后持续放缓，至 2024 年降至 0.96%。增长的主要来源从东亚和欧洲转向南亚和撒哈拉以南非洲。值得关注的转折点是 2021 年：印度人口首次超过中国，成为世界第一人口大国。",
+    "summary_year_bound_to_fact": false
+  },
+  "other_findings": [
+    "区域面积图标题写占比，绘制值为人口总数。",
+    "2024 年经济体榜单包括联合国最不发达国家汇总项。"
+  ],
+  "baseline": {
+    "report": "xiaohu.html",
+    "model": "GLM-5.2",
+    "html_sha256": "23c45988d523eee8b727621fcd5aba91991ef8179e9b77d1417063ddb62d4563"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "trial_id": 30259135,
+  "status": "FAILED",
+  "downloaded": false,
+  "task": "11-global-population",
+  "agent": "terminus-2#0",
+  "attempt_index": 0,
+  "download_error": "Arise API error 500: HTTP 500 (SOFA-TraceId: 2182b04e17968223903208072e9557)"
+}

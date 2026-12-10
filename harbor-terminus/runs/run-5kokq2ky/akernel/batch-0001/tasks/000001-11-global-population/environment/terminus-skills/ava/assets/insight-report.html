@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>__TITLE__</title>
+    <style>
+      main {
+        max-width: 68rem;
+        margin: auto;
+        padding: clamp(2rem, 6vw, 5rem) clamp(1.3rem, 5vw, 4rem) 4rem;
+      }
+      header {
+        border-top: 2px solid var(--ink);
+        padding: clamp(1.6rem, 4vw, 3rem) 0 clamp(2rem, 4vw, 3rem);
+      }
+      header h1 {
+        max-width: 14.5em;
+      }
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      header + .kpis {
+        border-block: 1px solid var(--line);
+        padding: clamp(1rem, 2vw, 1.6rem) 0;
+        margin-bottom: clamp(1.25rem, 3vw, 2rem);
+      }
+      .kpi {
+        display: grid;
+        align-content: start;
+        justify-items: start;
+        row-gap: 0.55rem;
+      }
+      .kpi a {
+        color: inherit;
+        text-decoration: none;
+        text-underline-offset: 0.2em;
+      }
+      .finding {
+        padding: clamp(2rem, 5vw, 4rem) 0;
+        border-top: 1px solid var(--line);
+      }
+      .finding p {
+        max-width: 76ch;
+      }
+      .finding:first-of-type {
+        border-top: 0;
+      }
+      .finding h2 {
+        max-width: 32em;
+      }
+      .figure {
+        max-width: 56rem;
+        margin: clamp(1.25rem, 2.8vw, 2rem) 0;
+      }
+      .finding > .figure:first-child {
+        margin-top: 0;
+      }
+      .figure svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .chart-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.15rem;
+        margin: 0 0 0.65rem;
+        color: var(--muted);
+        font-size: 0.83rem;
+      }
+      .chart-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .chart-legend i {
+        width: 1.45rem;
+        height: 0.47rem;
+        border: 1px solid var(--swatch-edge);
+        background: var(--swatch);
+      }
+      .figure figcaption {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.1rem 0.8rem;
+        margin-bottom: 1rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .figure-metric {
+        font-weight: 640;
+        color: var(--ink);
+      }
+      .figure-unit {
+        border-inline-start: 1px solid var(--line);
+        padding-inline-start: 0.8rem;
+      }
+      .figure-note {
+        margin-top: 0.85rem;
+        border-inline-start: 1px solid var(--line);
+        padding-inline-start: 0.75rem;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+      svg text {
+        font: 14px var(--font);
+        fill: var(--muted);
+      }
+      .annotation-guide {
+        fill: none;
+        stroke: var(--lead-edge);
+        stroke-dasharray: 4 4;
+      }
+      .annotation-leader {
+        fill: none;
+        stroke-width: 1.4px;
+      }
+      .plot-annotation {
+        font-size: 17px;
+        font-weight: 650;
+        fill: var(--label-color, var(--annotation));
+        paint-order: stroke;
+        stroke: var(--paper);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+      }
+      .bars {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(4rem, 24%) minmax(1rem, 1fr) auto;
+        gap: 0.65rem 0.9rem;
+        align-items: center;
+      }
+      .bars li {
+        display: contents;
+      }
+      .bar-focus .label,
+      .bar-focus output {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .bars .label {
+        overflow-wrap: anywhere;
+      }
+      .bars .label.swatch {
+        display: flex;
+        align-items: baseline;
+        gap: 0.55em;
+      }
+      .bars .label.swatch::before {
+        content: '';
+        flex: 0 0 0.46em;
+        height: 0.46em;
+        transform: translateY(-0.08em);
+        border-radius: 50%;
+        background: var(--bar-color);
+        box-shadow: inset 0 0 0 1px var(--bar-edge);
+      }
+      .bar-track {
+        height: 0.52rem;
+        position: relative;
+      }
+      .bar-track i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        box-shadow: inset 0 0 0 1px var(--bar-edge);
+      }
+
+      .bar-track b {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        border-left: 1px solid var(--axis);
+      }
+      .bars output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .cue,
+      .note {
+        margin: 0.85rem 0;
+      }
+      .cue mark {
+        background: none;
+        color: var(--muted);
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+      details {
+        margin: 0.6rem 0;
+      }
+      summary {
+        width: fit-content;
+        padding: 0.2rem 0;
+        color: var(--muted);
+        font-size: 0.87rem;
+        cursor: pointer;
+      }
+      summary:hover,
+      .kpi a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--surface);
+        padding: 1rem;
+        border-radius: 6px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 2rem;
+      }
+      footer li {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 650px) {
+        .kpi {
+          row-gap: 0.35rem;
+        }
+        .bars {
+          font-size: 0.87rem;
+          column-gap: 0.5rem;
+        }
+        .figure svg text {
+          font-size: 22px;
+        }
+        .figure .plot-annotation {
+          font-size: 25px;
+        }
+      }
+      @media print {
+        main {
+          max-width: none;
+          padding: 0.5cm;
+        }
+        .finding,
+        .kpi {
+          break-inside: avoid;
+        }
+        details:not([open]) {
+          display: none;
+        }
+      }
+      /* AVA_REPORT_STYLE */
+    </style>
+  </head>
+  <body>
+    <main><!-- DISCOVERY_CONTENT --></main>
+    <!-- ARTIFACT_DATA -->
+  </body>
+</html>

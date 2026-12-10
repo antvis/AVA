@@ -1,0 +1,32 @@
+schema_version = "1.4"
+artifacts = [ "/app/report.html",]
+
+[task]
+name = "harbor-terminus-research-cases/11-global-population"
+description = "全球人口增长与增长来源变化"
+authors = []
+keywords = []
+
+[metadata]
+
+[verifier]
+timeout_sec = 600.0
+collect = []
+
+[verifier.env]
+
+[agent]
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+cpus = 2
+memory_mb = 3072
+mcp_servers = []
+skills_dir = "/runtime/skills"
+workdir = "/app"
+
+[environment.env]
+
+[solution.env]

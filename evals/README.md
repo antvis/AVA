@@ -11,6 +11,8 @@
 
 目前支持 [Spider 2.0-Lite 的 SQLite 子集](spider2lite/README.md)（Workflow／Agent、官方结果评分）、[BIRD 开发集](BIRD/README.md)（Workflow／Agent、执行结果与 SQLite 参考结果比较）及 [DataBench](databench/README.md)。DataBench 用于评测表格问答的答案准确率。它提供两种数据版本：`databench-lite` 使用采样表，`databench` 使用完整表。
 
+检查 Agent 是否读取 AVA Skill 的分析指南、Playbook 和方法文档，见 [AVA Skill 引用路径远程评测](ava-agent/skill-reference-evaluation.md)。
+
 ## 准备环境
 
 以下命令均在仓库根目录执行。

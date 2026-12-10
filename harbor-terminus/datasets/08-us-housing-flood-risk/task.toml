@@ -1,0 +1,14 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/08-us-housing-flood-risk"
+description = "美国住房洪水风险的县级排查优先级"
+
+[agent]
+timeout_sec = 720.0
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

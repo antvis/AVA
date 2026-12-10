@@ -1,0 +1,54 @@
+{
+  "version": "ant-harbor",
+  "jobId": "01a25af5-c851-72d1-8f02-5c69e8301570",
+  "jobType": "DYNAMIC",
+  "createdAt": "2026-12-09T13:19:46Z",
+  "maxRetries": 0,
+  "nAttempts": 1,
+  "nConcurrentTrials": 3,
+  "agents": [
+    {
+      "name": "terminus-2#0",
+      "model_name": "inclusionai/ling-3.2-flash",
+      "route": "custom",
+      "base_url": "https://zenmux.ai/api/v1",
+      "kwargs": {
+        "max_turns": 50,
+        "record_terminal_session": false
+      }
+    },
+    {
+      "name": "terminus-2#1",
+      "model_name": "DeepSeek-V4-Flash",
+      "route": "custom",
+      "base_url": "https://antchat.alipay.com/v1",
+      "kwargs": {
+        "max_turns": 50,
+        "record_terminal_session": false
+      }
+    },
+    {
+      "name": "terminus-2#2",
+      "model_name": "GLM-5.2",
+      "route": "custom",
+      "base_url": "https://antchat.alipay.com/v1",
+      "kwargs": {
+        "max_turns": 50,
+        "record_terminal_session": false
+      }
+    }
+  ],
+  "modelRoutes": {},
+  "environment": {
+    "backend": "akernel",
+    "force_build": false,
+    "override_memory_mb": 8192,
+    "override_storage_mb": 20480
+  },
+  "verifier": {
+    "disable": true
+  },
+  "timeoutConfig": {
+    "timeout_multiplier": 1.0
+  }
+}

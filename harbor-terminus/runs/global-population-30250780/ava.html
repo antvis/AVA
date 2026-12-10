@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <title>AVA 分析报告</title>
+    <style>
+      /* -----------------------------------------------------------------------
+       基础变量与排版
+       ----------------------------------------------------------------------- */
+      :root {
+        --ink: #202020;
+        --muted: #737373;
+        --line: #ebebeb;
+        --surface: #fafafa;
+        --mono: 'SFMono-Regular', Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: auto;
+        scroll-padding-top: 24px;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font: 14px/1.8 'Avenir Next', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid #737373;
+        outline-offset: 4px;
+      }
+      .skip {
+        position: absolute;
+        top: -60px;
+        left: 20px;
+        background: white;
+        padding: 8px 14px;
+        border-radius: 10px;
+        z-index: 3;
+      }
+      .skip:focus {
+        top: 8px;
+      }
+      button {
+        border: 1px solid #e4e4e4;
+        background: #fff;
+        color: #525252;
+        border-radius: 9px;
+        padding: 5px 11px;
+        font-size: 11px;
+        transition: background 0.15s, color 0.15s;
+      }
+      button:hover {
+        background: #ededed;
+        color: var(--ink);
+      }
+      /* -----------------------------------------------------------------------
+       报告摘要、指标与问题导航
+       ----------------------------------------------------------------------- */
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+      .report-intro {
+        padding: clamp(3rem,7vw,6.7rem) 40px 2.7rem;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 29px;
+        line-height: 1.5;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
+      }
+      .summary,
+      .conclusion {
+        white-space: pre-line;
+      }
+      .summary {
+        max-width: 820px;
+        margin: 0;
+        color: #5e5e5e;
+        font-size: 14px;
+        line-height: 1.9;
+      }
+      .meta {
+        margin: 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .overview {
+        margin: 0 40px;
+        padding: 0 0 26px;
+        border-bottom: 1px solid var(--line);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        padding: 22px 0;
+        border-radius: 0;
+        background: var(--surface);
+      }
+      .metric {
+        min-width: 0;
+        padding: 0 24px;
+        border-right: 1px solid #e4e4e4;
+      }
+      .metric:last-child {
+        border-right: 0;
+      }
+      .metric-label {
+        color: #666666;
+        font-size: 11px;
+      }
+      .metric-value {
+        margin-top: 5px;
+        font-size: 33px;
+        font-weight: 500;
+        letter-spacing: -1px;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .metric-unit {
+        display: inline-block;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 400;
+        margin-left: 6px;
+        letter-spacing: 0;
+      }
+      .report-index {
+        margin-top: 20px;
+      }
+      .metrics[hidden] + .report-index {
+        margin-top: 0;
+      }
+      .question-index {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 20px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        min-width: 0;
+      }
+      .question-index li {
+        margin: 0;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .question-index a {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        max-width: 300px;
+        padding: 3px 0;
+        font-size: 11px;
+        color: #5e5e5e;
+      }
+      .question-index a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .question-index b {
+        font: 10px var(--mono);
+        color: var(--muted);
+      }
+      .question-index span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* -----------------------------------------------------------------------
+       章节、图表、数据表与 SQL
+       ----------------------------------------------------------------------- */
+      .analysis {
+        padding: clamp(2.75rem,5vw,4.3rem) 40px;
+      }
+      .analysis + .analysis {
+        border-top: 1px solid var(--line);
+      }
+      .section-label {
+        float: left;
+        margin: 5px 12px 0 0;
+        color: var(--muted);
+        font: 11px/1.9 var(--mono);
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.6;
+        letter-spacing: -0.25px;
+        overflow-wrap: anywhere;
+      }
+      h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #525252;
+      }
+      .conclusion {
+        font-size: 13px;
+        color: #5e5e5e;
+        margin: 0 0 20px;
+        line-height: 1.95;
+      }
+      .panel {
+        position: relative;
+        padding-top: 56px;
+        border-block: 1px solid var(--line);
+        overflow: hidden;
+        background: #fff;
+      }
+      .view-tabs {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 1;
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: none;
+      }
+      .view-tabs button {
+        border: 0;
+        border-radius: 7px;
+        padding: 4px 11px;
+        line-height: 18px;
+        background: transparent;
+      }
+      .view-tabs button:hover:not(:disabled) {
+        background: #f3f3f3;
+      }
+      .view-tabs button[aria-selected='true'] {
+        background: var(--ink);
+        color: #fff;
+      }
+      .view-tabs button[aria-selected='true']:hover {
+        background: #404040;
+      }
+      .view-tabs button:disabled {
+        color: #b8b8b8;
+        cursor: not-allowed;
+      }
+      .view-panel {
+        min-height: 282px;
+      }
+      figure {
+        margin: 0;
+        padding: 18px 16px 14px;
+        min-width: 0;
+      }
+      .chart {
+        display: block;
+        width: 100%;
+        height: 250px;
+        border: 0;
+        background: var(--paper);
+        border-radius: 0;
+      }
+      .data-count {
+        margin: 0;
+        padding: 0 20px 12px;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .table-scroll {
+        max-height: 300px;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #d4d4d4 transparent;
+        min-width: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 7px 20px;
+        line-height: 18px;
+        white-space: nowrap;
+        border-bottom: 1px solid #f0f0f0;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #f9f9f9;
+        color: #666666;
+        font-size: 11px;
+        font-weight: 400;
+      }
+      td {
+        color: #404040;
+      }
+      tbody tr:last-child td {
+        border: 0;
+      }
+      tbody tr:hover {
+        background: #fafafa;
+      }
+      .numeric {
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+      .empty {
+        margin: 0;
+        padding: 16px 20px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .sql {
+        padding-top: 14px;
+        background: #fafafa;
+      }
+      .sql-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 2px 20px 14px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .copy {
+        flex-shrink: 0;
+        padding: 4px 10px;
+        font-size: 11px;
+      }
+      pre {
+        margin: 0 12px;
+        padding: 16px;
+        overflow: auto;
+        border-radius: 10px;
+        background: #f0f0f0;
+        color: #404040;
+        font: 11px/1.9 var(--mono);
+        tab-size: 2;
+      }
+      code {
+        font: inherit;
+      }
+      .sql-token-keyword {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .sql-token-function {
+        color: var(--ink);
+      }
+      .sql-token-string {
+        color: var(--ink);
+      }
+      .sql-token-number {
+        color: var(--ink);
+      }
+      .sql-token-comment {
+        color: #6e7781;
+        font-style: italic;
+      }
+      .sql-token-identifier {
+        color: var(--ink);
+      }
+      .query-id {
+        margin: 0;
+        padding: 12px 20px 16px;
+        font: 10px/1.7 var(--mono);
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .notice {
+        padding: 12px 16px;
+        margin: 12px;
+        border-radius: 12px;
+        background: var(--surface);
+        color: #616161;
+        font-size: 12px;
+      }
+      .analysis > .notice {
+        margin: 0 0 16px;
+      }
+      #truncation {
+        margin: 0 40px 20px;
+      }
+      /* -----------------------------------------------------------------------
+       来源、限制与页脚
+       ----------------------------------------------------------------------- */
+      .sources {
+        margin: 0 40px;
+        padding: 28px 0 0;
+        border-top: 1px solid var(--line);
+      }
+      .sources-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-bottom: 20px;
+      }
+      .sources h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .source-grid {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 32px;
+      }
+      ul {
+        padding-left: 16px;
+        margin: 0;
+        font-size: 12px;
+        color: #666666;
+      }
+      li + li {
+        margin-top: 6px;
+      }
+      .source-grid li {
+        overflow-wrap: anywhere;
+      }
+      .limitations {
+        margin-top: 24px;
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .limitations ul {
+        font-size: 11px;
+      }
+      footer {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        padding: 26px 40px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .antv-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: #525252;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1;
+      }
+      .antv-brand img {
+        display: block;
+        width: 14px;
+        height: auto;
+        filter: grayscale(1);
+      }
+      /* -----------------------------------------------------------------------
+       可访问性与状态反馈
+       ----------------------------------------------------------------------- */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #status {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: calc(100% - 32px);
+        background: #252525;
+        color: #fff;
+        border-radius: 12px;
+        font-size: 12px;
+        padding: 10px 18px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s;
+      }
+      #status.visible {
+        opacity: 1;
+      }
+      /* -----------------------------------------------------------------------
+       窄屏适配
+       ----------------------------------------------------------------------- */
+      @media (max-width: 760px) {
+        .report-intro {
+          padding: 26px 22px 20px;
+        }
+        h1 {
+          font-size: 25px;
+        }
+        .summary {
+          font-size: 13px;
+        }
+        .meta {
+          font-size: 10px;
+        }
+        .overview {
+          margin: 0 22px;
+          padding-bottom: 22px;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 6px 0;
+          border-radius: 0;
+        }
+        .metric {
+          padding: 16px 18px;
+          border-right: 0;
+        }
+        .metric:nth-child(2n + 1) {
+          border-right: 1px solid #e4e4e4;
+        }
+        .metric:only-child {
+          border-right: 0;
+        }
+        .metric-value {
+          font-size: 29px;
+        }
+        .report-index {
+          margin-top: 18px;
+        }
+        .question-index {
+          gap: 5px 14px;
+        }
+        .question-index a {
+          max-width: 100%;
+        }
+        .analysis {
+          padding: 2.25rem 22px;
+        }
+        .section-label {
+          margin-top: 3px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .conclusion {
+          font-size: 13px;
+        }
+        .panel {
+          border-radius: 0;
+        }
+        .view-panel {
+          min-height: 267px;
+        }
+        .chart {
+          height: 235px;
+        }
+        th,
+        td {
+          padding-inline: 16px;
+        }
+        .data-count {
+          padding-inline: 16px;
+        }
+        .sql-meta {
+          flex-wrap: wrap;
+          padding-inline: 16px;
+        }
+        .sql-meta > span {
+          overflow-wrap: anywhere;
+          min-width: 0;
+        }
+        .query-id {
+          padding-inline: 16px;
+        }
+        .source-grid {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .sources {
+          margin: 0 22px;
+          padding-top: 24px;
+        }
+        .limitations {
+          padding: 16px;
+        }
+        footer {
+          padding: 24px 22px;
+        }
+        #truncation {
+          margin-inline: 22px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button,
+        #status {
+          transition: none;
+        }
+      }
+      /* -----------------------------------------------------------------------
+       打印布局
+       ----------------------------------------------------------------------- */
+      @media print {
+        .copy,
+        .view-tabs,
+        #status,
+        .skip,
+        .report-index {
+          display: none;
+        }
+        body {
+          background: white;
+        }
+        main {
+          max-width: none;
+          margin: 0;
+        }
+        .report-intro,
+        .analysis,
+        .sources {
+          padding: 16px 0;
+        }
+        .overview,
+        .sources {
+          margin: 0;
+        }
+        .table-scroll {
+          max-height: none;
+          overflow: visible;
+        }
+        .analysis,
+        .sources {
+          break-inside: avoid;
+        }
+        .panel {
+          padding-top: 0;
+        }
+        .chart {
+          height: 220px;
+        }
+      }
+      /* Shared by both standalone report layouts. The renderer embeds this sheet. */
+:root {
+  color-scheme: light;
+  --paper: #fbfbfd;
+  --ink: #1d1d1f;
+  --muted: #595b60;
+  --line: #dedee2;
+  --surface: #f3f3f5;
+  --series: #303136;
+  --comparison: #777980;
+  --accent: #805b22;
+  --highlight: #f1dbaa;
+  --font: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.75 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2 {
+  color: var(--ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4.6vw, 3.75rem);
+  font-weight: 750;
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: clamp(1.25rem, 2.1vw, 1.68rem);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+}
+.lead,
+.summary {
+  margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
+  max-width: 66ch;
+  padding: 0.85rem clamp(1rem, 2.2vw, 1.55rem);
+  border-inline-start: 3px solid #c69d54;
+  background: linear-gradient(95deg, #f4e6c9 0%, #f7efdf 46%, rgba(251, 251, 253, 0) 100%);
+  color: var(--ink);
+  font-size: clamp(1.05rem, 1.6vw, 1.32rem);
+  font-weight: 450;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.lead mark {
+  color: var(--ink);
+  background: transparent;
+  font-weight: 700;
+  padding: 0;
+}
+.key-mark {
+  background: linear-gradient(100deg, var(--highlight), #f6eddb 74%, transparent) no-repeat left bottom / 100% 0.52em;
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.04em;
+}
+.metrics,
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.metric,
+.kpi {
+  min-width: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.15rem clamp(1rem, 2.5vw, 2rem);
+}
+.metric:first-child,
+.kpi:first-child {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+.metric-value,
+.kpi strong {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: clamp(1.42rem, 2.2vw, 2rem);
+  line-height: 1.35;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpi .unit {
+  display: inline-block;
+  margin-inline-start: 0.25em;
+  font: 450 0.55em/1.3 var(--font);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.kpi .unit:empty {
+  display: none;
+}
+.metric-label,
+.kpi small {
+  color: var(--muted);
+  font-size: 0.81rem;
+  line-height: 1.5;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 650px) {
+  .metrics,
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+  .metric,
+  .kpi,
+  .metric:first-child,
+  .kpi:first-child {
+    border: 0;
+    padding: 0.8rem 0;
+  }
+  .metric + .metric,
+  .kpi + .kpi {
+    border-top: 1px solid var(--line);
+  }
+  .metric:nth-child(2n + 1) {
+    border-right: 0;
+  }
+}
+@media (forced-colors: active) {
+  .lead,
+  .summary {
+    border-color: CanvasText;
+  }
+  .key-mark {
+    text-decoration: underline;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  .lead,
+  .summary {
+    background: transparent;
+    border-color: #777;
+  }
+  .key-mark {
+    text-decoration: underline;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到报告正文</a>
+    <main id="main">
+      <section class="report-intro" aria-label="报告摘要">
+        <h1 data-field="title"></h1>
+        <p class="summary" data-field="summary"></p>
+      </section>
+      <p class="notice" id="truncation" hidden>
+        本报告包含截断的查询结果，请查看对应章节的完整性提示。
+      </p>
+      <section class="overview" aria-label="关键指标与分析路径">
+        <div class="metrics" id="metrics" hidden></div>
+        <nav class="report-index" aria-label="问题目录">
+          <ol class="question-index" id="question-index"></ol>
+        </nav>
+      </section>
+      <div id="sections"></div>
+      <section class="sources" id="report-sources">
+        <div class="sources-heading">
+          <h2>口径与来源</h2>
+          <p class="meta">
+            生成于
+            <time data-field="generatedAt"></time>
+          </p>
+        </div>
+        <div class="source-grid">
+          <div>
+            <h3>数据来源</h3>
+            <ul id="sources"></ul>
+          </div>
+          <div>
+            <h3>分析口径</h3>
+            <ul id="definitions"></ul>
+          </div>
+        </div>
+        <div class="limitations">
+          <h3>适用范围与限制</h3>
+          <ul id="limitations"></ul>
+        </div>
+      </section>
+      <footer>
+        <span>Powered by</span>
+        <span class="antv-brand">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNDA2LjExIDM1OC4xOCI+CiAgPHRpdGxlPkFudFY8L3RpdGxlPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iNTYuMTUiIHkxPSIyNy40OCIgeDI9IjI1NC4yMSIgeTI9IjI3LjQ4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzY1MDFmZiI+PC9zdG9wPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5NzZiZmYiPjwvc3RvcD4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImIiIHgxPSIzNDEuNDYiIHkxPSIxMTkuMzUiIHgyPSIzNDEuNDYiIHkyPSIuNDgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmY2ZTA2Ij48L3N0b3A+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmYTAyNSI+PC9zdG9wPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjI4OS40IiB5MT0iMzA4LjY1IiB4Mj0iOTkuNDciIHkyPSItMjcuMTYiIHhsaW5rOmhyZWY9IiNhIj48L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkIiB4MT0iMjA2Ljc1IiB5MT0iMTg3LjYiIHgyPSIyMDYuNzUiIHkyPSI5NS45OSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZjZlMDYiPjwvc3RvcD4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZhMDI1Ij48L3N0b3A+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNODEuODMuMDFjLTE0LjUxLDIuMjctMjUuNjksMTQuOS0yNS42OSwzMC4wNCwwLDYuMjYsMi4zNSwxMS45Miw0Ljk3LDE3LjEyLjcxLDEuNDEsMS4zOCwyLjc1LDIuMjMsNC4yMy42NiwxLjE0LDEuMzMsMi4zLDIsMy40OC4wMy4wMi4wNy4wNS4xLjA3LTEuMTMtMS43NC0yLjUyLTUuNTUtLjc0LTguNjEsMS41My0yLjYzLDQuNzItMi4zNCw2LjMtMi4zNCwzOC4xNywwLDE2MS4zNywwLDE2MS4zNywwLDEyLjA3LS4wOSwyMS44My05LjksMjEuODMtMjJTMjQ0LjQ1LjExLDIzMi4zOC4wMmMwLDAtMTA4LjU5LS4wMy0xNTAuNTQsMCwwLDAsMCwwLDAsMFoiIHN0eWxlPSJmaWxsOnVybCgjYSkiPjwvcGF0aD4KICA8cGF0aCBkPSJNMzYwLjQ0LDEwOS42NGwtLjA0LS4wM2MtNi40MSw5LjU2LTE5LjIyLDEyLjYyLTI5LjMxLDYuNzYtMTAuMDktNS44Ni0xMy43Ny0xOC41MS04LjY0LTI4LjgxbC0uMDQtLjAzczE1LjAzLTI1LjY1LDIwLjA5LTM0LjMxYzIuMTMtMy42NC40OS04LjY5LTQuNzMtOC42OS0xMC4yOSwwLTQwLjM4LS4wNC00MC4zOC0uMDR2LS4wNWMtMTEuNDgtLjc0LTIwLjU3LTEwLjI4LTIwLjU3LTIxLjk1czkuMDktMjEuMjEsMjAuNTctMjEuOTV2LS4wNXM2My45NCwwLDg1LjI1LDBjNC44MSwwLDE0Ljk2LDIuMDksMjAuMywxMS4zLDQuNDQsNy42NSw0LjUyLDE2LjMtMS40NiwyNi43OGwtNDEuMDIsNzEuMDdaIiBzdHlsZT0iZmlsbDp1cmwoI2IpIj48L3BhdGg+CiAgPHBhdGggZD0iTTMyMC4wMSwxMzYuNDVjLTEwLjA4LTUuODctMjMuNjQtMy4zMi0yOS41MSw2LjU4LTUuMTksOC43Ni03Ny41MSwxMzMuNDgtODIuNjksMTQyLjM3LTIuNjMsNC41Mi03LjgyLDMuMzktOS44OS0uMjgtMy43Mi02LjU4LTkxLjU5LTE1OS4xMS0xMzQuNTctMjMzLjctLjg1LTEuNDctMS41Mi0yLjgyLTIuMjMtNC4yMy0yLjYxLTUuMi00Ljk3LTEwLjg3LTQuOTctMTcuMTJDNTYuMTUsMTQuOTEsNjcuMzMsMi4yOCw4MS44My4wMWMuMDIsMCwuMDMsMCwuMDMsMC02LjEtLjAyLTUxLjg3LjAzLTYwLjAyLjAyLTMuMTgsMC03LjU1LDEuNy0xMC41LDMuMzhDMi4yNyw4LjU1LTMuMSwyMi40LDEuOTMsMzIuNzVsMTc4Ljk2LDMxMC42OWM2LjA1LDEwLjQ1LDEzLjU2LDE0LjczLDIyLjQxLDE0Ljc1LDEwLjY0LjAyLDE3LjU2LTcuNjksMTkuOTgtMTEuODUsMTAuNzMtMTguNDIsMTA1LjE1LTE4MS4yMSwxMDUuMTUtMTgxLjIxLDUuMTQtMTAuMjksMS42Ni0yMi44LTguNDItMjguNjdaIiBzdHlsZT0iZmlsbDp1cmwoI2MpIj48L3BhdGg+CiAgPHBhdGggZD0iTTI1Ni40NSwxMDkuNzZjMS4wMi0xLjQzLDEuNjItMy4xNywxLjYyLTUuMDUsMC00LjgyLTMuOS04LjcyLTguNzItOC43Mi0uMjIsMC0uNDMuMDItLjY1LjAzaC04NC4wNGMtLjEyLDAtLjI1LDAtLjM3LDAtNC44OSwwLTguODYsNC4xNy04Ljg2LDkuMzEsMCwyLjAyLjYyLDMuODgsMS42Niw1LjQxdi4wMnM0Mi40MSw3Mi4zMyw0Mi40MSw3Mi4zM2MuMTYuMzIuMzQuNjMuNTQuOTNsLjA1LjA4aC4wMWMxLjQ3LDIuMTMsMy44NiwzLjUxLDYuNTcsMy41MSwzLjI5LDAsNi4xMi0yLjA0LDcuMzgtNC45OGw0Mi40LTcyLjg2WiIgc3R5bGU9ImZpbGw6dXJsKCNkKSI+PC9wYXRoPgo8L3N2Zz4=" alt="" width="14" height="12" />
+          <span>AntV</span>
+        </span>
+      </footer>
+    </main>
+
+    <!-- Repeated content has a fixed structure. Every report value is bound with textContent. -->
+    <template id="metric-template">
+      <div class="metric">
+        <div class="metric-label" data-field="label"></div>
+        <!-- 数值与单位之间的间距由 CSS 控制。 -->
+        <!-- prettier-ignore -->
+        <div class="metric-value">
+  <span data-field="value"></span><span
+    class="metric-unit"
+    data-field="unit"
+  ></span>
+</div>
+      </div>
+    </template>
+    <template id="section-template">
+      <section class="analysis">
+        <div class="section-label" data-field="number"></div>
+        <h2 data-field="question"></h2>
+        <p class="conclusion" data-field="conclusion"></p>
+        <p class="notice truncated" hidden>结果已截断：下方数据不完整，请勿据此推断全量结果。</p>
+        <div class="panel">
+          <div class="view-tabs" role="tablist" aria-label="视图切换">
+            <button type="button" role="tab" data-view="chart">Chart</button>
+            <button type="button" role="tab" data-view="data">Data</button>
+            <button type="button" role="tab" data-view="sql">SQL</button>
+          </div>
+          <figure class="view-panel" data-view="chart" role="tabpanel" tabindex="0" hidden>
+            <div class="chart" role="group" aria-busy="true">图表加载中…</div>
+          </figure>
+          <p class="notice chart-error" hidden></p>
+          <div class="table-scroll view-panel" data-view="data" tabindex="0" role="tabpanel" hidden>
+            <p class="data-count" data-field="count"></p>
+            <table>
+              <caption class="sr-only"></caption>
+              <thead><tr></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="empty" hidden>查询未返回数据。</p>
+          </div>
+          <div class="sql view-panel" data-view="sql" role="tabpanel" tabindex="0" hidden>
+            <div class="sql-meta">
+              <span data-field="source"></span>
+              <button type="button" class="copy">复制代码</button>
+            </div>
+            <pre><code data-field="sql"></code></pre>
+            <p class="query-id" data-field="queryMeta"></p>
+          </div>
+        </div>
+      </section>
+    </template>
+    <div id="status" role="status" aria-live="polite"></div>
+    <script id="artifact-data" type="application/json">{"title":"全球人口增长与增长来源变化（1960–2024）","summary":"1960 年至 2024 年，全球人口从 30.2 亿增长至 81.4 亿，增幅约 169%。增长速度在 1960 年代达到顶峰（年均约 2.1%），此后持续放缓，至 2024 年降至 0.96%。增长的主要来源从东亚和欧洲转向南亚和撒哈拉以南非洲。值得关注的转折点是 2021 年：印度人口首次超过中国，成为世界第一人口大国。","metrics":[{"id":"world_pop_2024","label":"2024 年全球人口","queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","field":"Value","rowIndex":64,"unit":"人"},{"id":"world_pop_1960","label":"1960 年全球人口","queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","field":"Value","rowIndex":0,"unit":"人"},{"id":"india_pop_2024","label":"2024 年印度人口","queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","field":"india_pop","rowIndex":9,"unit":"人"},{"id":"china_pop_2024","label":"2024 年中国人口","queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","field":"china_pop","rowIndex":9,"unit":"人"}],"sections":[{"id":"global_trend","question":"全球人口总量变化趋势","conclusion":"1960 年全球人口约 3021512598 人，2024 年增至 8141808945 人，64 年间增加了约 51 亿。绝对增长量在 1980 年代达到峰值（年增约 9000 万），此后略有下降但仍在 7500 万以上。","queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","chart":{"chartType":"line","config":{"type":"line","title":"全球人口总量变化（1960–2024）","smooth":true,"label":{"visible":true,"formatter":"value / 1e8 + '亿'"}}},"chartFields":{"time":"Year","value":"Value"}},{"id":"growth_rate","question":"人口增长速度如何演变","conclusion":"年增长率从 1960 年代超过 2% 逐步下降至 2024 年的 0.96%。2020–2021 年受新冠疫情影响，增长率一度跌至 0.84% 的历史低位。","queryId":"q_97568caf27f0df8d2a4961921dba16a9ae3181a024816da8fa0329e8b17ee9d6","chart":{"chartType":"line","config":{"type":"line","title":"全球人口年增长率（1961–2024）","smooth":true}},"chartFields":{"time":"Year","value":"growth_rate_pct"}},{"id":"regional_shift","question":"增长主要来自哪些地区","conclusion":"1960 年东亚与太平洋地区占全球人口的 34.5%，南亚占 16.8%，撒哈拉以南非洲仅占 7.5%。到 2024 年，南亚占比升至 20.6%，撒哈拉以南非洲升至 15.9%，而东亚与太平洋地区降至 29.3%。欧洲与中亚从 22.1% 降至 11.4%。","queryId":"q_b39457f415c222c553974f22293f0701f34c0ced0e40cfaaf763fb092b3df46a","chart":{"chartType":"area","config":{"type":"area","title":"各地区人口占比变化","stack":true}},"chartFields":{"time":"Year","value":"Value","group":"Country Code"}},{"id":"india_china","question":"印度何时超过中国成为第一人口大国","conclusion":"按逐年观测数据，印度人口在 2021 年首次超过中国。当年印度人口约 1414203896 人，中国人口约 1412360000 人。中国人口于 2021 年达到峰值后开始下降，而印度人口持续增长，差距逐年扩大。","queryId":"q_cb001cecad88bef1bf662d6ebce169eb10ed7df8d8f50e63effb0d40f8fb5997","chart":{"chartType":"line","config":{"type":"line","title":"印度与中国人口比较（1960–2024）","smooth":false,"annotations":[{"type":"event","data":{"time":2021},"label":"2021: 印度首次超过中国"}]}},"chartFields":{"time":"Year","value":"Value","group":"Country Code"}},{"id":"top10","question":"2024 年人口最多的国家/经济体","conclusion":"印度和中国远超其他国家，合计占全球人口的 35.1%。美国、印度尼西亚、巴基斯坦位列第三至第五。","queryId":"q_7ed089a3a906ad373c4d3e1af32ae4e0497d9ed32ee16ed0057f9dda453b941e","chart":{"chartType":"bar","config":{"type":"bar","title":"2024 年人口前十国家/经济体","sort":"descending"}},"chartFields":{"category":"Country Name","value":"Value"}}],"definitions":["观察期：1960–2024 年，共 65 年。","统计口径：年中人口估计值，单位为人。","数据来源：世界银行（World Bank）人口估计。","区域分组采用世界银行标准地理区域划分，包括东亚与太平洋（EAS）、欧洲与中亚（ECS）、拉丁美洲与加勒比（LCN）、中东与北非及阿富汗和巴基斯坦（MEA）、北美（NAC）、南亚（SAS）、撒哈拉以南非洲（SSF）。","局限性：部分经济体早期年份数据缺失；汇总分组存在重叠；2024 年数据可能为初步估计。"],"limitations":["数据覆盖 1960–2024 年，但部分经济体早期年份数据缺失。","人口估计值为年中数，可能存在抽样误差。","2024 年数据为初步估计，后续可能修订。","区域汇总分组可能存在重叠或口径差异。","增长率计算采用简单年增长率，非复合增长率。"],"generatedAt":"2026-12-09T12:45:04.362Z","queries":[{"queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT \"Year\", \"Value\" FROM data WHERE \"Country Code\" = 'WLD' ORDER BY \"Year\"\n","executedAt":"2026-12-09T12:36:48.558Z","result":{"data":[{"Year":1960,"Value":3021512598},{"Year":1961,"Value":3062768116},{"Year":1962,"Value":3117372187},{"Year":1963,"Value":3184063049},{"Year":1964,"Value":3251253200},{"Year":1965,"Value":3318997522},{"Year":1966,"Value":3389087189},{"Year":1967,"Value":3459015356},{"Year":1968,"Value":3530703561},{"Year":1969,"Value":3604815552},{"Year":1970,"Value":3680589045},{"Year":1971,"Value":3758613546},{"Year":1972,"Value":3834446322},{"Year":1973,"Value":3911068458},{"Year":1974,"Value":3987294240},{"Year":1975,"Value":4062070771},{"Year":1976,"Value":4135758539},{"Year":1977,"Value":4208958804},{"Year":1978,"Value":4283431043},{"Year":1979,"Value":4360056401},{"Year":1980,"Value":4437602892},{"Year":1981,"Value":4516926190},{"Year":1982,"Value":4599539241},{"Year":1983,"Value":4682924536},{"Year":1984,"Value":4766040300},{"Year":1985,"Value":4850740788},{"Year":1986,"Value":4937711562},{"Year":1987,"Value":5027030278},{"Year":1988,"Value":5117167006},{"Year":1989,"Value":5207654866},{"Year":1990,"Value":5299246757},{"Year":1991,"Value":5388496229},{"Year":1992,"Value":5477123966},{"Year":1993,"Value":5564778621},{"Year":1994,"Value":5650853178},{"Year":1995,"Value":5736505517},{"Year":1996,"Value":5822614627},{"Year":1997,"Value":5908466558},{"Year":1998,"Value":5994040064},{"Year":1999,"Value":6078404337},{"Year":2000,"Value":6161884811},{"Year":2001,"Value":6245112906},{"Year":2002,"Value":6327557399},{"Year":2003,"Value":6409750441},{"Year":2004,"Value":6492769815},{"Year":2005,"Value":6575841506},{"Year":2006,"Value":6659977025},{"Year":2007,"Value":6744489399},{"Year":2008,"Value":6830513541},{"Year":2009,"Value":6916589116},{"Year":2010,"Value":7001266876},{"Year":2011,"Value":7087120034},{"Year":2012,"Value":7176929184},{"Year":2013,"Value":7265892332},{"Year":2014,"Value":7354068030},{"Year":2015,"Value":7441677465},{"Year":2016,"Value":7528879985},{"Year":2017,"Value":7614523410},{"Year":2018,"Value":7697233736},{"Year":2019,"Value":7778008621},{"Year":2020,"Value":7854748424},{"Year":2021,"Value":7920514854},{"Year":2022,"Value":7989545217},{"Year":2023,"Value":8064057930},{"Year":2024,"Value":8141808945}],"schema":[{"name":"Year","type":"BIGINT"},{"name":"Value","type":"BIGINT"}],"rowCount":65}},{"queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT \n  a.\"Year\",\n  a.\"Value\" as india_pop,\n  b.\"Value\" as china_pop,\n  a.\"Value\" - b.\"Value\" as diff_india_minus_china\nFROM data a\nJOIN data b ON a.\"Year\" = b.\"Year\"\nWHERE a.\"Country Code\" = 'IND' AND b.\"Country Code\" = 'CHN'\n  AND a.\"Year\" >= 2015\nORDER BY a.\"Year\"\n","executedAt":"2026-12-09T12:37:55.202Z","result":{"data":[{"Year":2015,"india_pop":1328024498,"china_pop":1379860000,"diff_india_minus_china":-51835502},{"Year":2016,"india_pop":1343944296,"china_pop":1387790000,"diff_india_minus_china":-43845704},{"Year":2017,"india_pop":1359657400,"china_pop":1396215000,"diff_india_minus_china":-36557600},{"Year":2018,"india_pop":1374659064,"china_pop":1402760000,"diff_india_minus_china":-28100936},{"Year":2019,"india_pop":1389030312,"china_pop":1407745000,"diff_india_minus_china":-18714688},{"Year":2020,"india_pop":1402617695,"china_pop":1411100000,"diff_india_minus_china":-8482305},{"Year":2021,"india_pop":1414203896,"china_pop":1412360000,"diff_india_minus_china":1843896},{"Year":2022,"india_pop":1425423212,"china_pop":1412175000,"diff_india_minus_china":13248212},{"Year":2023,"india_pop":1438069596,"china_pop":1410710000,"diff_india_minus_china":27359596},{"Year":2024,"india_pop":1450935791,"china_pop":1408975000,"diff_india_minus_china":41960791}],"schema":[{"name":"Year","type":"BIGINT"},{"name":"india_pop","type":"BIGINT"},{"name":"china_pop","type":"BIGINT"},{"name":"diff_india_minus_china","type":"BIGINT"}],"rowCount":10}},{"queryId":"q_1bbd429370d7eb1b7ddaf29a92b18d2612e54472067c9d0f45f72cd300115521","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT a.\"Value\" > b.\"Value\" as india_exceeds_china\nFROM data a\nJOIN data b ON a.\"Year\" = b.\"Year\"\nWHERE a.\"Country Code\" = 'IND' AND b.\"Country Code\" = 'CHN'\n  AND a.\"Year\" = 2021\n","executedAt":"2026-12-09T12:43:00.333Z","result":{"data":[{"india_exceeds_china":true}],"schema":[{"name":"india_exceeds_china","type":"BOOLEAN"}],"rowCount":1}},{"queryId":"q_97568caf27f0df8d2a4961921dba16a9ae3181a024816da8fa0329e8b17ee9d6","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"WITH pop_data AS (\n  SELECT \"Year\", \"Value\" as pop\n  FROM data \n  WHERE \"Country Code\" = 'WLD'\n),\npop_with_lag AS (\n  SELECT \n    \"Year\",\n    pop,\n    LAG(pop) OVER (ORDER BY \"Year\") as prev_pop\n  FROM pop_data\n)\nSELECT \n  \"Year\",\n  pop - prev_pop as absolute_growth,\n  ROUND((pop - prev_pop) * 100.0 / prev_pop, 2) as growth_rate_pct\nFROM pop_with_lag\nWHERE prev_pop IS NOT NULL\nORDER BY \"Year\"\n","executedAt":"2026-12-09T12:38:40.623Z","result":{"data":[{"Year":1961,"absolute_growth":41255518,"growth_rate_pct":1.37},{"Year":1962,"absolute_growth":54604071,"growth_rate_pct":1.78},{"Year":1963,"absolute_growth":66690862,"growth_rate_pct":2.14},{"Year":1964,"absolute_growth":67190151,"growth_rate_pct":2.11},{"Year":1965,"absolute_growth":67744322,"growth_rate_pct":2.08},{"Year":1966,"absolute_growth":70089667,"growth_rate_pct":2.11},{"Year":1967,"absolute_growth":69928167,"growth_rate_pct":2.06},{"Year":1968,"absolute_growth":71688205,"growth_rate_pct":2.07},{"Year":1969,"absolute_growth":74111991,"growth_rate_pct":2.1},{"Year":1970,"absolute_growth":75773493,"growth_rate_pct":2.1},{"Year":1971,"absolute_growth":78024501,"growth_rate_pct":2.12},{"Year":1972,"absolute_growth":75832776,"growth_rate_pct":2.02},{"Year":1973,"absolute_growth":76622136,"growth_rate_pct":2},{"Year":1974,"absolute_growth":76225782,"growth_rate_pct":1.95},{"Year":1975,"absolute_growth":74776531,"growth_rate_pct":1.88},{"Year":1976,"absolute_growth":73687768,"growth_rate_pct":1.81},{"Year":1977,"absolute_growth":73200265,"growth_rate_pct":1.77},{"Year":1978,"absolute_growth":74472239,"growth_rate_pct":1.77},{"Year":1979,"absolute_growth":76625358,"growth_rate_pct":1.79},{"Year":1980,"absolute_growth":77546491,"growth_rate_pct":1.78},{"Year":1981,"absolute_growth":79323298,"growth_rate_pct":1.79},{"Year":1982,"absolute_growth":82613051,"growth_rate_pct":1.83},{"Year":1983,"absolute_growth":83385295,"growth_rate_pct":1.81},{"Year":1984,"absolute_growth":83115764,"growth_rate_pct":1.77},{"Year":1985,"absolute_growth":84700488,"growth_rate_pct":1.78},{"Year":1986,"absolute_growth":86970774,"growth_rate_pct":1.79},{"Year":1987,"absolute_growth":89318716,"growth_rate_pct":1.81},{"Year":1988,"absolute_growth":90136728,"growth_rate_pct":1.79},{"Year":1989,"absolute_growth":90487860,"growth_rate_pct":1.77},{"Year":1990,"absolute_growth":91591891,"growth_rate_pct":1.76},{"Year":1991,"absolute_growth":89249472,"growth_rate_pct":1.68},{"Year":1992,"absolute_growth":88627737,"growth_rate_pct":1.64},{"Year":1993,"absolute_growth":87654655,"growth_rate_pct":1.6},{"Year":1994,"absolute_growth":86074557,"growth_rate_pct":1.55},{"Year":1995,"absolute_growth":85652339,"growth_rate_pct":1.52},{"Year":1996,"absolute_growth":86109110,"growth_rate_pct":1.5},{"Year":1997,"absolute_growth":85851931,"growth_rate_pct":1.47},{"Year":1998,"absolute_growth":85573506,"growth_rate_pct":1.45},{"Year":1999,"absolute_growth":84364273,"growth_rate_pct":1.41},{"Year":2000,"absolute_growth":83480474,"growth_rate_pct":1.37},{"Year":2001,"absolute_growth":83228095,"growth_rate_pct":1.35},{"Year":2002,"absolute_growth":82444493,"growth_rate_pct":1.32},{"Year":2003,"absolute_growth":82193042,"growth_rate_pct":1.3},{"Year":2004,"absolute_growth":83019374,"growth_rate_pct":1.3},{"Year":2005,"absolute_growth":83071691,"growth_rate_pct":1.28},{"Year":2006,"absolute_growth":84135519,"growth_rate_pct":1.28},{"Year":2007,"absolute_growth":84512374,"growth_rate_pct":1.27},{"Year":2008,"absolute_growth":86024142,"growth_rate_pct":1.28},{"Year":2009,"absolute_growth":86075575,"growth_rate_pct":1.26},{"Year":2010,"absolute_growth":84677760,"growth_rate_pct":1.22},{"Year":2011,"absolute_growth":85853158,"growth_rate_pct":1.23},{"Year":2012,"absolute_growth":89809150,"growth_rate_pct":1.27},{"Year":2013,"absolute_growth":88963148,"growth_rate_pct":1.24},{"Year":2014,"absolute_growth":88175698,"growth_rate_pct":1.21},{"Year":2015,"absolute_growth":87609435,"growth_rate_pct":1.19},{"Year":2016,"absolute_growth":87202520,"growth_rate_pct":1.17},{"Year":2017,"absolute_growth":85643425,"growth_rate_pct":1.14},{"Year":2018,"absolute_growth":82710326,"growth_rate_pct":1.09},{"Year":2019,"absolute_growth":80774885,"growth_rate_pct":1.05},{"Year":2020,"absolute_growth":76739803,"growth_rate_pct":0.99},{"Year":2021,"absolute_growth":65766430,"growth_rate_pct":0.84},{"Year":2022,"absolute_growth":69030363,"growth_rate_pct":0.87},{"Year":2023,"absolute_growth":74512713,"growth_rate_pct":0.93},{"Year":2024,"absolute_growth":77751015,"growth_rate_pct":0.96}],"schema":[{"name":"Year","type":"BIGINT"},{"name":"absolute_growth","type":"BIGINT"},{"name":"growth_rate_pct","type":"DOUBLE"}],"rowCount":64}},{"queryId":"q_b39457f415c222c553974f22293f0701f34c0ced0e40cfaaf763fb092b3df46a","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT \"Year\", \"Country Code\", \"Value\" FROM data WHERE \"Country Code\" IN ('EAS', 'ECS', 'LCN', 'MEA', 'NAC', 'SAS', 'SSF') AND \"Year\" IN (1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024) ORDER BY \"Year\", \"Country Code\"\n","executedAt":"2026-12-09T12:37:12.437Z","result":{"data":[{"Year":1960,"Country Code":"EAS","Value":1042818620},{"Year":1960,"Country Code":"ECS","Value":667887356},{"Year":1960,"Country Code":"LCN","Value":218624695},{"Year":1960,"Country Code":"MEA","Value":157933392},{"Year":1960,"Country Code":"NAC","Value":198622564},{"Year":1960,"Country Code":"SAS","Value":507919318},{"Year":1960,"Country Code":"SSF","Value":227706653},{"Year":1970,"Country Code":"EAS","Value":1288721548},{"Year":1970,"Country Code":"ECS","Value":738724073},{"Year":1970,"Country Code":"LCN","Value":284995920},{"Year":1970,"Country Code":"MEA","Value":207569650},{"Year":1970,"Country Code":"NAC","Value":226428124},{"Year":1970,"Country Code":"SAS","Value":640078209},{"Year":1970,"Country Code":"SSF","Value":294071521},{"Year":1980,"Country Code":"EAS","Value":1555055871},{"Year":1980,"Country Code":"ECS","Value":795362835},{"Year":1980,"Country Code":"LCN","Value":359713036},{"Year":1980,"Country Code":"MEA","Value":279347788},{"Year":1980,"Country Code":"NAC","Value":251794340},{"Year":1980,"Country Code":"SAS","Value":806369775},{"Year":1980,"Country Code":"SSF","Value":389959247},{"Year":1990,"Country Code":"EAS","Value":1817735909},{"Year":1990,"Country Code":"ECS","Value":845290251},{"Year":1990,"Country Code":"LCN","Value":440958144},{"Year":1990,"Country Code":"MEA","Value":383279026},{"Year":1990,"Country Code":"NAC","Value":277371697},{"Year":1990,"Country Code":"SAS","Value":1013297018},{"Year":1990,"Country Code":"SSF","Value":521314712},{"Year":2000,"Country Code":"EAS","Value":2050149617},{"Year":2000,"Country Code":"ECS","Value":865392479},{"Year":2000,"Country Code":"LCN","Value":520272118},{"Year":2000,"Country Code":"MEA","Value":494850317},{"Year":2000,"Country Code":"NAC","Value":312909691},{"Year":2000,"Country Code":"SAS","Value":1237185482},{"Year":2000,"Country Code":"SSF","Value":681125107},{"Year":2010,"Country Code":"EAS","Value":2214613815},{"Year":2010,"Country Code":"ECS","Value":890990371},{"Year":2010,"Country Code":"LCN","Value":587752505},{"Year":2010,"Country Code":"MEA","Value":624828664},{"Year":2010,"Country Code":"NAC","Value":343447854},{"Year":2010,"Country Code":"SAS","Value":1444967010},{"Year":2010,"Country Code":"SSF","Value":894666657},{"Year":2020,"Country Code":"EAS","Value":2369420882},{"Year":2020,"Country Code":"ECS","Value":923664467},{"Year":2020,"Country Code":"LCN","Value":645498186},{"Year":2020,"Country Code":"MEA","Value":756405281},{"Year":2020,"Country Code":"NAC","Value":369670740},{"Year":2020,"Country Code":"SAS","Value":1621073417},{"Year":2020,"Country Code":"SSF","Value":1169015451},{"Year":2024,"Country Code":"EAS","Value":2388319494},{"Year":2024,"Country Code":"ECS","Value":928263208},{"Year":2024,"Country Code":"LCN","Value":662186388},{"Year":2024,"Country Code":"MEA","Value":813146136},{"Year":2024,"Country Code":"NAC","Value":381464223},{"Year":2024,"Country Code":"SAS","Value":1677384532},{"Year":2024,"Country Code":"SSF","Value":1291044964}],"schema":[{"name":"Year","type":"BIGINT"},{"name":"Country Code","type":"VARCHAR"},{"name":"Value","type":"BIGINT"}],"rowCount":56}},{"queryId":"q_cb001cecad88bef1bf662d6ebce169eb10ed7df8d8f50e63effb0d40f8fb5997","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT \"Year\", \"Country Code\", \"Value\" FROM data WHERE \"Country Code\" IN ('CHN', 'IND') ORDER BY \"Year\"\n","executedAt":"2026-12-09T12:36:59.660Z","result":{"data":[{"Year":1960,"Country Code":"IND","Value":435990338},{"Year":1960,"Country Code":"CHN","Value":667070000},{"Year":1961,"Country Code":"IND","Value":446564729},{"Year":1961,"Country Code":"CHN","Value":660330000},{"Year":1962,"Country Code":"CHN","Value":665770000},{"Year":1962,"Country Code":"IND","Value":457283090},{"Year":1963,"Country Code":"IND","Value":468138575},{"Year":1963,"Country Code":"CHN","Value":682335000},{"Year":1964,"Country Code":"IND","Value":479229598},{"Year":1964,"Country Code":"CHN","Value":698355000},{"Year":1965,"Country Code":"IND","Value":490140146},{"Year":1965,"Country Code":"CHN","Value":715185000},{"Year":1966,"Country Code":"CHN","Value":735400000},{"Year":1966,"Country Code":"IND","Value":500740247},{"Year":1967,"Country Code":"CHN","Value":754550000},{"Year":1967,"Country Code":"IND","Value":511606372},{"Year":1968,"Country Code":"CHN","Value":774510000},{"Year":1968,"Country Code":"IND","Value":522716889},{"Year":1969,"Country Code":"IND","Value":533880544},{"Year":1969,"Country Code":"CHN","Value":796025000},{"Year":1970,"Country Code":"IND","Value":545864268},{"Year":1970,"Country Code":"CHN","Value":818315000},{"Year":1971,"Country Code":"IND","Value":558096387},{"Year":1971,"Country Code":"CHN","Value":841105000},{"Year":1972,"Country Code":"CHN","Value":862030000},{"Year":1972,"Country Code":"IND","Value":570482142},{"Year":1973,"Country Code":"IND","Value":583465598},{"Year":1973,"Country Code":"CHN","Value":881940000},{"Year":1974,"Country Code":"CHN","Value":900350000},{"Year":1974,"Country Code":"IND","Value":597041391},{"Year":1975,"Country Code":"IND","Value":611309535},{"Year":1975,"Country Code":"CHN","Value":916395000},{"Year":1976,"Country Code":"CHN","Value":930685000},{"Year":1976,"Country Code":"IND","Value":625861883},{"Year":1977,"Country Code":"IND","Value":640801103},{"Year":1977,"Country Code":"CHN","Value":943455000},{"Year":1978,"Country Code":"IND","Value":655728229},{"Year":1978,"Country Code":"CHN","Value":956165000},{"Year":1979,"Country Code":"CHN","Value":969005000},{"Year":1979,"Country Code":"IND","Value":671155747},{"Year":1980,"Country Code":"CHN","Value":981235000},{"Year":1980,"Country Code":"IND","Value":687354025},{"Year":1981,"Country Code":"CHN","Value":993885000},{"Year":1981,"Country Code":"IND","Value":703696250},{"Year":1982,"Country Code":"CHN","Value":1008630000},{"Year":1982,"Country Code":"IND","Value":720313473},{"Year":1983,"Country Code":"CHN","Value":1023310000},{"Year":1983,"Country Code":"IND","Value":737372681},{"Year":1984,"Country Code":"CHN","Value":1036825000},{"Year":1984,"Country Code":"IND","Value":754875449},{"Year":1985,"Country Code":"CHN","Value":1051040000},{"Year":1985,"Country Code":"IND","Value":772647793},{"Year":1986,"Country Code":"IND","Value":790689978},{"Year":1986,"Country Code":"CHN","Value":1066790000},{"Year":1987,"Country Code":"CHN","Value":1084035000},{"Year":1987,"Country Code":"IND","Value":808931270},{"Year":1988,"Country Code":"IND","Value":827342990},{"Year":1988,"Country Code":"CHN","Value":1101630000},{"Year":1989,"Country Code":"IND","Value":846039529},{"Year":1989,"Country Code":"CHN","Value":1118650000},{"Year":1990,"Country Code":"CHN","Value":1135185000},{"Year":1990,"Country Code":"IND","Value":864972221},{"Year":1991,"Country Code":"IND","Value":883927600},{"Year":1991,"Country Code":"CHN","Value":1150780000},{"Year":1992,"Country Code":"IND","Value":902957070},{"Year":1992,"Country Code":"CHN","Value":1164970000},{"Year":1993,"Country Code":"CHN","Value":1178440000},{"Year":1993,"Country Code":"IND","Value":922118387},{"Year":1994,"Country Code":"CHN","Value":1191835000},{"Year":1994,"Country Code":"IND","Value":941163767},{"Year":1995,"Country Code":"CHN","Value":1204855000},{"Year":1995,"Country Code":"IND","Value":960301044},{"Year":1996,"Country Code":"IND","Value":979678458},{"Year":1996,"Country Code":"CHN","Value":1217550000},{"Year":1997,"Country Code":"IND","Value":999133762},{"Year":1997,"Country Code":"CHN","Value":1230075000},{"Year":1998,"Country Code":"IND","Value":1018665080},{"Year":1998,"Country Code":"CHN","Value":1241935000},{"Year":1999,"Country Code":"CHN","Value":1252735000},{"Year":1999,"Country Code":"IND","Value":1038225823},{"Year":2000,"Country Code":"IND","Value":1057922733},{"Year":2000,"Country Code":"CHN","Value":1262645000},{"Year":2001,"Country Code":"IND","Value":1077898575},{"Year":2001,"Country Code":"CHN","Value":1271850000},{"Year":2002,"Country Code":"IND","Value":1097600380},{"Year":2002,"Country Code":"CHN","Value":1280400000},{"Year":2003,"Country Code":"CHN","Value":1288400000},{"Year":2003,"Country Code":"IND","Value":1116803006},{"Year":2004,"Country Code":"IND","Value":1135991513},{"Year":2004,"Country Code":"CHN","Value":1296075000},{"Year":2005,"Country Code":"CHN","Value":1303720000},{"Year":2005,"Country Code":"IND","Value":1154676322},{"Year":2006,"Country Code":"IND","Value":1172878890},{"Year":2006,"Country Code":"CHN","Value":1311020000},{"Year":2007,"Country Code":"CHN","Value":1317885000},{"Year":2007,"Country Code":"IND","Value":1190676021},{"Year":2008,"Country Code":"CHN","Value":1324655000},{"Year":2008,"Country Code":"IND","Value":1207930964},{"Year":2009,"Country Code":"IND","Value":1225524753},{"Year":2009,"Country Code":"CHN","Value":1331260000},{"Year":2010,"Country Code":"IND","Value":1243481564},{"Year":2010,"Country Code":"CHN","Value":1337705000},{"Year":2011,"Country Code":"IND","Value":1261224954},{"Year":2011,"Country Code":"CHN","Value":1345035000},{"Year":2012,"Country Code":"IND","Value":1278674502},{"Year":2012,"Country Code":"CHN","Value":1354190000},{"Year":2013,"Country Code":"IND","Value":1295829511},{"Year":2013,"Country Code":"CHN","Value":1363240000},{"Year":2014,"Country Code":"CHN","Value":1371860000},{"Year":2014,"Country Code":"IND","Value":1312277191},{"Year":2015,"Country Code":"CHN","Value":1379860000},{"Year":2015,"Country Code":"IND","Value":1328024498},{"Year":2016,"Country Code":"CHN","Value":1387790000},{"Year":2016,"Country Code":"IND","Value":1343944296},{"Year":2017,"Country Code":"CHN","Value":1396215000},{"Year":2017,"Country Code":"IND","Value":1359657400},{"Year":2018,"Country Code":"IND","Value":1374659064},{"Year":2018,"Country Code":"CHN","Value":1402760000},{"Year":2019,"Country Code":"CHN","Value":1407745000},{"Year":2019,"Country Code":"IND","Value":1389030312},{"Year":2020,"Country Code":"CHN","Value":1411100000},{"Year":2020,"Country Code":"IND","Value":1402617695},{"Year":2021,"Country Code":"CHN","Value":1412360000},{"Year":2021,"Country Code":"IND","Value":1414203896},{"Year":2022,"Country Code":"IND","Value":1425423212},{"Year":2022,"Country Code":"CHN","Value":1412175000},{"Year":2023,"Country Code":"CHN","Value":1410710000},{"Year":2023,"Country Code":"IND","Value":1438069596},{"Year":2024,"Country Code":"CHN","Value":1408975000},{"Year":2024,"Country Code":"IND","Value":1450935791}],"schema":[{"name":"Year","type":"BIGINT"},{"name":"Country Code","type":"VARCHAR"},{"name":"Value","type":"BIGINT"}],"rowCount":130}},{"queryId":"q_7ed089a3a906ad373c4d3e1af32ae4e0497d9ed32ee16ed0057f9dda453b941e","datasetId":"ds_2a61fc1d5de38f6b347cdd21","source":"population.csv","language":"sql","sql":"SELECT \"Country Name\", \"Country Code\", \"Value\" FROM data WHERE \"Year\" = 2024 AND \"Country Code\" NOT IN ('WLD', 'EAS', 'ECS', 'LCN', 'MEA', 'NAC', 'SAS', 'SSF', 'CSS', 'PSS', 'TEA', 'TEC', 'TLM', 'TSA', 'TSS', 'LMY', 'HIC', 'LIC', 'LMC', 'MIC', 'UMC', 'PRE', 'PST', 'LTE', 'ARB', 'CEB', 'EAR', 'EAP', 'ECA', 'EUU', 'FCS', 'HPC', 'IBD', 'IBT', 'IDA', 'IDB', 'IDX', 'LTE', 'MEA', 'NAC', 'OED', 'OSS', 'PST', 'SAS', 'SSA', 'SSF', 'SST', 'TEA', 'TEC', 'TLA', 'TMN', 'TSA', 'TSS') ORDER BY \"Value\" DESC LIMIT 10\n","executedAt":"2026-12-09T12:37:29.986Z","result":{"data":[{"Country Name":"India","Country Code":"IND","Value":1450935791},{"Country Name":"China","Country Code":"CHN","Value":1408975000},{"Country Name":"Least developed countries: UN classification","Country Code":"LDC","Value":1187777591},{"Country Name":"Africa Eastern and Southern","Country Code":"AFE","Value":769280888},{"Country Name":"Middle East, North Africa, Afghanistan & Pakistan (excluding high income)","Country Code":"MNA","Value":741690916},{"Country Name":"Latin America & Caribbean (excluding high income)","Country Code":"LAC","Value":594158638},{"Country Name":"Africa Western and Central","Country Code":"AFW","Value":521764076},{"Country Name":"Euro area","Country Code":"EMU","Value":351161936},{"Country Name":"United States","Country Code":"USA","Value":340110988},{"Country Name":"Indonesia","Country Code":"IDN","Value":283487931}],"schema":[{"name":"Country Name","type":"VARCHAR"},{"name":"Country Code","type":"VARCHAR"},{"name":"Value","type":"BIGINT"}],"rowCount":10}}],"charts":[{"section":1,"config":{"data":[{"time":1960,"value":3021512598},{"time":1961,"value":3062768116},{"time":1962,"value":3117372187},{"time":1963,"value":3184063049},{"time":1964,"value":3251253200},{"time":1965,"value":3318997522},{"time":1966,"value":3389087189},{"time":1967,"value":3459015356},{"time":1968,"value":3530703561},{"time":1969,"value":3604815552},{"time":1970,"value":3680589045},{"time":1971,"value":3758613546},{"time":1972,"value":3834446322},{"time":1973,"value":3911068458},{"time":1974,"value":3987294240},{"time":1975,"value":4062070771},{"time":1976,"value":4135758539},{"time":1977,"value":4208958804},{"time":1978,"value":4283431043},{"time":1979,"value":4360056401},{"time":1980,"value":4437602892},{"time":1981,"value":4516926190},{"time":1982,"value":4599539241},{"time":1983,"value":4682924536},{"time":1984,"value":4766040300},{"time":1985,"value":4850740788},{"time":1986,"value":4937711562},{"time":1987,"value":5027030278},{"time":1988,"value":5117167006},{"time":1989,"value":5207654866},{"time":1990,"value":5299246757},{"time":1991,"value":5388496229},{"time":1992,"value":5477123966},{"time":1993,"value":5564778621},{"time":1994,"value":5650853178},{"time":1995,"value":5736505517},{"time":1996,"value":5822614627},{"time":1997,"value":5908466558},{"time":1998,"value":5994040064},{"time":1999,"value":6078404337},{"time":2000,"value":6161884811},{"time":2001,"value":6245112906},{"time":2002,"value":6327557399},{"time":2003,"value":6409750441},{"time":2004,"value":6492769815},{"time":2005,"value":6575841506},{"time":2006,"value":6659977025},{"time":2007,"value":6744489399},{"time":2008,"value":6830513541},{"time":2009,"value":6916589116},{"time":2010,"value":7001266876},{"time":2011,"value":7087120034},{"time":2012,"value":7176929184},{"time":2013,"value":7265892332},{"time":2014,"value":7354068030},{"time":2015,"value":7441677465},{"time":2016,"value":7528879985},{"time":2017,"value":7614523410},{"time":2018,"value":7697233736},{"time":2019,"value":7778008621},{"time":2020,"value":7854748424},{"time":2021,"value":7920514854},{"time":2022,"value":7989545217},{"time":2023,"value":8064057930},{"time":2024,"value":8141808945}],"title":"全球人口总量变化（1960–2024）","theme":{"id":"ava-modern-minimalism","label":"Modern minimalism","baseTheme":"paper","tokens":{"colorDefault":"#303136","colorBackground":"#fbfbfd","colorSurface":"#fbfbfd","colorText":"#1d1d1f","colorTextSecondary":"#595b60","colorStroke":"#dedee2","colorPositive":"#303136","colorNegative":"#777980","colorNeutral":"#74767a","category10":["#303136","#777980","#805b22","#aaa9aa","#bca574","#56585d","#928e86","#625b50","#a8aaaf","#7c756a"],"fontFamily":"Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", sans-serif"}},"type":"line","smooth":true,"label":{"visible":true,"formatter":"value / 1e8 + '亿'"}}},{"section":2,"config":{"data":[{"time":1961,"value":1.37},{"time":1962,"value":1.78},{"time":1963,"value":2.14},{"time":1964,"value":2.11},{"time":1965,"value":2.08},{"time":1966,"value":2.11},{"time":1967,"value":2.06},{"time":1968,"value":2.07},{"time":1969,"value":2.1},{"time":1970,"value":2.1},{"time":1971,"value":2.12},{"time":1972,"value":2.02},{"time":1973,"value":2},{"time":1974,"value":1.95},{"time":1975,"value":1.88},{"time":1976,"value":1.81},{"time":1977,"value":1.77},{"time":1978,"value":1.77},{"time":1979,"value":1.79},{"time":1980,"value":1.78},{"time":1981,"value":1.79},{"time":1982,"value":1.83},{"time":1983,"value":1.81},{"time":1984,"value":1.77},{"time":1985,"value":1.78},{"time":1986,"value":1.79},{"time":1987,"value":1.81},{"time":1988,"value":1.79},{"time":1989,"value":1.77},{"time":1990,"value":1.76},{"time":1991,"value":1.68},{"time":1992,"value":1.64},{"time":1993,"value":1.6},{"time":1994,"value":1.55},{"time":1995,"value":1.52},{"time":1996,"value":1.5},{"time":1997,"value":1.47},{"time":1998,"value":1.45},{"time":1999,"value":1.41},{"time":2000,"value":1.37},{"time":2001,"value":1.35},{"time":2002,"value":1.32},{"time":2003,"value":1.3},{"time":2004,"value":1.3},{"time":2005,"value":1.28},{"time":2006,"value":1.28},{"time":2007,"value":1.27},{"time":2008,"value":1.28},{"time":2009,"value":1.26},{"time":2010,"value":1.22},{"time":2011,"value":1.23},{"time":2012,"value":1.27},{"time":2013,"value":1.24},{"time":2014,"value":1.21},{"time":2015,"value":1.19},{"time":2016,"value":1.17},{"time":2017,"value":1.14},{"time":2018,"value":1.09},{"time":2019,"value":1.05},{"time":2020,"value":0.99},{"time":2021,"value":0.84},{"time":2022,"value":0.87},{"time":2023,"value":0.93},{"time":2024,"value":0.96}],"title":"全球人口年增长率（1961–2024）","theme":{"id":"ava-modern-minimalism","label":"Modern minimalism","baseTheme":"paper","tokens":{"colorDefault":"#303136","colorBackground":"#fbfbfd","colorSurface":"#fbfbfd","colorText":"#1d1d1f","colorTextSecondary":"#595b60","colorStroke":"#dedee2","colorPositive":"#303136","colorNegative":"#777980","colorNeutral":"#74767a","category10":["#303136","#777980","#805b22","#aaa9aa","#bca574","#56585d","#928e86","#625b50","#a8aaaf","#7c756a"],"fontFamily":"Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", sans-serif"}},"type":"line","smooth":true}},{"section":3,"config":{"data":[{"time":1960,"value":1042818620,"group":"EAS"},{"time":1960,"value":667887356,"group":"ECS"},{"time":1960,"value":218624695,"group":"LCN"},{"time":1960,"value":157933392,"group":"MEA"},{"time":1960,"value":198622564,"group":"NAC"},{"time":1960,"value":507919318,"group":"SAS"},{"time":1960,"value":227706653,"group":"SSF"},{"time":1970,"value":1288721548,"group":"EAS"},{"time":1970,"value":738724073,"group":"ECS"},{"time":1970,"value":284995920,"group":"LCN"},{"time":1970,"value":207569650,"group":"MEA"},{"time":1970,"value":226428124,"group":"NAC"},{"time":1970,"value":640078209,"group":"SAS"},{"time":1970,"value":294071521,"group":"SSF"},{"time":1980,"value":1555055871,"group":"EAS"},{"time":1980,"value":795362835,"group":"ECS"},{"time":1980,"value":359713036,"group":"LCN"},{"time":1980,"value":279347788,"group":"MEA"},{"time":1980,"value":251794340,"group":"NAC"},{"time":1980,"value":806369775,"group":"SAS"},{"time":1980,"value":389959247,"group":"SSF"},{"time":1990,"value":1817735909,"group":"EAS"},{"time":1990,"value":845290251,"group":"ECS"},{"time":1990,"value":440958144,"group":"LCN"},{"time":1990,"value":383279026,"group":"MEA"},{"time":1990,"value":277371697,"group":"NAC"},{"time":1990,"value":1013297018,"group":"SAS"},{"time":1990,"value":521314712,"group":"SSF"},{"time":2000,"value":2050149617,"group":"EAS"},{"time":2000,"value":865392479,"group":"ECS"},{"time":2000,"value":520272118,"group":"LCN"},{"time":2000,"value":494850317,"group":"MEA"},{"time":2000,"value":312909691,"group":"NAC"},{"time":2000,"value":1237185482,"group":"SAS"},{"time":2000,"value":681125107,"group":"SSF"},{"time":2010,"value":2214613815,"group":"EAS"},{"time":2010,"value":890990371,"group":"ECS"},{"time":2010,"value":587752505,"group":"LCN"},{"time":2010,"value":624828664,"group":"MEA"},{"time":2010,"value":343447854,"group":"NAC"},{"time":2010,"value":1444967010,"group":"SAS"},{"time":2010,"value":894666657,"group":"SSF"},{"time":2020,"value":2369420882,"group":"EAS"},{"time":2020,"value":923664467,"group":"ECS"},{"time":2020,"value":645498186,"group":"LCN"},{"time":2020,"value":756405281,"group":"MEA"},{"time":2020,"value":369670740,"group":"NAC"},{"time":2020,"value":1621073417,"group":"SAS"},{"time":2020,"value":1169015451,"group":"SSF"},{"time":2024,"value":2388319494,"group":"EAS"},{"time":2024,"value":928263208,"group":"ECS"},{"time":2024,"value":662186388,"group":"LCN"},{"time":2024,"value":813146136,"group":"MEA"},{"time":2024,"value":381464223,"group":"NAC"},{"time":2024,"value":1677384532,"group":"SAS"},{"time":2024,"value":1291044964,"group":"SSF"}],"stack":true,"title":"各地区人口占比变化","theme":{"id":"ava-modern-minimalism","label":"Modern minimalism","baseTheme":"paper","tokens":{"colorDefault":"#303136","colorBackground":"#fbfbfd","colorSurface":"#fbfbfd","colorText":"#1d1d1f","colorTextSecondary":"#595b60","colorStroke":"#dedee2","colorPositive":"#303136","colorNegative":"#777980","colorNeutral":"#74767a","category10":["#303136","#777980","#805b22","#aaa9aa","#bca574","#56585d","#928e86","#625b50","#a8aaaf","#7c756a"],"fontFamily":"Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", sans-serif"}},"type":"area"}},{"section":4,"config":{"data":[{"time":1960,"value":435990338,"group":"IND"},{"time":1960,"value":667070000,"group":"CHN"},{"time":1961,"value":446564729,"group":"IND"},{"time":1961,"value":660330000,"group":"CHN"},{"time":1962,"value":665770000,"group":"CHN"},{"time":1962,"value":457283090,"group":"IND"},{"time":1963,"value":468138575,"group":"IND"},{"time":1963,"value":682335000,"group":"CHN"},{"time":1964,"value":479229598,"group":"IND"},{"time":1964,"value":698355000,"group":"CHN"},{"time":1965,"value":490140146,"group":"IND"},{"time":1965,"value":715185000,"group":"CHN"},{"time":1966,"value":735400000,"group":"CHN"},{"time":1966,"value":500740247,"group":"IND"},{"time":1967,"value":754550000,"group":"CHN"},{"time":1967,"value":511606372,"group":"IND"},{"time":1968,"value":774510000,"group":"CHN"},{"time":1968,"value":522716889,"group":"IND"},{"time":1969,"value":533880544,"group":"IND"},{"time":1969,"value":796025000,"group":"CHN"},{"time":1970,"value":545864268,"group":"IND"},{"time":1970,"value":818315000,"group":"CHN"},{"time":1971,"value":558096387,"group":"IND"},{"time":1971,"value":841105000,"group":"CHN"},{"time":1972,"value":862030000,"group":"CHN"},{"time":1972,"value":570482142,"group":"IND"},{"time":1973,"value":583465598,"group":"IND"},{"time":1973,"value":881940000,"group":"CHN"},{"time":1974,"value":900350000,"group":"CHN"},{"time":1974,"value":597041391,"group":"IND"},{"time":1975,"value":611309535,"group":"IND"},{"time":1975,"value":916395000,"group":"CHN"},{"time":1976,"value":930685000,"group":"CHN"},{"time":1976,"value":625861883,"group":"IND"},{"time":1977,"value":640801103,"group":"IND"},{"time":1977,"value":943455000,"group":"CHN"},{"time":1978,"value":655728229,"group":"IND"},{"time":1978,"value":956165000,"group":"CHN"},{"time":1979,"value":969005000,"group":"CHN"},{"time":1979,"value":671155747,"group":"IND"},{"time":1980,"value":981235000,"group":"CHN"},{"time":1980,"value":687354025,"group":"IND"},{"time":1981,"value":993885000,"group":"CHN"},{"time":1981,"value":703696250,"group":"IND"},{"time":1982,"value":1008630000,"group":"CHN"},{"time":1982,"value":720313473,"group":"IND"},{"time":1983,"value":1023310000,"group":"CHN"},{"time":1983,"value":737372681,"group":"IND"},{"time":1984,"value":1036825000,"group":"CHN"},{"time":1984,"value":754875449,"group":"IND"},{"time":1985,"value":1051040000,"group":"CHN"},{"time":1985,"value":772647793,"group":"IND"},{"time":1986,"value":790689978,"group":"IND"},{"time":1986,"value":1066790000,"group":"CHN"},{"time":1987,"value":1084035000,"group":"CHN"},{"time":1987,"value":808931270,"group":"IND"},{"time":1988,"value":827342990,"group":"IND"},{"time":1988,"value":1101630000,"group":"CHN"},{"time":1989,"value":846039529,"group":"IND"},{"time":1989,"value":1118650000,"group":"CHN"},{"time":1990,"value":1135185000,"group":"CHN"},{"time":1990,"value":864972221,"group":"IND"},{"time":1991,"value":883927600,"group":"IND"},{"time":1991,"value":1150780000,"group":"CHN"},{"time":1992,"value":902957070,"group":"IND"},{"time":1992,"value":1164970000,"group":"CHN"},{"time":1993,"value":1178440000,"group":"CHN"},{"time":1993,"value":922118387,"group":"IND"},{"time":1994,"value":1191835000,"group":"CHN"},{"time":1994,"value":941163767,"group":"IND"},{"time":1995,"value":1204855000,"group":"CHN"},{"time":1995,"value":960301044,"group":"IND"},{"time":1996,"value":979678458,"group":"IND"},{"time":1996,"value":1217550000,"group":"CHN"},{"time":1997,"value":999133762,"group":"IND"},{"time":1997,"value":1230075000,"group":"CHN"},{"time":1998,"value":1018665080,"group":"IND"},{"time":1998,"value":1241935000,"group":"CHN"},{"time":1999,"value":1252735000,"group":"CHN"},{"time":1999,"value":1038225823,"group":"IND"},{"time":2000,"value":1057922733,"group":"IND"},{"time":2000,"value":1262645000,"group":"CHN"},{"time":2001,"value":1077898575,"group":"IND"},{"time":2001,"value":1271850000,"group":"CHN"},{"time":2002,"value":1097600380,"group":"IND"},{"time":2002,"value":1280400000,"group":"CHN"},{"time":2003,"value":1288400000,"group":"CHN"},{"time":2003,"value":1116803006,"group":"IND"},{"time":2004,"value":1135991513,"group":"IND"},{"time":2004,"value":1296075000,"group":"CHN"},{"time":2005,"value":1303720000,"group":"CHN"},{"time":2005,"value":1154676322,"group":"IND"},{"time":2006,"value":1172878890,"group":"IND"},{"time":2006,"value":1311020000,"group":"CHN"},{"time":2007,"value":1317885000,"group":"CHN"},{"time":2007,"value":1190676021,"group":"IND"},{"time":2008,"value":1324655000,"group":"CHN"},{"time":2008,"value":1207930964,"group":"IND"},{"time":2009,"value":1225524753,"group":"IND"},{"time":2009,"value":1331260000,"group":"CHN"},{"time":2010,"value":1243481564,"group":"IND"},{"time":2010,"value":1337705000,"group":"CHN"},{"time":2011,"value":1261224954,"group":"IND"},{"time":2011,"value":1345035000,"group":"CHN"},{"time":2012,"value":1278674502,"group":"IND"},{"time":2012,"value":1354190000,"group":"CHN"},{"time":2013,"value":1295829511,"group":"IND"},{"time":2013,"value":1363240000,"group":"CHN"},{"time":2014,"value":1371860000,"group":"CHN"},{"time":2014,"value":1312277191,"group":"IND"},{"time":2015,"value":1379860000,"group":"CHN"},{"time":2015,"value":1328024498,"group":"IND"},{"time":2016,"value":1387790000,"group":"CHN"},{"time":2016,"value":1343944296,"group":"IND"},{"time":2017,"value":1396215000,"group":"CHN"},{"time":2017,"value":1359657400,"group":"IND"},{"time":2018,"value":1374659064,"group":"IND"},{"time":2018,"value":1402760000,"group":"CHN"},{"time":2019,"value":1407745000,"group":"CHN"},{"time":2019,"value":1389030312,"group":"IND"},{"time":2020,"value":1411100000,"group":"CHN"},{"time":2020,"value":1402617695,"group":"IND"},{"time":2021,"value":1412360000,"group":"CHN"},{"time":2021,"value":1414203896,"group":"IND"},{"time":2022,"value":1425423212,"group":"IND"},{"time":2022,"value":1412175000,"group":"CHN"},{"time":2023,"value":1410710000,"group":"CHN"},{"time":2023,"value":1438069596,"group":"IND"},{"time":2024,"value":1408975000,"group":"CHN"},{"time":2024,"value":1450935791,"group":"IND"}],"title":"印度与中国人口比较（1960–2024）","theme":{"id":"ava-modern-minimalism","label":"Modern minimalism","baseTheme":"paper","tokens":{"colorDefault":"#303136","colorBackground":"#fbfbfd","colorSurface":"#fbfbfd","colorText":"#1d1d1f","colorTextSecondary":"#595b60","colorStroke":"#dedee2","colorPositive":"#303136","colorNegative":"#777980","colorNeutral":"#74767a","category10":["#303136","#777980","#805b22","#aaa9aa","#bca574","#56585d","#928e86","#625b50","#a8aaaf","#7c756a"],"fontFamily":"Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", sans-serif"}},"annotations":[{"type":"event","data":{"time":2021},"label":"2021: 印度首次超过中国"}],"type":"line","smooth":false}},{"section":5,"config":{"data":[{"category":"India","value":1450935791},{"category":"China","value":1408975000},{"category":"Least developed countries: UN classification","value":1187777591},{"category":"Africa Eastern and Southern","value":769280888},{"category":"Middle East, North Africa, Afghanistan & Pakistan (excluding high income)","value":741690916},{"category":"Latin America & Caribbean (excluding high income)","value":594158638},{"category":"Africa Western and Central","value":521764076},{"category":"Euro area","value":351161936},{"category":"United States","value":340110988},{"category":"Indonesia","value":283487931}],"title":"2024 年人口前十国家/经济体","theme":{"id":"ava-modern-minimalism","label":"Modern minimalism","baseTheme":"paper","tokens":{"colorDefault":"#303136","colorBackground":"#fbfbfd","colorSurface":"#fbfbfd","colorText":"#1d1d1f","colorTextSecondary":"#595b60","colorStroke":"#dedee2","colorPositive":"#303136","colorNegative":"#777980","colorNeutral":"#74767a","category10":["#303136","#777980","#805b22","#aaa9aa","#bca574","#56585d","#928e86","#625b50","#a8aaaf","#7c756a"],"fontFamily":"Inter, -apple-system, BlinkMacSystemFont, \"PingFang SC\", sans-serif"}},"type":"bar","sort":"descending"}}],"chartErrors":[],"facts":{"world_pop_1960_fact":{"queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","field":"Value","rowIndex":0},"world_pop_2024_fact":{"queryId":"q_2a291becb4d64af7fb60f494a75b14666287bb4521cc864bb1f26947699b086a","field":"Value","rowIndex":64},"crossover_year":{"queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","field":"Year","rowIndex":6},"india_pop_2021":{"queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","field":"india_pop","rowIndex":6},"china_pop_2021":{"queryId":"q_d20392932de91cbec13343ecb3466b26830a448206ffd5bba0a80cc6e84e8ac2","field":"china_pop","rowIndex":6}},"checks":[{"label":"India population exceeds China in 2021","queryId":"q_1bbd429370d7eb1b7ddaf29a92b18d2612e54472067c9d0f45f72cd300115521","field":"india_exceeds_china"}],"textTemplates":{"title":"全球人口增长与增长来源变化（1960–2024）","summary":"1960 年至 2024 年，全球人口从 30.2 亿增长至 81.4 亿，增幅约 169%。增长速度在 1960 年代达到顶峰（年均约 2.1%），此后持续放缓，至 2024 年降至 0.96%。增长的主要来源从东亚和欧洲转向南亚和撒哈拉以南非洲。值得关注的转折点是 2021 年：印度人口首次超过中国，成为世界第一人口大国。","sections":{"global_trend":"1960 年全球人口约 {{fact:world_pop_1960_fact}} 人，2024 年增至 {{fact:world_pop_2024_fact}} 人，64 年间增加了约 51 亿。绝对增长量在 1980 年代达到峰值（年增约 9000 万），此后略有下降但仍在 7500 万以上。","growth_rate":"年增长率从 1960 年代超过 2% 逐步下降至 2024 年的 0.96%。2020–2021 年受新冠疫情影响，增长率一度跌至 0.84% 的历史低位。","regional_shift":"1960 年东亚与太平洋地区占全球人口的 34.5%，南亚占 16.8%，撒哈拉以南非洲仅占 7.5%。到 2024 年，南亚占比升至 20.6%，撒哈拉以南非洲升至 15.9%，而东亚与太平洋地区降至 29.3%。欧洲与中亚从 22.1% 降至 11.4%。","india_china":"按逐年观测数据，印度人口在 {{fact:crossover_year}} 年首次超过中国。当年印度人口约 {{fact:india_pop_2021}} 人，中国人口约 {{fact:china_pop_2021}} 人。中国人口于 2021 年达到峰值后开始下降，而印度人口持续增长，差距逐年扩大。","top10":"印度和中国远超其他国家，合计占全球人口的 35.1%。美国、印度尼西亚、巴基斯坦位列第三至第五。"}}}</script>
+    <script>
+      // -----------------------------------------------------------------------------
+      // 读取证据与安全文本绑定
+      // -----------------------------------------------------------------------------
+
+      const report = JSON.parse(document.getElementById('artifact-data').textContent);
+      const queries = new Map(report.queries.map((query) => [query.queryId, query]));
+      const format = (value) =>
+        value == null
+          ? '—'
+          : typeof value === 'number'
+          ? new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6 }).format(value)
+          : typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value);
+      const bind = (root, fields) =>
+        root.querySelectorAll('[data-field]').forEach((node) => {
+          node.textContent = fields[node.dataset.field] ?? '';
+        });
+      const list = (id, items) =>
+        items.forEach((value) => {
+          const item = document.createElement('li');
+          item.textContent = value;
+          document.getElementById(id).append(item);
+        });
+      const clone = (id) => document.getElementById(id).content.firstElementChild.cloneNode(true);
+      // Load once without delaying the report's text, tables or query controls.
+      const chartLibrary = report.charts.length
+        ? new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('GPT-Vis 加载失败，请检查网络连接。'));
+            document.head.append(script);
+          })
+        : Promise.resolve();
+
+      // -----------------------------------------------------------------------------
+      // SQL 高亮：只创建文本节点与标记，不解释查询内容
+      // -----------------------------------------------------------------------------
+
+      // shortcut: common SQL tokens, not a full dialect parser; use a bundled lexer if dialect support expands.
+      function sqlTokens(sql) {
+        const keywords = new Set(
+          (
+            'SELECT FROM WHERE WITH AS AND OR NOT IN IS NULL TRUE FALSE CASE WHEN THEN ' +
+            'ELSE END GROUP BY ORDER HAVING LIMIT OFFSET JOIN LEFT RIGHT INNER OUTER FULL ' +
+            'CROSS ON UNION ALL DISTINCT ASC DESC OVER PARTITION ROWS RANGE BETWEEN ' +
+            'UNBOUNDED PRECEDING FOLLOWING CURRENT ROW FILTER QUALIFY EXCEPT INTERSECT ' +
+            'VALUES CAST TRY_CAST DATE TIMESTAMP INTERVAL LIKE ILIKE EXISTS NULLS FIRST ' +
+            'LAST'
+          ).split(' '),
+        );
+        const pattern = new RegExp(
+          [
+            // 注释
+            String.raw`(?<comment>--[^\r\n]*|\/\*[\s\S]*?\*\/)`,
+            // 字符串与美元引用
+            String.raw`(?<string>'(?:''|[^'])*'|\$\$[\s\S]*?\$\$|\$(?<tag>[A-Za-z_]\w*)\$[\s\S]*?\$\k<tag>\$)`,
+            // 引用字段
+            String.raw`(?<identifier>"(?:""|[^"])*")`,
+            // 数值
+            String.raw`(?<number>(?:\b\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)`,
+            // 关键字或函数名
+            String.raw`(?<word>\b[A-Za-z_]\w*\b)`,
+          ].join('|'),
+          'g',
+        );
+        const tokens = [];
+        let offset = 0;
+        for (const match of sql.matchAll(pattern)) {
+          if (match.index > offset) {
+            tokens.push({ text: sql.slice(offset, match.index) });
+          }
+          const text = match[0],
+            end = match.index + text.length,
+            groups = match.groups;
+          const type =
+            ['comment', 'string', 'identifier', 'number'].find(
+              (name) => groups[name] !== undefined,
+            ) ||
+            (keywords.has(text.toUpperCase())
+              ? 'keyword'
+              : /^\s*\(/.test(sql.slice(end))
+              ? 'function'
+              : undefined);
+          tokens.push({ text, type });
+          offset = end;
+        }
+        if (offset < sql.length) {
+          tokens.push({ text: sql.slice(offset) });
+        }
+        return tokens;
+      }
+      function highlightSQL(code, sql) {
+        const fragment = document.createDocumentFragment();
+        for (const { text, type } of sqlTokens(sql)) {
+          const token = type ? document.createElement('span') : document.createTextNode(text);
+          if (type) {
+            token.className = 'sql-token-' + type;
+            token.textContent = text;
+          }
+          fragment.append(token);
+        }
+        code.replaceChildren(fragment);
+      }
+
+      // -----------------------------------------------------------------------------
+      // 摘要、指标与导航
+      // -----------------------------------------------------------------------------
+
+      const stamp = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(report.generatedAt));
+      document.title = report.title + ' · AVA';
+      bind(document.getElementById('main'), {
+        title: report.title,
+        summary: report.summary,
+        generatedAt: stamp,
+      });
+      document.querySelector('time[data-field="generatedAt"]').dateTime = report.generatedAt;
+      document.getElementById('truncation').hidden = !report.queries.some(
+        (query) => query.result.truncated,
+      );
+      document.getElementById('metrics').hidden = !report.metrics.length;
+      report.metrics.forEach((metric) => {
+        const query = queries.get(metric.queryId);
+        const node = clone('metric-template');
+        bind(node, {
+          label: metric.label,
+          value: format(query.result.data[metric.rowIndex][metric.field]),
+          unit: metric.unit,
+        });
+        document.getElementById('metrics').append(node);
+      });
+
+      // -----------------------------------------------------------------------------
+      // 按真实查询证据渲染章节
+      // -----------------------------------------------------------------------------
+
+      report.sections.forEach((section, index) => {
+        const query = queries.get(section.queryId);
+        const node = clone('section-template');
+        node.id = 'analysis-' + (index + 1);
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = '#' + node.id;
+        link.title = section.question;
+        const badge = document.createElement('b');
+        badge.textContent = String(index + 1).padStart(2, '0');
+        const label = document.createElement('span');
+        label.textContent = section.question;
+        link.append(badge, label);
+        item.append(link);
+        document.getElementById('question-index').append(item);
+        const columns = query.result.schema.map((column) => column.name);
+        bind(node, {
+          number: String(index + 1).padStart(2, '0'),
+          question: section.question,
+          conclusion: section.conclusion,
+          source: '来源：' + query.source,
+          sql: query.sql,
+          count: query.result.data.length + ' 行 · ' + columns.length + ' 列',
+          queryMeta: query.queryId + ' · ' + query.executedAt,
+        });
+        if (!query.language || query.language === 'sql') {
+          highlightSQL(node.querySelector('[data-field="sql"]'), query.sql);
+        }
+        node.querySelector('h2').id = 'heading-' + (index + 1);
+        node.setAttribute('aria-labelledby', 'heading-' + (index + 1));
+        node.querySelector('.truncated').hidden = !query.result.truncated;
+        node.querySelector('caption').textContent = section.question + '的结果数据';
+        columns.forEach((name) => {
+          const cell = document.createElement('th');
+          cell.scope = 'col';
+          cell.textContent = name;
+          node.querySelector('thead tr').append(cell);
+        });
+        query.result.data.forEach((row) => {
+          const tr = document.createElement('tr');
+          columns.forEach((name) => {
+            const cell = document.createElement('td');
+            cell.textContent = format(row[name]);
+            if (typeof row[name] === 'number') {
+              cell.className = 'numeric';
+            }
+            tr.append(cell);
+          });
+          node.querySelector('tbody').append(tr);
+        });
+        node.querySelector('.empty').hidden = query.result.data.length > 0;
+
+        // -----------------------------------------------------------------------------
+        // 在报告页面内渲染 AVA 原生图表
+        // -----------------------------------------------------------------------------
+
+        const chart = report.charts.find((chart) => chart.section === index + 1);
+        const container = node.querySelector('.chart');
+        container.setAttribute('aria-label', section.question + ' — 交互图表');
+        let renderChart = () => {};
+        const tablist = node.querySelector('.view-tabs');
+        const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+        const views = [...node.querySelectorAll('[role="tabpanel"]')];
+        tablist.setAttribute('aria-label', section.question + ' — 视图切换');
+        tabs[0].disabled = !chart;
+        const selectView = (selected) => {
+          tabs.forEach((tab) => {
+            const active = tab === selected;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+          });
+          views.forEach((view) => {
+            view.hidden = view.dataset.view !== selected.dataset.view;
+          });
+          if (selected.dataset.view === 'chart') renderChart();
+        };
+        const showChartError = (error) => {
+          node.querySelector('.chart-error').hidden = false;
+          node.querySelector('.chart-error').textContent =
+            '图表暂不可用：' + error.message + ' 结果表与查询代码已保留。';
+          container.setAttribute('aria-busy', 'false');
+          tabs[0].disabled = true;
+          if (tabs[0].getAttribute('aria-selected') === 'true') selectView(tabs[1]);
+        };
+        tabs.forEach((tab, tabIndex) => {
+          const view = views[tabIndex];
+          tab.id = node.id + '-tab-' + tab.dataset.view;
+          view.id = node.id + '-view-' + view.dataset.view;
+          tab.setAttribute('aria-controls', view.id);
+          view.setAttribute('aria-labelledby', tab.id);
+          tab.addEventListener('click', () => selectView(tab));
+        });
+        tablist.addEventListener('keydown', (event) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const enabled = tabs.filter((tab) => !tab.disabled);
+          const current = enabled.indexOf(document.activeElement);
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+              ? enabled.length - 1
+              : (current + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length;
+          selectView(enabled[next]);
+          enabled[next].focus();
+        });
+        node.querySelector('.copy').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(query.sql);
+            notify('查询代码已复制');
+          } catch {
+            notify('复制未成功，请在 SQL 视图中手动选择复制');
+          }
+        });
+        document.getElementById('sections').append(node);
+        selectView(tabs.find((tab) => !tab.disabled));
+        const error = report.chartErrors.find((error) => error.section === index + 1);
+        if (error) showChartError(error);
+        if (chart) {
+          chartLibrary.then(() => {
+            let instance;
+            let width = 0;
+            let height = 0;
+            let observer;
+            renderChart = () => {
+              if (tabs[0].disabled) return;
+              const next = container.getBoundingClientRect();
+              if (!next.width || !next.height) return;
+              if (instance && Math.abs(next.width - width) < 1 && Math.abs(next.height - height) < 1) return;
+              try {
+                // GPT-Vis measures the visible container when mounted.
+                instance?.destroy();
+                container.replaceChildren();
+                instance = new GPTVis.GPTVis({ container, width: next.width, height: next.height });
+                instance.render(chart.config);
+                width = next.width;
+                height = next.height;
+                container.setAttribute('aria-busy', 'false');
+              } catch (error) {
+                observer?.disconnect();
+                showChartError(error);
+              }
+            };
+            if (typeof ResizeObserver !== 'undefined') {
+              observer = new ResizeObserver(renderChart);
+              observer.observe(container);
+            } else {
+              window.addEventListener('resize', renderChart);
+            }
+            renderChart();
+          }).catch(showChartError);
+        }
+      });
+
+      // -----------------------------------------------------------------------------
+      // 来源、限制与复制反馈
+      // -----------------------------------------------------------------------------
+
+      list('sources', [...new Set(report.queries.map((query) => query.source))]);
+      list(
+        'definitions',
+        report.definitions.length
+          ? report.definitions
+          : ['以各章节展示的查询代码为准；未额外声明业务口径。'],
+      );
+      list('limitations', [
+        ...report.limitations,
+        '报告内嵌的是查询结果，不包含原始文件的全部明细。',
+        '正文、数据与查询代码可离线查看；交互图表需要联网加载 GPT-Vis。',
+      ]);
+      let toastTimer;
+      function notify(message) {
+        const status = document.getElementById('status');
+        status.textContent = message;
+        status.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => status.classList.remove('visible'), 2400);
+      }
+    </script>
+  </body>
+</html>

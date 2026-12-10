@@ -1,0 +1,14 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/03-backblaze-drive-reliability"
+description = "数据中心硬盘更换优先级"
+
+[agent]
+timeout_sec = 720.0
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

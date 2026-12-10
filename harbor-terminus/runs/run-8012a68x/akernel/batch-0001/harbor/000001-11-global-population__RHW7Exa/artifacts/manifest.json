@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "source": "/home/admin/aforge-execute/exec_ea513858-d06c-497c-91fb-afda71c5bc0d/jobs/exec_ea513858-d06c-497c-91fb-afda71c5bc0d/artifacts/app",
+      "dest": "app",
+      "type": "dir",
+      "status": "copied"
+    },
+    {
+      "source": "/home/admin/aforge-execute/exec_ea513858-d06c-497c-91fb-afda71c5bc0d/jobs/exec_ea513858-d06c-497c-91fb-afda71c5bc0d/artifacts/logs",
+      "dest": "logs",
+      "type": "dir",
+      "status": "copied"
+    },
+    {
+      "source": "/app/report.html",
+      "dest": "report.html",
+      "type": "file",
+      "status": "copied"
+    }
+  ]
+}

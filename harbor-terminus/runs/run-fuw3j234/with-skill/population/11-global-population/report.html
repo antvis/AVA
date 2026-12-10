@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全球人口增长与增长来源变化 (1960–2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+body { font-family: 'Noto Serif SC', serif; background: #fffdf7; color: #2c2c2c; line-height: 1.7; margin: 0; }
+.container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+h1 { font-size: 2em; border-bottom: 3px solid #e8d5b7; padding-bottom: 15px; }
+.summary { background: linear-gradient(135deg, #fff8e8, #fffaee); border-left: 5px solid #c9a96e; padding: 20px 25px; border-radius: 0 8px 8px 0; margin-bottom: 25px; }
+h2 { font-size: 1.4em; margin-top: 35px; border-bottom: 1px solid #e0d5c5; padding-bottom: 8px; }
+.chart { width: 100%; height: 420px; margin: 15px 0; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.caption { font-size: 0.85em; color: #777; margin-top: -10px; margin-bottom: 20px; }
+.kv { display: flex; gap: 15px; flex-wrap: wrap; margin: 15px 0; }
+.kv div { flex: 1; min-width: 140px; background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+.kv .num { font-size: 1.8em; font-weight: 700; color: #8b6914; }
+.kv .lbl { font-size: 0.85em; color: #777; }
+.box { background: #f8f4ec; border: 1px solid #e8dcc8; padding: 15px 20px; border-radius: 8px; margin: 15px 0; }
+.box ul { margin-left: 20px; }
+.foot { font-size: 0.85em; color: #999; border-top: 1px solid #e0d5c5; padding-top: 15px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>全球人口增长与增长来源变化</h1>
+<p style="color:#888">观察期：1960–2024 年 · 数据来源：世界银行（World Bank）人口估计值 · 单位：人（年中值）</p>
+
+<div class="summary">
+<strong>核心判断：</strong>全球人口在 1960–2024 年间从 30.2 亿增长至 81.4 亿，增幅达 169%。增长速度在 1960 年代达到顶峰（年均约 2.1%），此后持续放缓，至 2024 年降至约 0.96%。增长的地理来源已从东亚和南亚转向撒哈拉以南非洲。印度人口于 <strong>2021 年</strong>首次超过中国（1,414,203,896 vs 1,412,360,000），成为世界第一人口大国，此后差距持续扩大。
+</div>
+
+<div class="kv">
+<div><div class="num">81.4 亿</div><div class="lbl">2024 年全球人口</div></div>
+<div><div class="num">0.96%</div><div class="lbl">2024 年增长率</div></div>
+<div><div class="num">2021 年</div><div class="lbl">印度首次超越中国</div></div>
+<div><div class="num">2.69×</div><div class="lbl">1960–2024 增长倍数</div></div>
+</div>
+
+<h2>1. 全球人口规模与增长速度演变</h2>
+<p>1960 年世界人口约 30.2 亿，到 2024 年已达 81.4 亿。但增长速度已从 1960 年代超过 2% 的高峰持续下降。年增长率在 1963 年达到顶峰 2.14%，此后呈长期下行趋势。2020 年首次跌破 1%（0.99%），2021 年进一步降至 0.84% 的低点。这一趋势反映了全球生育率的普遍下降。</p>
+<div id="c1" class="chart"></div>
+<p class="caption">图 1：全球人口总量（柱状图，左轴）与年增长率（折线图，右轴），1960–2024。增长率在 1963 年达到 2.14% 峰值后持续下行。</p>
+
+<div class="box">
+<p><strong>关键转折点：</strong></p>
+<ul>
+<li><strong>1963 年：</strong>年增长率达到 2.14%，为观测期内最高点。</li>
+<li><strong>1987 年：</strong>全球人口突破 50 亿。</li>
+<li><strong>1990 年代：</strong>增长率首次跌破 1.5%，中国生育率大幅下降。</li>
+<li><strong>2020 年：</strong>增长率降至 0.99%，首次低于 1%。</li>
+<li><strong>2021 年：</strong>印度人口首次超过中国，标志全球人口格局历史性转变。</li>
+</ul>
+</div>
+
+<h2>2. 印度 vs 中国：人口红利的交接</h2>
+<p>长期以来，中国一直是世界第一人口大国。受计划生育政策影响，中国生育率持续走低，人口增长放缓；印度人口则稳步增长。在 <strong>2021 年</strong>，印度以 1,414,203,896 的人口首次超越中国的 1,412,360,000。到 2024 年，印度人口已达 1,450,935,791，中国为 1,408,975,000，差距约 4200 万且仍在扩大。</p>
+<div id="c2" class="chart"></div>
+<p class="caption">图 2：中国与印度人口走势（1960–2024）。标注点为 2021 年印度首次超越中国。</p>
+
+<h2>3. 增长来源的区域变迁</h2>
+<p>1960 年代，全球人口增长主要来自东亚和太平洋地区以及南亚。但过去 60 年间，增长重心经历了显著转移：撒哈拉以南非洲从 1960 年的 2.3 亿增至 2024 年的 12.9 亿，成为全球人口增长的第一引擎。东亚增速因中国人口转型而放缓，南亚增速亦有所下降。</p>
+<div id="c3" class="chart"></div>
+<p class="caption">图 3：主要地区人口堆积面积图（1960–2024 年，每十年间隔，单位：百万）。</p>
+
+<h2>4. 2024 年人口最多的 10 个国家</h2>
+<p>当前全球人口分布高度集中：仅印度和中国就占全球人口的 35% 以上。前十位国家合计占比超过 58%。</p>
+<div id="c4" class="chart"></div>
+<p class="caption">图 4：2024 年人口前十位国家（单位：十亿）。</p>
+
+<div class="foot">
+<p><strong>统计口径与局限：</strong></p>
+<ul>
+<li>人口数据为年中估计值，来自世界银行公开数据库。涵盖 1960–2024 年共 65 个观测点。</li>
+<li>增长率计算使用逐年公式：(P<sub>t</sub>/P<sub>t-1</sub> - 1) × 100%，以年中人口为分母。</li>
+<li>部分经济体（如小岛屿国家）和早期年份存在缺失观测，但全球总计和主要国家数据完整。</li>
+<li>区域分组采用世界银行标准地理定义，可能与联合国或其他机构的分组略有差异。</li>
+<li>印度人口超过中国的确切年份在不同来源间可能有 1–2 年差异，取决于估计方法和数据修订。</li>
+<li>2024 年数据为世界银行当前估计值，后续可能进行修订。</li>
+</ul>
+<p style="margin-top:10px">分析工具：AVA CLI · 图表库：ECharts 5.5.0 (CDN) · 生成时间：2026 年 12 月 9 日</p>
+<p style="margin-top:5px">查询 ID: q_4025268b (IND vs CHN), q_02f48d80 (增长率), q_1bf59524 (Top 10), q_b74c7992 (区域数据)</p>
+</div>
+</div>
+
+<script>
+var c1 = echarts.init(document.getElementById('c1'));
+c1.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+    legend: { data: ['全球人口（十亿）', '年增长率（%）'], top: 5 },
+    grid: { left: 55, right: 55, bottom: 45, top: 45 },
+    xAxis: { type: 'category', data: [1960, 1961, 1962, 1963, 1964, 1965, 1966, 1967, 1968, 1969, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024], axisLabel: { rotate: 45, fontSize: 10 } },
+    yAxis: [
+        { type: 'value', name: '人口（十亿）', axisLabel: { formatter: '{value} B' } },
+        { type: 'value', name: '年增长率（%）', position: 'right', splitLine: { show: false }, axisLabel: { formatter: '{value}%' } }
+    ],
+    series: [
+        { name: '全球人口（十亿）', type: 'bar', data: [3.022, 3.063, 3.117, 3.184, 3.251, 3.319, 3.389, 3.459, 3.531, 3.605, 3.681, 3.759, 3.834, 3.911, 3.987, 4.062, 4.136, 4.209, 4.283, 4.36, 4.438, 4.517, 4.6, 4.683, 4.766, 4.851, 4.938, 5.027, 5.117, 5.208, 5.299, 5.388, 5.477, 5.565, 5.651, 5.737, 5.823, 5.908, 5.994, 6.078, 6.162, 6.245, 6.328, 6.41, 6.493, 6.576, 6.66, 6.744, 6.831, 6.917, 7.001, 7.087, 7.177, 7.266, 7.354, 7.442, 7.529, 7.615, 7.697, 7.778, 7.855, 7.921, 7.99, 8.064, 8.142], itemStyle: { color: '#c9a96e', borderRadius: [2,2,0,0] }, barWidth: '50%' },
+        { name: '年增长率（%）', type: 'line', yAxisIndex: 1, data: [null, 1.37, 1.78, 2.14, 2.11, 2.08, 2.11, 2.06, 2.07, 2.1, 2.1, 2.12, 2.02, 2.0, 1.95, 1.88, 1.81, 1.77, 1.77, 1.79, 1.78, 1.79, 1.83, 1.81, 1.77, 1.78, 1.79, 1.81, 1.79, 1.77, 1.76, 1.68, 1.64, 1.6, 1.55, 1.52, 1.5, 1.47, 1.45, 1.41, 1.37, 1.35, 1.32, 1.3, 1.3, 1.28, 1.28, 1.27, 1.28, 1.26, 1.22, 1.23, 1.27, 1.24, 1.21, 1.19, 1.17, 1.14, 1.09, 1.05, 0.99, 0.84, 0.87, 0.93, 0.96], smooth: true, lineStyle: { width: 3, color: '#8b4513' }, symbol: 'circle', symbolSize: 3 }
+    ]
+});
+
+var c2 = echarts.init(document.getElementById('c2'));
+c2.setOption({
+    tooltip: { trigger: 'axis', formatter: function(p) { var s=p[0].axisValue+'<br/>'; p.forEach(function(x){s+=x.marker+' '+x.seriesName+': '+(x.value*1e9).toLocaleString()+'<br/>'}); return s; } },
+    legend: { data: ['印度', '中国'], top: 5 },
+    grid: { left: 55, right: 30, bottom: 45, top: 45 },
+    xAxis: { type: 'category', data: [1960, 1961, 1962, 1963, 1964, 1965, 1966, 1967, 1968, 1969, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024], axisLabel: { rotate: 45, fontSize: 10 } },
+    yAxis: { type: 'value', name: '人口（十亿）', axisLabel: { formatter: '{value} B' } },
+    series: [
+        {
+            name: '印度', type: 'line', data: [0.436, 0.4466, 0.4573, 0.4681, 0.4792, 0.4901, 0.5007, 0.5116, 0.5227, 0.5339, 0.5459, 0.5581, 0.5705, 0.5835, 0.597, 0.6113, 0.6259, 0.6408, 0.6557, 0.6712, 0.6874, 0.7037, 0.7203, 0.7374, 0.7549, 0.7726, 0.7907, 0.8089, 0.8273, 0.846, 0.865, 0.8839, 0.903, 0.9221, 0.9412, 0.9603, 0.9797, 0.9991, 1.0187, 1.0382, 1.0579, 1.0779, 1.0976, 1.1168, 1.136, 1.1547, 1.1729, 1.1907, 1.2079, 1.2255, 1.2435, 1.2612, 1.2787, 1.2958, 1.3123, 1.328, 1.3439, 1.3597, 1.3747, 1.389, 1.4026, 1.4142, 1.4254, 1.4381, 1.4509],
+            smooth: true, lineStyle: { width: 3, color: '#e67e22' }, symbol: 'circle', symbolSize: 2,
+            areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(230,126,34,0.3)'},{offset:1,color:'rgba(230,126,34,0.01)'}]) }
+        },
+        {
+            name: '中国', type: 'line', data: [0.6671, 0.6603, 0.6658, 0.6823, 0.6984, 0.7152, 0.7354, 0.7546, 0.7745, 0.796, 0.8183, 0.8411, 0.862, 0.8819, 0.9003, 0.9164, 0.9307, 0.9435, 0.9562, 0.969, 0.9812, 0.9939, 1.0086, 1.0233, 1.0368, 1.051, 1.0668, 1.084, 1.1016, 1.1186, 1.1352, 1.1508, 1.165, 1.1784, 1.1918, 1.2049, 1.2175, 1.2301, 1.2419, 1.2527, 1.2626, 1.2718, 1.2804, 1.2884, 1.2961, 1.3037, 1.311, 1.3179, 1.3247, 1.3313, 1.3377, 1.345, 1.3542, 1.3632, 1.3719, 1.3799, 1.3878, 1.3962, 1.4028, 1.4077, 1.4111, 1.4124, 1.4122, 1.4107, 1.409],
+            smooth: true, lineStyle: { width: 3, color: '#c0392b' }, symbol: 'circle', symbolSize: 2,
+            areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(192,57,43,0.3)'},{offset:1,color:'rgba(192,57,43,0.01)'}]) },
+            markPoint: {
+                data: [{
+                    name: '印度首次超越中国', coord: [2021, 1.4142],
+                    symbol: 'pin', symbolSize: 50, itemStyle: { color: '#2980b9' },
+                    label: { formatter: '印度超越中国\n2021', color: '#fff', fontSize: 11 }
+                }]
+            }
+        }
+    ]
+});
+
+var c3 = echarts.init(document.getElementById('c3'));
+var regData = {"East Asia & Pacific": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [1042818620, 1288721548, 1555055871, 1817735909, 2050149617, 2214613815, 2369420882, 2388319494]}, "Europe & Central Asia": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [667887356, 738724073, 795362835, 845290251, 865392479, 890990371, 923664467, 928263208]}, "Latin America & Caribbean": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [218624695, 284995920, 359713036, 440958144, 520272118, 587752505, 645498186, 662186388]}, "Middle East, North Africa, Afghanistan & Pakistan": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [157933392, 207569650, 279347788, 383279026, 494850317, 624828664, 756405281, 813146136]}, "North America": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [198622564, 226428124, 251794340, 277371697, 312909691, 343447854, 369670740, 381464223]}, "South Asia": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [507919318, 640078209, 806369775, 1013297018, 1237185482, 1444967010, 1621073417, 1677384532]}, "Sub-Saharan Africa": {"years": [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2024], "values": [227706653, 294071521, 389959247, 521314712, 681125107, 894666657, 1169015451, 1291044964]}};
+var regNameMap = {"East Asia & Pacific": "\u4e1c\u4e9a\u4e0e\u592a\u5e73\u6d0b", "East Asia & Pacific (excluding high income)": "\u4e1c\u4e9a\u4e0e\u592a\u5e73\u6d0b\uff08\u9664\u9ad8\u6536\u5165\uff09", "Europe & Central Asia": "\u6b27\u6d32\u4e0e\u4e2d\u4e9a", "Latin America & Caribbean": "\u62c9\u4e01\u7f8e\u6d32\u4e0e\u52a0\u52d2\u6bd4", "Middle East, North Africa, Afghanistan & Pakistan": "\u4e2d\u4e1c\u3001\u5317\u975e\u4e0e\u5357\u4e9a", "North America": "\u5317\u7f8e", "South Asia": "\u5357\u4e9a", "Sub-Saharan Africa": "\u6492\u54c8\u62c9\u4ee5\u5357\u975e\u6d32"};
+var yearsReg = [1960,1970,1980,1990,2000,2010,2020,2024];
+var sData = [];
+var colors = ['#c9a96e','#e67e22','#2ecc71','#3498db','#9b59b6','#e74c3c','#1abc9c'];
+var cnt = 0;
+for (var n in regData) {
+    var r = regData[n];
+    var name = regNameMap[n] || n;
+    if (['东亚与太平洋', '南亚', '撒哈拉以南非洲', '欧洲与中亚', '拉丁美洲与加勒比', '北美', '中东、北非与南亚'].indexOf(name) >= 0) {
+        var vals = yearsReg.map(function(y){ var idx=r['years'].indexOf(y); return idx>=0 ? Math.round(r['values'][idx]/1e6*100)/100 : null; });
+        sData.push({ name: name, type: 'line', stack: 'total', areaStyle: {}, emphasis: { focus: 'series' }, data: vals, lineStyle: { width: 1.5 }, symbol: 'none' });
+    }
+}
+c3.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: sData.map(function(s){return s.name}), top: 5 },
+    grid: { left: 60, right: 30, bottom: 45, top: 55 },
+    xAxis: { type: 'category', data: yearsReg, name: '年份' },
+    yAxis: { type: 'value', name: '人口（百万）' },
+    series: sData, color: colors
+});
+
+var c4 = echarts.init(document.getElementById('c4'));
+var tn = ["\u5370\u5ea6", "\u4e2d\u56fd", "\u7f8e\u56fd", "\u5370\u5ea6\u5c3c\u897f\u4e9a", "\u5df4\u57fa\u65af\u5766", "\u5c3c\u65e5\u5229\u4e9a", "\u5df4\u897f", "\u5b5f\u52a0\u62c9\u56fd", "\u4fc4\u7f57\u65af", "\u58a8\u897f\u54e5"];
+var tv = [1.451, 1.409, 0.34, 0.283, 0.251, 0.233, 0.212, 0.174, 0.144, 0.131];
+var rn = tn.slice().reverse();
+var rv = tv.slice().reverse();
+c4.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 120, right: 50, bottom: 20, top: 10 },
+    xAxis: { type: 'value', name: '人口（十亿）' },
+    yAxis: { type: 'category', data: rn, axisLabel: { fontSize: 11 } },
+    series: [{
+        type: 'bar', data: rv.map(function(v,i){return {value:v, itemStyle:{color:i>=rv.length-2?['#c0392b','#e67e22'][i-(rv.length-2)]:'#95a5a6',borderRadius:[0,4,4,0]}}}),
+        barWidth: '65%', label: { show: true, position: 'right', formatter: function(p){return p.value.toFixed(2)+' B'}, fontSize: 10 }
+    }]
+});
+
+window.addEventListener('resize', function(){ c1.resize(); c2.resize(); c3.resize(); c4.resize(); });
+</script>
+</body>
+</html>

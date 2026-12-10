@@ -13,6 +13,18 @@ export type BlogPost = {
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
   {
+    slug: 'ava-rubric-1.0',
+    title: { zh: 'AVA Rubric 1.0：数据分析报告质量评估标准', en: 'AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports' },
+    description: { zh: '从统计分析方法论出发，建立五维二十项、证据驱动的数据分析报告质量评测规范。', en: 'A literature-informed, evidence-driven framework with five dimensions and twenty criteria.' },
+    category: { zh: '分析方法', en: 'Analysis Methods' },
+    cover: { src: '/blog/images/ava-rubric/cover.svg', width: 1200, height: 600 },
+    date: '2026-12-09',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
     slug: 'data-analysis-methods',
     title: {
       zh: '数据分析方法体系',

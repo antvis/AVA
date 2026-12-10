@@ -1,0 +1,185 @@
+Site_ID	Sample_ID	Date	Latitude_Degrees	Longitude_Degrees	Depth_m	Ecoregion_Name	Exposure	Turbidity	Percent_Bleaching	Bleaching_Level	Data_Source
+10	10314059	2017-07-09	-18.7974	147.5200	5	Central and northern Great Barrier Reef	Sheltered	0.0484	0	Population	Reef_Check
+10	10314059	2017-07-09	-18.7974	147.5200	5	Central and northern Great Barrier Reef	Sheltered	0.0484	0	Population	Reef_Check
+11	10314060	2017-07-09	-18.7960	147.5213	2	Central and northern Great Barrier Reef	Sheltered	0.0484	0	Population	Reef_Check
+11	10314060	2017-07-09	-18.7960	147.5213	2	Central and northern Great Barrier Reef	Sheltered	0.0484	0	Population	Reef_Check
+14	10314022	2017-07-07	-18.6872	147.0968	4	Central and northern Great Barrier Reef	Sheltered	0.0546	0	Population	Reef_Check
+14	10314022	2017-07-07	-18.6872	147.0968	4	Central and northern Great Barrier Reef	Sheltered	0.0546	0	Population	Reef_Check
+52	10314208	2017-08-05	-19.7458	149.1659	5	Central and northern Great Barrier Reef	Sheltered	0.0891	0	Population	Reef_Check
+52	10314208	2017-08-05	-19.7458	149.1659	5	Central and northern Great Barrier Reef	Sheltered	0.0891	0	Population	Reef_Check
+56	10314014	2017-07-07	-19.1707	146.8485	5	Central and northern Great Barrier Reef	Exposed	0.2173	0	Population	Reef_Check
+56	10314014	2017-07-07	-19.1707	146.8485	5	Central and northern Great Barrier Reef	Exposed	0.2173	0	Population	Reef_Check
+284	10314772	2016-09-22	-23.4472	151.9119	6	Southern Great Barrier Reef	Sheltered	0.0707	0.25	Population	Reef_Check
+284	10314772	2016-09-22	-23.4472	151.9119	6	Southern Great Barrier Reef	Sheltered	0.0707	0.25	Population	Reef_Check
+302	10314785	2016-09-22	-23.4401	151.9173	15	Southern Great Barrier Reef	Sheltered	0.0731	0.25	Population	Reef_Check
+302	10314785	2016-09-22	-23.4401	151.9173	15	Southern Great Barrier Reef	Sheltered	0.0731	0.25	Population	Reef_Check
+9	10314036	2017-07-08	-18.7979	147.5206	8	Central and northern Great Barrier Reef	Sheltered	0.0484	0.5	Population	Reef_Check
+9	10314036	2017-07-08	-18.7979	147.5206	8	Central and northern Great Barrier Reef	Sheltered	0.0484	0.5	Population	Reef_Check
+57	10314013	2017-10-15	-19.1694	146.8472	2	Central and northern Great Barrier Reef	Exposed	0.2173	0.5	Population	Reef_Check
+57	10314013	2017-10-15	-19.1694	146.8472	2	Central and northern Great Barrier Reef	Exposed	0.2173	0.5	Population	Reef_Check
+281	10314795	2016-09-22	-23.4511	151.9182	6	Southern Great Barrier Reef	Sheltered	0.0731	0.75	Population	Reef_Check
+281	10314795	2016-09-22	-23.4511	151.9182	6	Southern Great Barrier Reef	Sheltered	0.0731	0.75	Population	Reef_Check
+38	10314082	2017-08-06	-20.2594	148.8146	2	Central and northern Great Barrier Reef	Sheltered	0.0966	1	Population	Reef_Check
+38	10314082	2017-08-06	-20.2594	148.8146	2	Central and northern Great Barrier Reef	Sheltered	0.0966	1	Population	Reef_Check
+54	10313930	2017-03-18	-19.1983	146.8152	3	Central and northern Great Barrier Reef	Sheltered	0.2197	1	Population	Reef_Check
+54	10313930	2017-03-18	-19.1983	146.8152	3	Central and northern Great Barrier Reef	Sheltered	0.2197	1	Population	Reef_Check
+55	10313923	2017-03-18	-19.1981	146.815	5	Central and northern Great Barrier Reef	Sheltered	0.2197	1	Population	Reef_Check
+55	10313923	2017-03-18	-19.1981	146.815	5	Central and northern Great Barrier Reef	Sheltered	0.2197	1	Population	Reef_Check
+275	10314824	2017-10-29	-23.4604	151.9292	7	Southern Great Barrier Reef	Sheltered	0.0621	1	Population	Reef_Check
+275	10314824	2017-10-29	-23.4604	151.9292	7	Southern Great Barrier Reef	Sheltered	0.0621	1	Population	Reef_Check
+297	10314751	2017-11-03	-23.4416	151.9048	6	Southern Great Barrier Reef	Sheltered	0.0707	1	Population	Reef_Check
+297	10314751	2017-11-03	-23.4416	151.9048	6	Southern Great Barrier Reef	Sheltered	0.0707	1	Population	Reef_Check
+310	10314774	2017-10-31	-23.4349	151.911	6	Southern Great Barrier Reef	Exposed	0.0707	1	Population	Reef_Check
+310	10314774	2017-10-31	-23.4349	151.911	6	Southern Great Barrier Reef	Exposed	0.0707	1	Population	Reef_Check
+317	10314788	2017-10-31	-23.434	151.9177	6	Southern Great Barrier Reef	Exposed	0.0731	1	Population	Reef_Check
+317	10314788	2017-10-31	-23.434	151.9177	6	Southern Great Barrier Reef	Exposed	0.0731	1	Population	Reef_Check
+317	10314789	2016-09-20	-23.434	151.9177	6	Southern Great Barrier Reef	Exposed	0.0731	1	Population	Reef_Check
+317	10314789	2016-09-20	-23.434	151.9177	6	Southern Great Barrier Reef	Exposed	0.0731	1	Population	Reef_Check
+49	10314091	2017-08-07	-19.8131	149.0657	2	Central and northern Great Barrier Reef	Sheltered	0.0813	1.25	Population	Reef_Check
+49	10314091	2017-08-07	-19.8131	149.0657	2	Central and northern Great Barrier Reef	Sheltered	0.0813	1.25	Population	Reef_Check
+53	10314198	2017-08-05	-19.7456	149.1658	5	Central and northern Great Barrier Reef	Sheltered	0.0891	1.25	Population	Reef_Check
+53	10314198	2017-08-05	-19.7456	149.1658	5	Central and northern Great Barrier Reef	Sheltered	0.0891	1.25	Population	Reef_Check
+284	10314773	2017-11-02	-23.4472	151.9119	6	Southern Great Barrier Reef	Sheltered	0.0707	1.25	Population	Reef_Check
+284	10314773	2017-11-02	-23.4472	151.9119	6	Southern Great Barrier Reef	Sheltered	0.0707	1.25	Population	Reef_Check
+129	10313785	2016-10-30	-16	145.9667	4	Central and northern Great Barrier Reef	Exposed	0.0298	1.5	Population	Reef_Check
+129	10313785	2016-10-30	-16	145.9667	4	Central and northern Great Barrier Reef	Exposed	0.0298	1.5	Population	Reef_Check
+278	10314812	2017-10-29	-23.4548	151.9238	5	Southern Great Barrier Reef	Sheltered	0.0731	1.75	Population	Reef_Check
+278	10314812	2017-10-29	-23.4548	151.9238	5	Southern Great Barrier Reef	Sheltered	0.0731	1.75	Population	Reef_Check
+4	10313982	2017-06-09	-19.1483	146.8703	4	Central and northern Great Barrier Reef	Sometimes	0.1819	2	Population	Reef_Check
+4	10313982	2017-06-09	-19.1483	146.8703	4	Central and northern Great Barrier Reef	Sometimes	0.1819	2	Population	Reef_Check
+312	10314810	2017-11-03	-23.4346	151.9224	4	Southern Great Barrier Reef	Exposed	0.0731	2	Population	Reef_Check
+312	10314810	2017-11-03	-23.4346	151.9224	4	Southern Great Barrier Reef	Exposed	0.0731	2	Population	Reef_Check
+314	10314834	2016-09-19	-23.4343	151.9334	7	Southern Great Barrier Reef	Exposed	0.0731	2	Population	Reef_Check
+314	10314834	2016-09-19	-23.4343	151.9334	7	Southern Great Barrier Reef	Exposed	0.0731	2	Population	Reef_Check
+4	10313991	2017-06-09	-19.1483	146.8703	4	Central and northern Great Barrier Reef	Sometimes	0.1819	2.25	Population	Reef_Check
+4	10313991	2017-06-09	-19.1483	146.8703	4	Central and northern Great Barrier Reef	Sometimes	0.1819	2.25	Population	Reef_Check
+12	10314046	2017-07-08	-18.7949	147.5212	4	Central and northern Great Barrier Reef	Sheltered	0.0484	2.25	Population	Reef_Check
+12	10314046	2017-07-08	-18.7949	147.5212	4	Central and northern Great Barrier Reef	Sheltered	0.0484	2.25	Population	Reef_Check
+290	10314777	2016-09-18	-23.4438	151.9133	1	Southern Great Barrier Reef	Sheltered	0.0707	2.75	Population	Reef_Check
+290	10314777	2016-09-18	-23.4438	151.9133	1	Southern Great Barrier Reef	Sheltered	0.0707	2.75	Population	Reef_Check
+59	10313964	2017-06-09	-19.1692	146.8469	4	Central and northern Great Barrier Reef	Exposed	0.2173	3.5	Population	Reef_Check
+59	10313964	2017-06-09	-19.1692	146.8469	4	Central and northern Great Barrier Reef	Exposed	0.2173	3.5	Population	Reef_Check
+87	10313821	2017-10-28	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	3.5	Population	Reef_Check
+87	10313821	2017-10-28	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	3.5	Population	Reef_Check
+319	10314821	2017-10-30	-23.4337	151.9249	6	Southern Great Barrier Reef	Exposed	0.0731	3.5	Population	Reef_Check
+319	10314821	2017-10-30	-23.4337	151.9249	6	Southern Great Barrier Reef	Exposed	0.0731	3.5	Population	Reef_Check
+103	10313786	2016-10-29	-16.5667	145.9833	4	Central and northern Great Barrier Reef	Sheltered	0.0514	4	Population	Reef_Check
+103	10313786	2016-10-29	-16.5667	145.9833	4	Central and northern Great Barrier Reef	Sheltered	0.0514	4	Population	Reef_Check
+319	10314820	2016-09-19	-23.4337	151.9249	6	Southern Great Barrier Reef	Exposed	0.0731	4	Population	Reef_Check
+319	10314820	2016-09-19	-23.4337	151.9249	6	Southern Great Barrier Reef	Exposed	0.0731	4	Population	Reef_Check
+278	10314813	2016-09-18	-23.4548	151.9238	5	Southern Great Barrier Reef	Sheltered	0.0731	4.25	Population	Reef_Check
+278	10314813	2016-09-18	-23.4548	151.9238	5	Southern Great Barrier Reef	Sheltered	0.0731	4.25	Population	Reef_Check
+314	10314835	2017-10-30	-23.4343	151.9334	7	Southern Great Barrier Reef	Exposed	0.0731	4.25	Population	Reef_Check
+314	10314835	2017-10-30	-23.4343	151.9334	7	Southern Great Barrier Reef	Exposed	0.0731	4.25	Population	Reef_Check
+4	10313990	2016-04-09	-19.1483	146.8703	3	Central and northern Great Barrier Reef	Sometimes	0.1819	4.5	Population	Reef_Check
+4	10313990	2016-04-09	-19.1483	146.8703	3	Central and northern Great Barrier Reef	Sometimes	0.1819	4.5	Population	Reef_Check
+50	10314090	2016-05-28	-19.8076	149.0627	4	Central and northern Great Barrier Reef	Sheltered	0.0813	4.75	Population	Reef_Check
+50	10314090	2016-05-28	-19.8076	149.0627	4	Central and northern Great Barrier Reef	Sheltered	0.0813	4.75	Population	Reef_Check
+59	10313965	2016-04-10	-19.1692	146.8469	5	Central and northern Great Barrier Reef	Exposed	0.2173	4.75	Population	Reef_Check
+59	10313965	2016-04-10	-19.1692	146.8469	5	Central and northern Great Barrier Reef	Exposed	0.2173	4.75	Population	Reef_Check
+7	10313997	2016-06-26	-19.1219	146.8808	3	Central and northern Great Barrier Reef	Sometimes	0.1384	5	Population	Reef_Check
+7	10313997	2016-06-26	-19.1219	146.8808	3	Central and northern Great Barrier Reef	Sometimes	0.1384	5	Population	Reef_Check
+287	10314798	2016-09-19	-23.4447	151.9184	2	Southern Great Barrier Reef	Sheltered	0.0731	5	Population	Reef_Check
+287	10314798	2016-09-19	-23.4447	151.9184	2	Southern Great Barrier Reef	Sheltered	0.0731	5	Population	Reef_Check
+293	10314761	2016-09-21	-23.4431	151.9094	2	Southern Great Barrier Reef	Sheltered	0.0707	5	Population	Reef_Check
+293	10314761	2016-09-21	-23.4431	151.9094	2	Southern Great Barrier Reef	Sheltered	0.0707	5	Population	Reef_Check
+295	10314807	2016-09-21	-23.4425	151.9201	2	Southern Great Barrier Reef	Sheltered	0.0731	5	Population	Reef_Check
+295	10314807	2016-09-21	-23.4425	151.9201	2	Southern Great Barrier Reef	Sheltered	0.0731	5	Population	Reef_Check
+297	10314750	2016-09-20	-23.4416	151.9048	5	Southern Great Barrier Reef	Sheltered	0.0707	5.25	Population	Reef_Check
+297	10314750	2016-09-20	-23.4416	151.9048	5	Southern Great Barrier Reef	Sheltered	0.0707	5.25	Population	Reef_Check
+60	10314016	2017-03-19	-19.1543	146.8661	3	Central and northern Great Barrier Reef	Sheltered	0.1942	6	Population	Reef_Check
+60	10314016	2017-03-19	-19.1543	146.8661	3	Central and northern Great Barrier Reef	Sheltered	0.1942	6	Population	Reef_Check
+6	10314020	2017-03-19	-19.1227	146.8814	3	Central and northern Great Barrier Reef	Sometimes	0.1384	6.25	Population	Reef_Check
+6	10314020	2017-03-19	-19.1227	146.8814	3	Central and northern Great Barrier Reef	Sometimes	0.1384	6.25	Population	Reef_Check
+31	10314145	2016-03-26	-20.8998	149.4077	4	Southern Great Barrier Reef	Sheltered	0.0791	6.25	Population	Reef_Check
+31	10314145	2016-03-26	-20.8998	149.4077	4	Southern Great Barrier Reef	Sheltered	0.0791	6.25	Population	Reef_Check
+275	10314822	2016-09-18	-23.4604	151.9292	7	Southern Great Barrier Reef	Sheltered	0.0621	6.5	Population	Reef_Check
+275	10314822	2016-09-18	-23.4604	151.9292	7	Southern Great Barrier Reef	Sheltered	0.0621	6.5	Population	Reef_Check
+290	10314776	2017-10-29	-23.4438	151.9133	2	Southern Great Barrier Reef	Sheltered	0.0707	6.5	Population	Reef_Check
+290	10314776	2017-10-29	-23.4438	151.9133	2	Southern Great Barrier Reef	Sheltered	0.0707	6.5	Population	Reef_Check
+4	10313986	2016-04-09	-19.1483	146.8703	6	Central and northern Great Barrier Reef	Sometimes	0.1819	8.25	Population	Reef_Check
+4	10313986	2016-04-09	-19.1483	146.8703	6	Central and northern Great Barrier Reef	Sometimes	0.1819	8.25	Population	Reef_Check
+32	10314146	2016-03-26	-20.8931	149.421	5	Southern Great Barrier Reef	Sometimes	0.0697	8.75	Population	Reef_Check
+32	10314146	2016-03-26	-20.8931	149.421	5	Southern Great Barrier Reef	Sometimes	0.0697	8.75	Population	Reef_Check
+87	10313834	2016-10-30	-16.8725	146.2044	7	Central and northern Great Barrier Reef	Sheltered	0.0526	8.75	Population	Reef_Check
+87	10313834	2016-10-30	-16.8725	146.2044	7	Central and northern Great Barrier Reef	Sheltered	0.0526	8.75	Population	Reef_Check
+42	10314088	2016-04-23	-20.0658	148.9481	7	Central and northern Great Barrier Reef	Sheltered	0.0607	9.25	Population	Reef_Check
+42	10314088	2016-04-23	-20.0658	148.9481	7	Central and northern Great Barrier Reef	Sheltered	0.0607	9.25	Population	Reef_Check
+48	10314093	2016-05-28	-19.8178	149.0658	5	Central and northern Great Barrier Reef	Sheltered	0.0813	9.5	Population	Reef_Check
+48	10314093	2016-05-28	-19.8178	149.0658	5	Central and northern Great Barrier Reef	Sheltered	0.0813	9.5	Population	Reef_Check
+87	10313822	2016-10-30	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	10	Population	Reef_Check
+87	10313822	2016-10-30	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	10	Population	Reef_Check
+281	10314796	2017-11-02	-23.4511	151.9182	6	Southern Great Barrier Reef	Sheltered	0.0731	10	Population	Reef_Check
+281	10314796	2017-11-02	-23.4511	151.9182	6	Southern Great Barrier Reef	Sheltered	0.0731	10	Population	Reef_Check
+302	10314786	2017-11-04	-23.4401	151.9173	2	Southern Great Barrier Reef	Sheltered	0.0731	10	Population	Reef_Check
+302	10314786	2017-11-04	-23.4401	151.9173	2	Southern Great Barrier Reef	Sheltered	0.0731	10	Population	Reef_Check
+304	10314783	2016-09-20	-23.4388	151.9139	1	Southern Great Barrier Reef	Sheltered	0.0707	10	Population	Reef_Check
+304	10314783	2016-09-20	-23.4388	151.9139	1	Southern Great Barrier Reef	Sheltered	0.0707	10	Population	Reef_Check
+36	10314153	2016-03-27	-20.7458	149.4721	6	Southern Great Barrier Reef	Exposed	0.0617	11.25	Population	Reef_Check
+36	10314153	2016-03-27	-20.7458	149.4721	6	Southern Great Barrier Reef	Exposed	0.0617	11.25	Population	Reef_Check
+48	10314092	2017-08-07	-19.8178	149.0658	5	Central and northern Great Barrier Reef	Sheltered	0.0813	11.75	Population	Reef_Check
+48	10314092	2017-08-07	-19.8178	149.0658	5	Central and northern Great Barrier Reef	Sheltered	0.0813	11.75	Population	Reef_Check
+304	10314784	2017-11-01	-23.4388	151.9139	2	Southern Great Barrier Reef	Sheltered	0.0707	12.5	Population	Reef_Check
+304	10314784	2017-11-01	-23.4388	151.9139	2	Southern Great Barrier Reef	Sheltered	0.0707	12.5	Population	Reef_Check
+293	10314762	2017-10-30	-23.4431	151.9094	2	Southern Great Barrier Reef	Sheltered	0.0707	15	Population	Reef_Check
+293	10314762	2017-10-30	-23.4431	151.9094	2	Southern Great Barrier Reef	Sheltered	0.0707	15	Population	Reef_Check
+299	10314767	2016-09-20	-23.4411	151.9105	1	Southern Great Barrier Reef	Sheltered	0.0707	15.25	Population	Reef_Check
+299	10314767	2016-09-20	-23.4411	151.9105	1	Southern Great Barrier Reef	Sheltered	0.0707	15.25	Population	Reef_Check
+82	10313787	2017-10-29	-16.9322	145.9865	1	Central and northern Great Barrier Reef	Sheltered	0.0734	16.25	Population	Reef_Check
+82	10313787	2017-10-29	-16.9322	145.9865	1	Central and northern Great Barrier Reef	Sheltered	0.0734	16.25	Population	Reef_Check
+53	10314202	2016-05-29	-19.7456	149.1658	5	Central and northern Great Barrier Reef	Sheltered	0.0891	17.25	Population	Reef_Check
+53	10314202	2016-05-29	-19.7456	149.1658	5	Central and northern Great Barrier Reef	Sheltered	0.0891	17.25	Population	Reef_Check
+8	10314004	2016-10-12	-18.9561	146.9562	3	Central and northern Great Barrier Reef	Exposed	0.0599	17.5	Population	Reef_Check
+8	10314004	2016-10-12	-18.9561	146.9562	3	Central and northern Great Barrier Reef	Exposed	0.0599	17.5	Population	Reef_Check
+299	10314764	2017-11-02	-23.4411	151.9105	2	Southern Great Barrier Reef	Sheltered	0.0707	17.5	Population	Reef_Check
+299	10314764	2017-11-02	-23.4411	151.9105	2	Southern Great Barrier Reef	Sheltered	0.0707	17.5	Population	Reef_Check
+60	10314015	2016-06-26	-19.1543	146.8661	1	Central and northern Great Barrier Reef	Sheltered	0.1942	20	Population	Reef_Check
+60	10314015	2016-06-26	-19.1543	146.8661	1	Central and northern Great Barrier Reef	Sheltered	0.1942	20	Population	Reef_Check
+37	10314152	2016-03-27	-20.7377	149.4649	5	Southern Great Barrier Reef	Sheltered	0.0617	25	Population	Reef_Check
+37	10314152	2016-03-27	-20.7377	149.4649	5	Southern Great Barrier Reef	Sheltered	0.0617	25	Population	Reef_Check
+295	10314808	2017-11-01	-23.4425	151.9201	2	Southern Great Barrier Reef	Sheltered	0.0731	25	Population	Reef_Check
+295	10314808	2017-11-01	-23.4425	151.9201	2	Southern Great Barrier Reef	Sheltered	0.0731	25	Population	Reef_Check
+287	10314799	2017-10-31	-23.4447	151.9184	2	Southern Great Barrier Reef	Sheltered	0.0731	30	Population	Reef_Check
+287	10314799	2017-10-31	-23.4447	151.9184	2	Southern Great Barrier Reef	Sheltered	0.0731	30	Population	Reef_Check
+123	10313499	2017-04-30	-16.2417	145.864	5	Central and northern Great Barrier Reef	Sheltered	0.0695	31	Population	Reef_Check
+123	10313499	2017-04-30	-16.2417	145.864	5	Central and northern Great Barrier Reef	Sheltered	0.0695	31	Population	Reef_Check
+52	10314207	2016-05-29	-19.7458	149.1659	5	Central and northern Great Barrier Reef	Sheltered	0.0891	32.5	Population	Reef_Check
+52	10314207	2016-05-29	-19.7458	149.1659	5	Central and northern Great Barrier Reef	Sheltered	0.0891	32.5	Population	Reef_Check
+39	10314076	2017-08-06	-20.2526	148.8129	2	Central and northern Great Barrier Reef	Sheltered	0.0966	33.75	Population	Reef_Check
+39	10314076	2017-08-06	-20.2526	148.8129	2	Central and northern Great Barrier Reef	Sheltered	0.0966	33.75	Population	Reef_Check
+116	10313567	2017-05-01	-16.3772	145.558	4	Central and northern Great Barrier Reef	Sheltered	0.0758	35	Population	Reef_Check
+116	10313567	2017-05-01	-16.3772	145.558	4	Central and northern Great Barrier Reef	Sheltered	0.0758	35	Population	Reef_Check
+126	10313713	2017-04-30	-16.2309	145.8676	4	Central and northern Great Barrier Reef	Sheltered	0.0695	35.25	Population	Reef_Check
+126	10313713	2017-04-30	-16.2309	145.8676	4	Central and northern Great Barrier Reef	Sheltered	0.0695	35.25	Population	Reef_Check
+45	10314071	2016-04-23	-20.039	148.8758	4	Central and northern Great Barrier Reef	Sheltered	0.0584	40	Population	Reef_Check
+45	10314071	2016-04-23	-20.039	148.8758	4	Central and northern Great Barrier Reef	Sheltered	0.0584	40	Population	Reef_Check
+122	10313698	2017-04-30	-16.2419	145.8619	5	Central and northern Great Barrier Reef	Sheltered	0.0695	42.75	Population	Reef_Check
+122	10313698	2017-04-30	-16.2419	145.8619	5	Central and northern Great Barrier Reef	Sheltered	0.0695	42.75	Population	Reef_Check
+119	10313784	2016-04-30	-16.25	145.8333	7	Central and northern Great Barrier Reef	Sometimes	0.0542	52.5	Population	Reef_Check
+119	10313784	2016-04-30	-16.25	145.8333	7	Central and northern Great Barrier Reef	Sometimes	0.0542	52.5	Population	Reef_Check
+123	10313511	2016-04-30	-16.2417	145.864	7	Central and northern Great Barrier Reef	Sheltered	0.0695	56.25	Population	Reef_Check
+123	10313511	2016-04-30	-16.2417	145.864	7	Central and northern Great Barrier Reef	Sheltered	0.0695	56.25	Population	Reef_Check
+54	10313931	2016-06-25	-19.1983	146.8152	3	Central and northern Great Barrier Reef	Sheltered	0.2197	57.5	Population	Reef_Check
+54	10313931	2016-06-25	-19.1983	146.8152	3	Central and northern Great Barrier Reef	Sheltered	0.2197	57.5	Population	Reef_Check
+104	10313794	2016-04-17	-16.5192	146.0056	4	Central and northern Great Barrier Reef	Sheltered	0.068	58.75	Population	Reef_Check
+104	10313794	2016-04-17	-16.5192	146.0056	4	Central and northern Great Barrier Reef	Sheltered	0.068	58.75	Population	Reef_Check
+111	10313790	2016-04-17	-16.4208	145.9957	5	Central and northern Great Barrier Reef	Sheltered	0.0622	60	Population	Reef_Check
+111	10313790	2016-04-17	-16.4208	145.9957	5	Central and northern Great Barrier Reef	Sheltered	0.0622	60	Population	Reef_Check
+116	10313565	2017-05-01	-16.3772	145.558	4	Central and northern Great Barrier Reef	Sheltered	0.0758	65	Population	Reef_Check
+116	10313565	2017-05-01	-16.3772	145.558	4	Central and northern Great Barrier Reef	Sheltered	0.0758	65	Population	Reef_Check
+87	10313823	2016-04-17	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	72.5	Population	Reef_Check
+87	10313823	2016-04-17	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	72.5	Population	Reef_Check
+105	10313802	2017-04-02	-16.5125	146.0011	5	Central and northern Great Barrier Reef	Sheltered	0.068	75.75	Population	Reef_Check
+105	10313802	2017-04-02	-16.5125	146.0011	5	Central and northern Great Barrier Reef	Sheltered	0.068	75.75	Population	Reef_Check
+111	10313791	2017-04-02	-16.4208	145.9957	5	Central and northern Great Barrier Reef	Sheltered	0.0622	77.5	Population	Reef_Check
+111	10313791	2017-04-02	-16.4208	145.9957	5	Central and northern Great Barrier Reef	Sheltered	0.0622	77.5	Population	Reef_Check
+87	10313832	2017-04-01	-16.8725	146.2044	7	Central and northern Great Barrier Reef	Sheltered	0.0526	91	Population	Reef_Check
+87	10313832	2017-04-01	-16.8725	146.2044	7	Central and northern Great Barrier Reef	Sheltered	0.0526	91	Population	Reef_Check
+87	10313820	2017-04-01	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	95.5	Population	Reef_Check
+87	10313820	2017-04-01	-16.8725	146.2044	3	Central and northern Great Barrier Reef	Sheltered	0.0526	95.5	Population	Reef_Check
+39	10314075	2016-04-25	-20.2526	148.8129	2	Central and northern Great Barrier Reef	Sheltered	0.0966			Reef_Check
+39	10314075	2016-04-25	-20.2526	148.8129	2	Central and northern Great Barrier Reef	Sheltered	0.0966			Reef_Check
+40	10314081	2016-04-25	-20.2504	148.8144	3	Central and northern Great Barrier Reef	Sheltered	0.0966			Reef_Check
+40	10314081	2016-04-25	-20.2504	148.8144	3	Central and northern Great Barrier Reef	Sheltered	0.0966			Reef_Check
+45	10314086	2016-04-24	-20.039	148.8758	5	Central and northern Great Barrier Reef	Sheltered	0.0584			Reef_Check
+45	10314086	2016-04-24	-20.039	148.8758	5	Central and northern Great Barrier Reef	Sheltered	0.0584			Reef_Check
