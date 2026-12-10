@@ -1,0 +1,103 @@
+# 基准差距分析
+
+## 概述
+
+找到相对于可靠基准的缺口，按可改善规模排序。
+
+## 适用场景
+
+在业务目标或可比同类基准已确定时计算条件性新增成功数。
+
+## 数据要求
+
+- `segment_targets(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE)` 同期、互斥、资格与成功定义明确。
+- 分母正、成功数在 0 至分母内、目标在 0–1 内。目标来自确认的业务目标或可比参照。保留无效状态和超目标组。
+
+## 分析逻辑
+
+用已核实的计数求现状率，将正差乘合格数。互斥同类对照可用（同类总成功数 − 本组成功数）／（同类总合格量 − 本组合格量）。参考缺失时保留现状，缺口和条件结果留空。
+
+## SQL 模板
+
+DuckDB。
+```sql
+WITH segment_targets AS (
+  SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
+         {{target_rate}} AS target_rate
+  FROM {{source_relation}}
+), observed AS (
+  SELECT *, CASE WHEN ISFINITE(eligible) AND ISFINITE(successes)
+                       AND eligible > 0 AND successes BETWEEN 0 AND eligible
+                  THEN successes / eligible END AS observed_rate
+  FROM segment_targets
+), checked AS (
+  SELECT *, observed_rate IS NOT NULL AND COALESCE(target_rate BETWEEN 0 AND 1, FALSE) AS valid_input
+  FROM observed
+), gaps AS (
+  SELECT *, CASE WHEN valid_input THEN target_rate - observed_rate END AS rate_gap
+  FROM checked
+)
+SELECT *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,
+       CASE WHEN valid_input THEN 100.0 * rate_gap END AS gap_percentage_points,
+       CASE WHEN NOT valid_input THEN 'invalid_or_missing_input'
+            WHEN rate_gap <= 0 THEN 'at_or_above_target'
+            ELSE 'below_target_scenario' END AS opportunity_status
+FROM gaps
+ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
+```
+
+## 图表表达
+
+```gpt-vis
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "成都", "value": 28},
+      {"category": "杭州", "value": 29},
+      {"category": "广州", "value": 31},
+      {"category": "苏州", "value": 34.3},
+      {"category": "北京", "value": 39}
+    ],
+    "axisYTitle": "激活率（%）",
+    "annotations": [
+      {
+        "type": "point",
+        "data": [
+          {"category": "成都", "value": 36},
+          {"category": "杭州", "value": 34},
+          {"category": "广州", "value": 36},
+          {"category": "苏州", "value": 36},
+          {"category": "北京", "value": 37}
+        ],
+        "label": "目标",
+        "pulse": false
+      }
+    ]
+  },
+  {
+    "type": "table",
+    "title": "距目标及条件增量",
+    "data": [
+      {"城市": "成都", "目标（%）": 36, "差距（百分点）": 8, "预计增量（人）": 112},
+      {"城市": "杭州", "目标（%）": 34, "差距（百分点）": 5, "预计增量（人）": 110},
+      {"城市": "广州", "目标（%）": 36, "差距（百分点）": 5, "预计增量（人）": 92},
+      {"城市": "苏州", "目标（%）": 36, "差距（百分点）": 1.7, "预计增量（人）": 19},
+      {"城市": "北京", "目标（%）": 37, "差距（百分点）": -2, "预计增量（人）": 0}
+    ]
+  }
+]
+```
+`segment` 作类目，`observed_rate × 100` 为柱，`point` 标有效 `target_rate × 100`。证据表给 `gap_percentage_points`、`scenario_additional_successes` 和分母，按有支持的新增量排序，无效目标不作点。
+
+## 解读
+
+规模和混合构成固定、目标达成是情景假设。分数人数也是估算。对账各组规模并排查资格、生命周期、地域和难度差异；小分母的差距可能绝对机会小。缺目标时说明需要的参照。
+
+## 限制
+
+可达性、采纳率、成本和因果提升另行验证。
+
+## 后续分析
+
+用[漏斗瓶颈](references/methods/opportunity/funnel-bottleneck.md)或[机会情景](references/methods/scenario/opportunity-impact.md)补足。
