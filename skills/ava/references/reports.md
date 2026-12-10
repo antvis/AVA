@@ -1,91 +1,50 @@
-# Reports
+# 数据报告
 
-`scripts/report.mjs` records AVA query evidence and assembles HTML. Invoke it by absolute path from the task directory; it uses `ava` from `PATH` and has no extra dependencies.
+核实关键比较后，先用一句话回答读者最关心的问题，再沿这条主线安排章节。用户提出多个独立问题时，依次给出各自的结论和证据。
 
-## Record queries
+## 从发现写出主线
 
-Execute report queries through the recorder so results and evidence come from the same call:
+1. 按核心问题筛选发现，记录它们的证据、适用范围和局限。复查可能改变结论的对照、窗口或分组，必要时收窄结论。
+2. 按读者自然会追问的顺序组织证据。变化分析常从规模讲到贡献和例外，异常分析先建立参照，机会分析先交代优先级及适用对象。
+3. 每节推进一个判断，用图、表或简短的数据对比提供证据。会影响判断但与主线关系较弱的发现，可以放在主线之后。
 
-```sh
-node /absolute/path/to/ava/scripts/report.mjs query "$DATASET_ID" \
-  --dsl monthly.sql --source sales.csv --evidence evidence
-```
+## 便于扫读的报告结构
 
-Returns results, `queryId`, and `evidenceOutput`. Limit flags match `ava query`. Use a non-secret source label; evidence stores SQL, results, source, session, and time. Correct errors with a new query, not by editing evidence. List saved evidence with:
+| 位置 | 写法 |
+| --- | --- |
+| 主标题与副标题 | 用**结论式标题**写出已核实的核心判断。标题点明对象及其变化、差异或状态，在幅度或时期会改变解读时也写清楚。副标题按需补充数据范围、比较基准或来源。 |
+| 摘要与关键指标 | 摘要先回答核心问题，再给最有解释力的对照或例外。较长报告的摘要可用几条主要发现对应正文章节。指标卡按需呈现值得快速查阅的规模、差值、比率或时间点，标签写清时期和单位。 |
+| 章节标题与正文 | 章节用结论式标题回答本节问题。正文解释证据为何支持这个判断，指出最重要的差异、可能的解释或适用边界，并交代它如何推进主线。 |
+| 图表标题与读图说明 | 分析图表用结论式标题写出图表支持的发现。**读图说明**引导读者看关键的对照、转折或例外，补充理解所需的指标、单位、时间窗或分母。标题和说明各提供一层可见信息。探索或查数时，也可用具体问题或指标范围作标题。 |
+| 证据呈现 | 把主图贴近对应判断，在同一张图或一组可直接对照的图中展示必要的比较对象。关键证据用直接标注或邻近文字呈现。用表格提供精确值，用短句或指标卡呈现少量数字，需要就地展示走势时可用迷你图。 |
+| 数据说明 | 会改变解读的口径与局限放在相关结论旁。末尾直接列出来源、覆盖、数据处理、计算方法和影响结论的核对结果。需要查证时，在授权范围内提供数据与查询入口。 |
+| 收束与后续 | 回答开头的问题并说明实际含义。需要行动或尚有影响判断的证据缺口时，给出具体的下一步及适用条件，并核对建议所依赖的事实。 |
 
-```sh
-node /absolute/path/to/ava/scripts/report.mjs index --evidence evidence
-```
+## 报告样式
 
-Evidence survives session expiry/disposal. Keep it with deliverables, separate from reusable business definitions.
+用户未指定版式时，采用清爽的白底与深色文字，使用随屏幕宽度调整的单栏流式布局。用字号、字重和留白分出主标题、章节标题、正文和数据说明。正文使用易读的常规字号；桌面 HTML 可从主标题 30–36 px、节标题 18–22 px、正文 15–16 px 起排，随内容与屏幕调整。
 
-## Verify report claims
+版面只保留能帮助读者理解的文字、图和表。用间距组织内容，需要时用细线区分层次。一处关键数字或短语可用浅色渐变高亮，保持深色文字清楚可读。
 
-Once the analysis reconciles, draft the report spec. Use `facts` to bind numbers, period labels, or entity names directly into `title`, `summary`, and each section's `conclusion`. Put a `{{fact:<id>}}` token wherever a material figure is used in these fields. Each binding selects a recorded `queryId`, `field`, and optional zero-based `rowIndex` (default `0`). Use readable lowercase IDs. Prepare units and display precision in SQL where they matter, such as a formatted percentage string alongside the numeric value used in a chart.
+图表配色按[默认图表样式](references/visualization.md#默认图表样式)，图型按[要说明的关系](references/visualization.md#问题与视觉表达)选择。
 
-For material claims about direction, order, or reconciliation, record a read-only check query with one Boolean column per assertion. Use complete comparison periods and the relevant population. For example, check that the current total exceeds the baseline, that a named entity ranks first across all eligible entities, or that the component deltas plus an explicit residual reconcile to an independently computed total change. Use an appropriate numeric tolerance for approximate values. In `checks`, bind each assertion label to its Boolean result. Conditions involving an unknown value should return `NULL`.
+## 表述与证据
 
-Rendering binds the fact tokens and requires every declared check to return `true`. An unknown token, incomplete evidence, or failed check stops rendering before any HTML or JSON is written. Review reported failures together, correct the evidence or revise the claim, and rerun. Review the remaining prose for scope, wording, and inferences that still need evidence. Use the final `checkCount` and chart results to describe what passed.
+- **可追溯性。** 关键结论能定位到已核实的查询结果。保留对应的指标定义、比较范围、分子分母或明细。摘要、正文、指标卡、图表和标注中的同一数值、排名或事件引用同一个结果，由查询或程序换算展示单位。
+- **统计口径。** 数字首次出现时给出理解它所需的时期、单位、比较对象或分母。区分百分比与百分点、累计变化与变化速率、首末间隔与观测期数、完整周期与期中数据。统一展示精度，接近阈值时保留足够位数。指标、实体和分组使用统一名称，必要时解释术语或保留原始标识与展示名的映射。
+- **证据强度。** 明确区分已观测到的结果、可能的解释和外推。样本、时窗或来源会影响解读时，就地给出适用条件。引用外部背景时注明来源。因果解释需要能区分替代解释的证据，外推需要交代所用假设。
 
-## Assemble a report
+## 按格式交付
 
-Reference recorded IDs. The total metric and monthly section below use separate queries:
+- **HTML**。先读[报告样式](#报告样式)，默认使用简洁版式。按[绘图要求](references/visualization.md#绘图要求)选用渲染方式。使用 AVA `chartType` 时，以 `ava viz --spec -` 校验配置。把图表直接放进同一份 HTML 的对应章节。多图共用一个运行时，联网可用 [npmmirror 的 GPT-Vis 1.4.1](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js)。单文件离线版在页内嵌入 GPT-Vis 运行时和图表数据。
+- **Markdown 或其他文档**。按目标格式把结论、图、标题和说明排在同一阅读流中。用同一查询生成图片或表格，显示值按所需精度舍入，在同一产物内保留必要的来源和口径。
 
-```json
-{
-  "title": "Monthly sales",
-  "summary": "Revenue reached {{fact:current-revenue}} CNY.",
-  "facts": {
-    "current-revenue": {"queryId": "q_<total-query-hash>", "field": "revenue"}
-  },
-  "checks": [
-    {"label": "Monthly revenue reconciles to the published total", "queryId": "q_<check-query-hash>", "field": "reconciles"}
-  ],
-  "metrics": [
-    {"label": "Revenue", "queryId": "q_<total-query-hash>", "field": "revenue", "rowIndex": 0, "unit": "CNY"}
-  ],
-  "sections": [{
-    "id": "monthly-revenue",
-    "question": "How did revenue change by month?",
-    "conclusion": "Explain the measured change, its scope and limitations.",
-    "queryId": "q_<monthly-query-hash>",
-    "chartFields": {"time": "month", "value": "revenue"},
-    "chart": {"chartType": "line", "config": {"axisYTitle": "Revenue (CNY)"}}
-  }],
-  "definitions": ["State confirmed metric definitions, eligible records and time range."],
-  "limitations": ["State material data gaps and limits on interpretation."]
-}
-```
+## 追问与修订
 
-`rowIndex` selects a result row, not a total. Compute totals/ratios in SQL; `unit` only labels them. Numeric strings retain precision in tables/metrics; charts need numeric values.
+先读上版成稿、来源及口径。调整表达与版式时复用已核实的数据。指标、范围或结论变化时补算并复核，同步更新受影响的标题、摘要、正文、读图说明、标注和局限。
 
-`chartFields` maps native chart fields to result-column names ([field shapes](visualization.md)). For histogram/liquid/dual-axes, use `chartConfigField` instead to select a config object from a single result row. Bindings do not convert types or units. Inline chart data is rejected; omit chart/bindings for table-only sections.
+## 成稿检查
 
-```sh
-node /absolute/path/to/ava/scripts/report.mjs render \
-  --evidence evidence --spec report-spec.json --output report-v1.html
-```
-
-Produces HTML and matching JSON; the parent directory must exist and output files must be new. Empty/truncated results are not plotted; truncated results cannot supply metrics. CLI validation failures keep the table/code and appear in `chartErrors`; report actual `chartCount`. Browser loading/rendering failures show a message and keep the data and query views available.
-
-Report assembly uses `ava viz --spec -` to validate and normalize each config without creating intermediate HTML. Use a CLI version that supports this mode; if it requires `--output`, update `@antv/ava` before generating reports.
-
-HTML embeds query data and chart configs. Charts render directly in the page, with one shared GPT-Vis 1.4.1 script from registry.npmmirror.com and no iframe. Text/tables/SQL work offline, but the report still requires JavaScript; direct rendering does not enable script-disabled file previews. Account for this when sharing. Preview each chart in a browser when available; generation alone is not a preview.
-
-## Layout and style
-
-When using the bundled renderer, use its default layout. To customize the bundled template on explicit request, copy `assets/report.html` into the task directory and pass `--template report-template.html`. Preserve the binding code and single `<!-- ARTIFACT_DATA -->` slot; keep assets self-contained. `src="icon.svg"` is embedded automatically. Chart styles use `chart.config`; reuse the template on follow-ups. Older custom templates that read `chart.html` must be updated to render `chart.config`. Existing reports remain unchanged; regenerate with the current template to use direct rendering.
-
-## Follow-up questions and revisions
-
-Read the previous JSON and evidence index; query only for new computations. In a patch spec, omitted fields persist and supplied arrays replace prior arrays, except `sections`: matching `id` replaces the whole section, new IDs append, and omitted IDs remain. `facts` merge by ID. Retained text templates render again with the current facts.
-
-When the previous report has checks, supply `checks` explicitly if a patch adds, removes, or changes the saved query, field, or row used by a fact, metric, or section. Use checks that cover the updated claims. Presentation edits that keep the same evidence bindings can reuse the previous checks. Update the summary and metrics when the scope or findings change.
-
-```sh
-node /absolute/path/to/ava/scripts/report.mjs render \
-  --evidence evidence --spec follow-up.json \
-  --previous report-v1.json --output report-v2.html
-```
-
-Previous JSON includes evidence, so presentation changes need no live session. Preserve earlier questions and deliver the new HTML and JSON.
+- **扫读。** 只读摘要和各级标题，能否复述核心答案和论证顺序？读图说明能否帮读者定位支撑结论的证据？
+- **证据核对。** 按[证据核对](references/validation.md)复算关键结果。逐句检查影响读者判断的表述，核对对象、数值、方向、时期、范围与基准。「首次」「最高」「持续」「唯一」等判断用完整的适用范围验证。
+- **成品预览。** 打开成品，在桌面和窄屏上检查阅读顺序、可见标题、说明、图例和来源。确认关键对照直接可读，标注与数据对应，文字没有重叠或裁切。

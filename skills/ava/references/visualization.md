@@ -1,117 +1,159 @@
-# Visualization
+# 图表表达
 
-AVA renders with the published `@antv/gpt-vis` **1.4.1** package. Use the [official chart reference](https://gpt-vis.antv.vision/docs/charts) for native options. AVA accepts a JSON spec; use GPT-Vis summary text as `config` when `chartType` is `summary`.
+先确定读者需要看清的关系。正式报告中，每张主图对应一条已核实的发现。复杂分析可查[对应方法](references/analysis.md#分析方法)的图表示例。下表以 AVA 使用的 GPT-Vis 1.4.1 为基准，使用已安装的 CLI 生成 HTML 时确认实际挂载版本。
 
-Before choosing the chart type for an analysis question, check the [analysis methods](../SKILL.md#methods) for a match. For a match, open its `Visualization` section and use its `gpt-vis` template as the starting point. The field mapping below describes how to render the resulting chart.
+## 默认图表样式
 
-## Spec and Field Mapping
+AVA 报告采用浅色主题，白底、深色文字，网格和参考线用中性色。离散类别或比较期间用 ColorBrewer Set2，按图例顺序设置 `style.palette`，同一实体跨图用同色。顺序量和正负值按其含义选色。
 
-A chart spec uses `{ "chartType": "…", "config": {…} }`. Put the fields below directly in `config`; most types use `config.data` as an array of row objects. `value`, `x`, and `y` must be numbers. Map a second dimension to row field `group`.
+HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ container })` 创建实例，把 `type`（如 `column`、`line`、`bar`）和数据传给 `.render(config)`。多系列折线的文字标注用 `{ time, group }` 唯一定位一条数据，标注正文写在 `label`。如需在锚点中加入数值，使用该数据行的原值，展示时再舍入。
 
-AVA can recommend the 19 chart types below and `summary`, which uses `{ "chartType": "summary", "config": "# Sales report" }`.
+```html
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>各渠道每日订单量</title>
+<body style="margin:16px; background:#fff; color:#222; font:16px system-ui">
+  <figure style="margin:0">
+    <figcaption id="chart-title">各渠道每日订单量</figcaption>
+    <p id="chart-note">周二线上渠道达到 12 单，超过 10 单目标。</p>
+    <div id="chart" style="height:240px" aria-labelledby="chart-title" aria-describedby="chart-note"></div>
+  </figure>
 
-| `chartType` | Data fields or structure |
-| --- | --- |
-| `column`, `bar` | `category`, `value`, optional `group`; `config.stack: true` or `config.group: true` |
-| `line` | `time`, `value`, optional `group` |
-| `area` | `time`, `value`, optional `group`; `config.stack: true` for stacked area |
-| `pie` | `category`, nonnegative `value` with positive total; `innerRadius` 0.6 creates a donut chart |
-| `scatter` | `x`, `y`, optional `group` |
-| `histogram` | Array of raw numeric observations |
-| `boxplot`, `violin` | `category`, `value`, optional `group`; multiple observations per category |
-| `radar` | `name`, `value`, optional `group`; `align: true` uses a shared scale |
-| `funnel` | `category`, `value`, ordered by stage |
-| `waterfall` | `category`, `value`; a total has `"isTotal": true` and no `value` |
-| `liquid` | Top-level `percent`, from 0 to 1; no `data` array |
-| `word-cloud` | Nonempty `text`, positive `value`; up to the 50 highest-weight words |
-| `venn` | `sets`, `value`, optional `label`; use arrays such as `["A", "B"]` for report compatibility |
-| `treemap` | `name`, `value`, optionally nested in a `children` array |
-| `sankey` | `source`, `target`, `value` |
-| `table` | Fields from the original rows |
-| `dual-axes` | Top-level `categories` and `series` arrays; each series has `type` (`column` or `line`), `axisYTitle`, and numeric `data` aligned with `categories` |
-
-For grouped columns/bars, every row needs `group` and the config needs `group: true`; use `stack: true` for stacking. Do not enable both. Row `group` alone does not select a layout. `label: false` hides column/bar value labels.
-
-Sankey flows must be acyclic. `config.type` is filled from `chartType`. Put units in titles/axis labels. `width`, `height`, and `wrapper` are SDK constructor options, not chart config; AVA supplies the container.
-
-## Themes and Styles
-
-`config.theme` accepts `default`/`light`, `dark`, `academy`, `gpt-vis`, `midnight`, `paper`, `product`, `neon-circuit`, `terra-print`, `mono-signal`, `candy-pop`, `pop`, or `bauhaus`. Use `default` without a style request. For custom branding, pass a complete ThemeSpec object (supported since 1.3.0): required `id` and `label`, optional `description`, `baseTheme`, `tokens`, `style`, and `charts`.
-
-`id` does not register a custom theme name: reuse the full object in each chart's `config.theme`. Overrides resolve as built-in defaults → `tokens` → theme `style` → `charts[type].style` → chart `config.style`. Nested objects merge; arrays replace. In a report, set each section's `chart.config.theme`.
-
-Tokens cover shared colors, palettes, fonts, spacing, and radius. Style namespaces include `backgroundColor`, `palette`, `title`, `axis`, `legend`, `label`, `mark`, `node`, `edge`, `table`, `summary`, and `texture`; each chart consumes supported fields. Use `style.mark.line.lineWidth` instead of deprecated `style.lineWidth`. Check the [theme field reference](https://gpt-vis.antv.vision/docs/reference/theme-spec) for exact properties; unknown fields may be ignored. Colors are CSS values, not token-name strings.
-
-Data, grouping, layout, and mark visibility stay in chart config. In particular, `style.startAtZero` is a per-chart numeric-axis option for `boxplot`, `violin`, and `dual-axes`, not a ThemeSpec field. Waterfall `style.palette` order is positive, negative, total.
-
-## JSON Examples
-
-Dual-axes `config` fragment (wrap it in a Spec with `chartType: "dual-axes"`):
-
-```json
-{
-  "categories": ["Jan", "Feb"],
-  "series": [
-    { "type": "column", "axisYTitle": "Sales", "data": [820, 650] },
-    { "type": "line", "axisYTitle": "Profit", "data": [12, 10] }
-  ]
-}
-```
-
-For result rows `[{"region":"East","total":25},{"region":"West","total":20}]`, map `region → category` and `total → value`. This complete `chart.json` includes a reusable ThemeSpec:
-
-```json
-{
-  "chartType": "column",
-  "config": {
-    "data": [
-      { "category": "East", "value": 25 },
-      { "category": "West", "value": 20 }
-    ],
-    "theme": {
-      "id": "regional-sales",
-      "label": "Regional sales",
-      "baseTheme": "default",
-      "tokens": {
-        "colorDefault": "#2563eb",
-        "category10": ["#2563eb", "#0f766e", "#b45309"],
-        "fontFamily": "Arial, sans-serif",
-        "fontSize": 12
+  <script src="https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js"></script>
+  <script>
+    new GPTVis.GPTVis({ container: "#chart" }).render({
+      type: "line",
+      theme: "light",
+      axisYTitle: "订单量（单）",
+      data: [
+        { time: "周一", group: "线上", value: 8 },
+        { time: "周一", group: "门店", value: 6 },
+        { time: "周二", group: "线上", value: 12 },
+        { time: "周二", group: "门店", value: 9 }
+      ],
+      annotations: [
+        { type: "thresholdY", threshold: 10, label: "目标 10 单" },
+        { type: "text", data: { time: "周二", group: "线上" }, label: "线上 12 单" }
+      ],
+      style: {
+        palette: ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494", "#B3B3B3"]
       }
-    },
-    "title": "Total by region",
-    "axisXTitle": "Region",
-    "axisYTitle": "Total"
-  }
-}
+    });
+  </script>
+</body>
+</html>
 ```
 
-## Build a Method Chart
+## 问题与视觉表达
 
-Use the selected method's primary view for the question it answers. Add a companion panel when it shows different evidence, such as raw levels next to indexed trends or step losses next to a funnel scenario. Keep scales and units aligned wherever the comparison depends on them.
+按要展示的关系查表。AVA 的配置格式为 `{ "chartType": "…", "config": {…} }`，`summary` 的 `config` 为文本。表中字段默认指 `config.data` 每行的字段，度量传数值。柱形图和条形图的 `group: true` 与 `stack: true` 二选一。图内标注按图型能力写入 `config.annotations`，分组或堆叠图的单点标注用 `data: { category, group }` 定位到一条记录。直接或专用渲染见[绘图要求](#绘图要求)。
 
-Bind the view to the verified result for that comparison. Keep full-scope totals, thresholds, and denominators when showing selected rows. Build the plotted values, titles, and annotations from the same result. Include the material support or coverage in the chart or adjacent table. For a series with missing dates or values, plot finite observations and split at gaps. If a date would disappear from a categorical axis, use a numeric elapsed-time axis to preserve the interval.
+### 趋势与时序
 
-Derive the domain and label positions from the current data, including any reference mark and label columns. Use short category labels and format amounts, rates, and shares for display while keeping the calculation precision in the evidence. Use `threshold` for a numeric cutoff annotation, and `highlight` for rows in a simple bar or column chart. An annotation tied to a data point needs an observed anchor.
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **单系列折线图**。`line`。`time`、`value` | `point` 用 `data: { time, value }` 锚定峰谷或变点。用 `rangeX` 标异常时段。缺期保留断点或实际时间间隔。 |
+| **多系列折线图**。`line`。`time`、`value`、`group`。对齐时间粒度与单位，不同量纲可分上下图。 | 首次反超用 `{ type: "event", data: { time: "W3" }, label: "首次反超" }`，换成已核实的时期。可在线尾标重点对象。 |
+| **面积图**。`area`。`time`、`value` | 在峰值、期末或跨过目标的时点标实际量值。面积以零为基线。 |
+| **对齐折线图或双轴图**。`dual-axes`。配置顶层 `categories`、`series`，各系列含 `type`（`column` 或 `line`）、`axisYTitle`、对齐的数值 `data`。两张图优先共用时间轴。 | 对齐折线可在同一日期用 `event` 画事件线。双轴图用轴标题和 `subtitle` 交代单位与关键日期。 |
+| **对齐折线图和滞后相关图**。`line` 对照两条序列，`column` 画各时滞对应的相关系数 | 点出最强相关对应的时滞、系数和配对样本量，写清正负各代表谁领先。 |
+| **季节性分解小多图**。`line`。对齐原序列、趋势、季节项和残差，各图传 `time`、`value` | 在共享时间轴标周期起点或共同事件，残差面板标零线与异常点。 |
+| **预测折线与区间**。`line`。`time`、`value`、`group`，用实测、预测和上下界序列 | 用 `event` 标预测起点，图例区分实测、预测和上下界，图注注明区间类型。 |
+| **日历热力图**。专用渲染。日期和逐日指标值，一日一条 | 标节假日或异常日期及当日数值。用图例区分零值与缺测，跨期共用色阶，图注注明时区。 |
+| **K 线图**。专用渲染。日期、开盘价、最高价、最低价、收盘价 | 只标与结论相关的交易日及最高价、最低价或收盘价。图注说明频率、复权和涨跌配色。 |
+| **净值与回撤对齐图**。两张 `line`。`time`、净值或回撤 `value` | 依次标前高、最大回撤及恢复日。未恢复时标观测截止日。 |
 
-Method templates inherit the GPT-Vis default theme. Keep color roles consistent across panels and adapt explicit colors when the user asks for another theme. GPT-Vis 1.4.1 assigns ordinal colors in group order, so generate the palette after sorting and filtering.
+### 比较与排名
 
-```js
-const colorByDirection = { '增加': '#5B6CFF', '减少': '#EF6A6A', '持平': '#667085' };
-const groups = [...new Set(config.data.map((row) => row.group))];
-config.style = { ...config.style, palette: groups.map((group) => colorByDirection[group]) };
-```
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **柱形图**。`column`。`category`、`value`。类别保留自然顺序，数值轴通常从零起。 | 用 `highlight` 突出关键柱并标数值。有目标线时用 `thresholdY`，通过 `threshold` 传目标值。 |
+| **分组柱形图**。`column`。每行填 `category`、`value`、`group`，设置 `group: true`。同组跨类别保持同色。 | 在关键组内标两柱差额，例如同比变化。图例明确各期或实测、基准与情景。 |
+| **排序条形图**。`bar`。`category`、`value` | 用 `highlight` 点出排名首尾或关注项，标正负差额。图注写明前 N、并列规则及小基数。 |
+| **分组条形图**。`bar`。每行填 `category`、`value`、`group`，设置 `group: true` | 标关注对象的两期差值或离基准距离，写清基准口径。 |
+| **排名折线图（Bump）**。专用渲染。期间、实体、同口径排名 | 第 1 名在顶部。在线尾标对象和名次，点出反超时间。图注交代并列和离榜规则。 |
+| **雷达图**。`radar`。`name`、`value`、可选 `group`，可设置 `align: true` | 在差异突出的维度标对象和原分值。图注说明归一化的方向和尺度。 |
 
-Render each native object as `{ "chartType": config.type, "config": config }` with `ava viz --spec`. For a report, use `chartFields` or `chartConfigField` to bind the recorded result. Preview at the delivery width and check that the units, comparison, and visible marks agree with the evidence. If a chart cannot show the comparison faithfully, use the verified table and explain the unavailable view.
+### 变化归因
 
-## Render and Inspect
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **瀑布图**。`waterfall`。`category`、带符号的 `value`，累计总计行可用 `"isTotal": true` 并省略 `value`。`style.palette` 按正、负、总计排列。 | 用类别名标期初、期末和残差，图注交代主要贡献并核对净变化。 |
+| **发散条形图**。`bar`。`category`、带符号的 `value` | 以零线区分拉动和拖累，标主要贡献的带符号数值。比较两期时注明分母。 |
+
+### 构成与集中度
+
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **堆叠柱形图**。`column`。每行填 `category`、`value`、`group`，设置 `stack: true`。分项须互斥且可加总，跨期组别顺序一致。 | 柱顶标总量，只在重点分项内标值。 |
+| **百分比堆叠柱形图**。`column`。`category`、`group`、已算好的百分比 `value`，设置 `stack: true`。完整构成的每柱合计为 100，数值轴单位为 `%`。 | 标关键份额及跨期百分点变化，图注注明每期分母。 |
+| **堆叠条形图**。`bar`。每行填 `category`、`value`、`group`，设置 `stack: true`。分项须互斥且可加总，各条组别顺序一致。 | 条尾标总量，条内标支撑结论的分项。 |
+| **百分比堆叠条形图**。`bar`。`category`、`group`、已算好的百分比 `value`，设置 `stack: true`。完整构成的每条合计为 100，数值轴单位为 `%`。 | 用 `subtitle` 写关键档位的占比和分母。副标题已给出重点时，图内保留原生数值标签即可。 |
+| **发散堆叠条形图**。`bar`。`category`、`group`、按方向编码的计数或份额 `value`，设置 `stack: true`。同一条各分项共用分母。 | 用零线区分方向。标实际计数或占比，图注说明中立档的处理。 |
+| **堆叠面积图**。`area`。`time`、`value`、`group`，设置 `stack: true`。按期对齐系列。 | 在主导分项更替处标日期、分项名称和数值。 |
+| **主题河流图**。专用渲染。日期、主题、非负计数或份额。比较总量变化可用零基线的堆叠面积图。 | 在主题达到峰值或主次交替处标主题名和流带对应的量。 |
+| **饼图**。`pie`。`category`、非负原始数值 `value`，总和为正。小类可归入「其他」。 | 用原生百分比标签，必要时用 `highlight` 强调重点扇区。图注写明分母与「其他」包含的类别。 |
+| **环形图**。`pie`。`category`、非负原始数值 `value`，设置 `innerRadius: 0.6`。精确比较接近的份额时用条形图。 | 用原生百分比标签或 `highlight` 指出核心份额，总量写入说明。 |
+| **矩形树图**。`treemap`。`name`、非负 `value`、可选嵌套 `children`。核对父子层级和汇总口径。 | 标父层名称，给重点子块标数值或占父层的比例。 |
+| **旭日图**。专用渲染。层级节点、父子关系、非负值 | 突出选定路径，标出父子类别，以及子类占父层或整体的份额。 |
+| **帕累托图**。`dual-axes`。按量降序的柱系列，同序的累计份额线系列。 | 图注注明完整分母和首个达标排名。需要图内阈值线时，可用[帕累托方法示例](references/methods/distribution/pareto.md#图表表达)的 `column` 加累计 `path`。 |
+
+### 分布与分群
+
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **直方图**。`histogram`。`data` 是原始观测值数组，可设 `binNumber`。各组比较用相同分箱边界。 | 在说明中交代样本量、分箱范围及有用的业务阈值。 |
+| **箱线图**。`boxplot`。`category`、`value`、可选 `group`，每类传多条观测。各组共用可比尺度。 | 用原生箱线和离群点，说明中给重点组的中位数及样本量。 |
+| **小提琴图**。`violin`。`category`、`value`、可选 `group`，每类传多条观测。样本少时可配分位表。 | 用说明标清每组样本量，并指出需要比较的密度峰或中位数。 |
+| **核密度曲线（KDE）**。`line`。把已计算的数值网格、密度、组别映射为 `time`、`value`、`group`。各组使用共同网格和可比的带宽规则。 | 标峰值所在的横轴位置或预先定义的阈值，纵轴注明密度。 |
+| **聚类或降维散点图**。`scatter`。两维坐标 `x`、`y`，簇或噪声标签 `group` | 标代表点、离群点或有业务含义的簇。轴名注明原指标或投影维度。 |
+| **碎石图**。`line` 或 `column`。主成分顺序、各成分解释方差比 | 标肘点或首次达到累计解释方差目标的成分数。 |
+| **词云**。`word-cloud`。非空 `text`、正数 `value`，按权重最多取 50 个词 | 在图旁给关键字的实际词频或权重，注明统计口径。 |
+
+### 关联与交叉
+
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **散点图或象限散点图**。`scatter`。`x`、`y`、可选 `group`。分层图共用刻度，结论按关联证据措辞。 | 用 `thresholdX`、`thresholdY` 画分界线，或用 `quadrant` 的 `data: { x, y }` 定义象限。写清两轴和有效样本。 |
+| **相关矩阵热力图**。指标对、相关系数、有效样本数。着色矩阵用 `table` 配单元格标注，专用热力图按绘图要求渲染 | 高亮关键单元格，写出相关系数和有效样本数。色阶 −1 到 +1，以零为中点，缺测留空。 |
+| **交叉热力图**。专用渲染。两维类别和计数、占比或相对期望的残差 | 高亮偏离最大的格，标观测量、期望量及带符号的残差。图例写明颜色对应的量。 |
+| **关系网络图与邻接矩阵**。直接用 GPT-Vis 的 `type: "network-graph"`。`data.nodes` 含 `name`，`data.edges` 含 `source`、`target`、可选 `name`。矩阵用 `table`。网络密集时配矩阵。 | 标枢纽节点与关键边，交代边的方向或权重。边的端点须匹配节点名。 |
+| **韦恩图**。`venn`。`sets`（如 `["A", "B"]`）、非负 `value`、可选 `label` | 标重要交集的数量及占比，写明占比的分母。 |
+
+### 流程、留存与迁移
+
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **漏斗图**。`funnel`。按阶段顺序传 `category`、`value`。各阶段使用同一批观察对象。 | 用原生转化标签，可通过 `conversionRateLabel` 改名。说明中给出流失最多的阶段、人数和分母。 |
+| **留存热力矩阵**。批次、进入后的相对期数、留存率与基数。着色矩阵用 `table`，专用热力图按绘图要求渲染 | 标重点批次的起始样本量和留存骤降的单元格。尚未观察到的期数留空。 |
+| **Kaplan–Meier 生存阶梯图**。专用渲染。事件时点、估计存留概率、删失标记、在险人数，可加上下界 | 用短刻线标删失。观察到中位生存时间时标其交点，并在时间轴下列在险人数。 |
+| **桑基图**。`sankey`。`source`、`target`、非负 `value`。按阶段区分同名状态，核对流量，流向不能成环。 | 标主要节点和流量最大的迁移路径，给出流量或明确分母的比例。 |
+
+### 进度与精确查数
+
+| 图型与配置 | 适合的标注 |
+| --- | --- |
+| **水波图或仪表盘**。`liquid`。配置顶层 `percent`（0–1），省略 `data`。需要刻度和阈值分区时可用专用仪表盘。多项进度比较用条形图。 | 直接标当前百分比和目标值。有阈值分区的仪表盘可在刻度上标阈值。 |
+| **表格**。`table`。`data` 用查询结果字段。列名写清时间、指标和单位。 | 突出支持结论的行列或单元格，脚注说明缺值符号和口径。 |
+| **短句、指标卡或迷你图**。直接引用核实的数值，迷你图沿用相应图型的字段 | 指标卡标比较期及变化量。迷你图标末值或关键转折，成组图使用可比刻度。 |
+| **文本摘要**。`summary`。`config` 是 T8 文本，可从 Markdown 标题或正文开始。 | 在关键数字旁注明比较期、适用范围和分母。 |
+
+## 绘图要求
+
+表中给出 AVA `chartType` 的图用 `ava viz` 生成。GPT-Vis 支持的关系图可按[HTML 示例](#默认图表样式)直接传原生 `type` 和配置。当前 GPT-Vis 缺少所需能力时，使用其他绘图库。离线交付在 HTML 中内嵌运行时和图表数据。
+
+- 用可见的标题和一句说明交代发现、单位或关键口径。直接用 `ava viz --output` 交付时分别填 `config.title` 和 `config.subtitle`。图内优先标出支撑结论的具体时期、阈值或对象。
+- 折线、面积、柱、条和散点支持基础定位标注。饼图和表格可用 `highlight` 强调。双轴、直方、箱线、漏斗和桑基图的重点用原生标签或说明表达。
+- 同一个实体跨图保持颜色，实际、基线、预测和正负采用一致约定。图例、类目次序和单位可以直接读懂。柱形的长度比较通常从零起，折线缩放交代单位与范围，任何刻度都应覆盖用于支持结论的观测值。
+- 数据来自核实查询。标注中的日期、对象和数值从同一结果取得，排序后核对锚点仍在对应位置。若界面需减少点数，明确采样或聚合方法和保留的区间。首次、峰谷、排名与趋势判断仍基于完整适用数据。
+- 看板先选使用者最常做的比较和必须的筛选。明确全局和各图筛选口径、默认范围及空结果状态；逐一试筛选、重置、跨图一致性及窄屏显示。需要动态连接真实数据或发布时，按用户授权处理。图表及 HTML 内嵌数据的范围与共享目的相符。
+
+## 实际预览
 
 ```sh
 ava viz --spec @chart.json --output chart.html
 ```
 
-`viz` needs no dataset ID. With `--output`, it writes a new HTML file and returns its absolute `output` path. Without `--output`, it returns the validated `{ chartType, config }`, filling in a missing `config.type`.
-
-For a custom HTML page with network access, load the [GPT-Vis 1.4.1 UMD bundle](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js). Give the chart container a visible width and height and pass the validated `config` to `new GPTVis.GPTVis({ container }).render(config)`.
-
-Check labels, ordering, units, values, and theme in a browser preview. If a browser preview is unavailable, state that in the handoff. For an offline or script-disabled deliverable, embed a static chart image or include the verified table directly in the HTML.
+输出用新路径。用浏览器打开最终 HTML，逐张确认图表实际绘制，检查脚本和资源加载错误。在桌面和窄屏核对标题、说明、单位和关键标注。修正后重新打开成品复核。

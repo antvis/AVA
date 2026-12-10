@@ -1,0 +1,133 @@
+# 辛普森悖论检查
+
+## 概述
+
+检查总体 B 减 A 的成功率方向，是否与每个可比层内方向严格相反。
+
+## 适用场景
+
+发现受权重和构成影响的二组对比。
+
+## 数据要求
+
+- `stratum_rates(stratum VARCHAR, exposure VARCHAR, successes DOUBLE, eligible DOUBLE)`，统一范围、互斥完整分层、A 和 B 两个对比标签。
+- 计数非空、`0 <= successes <= eligible`，每层两组分母都为正。缺少共同支持时保留未分类状态。暴露标签仅供对比。
+
+## 分析逻辑
+
+先求各层和总体的率差与两组的层权重。每层差值非零且同方向、总体反向时才标严格反转。标准化时两组共用一套权重（示例用合并合格人群）；某层不可比则不产出调整率。
+
+## SQL 模板
+
+DuckDB。指定不同的 A、B；差值按 B 减 A。
+```sql
+WITH stratum_rates AS (
+  SELECT {{stratum}} AS stratum, {{exposure}} AS exposure, {{successes}} AS successes,
+         {{eligible}} AS eligible
+  FROM {{source_relation}}
+), params AS (
+  SELECT {{exposure_a}} AS exposure_a, {{exposure_b}} AS exposure_b
+), grouped AS (
+  SELECT stratum,
+         SUM(CASE WHEN exposure = p.exposure_a THEN successes ELSE 0 END) AS n_a,
+         SUM(CASE WHEN exposure = p.exposure_a THEN eligible ELSE 0 END) AS d_a,
+         SUM(CASE WHEN exposure = p.exposure_b THEN successes ELSE 0 END) AS n_b,
+         SUM(CASE WHEN exposure = p.exposure_b THEN eligible ELSE 0 END) AS d_b
+  FROM stratum_rates r CROSS JOIN params p
+  WHERE exposure IN (p.exposure_a, p.exposure_b) GROUP BY stratum
+), differences AS (
+  SELECT *, n_a / NULLIF(d_a, 0) AS rate_a, n_b / NULLIF(d_b, 0) AS rate_b,
+         n_b / NULLIF(d_b, 0) - n_a / NULLIF(d_a, 0) AS stratum_difference
+  FROM grouped
+), summary AS (
+  SELECT *, SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0)
+              - SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_difference,
+         d_a / NULLIF(SUM(d_a) OVER (), 0) AS weight_a,
+         d_b / NULLIF(SUM(d_b) OVER (), 0) AS weight_b,
+         (d_a + d_b) / NULLIF(SUM(d_a + d_b) OVER (), 0) AS pooled_weight,
+         SUM(CASE WHEN d_a <= 0 OR d_b <= 0 THEN 1 ELSE 0 END) OVER () AS unsupported_strata,
+         MIN(stratum_difference) OVER () AS minimum_difference,
+         MAX(stratum_difference) OVER () AS maximum_difference
+  FROM differences
+)
+SELECT *, CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
+       CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
+       CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
+               WHEN minimum_difference > 0 AND overall_difference < 0 THEN 'strict_reversal'
+               WHEN maximum_difference < 0 AND overall_difference > 0 THEN 'strict_reversal'
+               ELSE 'no_strict_reversal' END AS reversal_status
+FROM summary ORDER BY stratum NULLS LAST;
+```
+
+## 图表表达
+
+```gpt-vis
+[
+  {
+    "type": "bar",
+    "data": [
+      {"category": "整体", "value": 74},
+      {"category": "整体", "value": 33.8},
+      {"category": "低意向", "value": 20},
+      {"category": "低意向", "value": 28},
+      {"category": "高意向", "value": 80},
+      {"category": "高意向", "value": 86}
+    ],
+    "axisYTitle": "转化率（%）",
+    "label": false,
+    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
+    "annotations": [
+      {
+        "type": "path",
+        "data": [{"category": "整体", "value": 74}, {"category": "整体", "value": 33.8}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "低意向", "value": 20}, {"category": "低意向", "value": 28}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "path",
+        "data": [{"category": "高意向", "value": 80}, {"category": "高意向", "value": 86}],
+        "style": {"stroke": "#6a7586"}
+      },
+      {
+        "type": "point",
+        "data": [{"category": "整体", "value": 74}, {"category": "低意向", "value": 20}, {"category": "高意向", "value": 80}],
+        "pulse": false,
+        "style": {"fill": "#225ba7", "stroke": "#225ba7"}
+      },
+      {
+        "type": "point",
+        "data": [{"category": "整体", "value": 33.8}, {"category": "低意向", "value": 28}, {"category": "高意向", "value": 86}],
+        "pulse": false,
+        "style": {"fill": "#b82b70", "stroke": "#b82b70"}
+      }
+    ],
+    "title": "蓝：方案 A / 粉：方案 B"
+  },
+  {
+    "type": "table",
+    "title": "各意向层的转化率及样本数",
+    "data": [
+      {"意向层": "整体", "A：转化率 / n": "74% / 1000", "B：转化率 / n": "33.8% / 1000"},
+      {"意向层": "低意向", "A：转化率 / n": "20% / 100", "B：转化率 / n": "28% / 900"},
+      {"意向层": "高意向", "A：转化率 / n": "80% / 900", "B：转化率 / n": "86% / 100"}
+    ]
+  }
+]
+```
+透明条形填总体和分层内 A、B 的 `rate × 100` 设定共同百分比坐标；每组用稳定颜色画 `point`，有完整对才用 `path` 相连。表列总体与各层的两率及分母；分别呈现观测率和标准化率，按 `reversal_status` 陈述。
+
+## 解读
+
+独立对账分子分母，用权重与层内差解释总体。近零、混合方向也可进一步排查构成。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
+
+## 限制
+
+严格判定依赖共同支持与同方向。因果调整要有独立设计依据。
+
+## 后续分析
+
+结合[结构效应](references/methods/contribution/structural-effect.md)和[分层关联](references/methods/association/stratified-association.md)。
