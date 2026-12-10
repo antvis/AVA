@@ -13,26 +13,16 @@ description: >-
 
 ### 快速回答
 
-指标、范围、口径和算法都已明确，只需要筛选、汇总、排序或直接比较。用本页第 2、3 步，核对结果后先给答案。
+只需要按已给定的指标、范围和算法取数，例如算一个月的销售总额，或找出按给定指标排序的前几项。用本页第 2、3 步计算和核对，再给答案。
 
-### 数据探索
+### 数据分析
 
-用户想「帮我看看」、还没定分析议题，或要找最值得追查的线索。先读 `references/analysis.md` 和 `references/playbooks/insight-discovery.md`。先查覆盖和总体，再由证据决定是否下钻和选方法。
+用户要探索线索、解释变化、算各组的拉动与抵消、核对贡献是否加总、判断异常或估计影响时，进入数据分析。比较的时期、分组或交付的 SQL 即使已指定，也按对应方法准备。**进入数据分析后的首个工具动作，单独读取 `references/analysis.md` 开头的「选择分析路径」。** 用当前环境的文件读取工具打开正文。只提供终端时可用系统的分段读取命令，例如 POSIX 的 `sed -n '1,24p'`，参数用该文件的实际路径。看到路径表后，打开这一行的 Playbook 和适用的方法文件。读到这些正文后，再接入数据或写 SQL。
 
-### 深度分析
+- **开放探索**。用户想了解一份陌生数据、还没定议题，或要找值得追查的线索。选开放探索路径，先查覆盖和总体，再由初步证据决定是否下钻及使用什么方法。
+- **问题明确的分析**。用户已明确要拆解变化、判断异常、找机会或比较人群。按目标选相应路径，先读适用方法，再确定查询口径。以 SQL 为交付形式时也按这一步准备。
 
-用户要解释变化来源、判断异常、找机会或分群，或查询需要确定比较窗、基线、分组或计算方法。按目的选下表的一行，先读这一行的文件；只交付 SQL 也按同样的分析路径准备。
-
-| 分析目标 | 写 SQL 前读取的文件 |
-| --- | --- |
-| 比较两期金额、订单量或人数，要拆清各渠道、产品或地区的拉动与抵消 | `references/analysis.md`、`references/playbooks/change-attribution.md`、`references/methods/contribution/change-contribution.md` |
-| 要解释比率、权重、量价或对象进出如何改变指标 | `references/analysis.md`、`references/playbooks/change-attribution.md`。按指标的分解方式补读方法。 |
-| 要确认异常持续了几期，并量化受影响对象的超出或缺口 | `references/analysis.md`、`references/playbooks/anomaly-diagnosis.md`、`references/methods/anomaly/persistent-anomaly.md`、`references/methods/anomaly/anomaly-impact.md` |
-| 只想筛查异常或定位受影响对象 | `references/analysis.md`、`references/playbooks/anomaly-diagnosis.md`。按参照条件和要验证的判断补读方法。 |
-| 已有目标、想找落后对象或改进空间 | `references/analysis.md`、`references/playbooks/opportunity-discovery.md`。有明确目标且要算差距时读 `references/methods/opportunity/benchmark-gap.md`。 |
-| 想找特别的群体，或判断哪些因素与指标有关 | `references/analysis.md`，按问题选 `references/playbooks/segment-discovery.md` 或 `references/playbooks/driver-analysis.md`。 |
-
-使用当前环境提供的读取能力逐份读文件。参考路径从本 `SKILL.md` 所在目录起算，带 `#` 时先打开文件再定位章节。先取每份文件开头的适用范围和计算口径，通常是前 24 行。长文件或多份文件分段读取，逐项补齐缺失或截断的正文，再开始查询；用到模板或后续章节时定向补读。
+读取参考时使用当前环境可用的文件读取功能。参考路径从本 `SKILL.md` 所在目录起算，带 `#` 时先打开文件再定位章节。先取每份文件开头的适用范围和计算口径，通常是前 24 行。长文件或多份文件分段读取，逐项补齐缺失或截断的正文，再开始查询；用到模板或后续章节时定向补读。
 
 只画图表时，先读 `references/visualization.md`，图型已指定时也按该文档设置字段和标注。修订既有报告时，先读旧稿和 `references/reports.md#追问与修订`。只调整表达时复用已经核实的结果；改变指标、范围或结论时，按对应分析路径补算并更新受影响的位置。
 

@@ -1,6 +1,21 @@
-# 深度分析
+# 数据分析指南
 
 按问题和数据形态选分析路径。分析计划可以只列「要回答什么、第一次查什么、结果怎样会改变下一步」。先读适用的分析路径，再读实际会用到的方法。
+
+## 选择分析路径
+
+按用户要答的问题选一行，实际打开并读取该行列出的参考文件后再编写 SQL。开放探索的具体方法由初步结果决定。明确方法题在首轮计算前读到适用的方法正文。分文件读取前段，缺项或截断时单独补读。
+
+| 要回答的问题 | 先读取的分析路径和方法 |
+| --- | --- |
+| 数据值得看什么，或优先追问哪一件事？ | [主动洞察](references/playbooks/insight-discovery.md)。先核对可用的时间、维度和覆盖。 |
+| 两期金额、订单量或人数变化，由哪些渠道或地区拉动或抵消？ | [变化归因](references/playbooks/change-attribution.md)和[变化贡献](references/methods/contribution/change-contribution.md)。独立算总变化并对账。 |
+| 比率、权重、量价或实体进出如何解释变化？ | [变化归因](references/playbooks/change-attribution.md)，再按恒等式与指标口径读取适用方法。 |
+| 异常持续了几期，受影响对象的超出或缺口是多少？ | [异常诊断](references/playbooks/anomaly-diagnosis.md)、[持续异常](references/methods/anomaly/persistent-anomaly.md)和[异常影响量](references/methods/anomaly/anomaly-impact.md)。 |
+| 当前是否异常，或偏离主要出在哪些分组？ | [异常诊断](references/playbooks/anomaly-diagnosis.md)，按参照和要做的判断选择方法。 |
+| 哪里还有改进空间，有明确目标时各对象差多少？ | [机会发现](references/playbooks/opportunity-discovery.md)。估算目标缺口时加读[基准差距](references/methods/opportunity/benchmark-gap.md)。 |
+| 哪些群体需要关注？ | [群体发现](references/playbooks/segment-discovery.md)，先确认结果指标与群体定义。 |
+| 什么因素与结果有关？ | [驱动因素](references/playbooks/driver-analysis.md)，区分指标恒等式与观察关联。 |
 
 ## 分析前体检
 
@@ -14,17 +29,6 @@
 | 可比性 | 写明按哪个业务时点归期、来源为何包含这批记录、有哪些人或期没被选入。缺少代表性、历史基线、完整对照或分母时，在该问题上收窄判断。 |
 
 用 `ava schema` 核对字段和粒度，按需用 `ava profile` 或只读查询验证风险。样本可用于理解字段，整体结论需在完整适用范围计算。已验证的变换用 SQL 中间结果或工作区可复现步骤保存。
-
-## 选择分析路径
-
-| 问题 | 首个决策 | 参考 |
-| --- | --- | --- |
-| 这份数据值得看什么？ | 有无可比较的时间、维度和观测 | [主动洞察](references/playbooks/insight-discovery.md) |
-| 变化由哪些部分贡献？ | 确认总变化与指标能否分解 | [变化归因](references/playbooks/change-attribution.md) |
-| 这几天是否异常？ | 数据齐不齐，基线是否可比 | [异常诊断](references/playbooks/anomaly-diagnosis.md) |
-| 哪里还有改进空间？ | 判断目标、合格规模和可比较基准 | [机会发现](references/playbooks/opportunity-discovery.md) |
-| 哪些群体需要关注？ | 确认结果指标与群体定义 | [群体发现](references/playbooks/segment-discovery.md) |
-| 什么因素与结果有关？ | 区分指标恒等式与观察关联 | [驱动因素](references/playbooks/driver-analysis.md) |
 
 ## 推进分析
 
