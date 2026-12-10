@@ -70,7 +70,7 @@ ava query "$DATASET_ID" --dsl @query.sql > result.json
 
 - **答案**。默认用中文，按用户指定的语言和形式交付。先给结论，再给能复核它的数字、定义和局限。开放探索交代发现、依据与可执行的下一步。
 - **SQL 或图表**。SQL 写清目标方言、是否执行和待核事项。绘图先读 `references/visualization.md`，按已核实的数据映射字段和标注。用 `ava viz --spec @chart.json --output chart.html` 生成支持的图表，并打开核对渲染。
-- **正式报告**。动笔前读 `references/reports.md` 和 `references/validation.md`。按证据推进，主图呈现判断依赖的关键关系和必要对照，摘要、正文、图表和标注使用同一份已核实的结果。HTML 中有 GPT-Vis 支持的图型就用 GPT-Vis，确认文件生成并打开成品核对渲染。
+- **正式报告**。动笔前**必须单独打开 `references/reports.md` 并读完正文**，还要读 `references/validation.md`。按证据推进，主图呈现判断依赖的关键关系和必要对照，摘要、正文、图表和标注使用同一份已核实的结果。HTML 中有 GPT-Vis 支持的图型就用 GPT-Vis，确认文件生成并打开成品核对渲染。
 
 ## 6. 数据与会话
 
