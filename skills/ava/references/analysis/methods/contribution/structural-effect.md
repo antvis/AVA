@@ -1,0 +1,86 @@
+# M09 结构效应分析
+
+## 概述
+
+区分总比率变动中各组自身比率的变化与分母权重的迁移。
+
+## 适用场景
+
+比较加权的转化、留存或成功率，当各组水平与构成变化可能同时起作用时使用。
+
+## 数据要求
+
+- `rate_facts(period VARCHAR, segment VARCHAR, successes DOUBLE, eligible DOUBLE)`，计数非空、`eligible >= successes >= 0`，分母可加、组互斥、两期人群可比。
+- 每组两期分母须为正。新进或消失组的反事实比率缺少支持时停止该分解；仍可报告总体，或明示共同支持范围后重算。
+
+## 分析逻辑
+
+按合计计数重算组比率 `r` 和分母权重 `w`。组内项为 `SUM((w0+w1)/2 × (r1-r0))`，结构项为 `SUM((r0+r1)/2 × (w1-w0))`；和等于总体差，乘 100 后是百分点。任何必要组缺少支持时保留总体但省略分解。
+
+## SQL 模板
+
+DuckDB。
+```sql
+WITH rate_facts AS (
+  SELECT CASE {{period}} WHEN {{baseline_period}} THEN 'baseline'
+                    WHEN {{current_period}} THEN 'current' END AS period,
+         {{segment}} AS segment, {{successes}} AS successes, {{eligible}} AS eligible
+  FROM {{source_relation}}
+), grouped AS (
+  SELECT segment,
+         SUM(CASE WHEN period = 'baseline' THEN successes ELSE 0 END) AS n0,
+         SUM(CASE WHEN period = 'baseline' THEN eligible ELSE 0 END) AS d0,
+         SUM(CASE WHEN period = 'current' THEN successes ELSE 0 END) AS n1,
+         SUM(CASE WHEN period = 'current' THEN eligible ELSE 0 END) AS d1
+  FROM rate_facts
+  WHERE period IN ('baseline', 'current')
+  GROUP BY segment
+), rates AS (
+  SELECT *, n0 / NULLIF(d0, 0) AS r0, n1 / NULLIF(d1, 0) AS r1,
+         d0 / NULLIF(SUM(d0) OVER (), 0) AS w0,
+         d1 / NULLIF(SUM(d1) OVER (), 0) AS w1,
+         SUM(CASE WHEN d0 <= 0 OR d1 <= 0 THEN 1 ELSE 0 END) OVER () AS unsupported_segments,
+         SUM(n0) OVER () / NULLIF(SUM(d0) OVER (), 0) AS baseline_overall_rate,
+         SUM(n1) OVER () / NULLIF(SUM(d1) OVER (), 0) AS current_overall_rate
+  FROM grouped
+), effects AS (
+  SELECT *, CASE WHEN unsupported_segments = 0 THEN (w0 + w1) / 2.0 * (r1 - r0) END AS within_effect,
+         CASE WHEN unsupported_segments = 0 THEN (r0 + r1) / 2.0 * (w1 - w0) END AS mix_effect
+  FROM rates
+)
+SELECT *, SUM(within_effect) OVER () AS total_within_effect,
+       SUM(mix_effect) OVER () AS total_mix_effect,
+       current_overall_rate - baseline_overall_rate AS overall_rate_change,
+       current_overall_rate - baseline_overall_rate
+         - SUM(within_effect + mix_effect) OVER () AS reconciliation_residual
+FROM effects
+ORDER BY segment NULLS LAST;
+```
+
+## 图表表达
+
+```gpt-vis
+{
+  "type": "waterfall",
+  "axisYTitle": "转化率（%）；变动为百分点",
+  "data": [
+    {"category": "基准转化率", "value": 28},
+    {"category": "组内表现", "value": 2.18},
+    {"category": "群体构成", "value": -10.88},
+    {"category": "当前转化率", "isTotal": true}
+  ]
+}
+```
+瀑布起点 `baseline_overall_rate × 100` 为百分比水平；两步 `total_within_effect`、`total_mix_effect` 乘 100 为百分点，末行总计无 `value`，与 `current_overall_rate` 和残差对账。分层不足时画总体比率和覆盖。
+
+## 解读
+
+独立核对分子、分母、两期权重和及容差内残差。检查组定义是否稳定。总体与组内方向相反时，优先查看各组权重。
+
+## 限制
+
+分组方式会改变分配。限制到共同人群时说明覆盖和对局结论的影响。
+
+## 后续分析
+
+分别找影响组内项和结构项的分组。必要时查[辛普森悖论](../association/simpsons-paradox.md)与[新增、流失和存续](entry-exit-decomposition.md)。

@@ -1,0 +1,2 @@
+[console_scripts]
+harbor-terminus = harbor_terminus.__main__:main

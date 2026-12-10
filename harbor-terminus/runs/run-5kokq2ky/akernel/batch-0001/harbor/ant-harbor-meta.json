@@ -1,0 +1,18 @@
+{
+  "job_id": "01a25b06-aa73-77b5-8d87-736783f411ce",
+  "job_status": "COMPLETED",
+  "trials": [
+    {
+      "trial_id": 30266153,
+      "task": "000001-11-global-population",
+      "agent": "terminus-2#0",
+      "attempt_index": 0,
+      "status": "COMPLETED",
+      "downloaded": true
+    }
+  ],
+  "completedCount": 0,
+  "failedCount": 0,
+  "cancelledCount": 0,
+  "totalTrials": 0
+}

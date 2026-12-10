@@ -1,0 +1,34 @@
+{
+  "version": "ant-harbor",
+  "jobId": "01a25af6-7edc-7592-ba22-e48bb73cbc1f",
+  "jobType": "DYNAMIC",
+  "createdAt": "2026-12-09T13:20:33Z",
+  "maxRetries": 0,
+  "nAttempts": 1,
+  "nConcurrentTrials": 1,
+  "agents": [
+    {
+      "name": "terminus-2",
+      "model_name": "DeepSeek-V4-Flash",
+      "route": "custom",
+      "base_url": "https://antchat.alipay.com/v1",
+      "kwargs": {
+        "max_turns": 50,
+        "record_terminal_session": false
+      }
+    }
+  ],
+  "modelRoutes": {},
+  "environment": {
+    "backend": "akernel",
+    "force_build": false,
+    "override_memory_mb": 8192,
+    "override_storage_mb": 20480
+  },
+  "verifier": {
+    "disable": true
+  },
+  "timeoutConfig": {
+    "timeout_multiplier": 1.0
+  }
+}

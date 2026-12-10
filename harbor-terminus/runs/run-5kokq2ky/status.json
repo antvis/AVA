@@ -1,0 +1,33 @@
+{
+  "backend": "akernel",
+  "concurrency": 1,
+  "capacity": 1,
+  "counts": {
+    "executed": 1
+  },
+  "jobs": [
+    {
+      "batch": 1,
+      "status": "COMPLETED",
+      "trials": 1,
+      "directory": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-5kokq2ky/akernel/batch-0001/harbor",
+      "job_id": "01a25b06-aa73-77b5-8d87-736783f411ce",
+      "url": "https://rl.antgroup-inc.cn/share/harbor?payload=eyJqdGkiOiIwMWEyNWIwNi1hYTgzLTc2NTctOWYxNC03ZTQ3NDAzMmIwOGMiLCJqb2JJZCI6IjAxYTI1YjA2LWFhNzMtNzdiNS04ZDg3LTczNjc4M2Y0MTFjZSIsInRyaWFsSWQiOm51bGwsInRlbmFudElkIjoiMzciLCJzcGFjZUlkIjoiMTAiLCJsZXZlbCI6IkpPQiIsImlhdCI6MTc5NjgyMzQ5MywiZXhwIjowfQ&sig=1a4c67ff3b0eef60ee3ebb24ec3d4c45a4c53a9418372e01d24161119b4fb11a",
+      "exit_code": 0
+    }
+  ],
+  "trials": [
+    {
+      "trial": "with-skill/population/11-global-population",
+      "status": "executed",
+      "remote": {
+        "batch": 1,
+        "status": "COMPLETED",
+        "downloaded": true,
+        "trial_id": 30266153,
+        "directory": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-5kokq2ky/akernel/batch-0001/harbor/000001-11-global-population__6AZ4KCa"
+      },
+      "result": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-5kokq2ky/with-skill/population/11-global-population/result.json"
+    }
+  ]
+}

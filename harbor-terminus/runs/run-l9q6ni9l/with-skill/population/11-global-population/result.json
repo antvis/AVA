@@ -1,0 +1,16 @@
+{
+  "dataset": "population",
+  "task": "11-global-population",
+  "variant": "with-skill",
+  "agent_model": "DeepSeek-V4-Flash",
+  "backend": "akernel",
+  "remote": {
+    "job_id": null,
+    "batch": 1,
+    "status": "QUEUED",
+    "downloaded": false
+  },
+  "status": "error",
+  "stage": "terminus",
+  "error": "Trial status QUEUED, downloaded=False. See /Users/banxuan/Documents/AVA/harbor-terminus/runs/run-l9q6ni9l/akernel/batch-0001/ant-harbor.log."
+}

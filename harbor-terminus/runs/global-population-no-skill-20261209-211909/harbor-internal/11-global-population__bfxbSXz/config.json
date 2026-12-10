@@ -1,0 +1,73 @@
+{
+  "execution_id": "exec_c2656c7e-35ac-45fe-9151-9bf9e9491f96",
+  "execution_epoch": 1,
+  "trial_id": 30259282,
+  "task": {
+    "task_url": "oss://antsys-arise-platform-prod/harbor-task-packages/7a216f69b38a7f235a6746c8f0bd2aed3885307388c4802221606d9eadffdd70.tar.gz",
+    "name": "harbor-terminus-research-cases/11-global-population"
+  },
+  "agent": {
+    "name": "terminus-2",
+    "model_name": "GLM-5.2",
+    "route": "custom",
+    "base_url": "https://antchat.alipay.com/v1",
+    "override_timeout_sec": null,
+    "override_setup_timeout_sec": null,
+    "setup_timeout_sec": null,
+    "load_trajectory": null,
+    "resume_trajectory": false,
+    "env": {},
+    "kwargs": {
+      "record_terminal_session": false,
+      "max_turns": 50
+    },
+    "model_param_overrides": [],
+    "custom": null,
+    "acp": null,
+    "mcp_servers": [],
+    "use_route": null,
+    "trial_agent_name": "terminus-2#1"
+  },
+  "output": {
+    "oss_path": "oss://antsys-arise-platform-prod/jobs/01a25af6-a725-7638-9b90-7f43f6ccc3ee/exec_c2656c7e-35ac-45fe-9151-9bf9e9491f96/",
+    "oss_endpoint": "cn-shanghai-ant-internal.oss-alipay.aliyuncs.com",
+    "oss_mist_id": "ram_manual_ariseplatform_ariseplatform_oss_prod"
+  },
+  "timeout_multiplier": 1.0,
+  "agent_timeout_multiplier": null,
+  "verifier_timeout_multiplier": null,
+  "agent_setup_timeout_multiplier": null,
+  "environment_build_timeout_multiplier": null,
+  "environment": {
+    "backend": "akernel",
+    "force_build": false,
+    "override_cpus": null,
+    "override_memory_mb": 8192,
+    "minimum_cpus": null,
+    "minimum_memory_mb": null,
+    "override_storage_mb": 20480,
+    "override_gpus": null,
+    "env": {},
+    "kwargs": {}
+  },
+  "verifier": {
+    "route": null,
+    "model_name": null,
+    "use_route": null,
+    "override_timeout_sec": null,
+    "max_timeout_sec": null,
+    "env": {},
+    "kwargs": {},
+    "model_param_overrides": [],
+    "disable": true
+  },
+  "model_routes": {},
+  "artifacts": [
+    "/app/report.html"
+  ],
+  "job_id": "01a25af6-a725-7638-9b90-7f43f6ccc3ee",
+  "octo_task_id": null,
+  "extra_body": null,
+  "build_tracking": false,
+  "prebuilt_image": null
+}

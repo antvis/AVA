@@ -1,0 +1,21 @@
+{
+  "dataset": "population",
+  "task": "11-global-population",
+  "variant": "with-skill",
+  "agent_model": "DeepSeek-V4-Flash",
+  "backend": "akernel",
+  "remote": {
+    "job_id": "01a25b06-aa73-77b5-8d87-736783f411ce",
+    "batch": 1,
+    "status": "COMPLETED",
+    "downloaded": true,
+    "trial_id": 30266153,
+    "directory": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-5kokq2ky/akernel/batch-0001/harbor/000001-11-global-population__6AZ4KCa"
+  },
+  "ava_report": {
+    "queries": 5,
+    "sections": 4,
+    "charts": 4
+  },
+  "status": "executed"
+}

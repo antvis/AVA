@@ -1,0 +1,407 @@
+{
+  "id": "546b7ed8-ed30-4d4b-a767-2c5a9fcf2310",
+  "task_name": "harbor-terminus-research-cases/11-global-population",
+  "trial_name": "exec_e9054af3-4648-4a08-8d1f-064a27624cc9",
+  "trial_uri": "file:///home/admin/aforge-execute/exec_e9054af3-4648-4a08-8d1f-064a27624cc9/jobs/exec_e9054af3-4648-4a08-8d1f-064a27624cc9",
+  "task_id": {
+    "path": "/home/admin/aforge-execute/exec_e9054af3-4648-4a08-8d1f-064a27624cc9/downloaded_task/unpacked/000001-11-global-population"
+  },
+  "source": null,
+  "task_checksum": "000e22e68b2b851f7cf28ba547faf3d4551420776b94224153979192bdf574eb",
+  "config": {
+    "task": {
+      "path": "/home/admin/aforge-execute/exec_e9054af3-4648-4a08-8d1f-064a27624cc9/downloaded_task/unpacked/000001-11-global-population",
+      "overwrite": false
+    },
+    "trial_name": "exec_e9054af3-4648-4a08-8d1f-064a27624cc9",
+    "trials_dir": "/home/admin/aforge-execute/exec_e9054af3-4648-4a08-8d1f-064a27624cc9/jobs",
+    "install_only": false,
+    "timeout_multiplier": 1.0,
+    "environment_build_timeout_multiplier": 7.0,
+    "agent": {
+      "import_path": "aforge.agents.terminus_2:PreinstalledTerminus2",
+      "model_name": "DeepSeek-V4-Flash",
+      "skills": [],
+      "resume_trajectory": false,
+      "extra_allowed_hosts": [],
+      "kwargs": {
+        "max_turns": 100,
+        "record_terminal_session": false,
+        "model_route": {
+          "route": "custom",
+          "model": "DeepSeek-V4-Flash",
+          "base_url": "https://antchat.alipay.com/v1",
+          "anthropic_api_key": "rAX6****nsY2",
+          "openai_api_key": "rAX6****nsY2",
+          "octo_base_url": "http://antalchemy-antvip.global.alipay.com",
+          "theta_base_url": "http://llmpivotbase-antvip.prod.global.alipay.com",
+          "agent_name": "terminus-2",
+          "seed_id": "",
+          "trial_id": "30260227",
+          "job_id": "01a25afd-370c-7571-af06-45818762aaf6",
+          "octo_task_id": "",
+          "sofa_trace_id": "0b24d96617968228764857526870",
+          "sofa_rpc_id": "0",
+          "param_overrides": [],
+          "capture_oss_target": {
+            "bucket": "antsys-arise-platform-prod",
+            "key_prefix": "jobs/01a25afd-370c-7571-af06-45818762aaf6/exec_e9054af3-4648-4a08-8d1f-064a27624cc9/",
+            "endpoints": [
+              "cn-shanghai-ant-internal.oss-alipay.aliyuncs.com",
+              "cn-shanghai-ant-office.oss-alipay.aliyuncs.com"
+            ],
+            "region": "cn-shanghai",
+            "part_size_bytes": 16777216,
+            "max_in_flight_parts": 2,
+            "backpressure_timeout_sec": 45.0
+          }
+        }
+      },
+      "mcp_servers": []
+    },
+    "environment": {
+      "import_path": "aforge.runtime.environment:AKernelEnvironment",
+      "force_build": false,
+      "delete": true,
+      "cpu_enforcement_policy": "auto",
+      "memory_enforcement_policy": "auto",
+      "override_memory_mb": 8192,
+      "override_storage_mb": 20480,
+      "extra_docker_compose": [],
+      "kwargs": {
+        "command_timeout_sec": 660,
+        "agent_setup_details": {
+          "agent": {
+            "name": "terminus-2",
+            "version": null,
+            "version_source": "code_pin"
+          },
+          "nix": {
+            "enabled": true,
+            "attempted": true,
+            "mounted": true,
+            "selected": true,
+            "stages": [
+              {
+                "stage": "package_resolve",
+                "status": "succeeded"
+              },
+              {
+                "stage": "sandbox_create",
+                "status": "succeeded"
+              },
+              {
+                "stage": "nix_store_activation",
+                "status": "succeeded"
+              }
+            ]
+          },
+          "fallback": {
+            "used": false,
+            "from_stage": null,
+            "reason_code": null,
+            "target": "oss",
+            "secondary_target": "npm"
+          },
+          "final_install_source": null
+        },
+        "nix_enabled": true,
+        "nix_packages": [
+          {
+            "package": "tmux",
+            "version": "3.7c",
+            "image": "xbox-acr-5-registry-vpc.ap-southeast-3.cr.aliyuncs.com/akernel/harbor@sha256:436e9734e5749cf6163b74bbb1954d87edc5f2a76ec7528d067b8318fef343e1"
+          }
+        ],
+        "model_proxy_enabled": true
+      },
+      "extra_allowed_hosts": []
+    },
+    "verifier": {
+      "disable": true
+    },
+    "artifacts": [
+      "/app/report.html"
+    ],
+    "extra_instruction_paths": [],
+    "extra_instructions": []
+  },
+  "agent_info": {
+    "name": "terminus-2",
+    "version": "2.0.0",
+    "model_info": {
+      "name": "DeepSeek-V4-Flash",
+      "provider": "openai"
+    }
+  },
+  "agent_result": {
+    "n_input_tokens": 1809128,
+    "n_cache_tokens": 1665536,
+    "n_output_tokens": 36775,
+    "rollout_details": [],
+    "metadata": {
+      "n_episodes": 40,
+      "api_request_times_msec": [
+        2902.932643890381,
+        2309.753179550171,
+        1147.2010612487793,
+        1904.987096786499,
+        2508.3110332489014,
+        1776.170015335083,
+        2570.861577987671,
+        1842.9479598999023,
+        2789.785385131836,
+        3371.015787124634,
+        4313.557386398315,
+        4979.279518127441,
+        2324.0907192230225,
+        2526.761293411255,
+        3898.5795974731445,
+        3563.6301040649414,
+        3850.647449493408,
+        2893.2976722717285,
+        2830.9781551361084,
+        5375.745058059692,
+        4046.5304851531982,
+        52203.82380485535,
+        4760.691404342651,
+        2059.677839279175,
+        5525.064706802368,
+        52297.02401161194,
+        29155.055284500122,
+        1573.2944011688232,
+        3527.474880218506,
+        6243.66021156311,
+        3810.356855392456,
+        3162.1201038360596,
+        3938.380241394043,
+        2077.6467323303223,
+        35067.29459762573,
+        2068.6862468719482,
+        3061.115503311157,
+        1996.6216087341309,
+        3741.786241531372,
+        1952.6393413543701
+      ],
+      "summarization_count": 0,
+      "aforge_usage_source": "model_proxy_capture",
+      "aforge_usage_complete": true,
+      "aforge_model_usage": [
+        {
+          "model": "DeepSeek-V4-Flash",
+          "role": "agent",
+          "n_input_tokens": 1809128,
+          "n_cache_tokens": 1665536,
+          "n_output_tokens": 36775,
+          "cost_usd": null,
+          "usage_complete": true,
+          "cost_complete": false,
+          "aforge_usage_normalized": {
+            "version": 1,
+            "n_input_tokens": 1809128,
+            "n_cache_tokens": 1665536,
+            "n_output_tokens": 36775,
+            "usage_complete": true
+          },
+          "cost_source": null,
+          "pricing_version": null
+        }
+      ],
+      "aforge_usage_normalized": {
+        "version": 1,
+        "n_input_tokens": 1809128,
+        "n_cache_tokens": 1665536,
+        "n_output_tokens": 36775,
+        "usage_complete": true
+      },
+      "aforge_cost_source": "unavailable",
+      "aforge_cost_complete": false,
+      "aforge_request_count": 40
+    }
+  },
+  "verifier_result": null,
+  "verifier_environment_mode": "shared",
+  "exception_info": null,
+  "started_at": "2026-12-09T13:27:56.803697Z",
+  "finished_at": "2026-12-09T13:35:09.617465Z",
+  "environment_setup": {
+    "started_at": "2026-12-09T13:27:56.813740Z",
+    "finished_at": "2026-12-09T13:28:06.329087Z"
+  },
+  "agent_setup": {
+    "started_at": "2026-12-09T13:28:06.335441Z",
+    "finished_at": "2026-12-09T13:28:08.889958Z"
+  },
+  "agent_execution": {
+    "started_at": "2026-12-09T13:28:08.892586Z",
+    "finished_at": "2026-12-09T13:34:55.257343Z"
+  },
+  "verifier": null,
+  "step_results": null,
+  "agent_setup_details": {
+    "agent": {
+      "name": "terminus-2",
+      "version": null,
+      "version_source": "code_pin"
+    },
+    "nix": {
+      "enabled": true,
+      "attempted": true,
+      "mounted": true,
+      "selected": true,
+      "stages": [
+        {
+          "stage": "package_resolve",
+          "status": "succeeded"
+        },
+        {
+          "stage": "sandbox_create",
+          "status": "succeeded"
+        },
+        {
+          "stage": "nix_store_activation",
+          "status": "succeeded"
+        }
+      ]
+    },
+    "fallback": {
+      "used": false,
+      "from_stage": null,
+      "reason_code": null,
+      "target": "oss",
+      "secondary_target": "npm"
+    },
+    "final_install_source": null
+  },
+  "call_metrics": {
+    "version": 1,
+    "scope": "agent",
+    "metrics": {
+      "llm_call_count": {
+        "value": 40,
+        "quality": "PARTIAL"
+      },
+      "tool_call_count": {
+        "value": 75,
+        "quality": "PARTIAL"
+      },
+      "llm_wall_us": {
+        "value": 281255000,
+        "quality": "PARTIAL"
+      }
+    },
+    "tools_by_name": {
+      "quality": "PARTIAL",
+      "items": [
+        {
+          "name": "bash_command",
+          "call_count": 73,
+          "wall_us": null,
+          "cumulative_us": null,
+          "timing_quality": "NOT_COLLECTED"
+        },
+        {
+          "name": "mark_task_complete",
+          "call_count": 2,
+          "wall_us": null,
+          "cumulative_us": null,
+          "timing_quality": "NOT_COLLECTED"
+        }
+      ]
+    },
+    "sources": {
+      "llm": "model-proxy",
+      "tool": "atif"
+    }
+  },
+  "metric_collection": {
+    "version": 1,
+    "metrics": {
+      "input_tokens": {
+        "quality": "COMPLETE",
+        "source": "model_proxy_capture",
+        "coverage": "FULL"
+      },
+      "cached_tokens": {
+        "quality": "COMPLETE",
+        "source": "model_proxy_capture",
+        "coverage": "FULL"
+      },
+      "output_tokens": {
+        "quality": "COMPLETE",
+        "source": "model_proxy_capture",
+        "coverage": "FULL"
+      },
+      "llm_call_count": {
+        "quality": "PARTIAL",
+        "source": "model-proxy",
+        "coverage": "UNKNOWN",
+        "reason": "COVERAGE_UNKNOWN",
+        "basis": "proxy_request"
+      },
+      "tool_call_count": {
+        "quality": "PARTIAL",
+        "source": "atif",
+        "coverage": "UNKNOWN",
+        "reason": "COVERAGE_UNKNOWN",
+        "basis": "agent_call"
+      },
+      "llm_wall_us": {
+        "quality": "PARTIAL",
+        "source": "model-proxy",
+        "coverage": "UNKNOWN",
+        "reason": "COVERAGE_UNKNOWN",
+        "basis": "proxy_request"
+      },
+      "tool_wall_us": {
+        "quality": "NOT_COLLECTED",
+        "source": "atif",
+        "coverage": "UNKNOWN",
+        "reason": "COVERAGE_UNKNOWN",
+        "basis": "agent_call"
+      },
+      "llm_only_us": {
+        "quality": "NOT_COLLECTED",
+        "source": "unavailable",
+        "coverage": "UNKNOWN",
+        "reason": "TIMING_NOT_COMPARABLE"
+      },
+      "tool_only_us": {
+        "quality": "NOT_COLLECTED",
+        "source": "unavailable",
+        "coverage": "UNKNOWN",
+        "reason": "TIMING_NOT_COMPARABLE"
+      },
+      "llm_tool_overlap_us": {
+        "quality": "NOT_COLLECTED",
+        "source": "unavailable",
+        "coverage": "UNKNOWN",
+        "reason": "TIMING_NOT_COMPARABLE"
+      }
+    }
+  },
+  "evaluation_metrics": {
+    "version": 1,
+    "execution_id": "exec_e9054af3-4648-4a08-8d1f-064a27624cc9",
+    "epoch": 1,
+    "terminal_state": "COMPLETED",
+    "overall": null,
+    "passed": null,
+    "execution_e2e_us": 433151241,
+    "instruction_char_count": 12669,
+    "score_quality": "NOT_COLLECTED",
+    "trajectory_step_count": 41,
+    "usage_quality": "COMPLETE",
+    "timing_quality": {
+      "environment_setup": "COMPLETE",
+      "agent_setup": "COMPLETE",
+      "agent_execution": "COMPLETE",
+      "verifier": "NOT_COLLECTED",
+      "execution_e2e_us": "COMPLETE"
+    },
+    "call_quality": "PARTIAL"
+  },
+  "sandbox": {
+    "sandbox_name": "akernel-harbor-18748f20e3a2"
+  }
+}

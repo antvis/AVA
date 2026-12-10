@@ -1,0 +1,26 @@
+{
+  "capabilities": {
+    "cidr_allowlist": true,
+    "create_time": true,
+    "dynamic_update": true,
+    "port_rules": false
+  },
+  "compiler_version": "3",
+  "effective_policy": {
+    "network_mode": "public"
+  },
+  "ignored_inputs": [],
+  "job_policy": {},
+  "network_stack": "netstack",
+  "policy_hash": "sha256:71c815b7344ad64fdca843ea7afbb4f0da3b08305c22d5466aa6a9725dd27709",
+  "preparation_pending": false,
+  "requested_policy": {
+    "network_mode": "public"
+  },
+  "runtime": "runsc",
+  "schema_version": 1,
+  "task_policy": {
+    "allowed_hosts": [],
+    "network_mode": "public"
+  }
+}

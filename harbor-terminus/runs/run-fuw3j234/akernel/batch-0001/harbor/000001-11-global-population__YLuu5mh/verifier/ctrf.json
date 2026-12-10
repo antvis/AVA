@@ -1,0 +1,22 @@
+{
+  "results": {
+    "tool": {
+      "name": "aforge-verifier"
+    },
+    "summary": {
+      "tests": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "pending": 0,
+      "other": 0
+    },
+    "tests": [
+      {
+        "name": "verifier",
+        "status": "failed",
+        "duration": 0
+      }
+    ]
+  }
+}

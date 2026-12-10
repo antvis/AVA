@@ -1,0 +1,31 @@
+{
+  "job_id": "01a25af5-c851-72d1-8f02-5c69e8301570",
+  "job_status": "CANCELLED",
+  "trials": [
+    {
+      "trial_id": 30259135,
+      "task": "11-global-population",
+      "agent": "terminus-2#0",
+      "attempt_index": 0,
+      "status": "FAILED",
+      "downloaded": false
+    },
+    {
+      "trial_id": 30259136,
+      "task": "11-global-population",
+      "agent": "terminus-2#1",
+      "attempt_index": 0,
+      "status": "RUNNING",
+      "downloaded": false
+    },
+    {
+      "trial_id": 30259137,
+      "task": "11-global-population",
+      "agent": "terminus-2#2",
+      "attempt_index": 0,
+      "status": "RUNNING",
+      "downloaded": false
+    }
+  ],
+  "cancel_reason": "signal 2"
+}

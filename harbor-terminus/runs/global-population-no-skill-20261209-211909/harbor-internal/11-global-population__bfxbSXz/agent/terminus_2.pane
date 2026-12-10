@@ -1,0 +1,1683 @@
+[?2004hroot@akernel:/app# ls -la /app/input
+[?2004ltotal 531
+drwxr-xr-x 1 root root   4096 Dec  9 13:20 .
+drwxr-xr-x 1 root root   4096 Dec  9 13:20 ..
+-rw-r--r-- 1 root root    505 Dec  9 13:20 README.md
+-rw-r--r-- 1 root root 534916 Dec  9 13:20 population.csv
+[?2004hroot@akernel:/app# sed -n '1,200p' /app/input/README.md
+[?2004l# 全球人口数据说明
+
+`population.csv` 为长表，覆盖 1960–2024 年。以 `Country Code` 和 `Year` 为联合键。
+
+| 字段 | 含义 |
+| --- | --- |
+| `Country Name` | 经济体或汇总分组名称 |
+| `Country Code` | 世界银行经济体或分组代码 |
+| `Year` | 观测年份 |
+| `Value` | 年中人口估计值，单位为人 |
+
+表中同时有经济体明细、世界总计、地理区域、收入组和其他汇总。部分汇总相互重叠，部分经济体缺少早期观测。
+[?2004hroot@akernel:/app# head -5 /app/input/population.csv
+[?2004lCountry Name,Country Code,Year,Value
+Aruba,ABW,1960,54922
+Aruba,ABW,1961,55578
+Aruba,ABW,1962,56320
+Aruba,ABW,1963,57002
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import pandas as pd
+[?2004l[?2004h> pd.set_option('display.max_rows', 200)
+[?2004l[?2004h> pd.set_option('display.max_colwidth', 80)
+[?2004l[?2004h> df=pd.read_csv('/app/input/population.csv')
+[?2004l[?2004h> print(df.shape)
+[?2004l[?2004h> print(df['Year'].min(), df['Year'].max())
+[?2004l[?2004h> print(df.isna().sum())
+[?2004l[?2004h> print('\\nUnique codes with World/region/income names:')
+[?2004l[?2004h> for name in ['World','East Asia & Pacific','South Asia','Europe & Central Asia','Sub-Saharan Africa','Middle East & North Africa','Latin America & the Caribbeaan','North America','European Union','High income','Upper middle income','Lower middle income','Low income','OECD members']:
+[?2004l[?2004h>     sub=df[df['Country Name'].astype(str).str.contains(name,case=False,regex=False)]
+[?2004l[?2004h>     if not sub.empty:
+[?2004l[?2004h>         print(sub[['Country Name','Country Code']].drop_duplicates().to_string(index=False))
+[?2004l[?2004h> print('\\nRows by Country Code sample top 20 by row count:')
+[?2004l[?2004h> print(df.groupby(['Country Name','Country Code']).size().sort_values().head(20).to_string())
+[?2004l[?2004h> print('\\nAll codes/names with World in name:')
+[?2004l[?2004h> print(df[df['Country Name'].astype(str).str.contains('World',case=False,regex=False)][['Country Name','Country Code']].drop_duplicates().to_string(index=False)))
+[?2004l[?2004h> print('\\nChina/India:')
+[?2004l[?2004h> print(df[df['Country Name'].isin(['China','India'])][['Country Name','Country Code','Year','Value']].to_string(index=False))
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'pandas'
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv, collections
+[?2004l[?2004h> rows=[]
+[?2004l[?2004h> with open('/app/input/population.csv', newline='') as f:
+[?2004l[?2004h>     r=csv.DictReader(f)
+[?2004l[?2004h>     for row in r:
+[?2004l[?2004h>         rows.append(row)
+[?2004l[?2004h> print('rows', len(rows))
+[?2004l[?2004h> years=set(int(r['Year']) for r in rows)
+[?2004l[?2004h> print('year range', min(years), max(years))
+[?2004l[?2004h> missing=collections.Counter(k for r in rows for k,v in r.items() if v=='' or v is None)
+[?2004l[?2004h> print('missing', missing)
+[?2004l[?2004h> by_code=collections.defaultdict(list)
+[?2004l[?2004h> for r in rows:
+[?2004l[?2004h>     by_code[(r['Country Name'], r['Country Code'])].append(int(r['Year']))
+[?2004l[?2004h> print('unique name/code', len(by_code))
+[?2004l[?2004h> print('\\nAggregate-like names:')
+[?2004l[?2004h> keywords=['World','East Asia','South Asia','Europe','Africa','Middle East','Latin America','North America','income','European Union','OECD','Asia','Union','Carribbean','Pacific']
+[?2004l[?2004h> for (name,code),ys in sorted(by_code.items()):
+[?2004l[?2004h>     if any(k.lower() in name.lower() for k in keywords):
+[?2004l[?2004h>         print(f'{code:8s} {name:60s} years={min(ys)}-{max(ys)} n={len(ys)}')
+[?2004l[?2004h> print('\\nChina/India yearly:')
+[?2004l[?2004h> for r in rows:
+[?2004l[?2004h>     if r['Country Name'] in ('China','India'):
+[?2004l[?2004h>         print(r['Country Name'], r['Country Code'], r['Year'], r['Value'])
+[?2004l[?2004h> print('\\nIndia - China difference (India minus China):')
+[?2004l[?2004h> china={int(r['Year']):int(r['Value']) for r in rows if r['Country Name']=='China'}
+[?2004l[?2004h> india={int(r['Year']):int(r['Value']) for r in rows if r['Country Name']=='India'}
+[?2004l[?2004h> for y in sorted(set(china)&set(india)):
+[?2004l[?2004h>     diff=india[y]-china[y]
+[?2004l[?2004h>     if diff>=0 and min(0,diff)==0:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     print(y, china[y], india[y], diff, 'India>=China' if diff>=0 else 'China>India')
+[?2004l[?2004h> PY
+[?2004lrows 17195
+year range 1960 2024
+missing Counter()
+unique name/code 265
+\nAggregate-like names:
+AFE      Africa Eastern and Southern                                  years=1960-2024 n=65
+AFW      Africa Western and Central                                   years=1960-2024 n=65
+ARB      Arab World                                                   years=1960-2024 n=65
+CSS      Caribbean small states                                       years=1960-2024 n=65
+CAF      Central African Republic                                     years=1960-2024 n=65
+CEB      Central Europe and the Baltics                               years=1960-2024 n=65
+EAS      East Asia & Pacific                                          years=1960-2024 n=65
+TEA      East Asia & Pacific (IDA & IBRD countries)                   years=1960-2024 n=65
+EAP      East Asia & Pacific (excluding high income)                  years=1960-2024 n=65
+ECS      Europe & Central Asia                                        years=1960-2024 n=65
+TEC      Europe & Central Asia (IDA & IBRD countries)                 years=1960-2024 n=65
+ECA      Europe & Central Asia (excluding high income)                years=1960-2024 n=65
+EUU      European Union                                               years=1960-2024 n=65
+HIC      High income                                                  years=1960-2024 n=65
+LCN      Latin America & Caribbean                                    years=1960-2024 n=65
+LAC      Latin America & Caribbean (excluding high income)            years=1960-2024 n=65
+TLA      Latin America & the Caribbean (IDA & IBRD countries)         years=1960-2024 n=65
+LMY      Low & middle income                                          years=1960-2024 n=65
+LIC      Low income                                                   years=1960-2024 n=65
+LMC      Lower middle income                                          years=1960-2024 n=65
+MEA      Middle East, North Africa, Afghanistan & Pakistan            years=1960-2024 n=65
+TMN      Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD) years=1960-2024 n=65
+MNA      Middle East, North Africa, Afghanistan & Pakistan (excluding high income) years=1960-2024 n=65
+MIC      Middle income                                                years=1960-2024 n=65
+NAC      North America                                                years=1960-2024 n=65
+OED      OECD members                                                 years=1960-2024 n=65
+PSS      Pacific island small states                                  years=1960-2024 n=65
+ZAF      South Africa                                                 years=1960-2024 n=65
+SAS      South Asia                                                   years=1960-2024 n=65
+TSA      South Asia (IDA & IBRD)                                      years=1960-2024 n=65
+SSF      Sub-Saharan Africa                                           years=1960-2024 n=65
+TSS      Sub-Saharan Africa (IDA & IBRD countries)                    years=1960-2024 n=65
+SSA      Sub-Saharan Africa (excluding high income)                   years=1960-2024 n=65
+UMC      Upper middle income                                          years=1960-2024 n=65
+WLD      World                                                        years=1960-2024 n=65
+\nChina/India yearly:
+China CHN 1960 667070000
+China CHN 1961 660330000
+China CHN 1962 665770000
+China CHN 1963 682335000
+China CHN 1964 698355000
+China CHN 1965 715185000
+China CHN 1966 735400000
+China CHN 1967 754550000
+China CHN 1968 774510000
+China CHN 1969 796025000
+China CHN 1970 818315000
+China CHN 1971 841105000
+China CHN 1972 862030000
+China CHN 1973 881940000
+China CHN 1974 900350000
+China CHN 1975 916395000
+China CHN 1976 930685000
+China CHN 1977 943455000
+China CHN 1978 956165000
+China CHN 1979 969005000
+China CHN 1980 981235000
+China CHN 1981 993885000
+China CHN 1982 1008630000
+China CHN 1983 1023310000
+China CHN 1984 1036825000
+China CHN 1985 1051040000
+China CHN 1986 1066790000
+China CHN 1987 1084035000
+China CHN 1988 1101630000
+China CHN 1989 1118650000
+China CHN 1990 1135185000
+China CHN 1991 1150780000
+China CHN 1992 1164970000
+China CHN 1993 1178440000
+China CHN 1994 1191835000
+China CHN 1995 1204855000
+China CHN 1996 1217550000
+China CHN 1997 1230075000
+China CHN 1998 1241935000
+China CHN 1999 1252735000
+China CHN 2000 1262645000
+China CHN 2001 1271850000
+China CHN 2002 1280400000
+China CHN 2003 1288400000
+China CHN 2004 1296075000
+China CHN 2005 1303720000
+China CHN 2006 1311020000
+China CHN 2007 1317885000
+China CHN 2008 1324655000
+China CHN 2009 1331260000
+China CHN 2010 1337705000
+China CHN 2011 1345035000
+China CHN 2012 1354190000
+China CHN 2013 1363240000
+China CHN 2014 1371860000
+China CHN 2015 1379860000
+China CHN 2016 1387790000
+China CHN 2017 1396215000
+China CHN 2018 1402760000
+China CHN 2019 1407745000
+China CHN 2020 1411100000
+China CHN 2021 1412360000
+China CHN 2022 1412175000
+China CHN 2023 1410710000
+China CHN 2024 1408975000
+India IND 1960 435990338
+India IND 1961 446564729
+India IND 1962 457283090
+India IND 1963 468138575
+India IND 1964 479229598
+India IND 1965 490140146
+India IND 1966 500740247
+India IND 1967 511606372
+India IND 1968 522716889
+India IND 1969 533880544
+India IND 1970 545864268
+India IND 1971 558096387
+India IND 1972 570482142
+India IND 1973 583465598
+India IND 1974 597041391
+India IND 1975 611309535
+India IND 1976 625861883
+India IND 1977 640801103
+India IND 1978 655728229
+India IND 1979 671155747
+India IND 1980 687354025
+India IND 1981 703696250
+India IND 1982 720313473
+India IND 1983 737372681
+India IND 1984 754875449
+India IND 1985 772647793
+India IND 1986 790689978
+India IND 1987 808931270
+India IND 1988 827342990
+India IND 1989 846039529
+India IND 1990 864972221
+India IND 1991 883927600
+India IND 1992 902957070
+India IND 1993 922118387
+India IND 1994 941163767
+India IND 1995 960301044
+India IND 1996 979678458
+India IND 1997 999133762
+India IND 1998 1018665080
+India IND 1999 1038225823
+India IND 2000 1057922733
+India IND 2001 1077898575
+India IND 2002 1097600380
+India IND 2003 1116803006
+India IND 2004 1135991513
+India IND 2005 1154676322
+India IND 2006 1172878890
+India IND 2007 1190676021
+India IND 2008 1207930964
+India IND 2009 1225524753
+India IND 2010 1243481564
+India IND 2011 1261224954
+India IND 2012 1278674502
+India IND 2013 1295829511
+India IND 2014 1312277191
+India IND 2015 1328024498
+India IND 2016 1343944296
+India IND 2017 1359657400
+India IND 2018 1374659064
+India IND 2019 1389030312
+India IND 2020 1402617695
+India IND 2021 1414203896
+India IND 2022 1425423212
+India IND 2023 1438069596
+India IND 2024 1450935791
+\nIndia - China difference (India minus China):
+1960 667070000 435990338 -231079662 China>India
+1961 660330000 446564729 -213765271 China>India
+1962 665770000 457283090 -208486910 China>India
+1963 682335000 468138575 -214196425 China>India
+1964 698355000 479229598 -219125402 China>India
+1965 715185000 490140146 -225044854 China>India
+1966 735400000 500740247 -234659753 China>India
+1967 754550000 511606372 -242943628 China>India
+1968 774510000 522716889 -251793111 China>India
+1969 796025000 533880544 -262144456 China>India
+1970 818315000 545864268 -272450732 China>India
+1971 841105000 558096387 -283008613 China>India
+1972 862030000 570482142 -291547858 China>India
+1973 881940000 583465598 -298474402 China>India
+1974 900350000 597041391 -303308609 China>India
+1975 916395000 611309535 -305085465 China>India
+1976 930685000 625861883 -304823117 China>India
+1977 943455000 640801103 -302653897 China>India
+1978 956165000 655728229 -300436771 China>India
+1979 969005000 671155747 -297849253 China>India
+1980 981235000 687354025 -293880975 China>India
+1981 993885000 703696250 -290188750 China>India
+1982 1008630000 720313473 -288316527 China>India
+1983 1023310000 737372681 -285937319 China>India
+1984 1036825000 754875449 -281949551 China>India
+1985 1051040000 772647793 -278392207 China>India
+1986 1066790000 790689978 -276100022 China>India
+1987 1084035000 808931270 -275103730 China>India
+1988 1101630000 827342990 -274287010 China>India
+1989 1118650000 846039529 -272610471 China>India
+1990 1135185000 864972221 -270212779 China>India
+1991 1150780000 883927600 -266852400 China>India
+1992 1164970000 902957070 -262012930 China>India
+1993 1178440000 922118387 -256321613 China>India
+1994 1191835000 941163767 -250671233 China>India
+1995 1204855000 960301044 -244553956 China>India
+1996 1217550000 979678458 -237871542 China>India
+1997 1230075000 999133762 -230941238 China>India
+1998 1241935000 1018665080 -223269920 China>India
+1999 1252735000 1038225823 -214509177 China>India
+2000 1262645000 1057922733 -204722267 China>India
+2001 1271850000 1077898575 -193951425 China>India
+2002 1280400000 1097600380 -182799620 China>India
+2003 1288400000 1116803006 -171596994 China>India
+2004 1296075000 1135991513 -160083487 China>India
+2005 1303720000 1154676322 -149043678 China>India
+2006 1311020000 1172878890 -138141110 China>India
+2007 1317885000 1190676021 -127208979 China>India
+2008 1324655000 1207930964 -116724036 China>India
+2009 1331260000 1225524753 -105735247 China>India
+2010 1337705000 1243481564 -94223436 China>India
+2011 1345035000 1261224954 -83810046 China>India
+2012 1354190000 1278674502 -75515498 China>India
+2013 1363240000 1295829511 -67410489 China>India
+2014 1371860000 1312277191 -59582809 China>India
+2015 1379860000 1328024498 -51835502 China>India
+2016 1387790000 1343944296 -43845704 China>India
+2017 1396215000 1359657400 -36557600 China>India
+2018 1402760000 1374659064 -28100936 China>India
+2019 1407745000 1389030312 -18714688 China>India
+2020 1411100000 1402617695 -8482305 China>India
+2021 1412360000 1414203896 1843896 India>=China
+2022 1412175000 1425423212 13248212 India>=China
+2023 1410710000 1438069596 27359596 India>=China
+2024 1408975000 1450935791 41960791 India>=China
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv, collections
+[?2004l[?2004h> rows=[]
+[?2004l[?2004h> with open('/app/input/population.csv', newline='') as f:
+[?2004l[?2004h>     for r in csv.DictReader(f):
+[?2004l[?2004h>         rows.append(r)
+[?2004l[?2004h> print('All Country Name / Country Code:')
+[?2004l[?2004h> for (name,code), ys in sorted({(r['Country Name'], r['Country Code']) for r in rows}):
+[?2004l[?2004h>     print(f'{code:8s} {name}')
+[?2004l[?2004h> print('\\nCheck regional sum vs World:')
+[?2004l[?2004h> regions=['EAS','SAS','ECS','SSF','MEA','LCN','NAC']
+[?2004l[?2004h> years=range(1960,2025)
+[?2004l[?2004h> data={(r['Country Code'],int(r['Year'])):int(r['Value']) for r in rows}
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     w=data.get(('WLD',y),None)
+[?2004l[?2004h>     s=sum(data.get((reg,y),0) for reg in regions)
+[?2004l[?2004h>     print(y, 'World', w, '7 regions sum', s, 'ratio', s/w if w else None)
+[?2004l[?2004h> print('\\nCheck income sum vs World:')
+[?2004l[?2004h> income=['HIC','UMC','LMC','LIC']
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     w=data.get(('WLD',y),None)
+[?2004l[?2004h>     s=sum(data.get((g,y),0) for g in income)
+[?2004l[?2004h>     print(y, 'World', w, 'income sum', s, 'ratio', s/w if w else None)
+[?2004l[?2004h> print('\\nWorld and annual growth:')
+[?2004l[?2004h> world={y:data[('WLD',y)] for y in years}
+[?2004l[?2004h> for y in years:
+[?2004l[?2004h>     g=(world[y]-world[y-1])/world[y-1]*100 if y>1960 else None
+[?2004l[?2004h>     if y in [1960,1970,1980,1990,2000,2010,2020,2024] or y in [2021,2022,2023]:
+[?2004l[?2004h>         print(y, world[y], f'{g:.3f}%' if g is not None else '')
+[?2004l[?2004h> print('\\nDecade/global growth:')
+[?2004l[?2004h> for a,b in [(1960,1970),(1970,1980),(1980,1990),(1990,2000),(2000,2010),(2010,2020),(2020,2024),(1960,2024)]:
+[?2004l[?2004h>     cagr=((world[b]/world[a])**(1/(b-a))-1)*100
+[?2004l[?2004h>     print(f'{a}-{b}: {world[a]} -> {world[b]} +{world[b]-world[a]:,} {((world[b]/world[a]-1)*100):.1f}% CAGR {cagr:.3f}%')
+[?2004l[?2004h> PY
+[?2004lAll Country Name / Country Code:
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+ValueError: too many values to unpack (expected 2)
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv, collections
+[?2004l[?2004h> rows=[]
+[?2004l[?2004h> with open('/app/input/population.csv', newline='') as f:
+[?2004l[?2004h>     for r in csv.DictReader(f):
+[?2004l[?2004h>         rows.append(r)
+[?2004l[?2004h> print('All Country Name / Country Code:')
+[?2004l[?2004h> for name,code in sorted({(r['Country Name'], r['Country Code']) for r in rows}):
+[?2004l[?2004h>     print(f'{code:8s} {name}')
+[?2004l[?2004h> data={(r['Country Code'],int(r['Year'])):int(r['Value']) for r in rows}
+[?2004l[?2004h> years=range(1960,2025)
+[?2004l[?2004h> print('\\nCheck regional sum vs World:')
+[?2004l[?2004h> regions=['EAS','SAS','ECS','SSF','MEA','LCN','NAC']
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     w=data.get(('WLD',y),None)
+[?2004l[?2004h>     s=sum(data.get((reg,y),0) for reg in regions)
+[?2004l[?2004h>     print(y, 'World', w, '7 regions sum', s, 'ratio', round(s/w,4) if w else None)
+[?2004l[?2004h> print('\\nCheck income sum vs World:')
+[?2004l[?2004h> income=['HIC','UMC','LMC','LIC']
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     w=data.get(('WLD',y),None)
+[?2004l[?2004h>     s=sum(data.get((g,y),0) for g in income)
+[?2004l[?2004h>     print(y, 'World', w, 'income sum', s, 'ratio', round(s/w,4) if w else None)
+[?2004l[?2004h> print('\\nWorld and annual growth:')
+[?2004l[?2004h> world={y:data[('WLD',y)] for y in years}
+[?2004l[?2004h> for y in years:
+[?2004l[?2004h>     g=(world[y]-world[y-1])/world[y-1]*100 if y>1960 else None
+[?2004l[?2004h>     if y in [1960,1970,1980,1990,2000,2010,2020,2021,2022,2023,2024]:
+[?2004l[?2004h>         print(y, world[y], f'{g:.3f}%' if g is not None else '')
+[?2004l[?2004h> print('\\nPeriod growth:')
+[?2004l[?2004h> for a,b in [(1960,1970),(1970,1980),(1980,1990),(1990,2000),(2000,2010),(2010,2020),(2020,2024),(1960,2024)]:
+[?2004l[?2004h>     cagr=((world[b]/world[a])**(1/(b-a))-1)*100
+[?2004l[?2004h>     print(f'{a}-{b}: {world[a]} -> {world[b]} +{world[b]-world[a]:,} {((world[b]/world[a]-1)*100):.1f}% CAGR {cagr:.3f}%')
+[?2004l[?2004h> PY
+[?2004lAll Country Name / Country Code:
+AFG      Afghanistan
+AFE      Africa Eastern and Southern
+AFW      Africa Western and Central
+ALB      Albania
+DZA      Algeria
+ASM      American Samoa
+AND      Andorra
+AGO      Angola
+ATG      Antigua and Barbuda
+ARB      Arab World
+ARG      Argentina
+ARM      Armenia
+ABW      Aruba
+AUS      Australia
+AUT      Austria
+AZE      Azerbaijan
+BHS      Bahamas, The
+BHR      Bahrain
+BGD      Bangladesh
+BRB      Barbados
+BLR      Belarus
+BEL      Belgium
+BLZ      Belize
+BEN      Benin
+BMU      Bermuda
+BTN      Bhutan
+BOL      Bolivia
+BIH      Bosnia and Herzegovina
+BWA      Botswana
+BRA      Brazil
+VGB      British Virgin Islands
+BRN      Brunei Darussalam
+BGR      Bulgaria
+BFA      Burkina Faso
+BDI      Burundi
+CPV      Cabo Verde
+KHM      Cambodia
+CMR      Cameroon
+CAN      Canada
+CSS      Caribbean small states
+CYM      Cayman Islands
+CAF      Central African Republic
+CEB      Central Europe and the Baltics
+TCD      Chad
+CHI      Channel Islands
+CHL      Chile
+CHN      China
+COL      Colombia
+COM      Comoros
+COD      Congo, Dem. Rep.
+COG      Congo, Rep.
+CRI      Costa Rica
+CIV      Cote d'Ivoire
+HRV      Croatia
+CUB      Cuba
+CUW      Curacao
+CYP      Cyprus
+CZE      Czechia
+DNK      Denmark
+DJI      Djibouti
+DMA      Dominica
+DOM      Dominican Republic
+EAR      Early-demographic dividend
+EAS      East Asia & Pacific
+TEA      East Asia & Pacific (IDA & IBRD countries)
+EAP      East Asia & Pacific (excluding high income)
+ECU      Ecuador
+EGY      Egypt, Arab Rep.
+SLV      El Salvador
+GNQ      Equatorial Guinea
+ERI      Eritrea
+EST      Estonia
+SWZ      Eswatini
+ETH      Ethiopia
+EMU      Euro area
+ECS      Europe & Central Asia
+TEC      Europe & Central Asia (IDA & IBRD countries)
+ECA      Europe & Central Asia (excluding high income)
+EUU      European Union
+FRO      Faroe Islands
+FJI      Fiji
+FIN      Finland
+FCS      Fragile and conflict affected situations
+FRA      France
+PYF      French Polynesia
+GAB      Gabon
+GMB      Gambia, The
+GEO      Georgia
+DEU      Germany
+GHA      Ghana
+GIB      Gibraltar
+GRC      Greece
+GRL      Greenland
+GRD      Grenada
+GUM      Guam
+GTM      Guatemala
+GIN      Guinea
+GNB      Guinea-Bissau
+GUY      Guyana
+HTI      Haiti
+HPC      Heavily indebted poor countries (HIPC)
+HIC      High income
+HND      Honduras
+HKG      Hong Kong SAR, China
+HUN      Hungary
+IBD      IBRD only
+IBT      IDA & IBRD total
+IDB      IDA blend
+IDX      IDA only
+IDA      IDA total
+ISL      Iceland
+IND      India
+IDN      Indonesia
+IRN      Iran, Islamic Rep.
+IRQ      Iraq
+IRL      Ireland
+IMN      Isle of Man
+ISR      Israel
+ITA      Italy
+JAM      Jamaica
+JPN      Japan
+JOR      Jordan
+KAZ      Kazakhstan
+KEN      Kenya
+KIR      Kiribati
+PRK      Korea, Dem. People's Rep.
+KOR      Korea, Rep.
+XKX      Kosovo
+KWT      Kuwait
+KGZ      Kyrgyz Republic
+LAO      Lao PDR
+LTE      Late-demographic dividend
+LCN      Latin America & Caribbean
+LAC      Latin America & Caribbean (excluding high income)
+TLA      Latin America & the Caribbean (IDA & IBRD countries)
+LVA      Latvia
+LDC      Least developed countries: UN classification
+LBN      Lebanon
+LSO      Lesotho
+LBR      Liberia
+LBY      Libya
+LIE      Liechtenstein
+LTU      Lithuania
+LMY      Low & middle income
+LIC      Low income
+LMC      Lower middle income
+LUX      Luxembourg
+MAC      Macao SAR, China
+MDG      Madagascar
+MWI      Malawi
+MYS      Malaysia
+MDV      Maldives
+MLI      Mali
+MLT      Malta
+MHL      Marshall Islands
+MRT      Mauritania
+MUS      Mauritius
+MEX      Mexico
+FSM      Micronesia, Fed. Sts.
+MEA      Middle East, North Africa, Afghanistan & Pakistan
+TMN      Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD)
+MNA      Middle East, North Africa, Afghanistan & Pakistan (excluding high income)
+MIC      Middle income
+MDA      Moldova
+MCO      Monaco
+MNG      Mongolia
+MNE      Montenegro
+MAR      Morocco
+MOZ      Mozambique
+MMR      Myanmar
+NAM      Namibia
+NRU      Nauru
+NPL      Nepal
+NLD      Netherlands
+NCL      New Caledonia
+NZL      New Zealand
+NIC      Nicaragua
+NER      Niger
+NGA      Nigeria
+NAC      North America
+MKD      North Macedonia
+MNP      Northern Mariana Islands
+NOR      Norway
+OED      OECD members
+OMN      Oman
+OSS      Other small states
+PSS      Pacific island small states
+PAK      Pakistan
+PLW      Palau
+PAN      Panama
+PNG      Papua New Guinea
+PRY      Paraguay
+PER      Peru
+PHL      Philippines
+POL      Poland
+PRT      Portugal
+PST      Post-demographic dividend
+PRE      Pre-demographic dividend
+PRI      Puerto Rico (US)
+QAT      Qatar
+ROU      Romania
+RUS      Russian Federation
+RWA      Rwanda
+WSM      Samoa
+SMR      San Marino
+STP      Sao Tome and Principe
+SAU      Saudi Arabia
+SEN      Senegal
+SRB      Serbia
+SYC      Seychelles
+SLE      Sierra Leone
+SGP      Singapore
+SXM      Sint Maarten (Dutch part)
+SVK      Slovak Republic
+SVN      Slovenia
+SST      Small states
+SLB      Solomon Islands
+SOM      Somalia, Fed. Rep.
+ZAF      South Africa
+SAS      South Asia
+TSA      South Asia (IDA & IBRD)
+SSD      South Sudan
+ESP      Spain
+LKA      Sri Lanka
+KNA      St. Kitts and Nevis
+LCA      St. Lucia
+MAF      St. Martin (French part)
+VCT      St. Vincent and the Grenadines
+SSF      Sub-Saharan Africa
+TSS      Sub-Saharan Africa (IDA & IBRD countries)
+SSA      Sub-Saharan Africa (excluding high income)
+SDN      Sudan
+SUR      Suriname
+SWE      Sweden
+CHE      Switzerland
+SYR      Syrian Arab Republic
+TJK      Tajikistan
+TZA      Tanzania
+THA      Thailand
+TLS      Timor-Leste
+TGO      Togo
+TON      Tonga
+TTO      Trinidad and Tobago
+TUN      Tunisia
+TUR      Turkiye
+TKM      Turkmenistan
+TCA      Turks and Caicos Islands
+TUV      Tuvalu
+UGA      Uganda
+UKR      Ukraine
+ARE      United Arab Emirates
+GBR      United Kingdom
+USA      United States
+UMC      Upper middle income
+URY      Uruguay
+UZB      Uzbekistan
+VUT      Vanuatu
+VEN      Venezuela, RB
+VNM      Viet Nam
+VIR      Virgin Islands (U.S.)
+PSE      West Bank and Gaza
+WLD      World
+YEM      Yemen, Rep.
+ZMB      Zambia
+ZWE      Zimbabwe
+\nCheck regional sum vs World:
+1960 World 3021512598 7 regions sum 3021512598 ratio 1.0
+1980 World 4437602892 7 regions sum 4437602892 ratio 1.0
+2000 World 6161884811 7 regions sum 6161884811 ratio 1.0
+2020 World 7854748424 7 regions sum 7854748424 ratio 1.0
+2024 World 8141808945 7 regions sum 8141808945 ratio 1.0
+\nCheck income sum vs World:
+1960 World 3021512598 income sum 2991975815 ratio 0.9902
+1980 World 4437602892 income sum 4387916160 ratio 0.9888
+2000 World 6161884811 income sum 6069946609 ratio 0.9851
+2020 World 7854748424 income sum 7707386676 ratio 0.9812
+2024 World 8141808945 income sum 7981343635 ratio 0.9803
+\nWorld and annual growth:
+1960 3021512598 
+1970 3680589045 2.102%
+1980 4437602892 1.779%
+1990 5299246757 1.759%
+2000 6161884811 1.373%
+2010 7001266876 1.224%
+2020 7854748424 0.987%
+2021 7920514854 0.837%
+2022 7989545217 0.872%
+2023 8064057930 0.933%
+2024 8141808945 0.964%
+\nPeriod growth:
+1960-1970: 3021512598 -> 3680589045 +659,076,447 21.8% CAGR 1.993%
+1970-1980: 3680589045 -> 4437602892 +757,013,847 20.6% CAGR 1.888%
+1980-1990: 4437602892 -> 5299246757 +861,643,865 19.4% CAGR 1.790%
+1990-2000: 5299246757 -> 6161884811 +862,638,054 16.3% CAGR 1.520%
+2000-2010: 6161884811 -> 7001266876 +839,382,065 13.6% CAGR 1.285%
+2010-2020: 7001266876 -> 7854748424 +853,481,548 12.2% CAGR 1.157%
+2020-2024: 7854748424 -> 8141808945 +287,060,521 3.7% CAGR 0.901%
+1960-2024: 3021512598 -> 8141808945 +5,120,296,347 169.5% CAGR 1.561%
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv, json, collections, math
+[?2004l[?2004h> rows=[]
+[?2004l[?2004h> with open('/app/input/population.csv', newline='') as f:
+[?2004l[?2004h>     for r in csv.DictReader(f):
+[?2004l[?2004h>         rows.append(r)
+[?2004l[?2004h> data={(r['Country Code'],int(r['Year'])):int(r['Value']) for r in rows}
+[?2004l[?2004h> years=list(range(1960,2025))
+[?2004l[?2004h> regions=[('EAS','东亚与太平洋'),('SAS','南亚'),('ECS','欧洲与中亚'),('SSF','撒哈拉以南非洲'),('MEA','中东、北非、阿富汗与巴基���坦'),('LCN','拉丁美洲与加勒比'),('NAC','北美')]
+[?2004l[?2004h> income=[('HIC','高收入'),('UMC','中上等收入'),('LMC','中下等收入'),('LIC','低收入')]
+[?2004l[?2004h> world={y:data[('WLD',y)] for y in years}
+[?2004l[?2004h> 
+[?2004l[?2004h> # annual growth
+[?2004l[?2004h> growth={}
+[?2004l[?2004h> for y in years:
+[?2004l[?2004h>     if y>1960:
+[?2004l[?2004h>         growth[y]=(world[y]-world[y-1])/world[y-1]*100
+[?2004l[?2004h> peak=max(growth, key=growth.get)
+[?2004l[?2004h> lowmin=min(growth, key=growth.get)
+[?2004l[?2004h> print('Annual growth peak:', peak, growth[peak])
+[?2004l[?2004h> print('Annual growth low:', lowmin, growth[lowmin])
+[?2004l[?2004h> print('Growth 1962-1972 max/min:')
+[?2004l[?2004h> for y in range(1962,1973):
+[?2004l[?2004h>     print(y, round(growth[y],3))
+[?2004l[?2004h> print('Growth selected:')
+[?2004l[?2004h> for y in [1960,1965,1970,1975,1980,1985,1990,1995,2000,2005,2010,2015,2020,2021,2022,2023,2024]:
+[?2004l[?2004h>     print(y, world[y], (None if y==1960 else round(growth[y],3)))
+[?2004l[?2004h> 
+[?2004l[?2004h> print('\\nRegional contributions:')
+[?2004l[?2004h> print('period,' + ','.join([code for code,_ in regions]))
+[?2004l[?2004h> periods=[(1960,1970),(1970,1980),(1980,1990),(1990,2000),(2000,2010),(2010,2020),(2020,2024),(1960,2024)]
+[?2004l[?2004h> for a,b in periods:
+[?2004l[?2004h>     vals={code:data[(code,b)]-data[(code,a)] for code,_ in regions}
+[?2004l[?2004h>     tot=world[b]-world[a]
+[?2004l[?2004h>     print(f'{a}-{b}, world +{tot:,}')
+[?2004l[?2004h>     for code,name in regions:
+[?2004l[?2004h>         print(f'  {code} {name}: +{vals[code]:,} {vals[code]/tot*100:.1f}%')
+[?2004l[?2004h>     print('  sum', sum(vals.values()), sum(vals.values())/tot*100)
+[?2004l[?2004h> 
+[?2004l[?2004h> print('\\nRegional shares:')
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     print(y, 'World', world[y])
+[?2004l[?2004h>     for code,name in regions:
+[?2004l[?2004h>         print(f'  {name}: {data[(code,y)]:,} {data[(code,y)]/world[y]*100:.1f}%')
+[?2004l[?2004h> 
+[?2004l[?2004h> print('\\nIncome contributions:')
+[?2004l[?2004h> for a,b in periods:
+[?2004l[?2004h>     tot=world[b]-world[a]
+[?2004l[?2004h>     print(f'{a}-{b}, world +{tot:,}')
+[?2004l[?2004h>     for code,name in income:
+[?2004l[?2004h>         vals=data[(code,b)]-data[(code,a)]
+[?2004l[?2004h>         print(f'  {name}: +{vals:,} {vals/tot*100:.1f}%')
+[?2004l[?2004h>     s=sum(data[(code,b)]-data[(code,a)] for code,_ in income)
+[?2004l[?2004h>     print('  income sum share', s/tot*100)
+[?2004l[?2004h> 
+[?2004l[?2004h> # aggregate codes to exclude for economy-level lists
+[?2004l[?2004h> agg={'WLD','EAS','TEA','EAP','ECS','TEC','ECA','EUU','HIC','LCN','LAC','TLA','LMY','LIC','LMC','MEA','TMN','MNA','MIC','NAC','OED','SAS','TSA','SSF','TSS','SSAA','UMC','AFE','AFW','ARB','CSS','CEB','EAR','EMU','FCS','HPC','IBD','IBT','IDB','IDX','IDA','LTE','LDC','OSS','PSS','PST','PRE','SST','CHI'}
+[?2004l[?2004h> codes=[c for c in {r['Country Code'] for r in rows} if c not in agg]
+[?2004l[?2004h> # top populations
+[?2004l[?2004h> print('\\nTop 15 economies population:')
+[?2004l[?2004h> for y in [1960,1990,2024]:
+[?2004l[?2004h>     vals=sorted(((data[(c,y)],c) for c in codes if (c,y) in data), reverse=True)[:15]
+[?2004l[?2004h>     print(y)
+[?2004l[?2004h>     for v,c in vals:
+[?2004l[?2004h>         print(f'  {c} {v:,} {v/world[y]*100:.1f}%')
+[?2004l[?2004h> # top contributors
+[?2004l[?2004h> print('\\nTop 15 contributors:')
+[?2004l[?2004h> for a,b in [(1960,2024),(1990,2024),(2010,2024),(2020,2024),(1960,1990),(1990,2010),(2010,2020)]:
+[?2004l[?2004h>     tot=world[b]-world[a]
+[?2004l[?2004h>     vals=sorted(((data[(c,b)]-data[(c,a)],c) for c in codes if (c,a) in data and (c,b) in data), reverse=True)[:15]
+[?2004l[?2004h>     print(f'{a}-{b} world +{tot:,}')
+[?2004l[?2004h>     for v,c in vals:
+[?2004l[?2004h>         print(f'  {c} +{v:,} {v/tot*100:.1f}%')
+[?2004l[?2004h> 
+[?2004l[?2004h> # China India
+[?2004l[?2004h> cn={y:data[('CHN',y)] for y in years}
+[?2004l[?2004h> in_={y:data[('IND',y)] for y in years}
+[?2004l[?2004h> print('\\nChina India crossover:')
+[?2004l[?2004h> for y in years:
+[?2004l[?2004h>     if in_[y]>=cn[y] and (y==1960 or in_[y-1]<cn[y-1]):
+[?2004l[?2004h>         print('first India>=China', y, cn[y], in_[y], in_[y]-cn[y])
+[?2004l[?2004h> PY
+[?2004lAnnual growth peak: 1963 2.139329473654536
+Annual growth low: 2021 0.8372824494168676
+Growth 1962-1972 max/min:
+1962 1.783
+1963 2.139
+1964 2.11
+1965 2.084
+1966 2.112
+1967 2.063
+1968 2.073
+1969 2.099
+1970 2.102
+1971 2.12
+1972 2.018
+Growth selected:
+1960 3021512598 None
+1965 3318997522 2.084
+1970 3680589045 2.102
+1975 4062070771 1.875
+1980 4437602892 1.779
+1985 4850740788 1.777
+1990 5299246757 1.759
+1995 5736505517 1.516
+2000 6161884811 1.373
+2005 6575841506 1.279
+2010 7001266876 1.224
+2015 7441677465 1.191
+2020 7854748424 0.987
+2021 7920514854 0.837
+2022 7989545217 0.872
+2023 8064057930 0.933
+2024 8141808945 0.964
+\nRegional contributions:
+period,EAS,SAS,ECS,SSF,MEA,LCN,NAC
+1960-1970, world +659,076,447
+  EAS 东亚与太平洋: +245,902,928 37.3%
+  SAS 南亚: +132,158,891 20.1%
+  ECS 欧洲与中亚: +70,836,717 10.7%
+  SSF 撒哈拉以南非洲: +66,364,868 10.1%
+  MEA 中东、北非、阿富汗与巴基斯坦: +49,636,258 7.5%
+  LCN 拉丁美洲与加勒比: +66,371,225 10.1%
+  NAC 北美: +27,805,560 4.2%
+  sum 659076447 100.0
+1970-1980, world +757,013,847
+  EAS 东亚与太平洋: +266,334,323 35.2%
+  SAS 南亚: +166,291,566 22.0%
+  ECS 欧洲与中亚: +56,638,762 7.5%
+  SSF 撒哈拉以南非洲: +95,887,726 12.7%
+  MEA 中东、北非、阿富汗与巴基斯坦: +71,778,138 9.5%
+  LCN 拉丁美洲与加勒比: +74,717,116 9.9%
+  NAC 北美: +25,366,216 3.4%
+  sum 757013847 100.0
+1980-1990, world +861,643,865
+  EAS 东亚与太平洋: +262,680,038 30.5%
+  SAS 南亚: +206,927,243 24.0%
+  ECS 欧洲与中亚: +49,927,416 5.8%
+  SSF 撒哈拉以南非洲: +131,355,465 15.2%
+  MEA 中东、北非、阿富汗与巴基斯坦: +103,931,238 12.1%
+  LCN 拉丁美洲与加勒比: +81,245,108 9.4%
+  NAC 北美: +25,577,357 3.0%
+  sum 861643865 100.0
+1990-2000, world +862,638,054
+  EAS 东亚与太平洋: +232,413,708 26.9%
+  SAS 南亚: +223,888,464 26.0%
+  ECS 欧洲与中亚: +20,102,228 2.3%
+  SSF 撒哈拉以南非洲: +159,810,395 18.5%
+  MEA 中东、北非、阿富汗与巴基斯坦: +111,571,291 12.9%
+  LCN 拉丁美洲与加勒比: +79,313,974 9.2%
+  NAC 北美: +35,537,994 4.1%
+  sum 862638054 100.0
+2000-2010, world +839,382,065
+  EAS 东亚与太平洋: +164,464,198 19.6%
+  SAS 南亚: +207,781,528 24.8%
+  ECS 欧洲与中亚: +25,597,892 3.0%
+  SSF 撒哈拉以南非洲: +213,541,550 25.4%
+  MEA 中东、北非、阿富汗与巴基斯坦: +129,978,347 15.5%
+  LCN 拉丁美洲与加勒比: +67,480,387 8.0%
+  NAC 北美: +30,538,163 3.6%
+  sum 839382065 100.0
+2010-2020, world +853,481,548
+  EAS 东亚与太平洋: +154,807,067 18.1%
+  SAS 南亚: +176,106,407 20.6%
+  ECS 欧洲与中亚: +32,674,096 3.8%
+  SSF 撒哈拉以南非洲: +274,348,794 32.1%
+  MEA 中东、北非、阿富汗与巴基斯坦: +131,576,617 15.4%
+  LCN 拉丁美洲与加勒比: +57,745,681 6.8%
+  NAC 北美: +26,222,886 3.1%
+  sum 853481548 100.0
+2020-2024, world +287,060,521
+  EAS 东亚与太平洋: +18,898,612 6.6%
+  SAS 南亚: +56,311,115 19.6%
+  ECS 欧洲与中亚: +4,598,741 1.6%
+  SSF 撒哈拉以南非洲: +122,029,513 42.5%
+  MEA 中东、北非、阿富汗与巴基斯坦: +56,740,855 19.8%
+  LCN 拉丁美洲与加勒比: +16,688,202 5.8%
+  NAC 北美: +11,793,483 4.1%
+  sum 287060521 100.0
+1960-2024, world +5,120,296,347
+  EAS 东亚与太平洋: +1,345,500,874 26.3%
+  SAS 南亚: +1,169,465,214 22.8%
+  ECS 欧洲与中亚: +260,375,852 5.1%
+  SSF 撒哈拉以南非洲: +1,063,338,311 20.8%
+  MEA 中东、北非、阿富汗与巴基斯坦: +655,212,744 12.8%
+  LCN 拉丁美洲与加勒比: +443,561,693 8.7%
+  NAC 北美: +182,841,659 3.6%
+  sum 5120296347 100.0
+\nRegional shares:
+1960 World 3021512598
+  东亚与太平洋: 1,042,818,620 34.5%
+  南亚: 507,919,318 16.8%
+  欧洲与中亚: 667,887,356 22.1%
+  撒哈拉以南非洲: 227,706,653 7.5%
+  中东、北非、阿富汗与巴基斯坦: 157,933,392 5.2%
+  拉丁美洲与加勒比: 218,624,695 7.2%
+  北美: 198,622,564 6.6%
+1980 World 4437602892
+  东亚与太平洋: 1,555,055,871 35.0%
+  南亚: 806,369,775 18.2%
+  欧洲与中亚: 795,362,835 17.9%
+  撒哈拉以南非洲: 389,959,247 8.8%
+  中东、北非、阿富汗与巴基斯坦: 279,347,788 6.3%
+  拉丁美洲与加勒比: 359,713,036 8.1%
+  北美: 251,794,340 5.7%
+2000 World 6161884811
+  东亚与太平洋: 2,050,149,617 33.3%
+  南亚: 1,237,185,482 20.1%
+  欧洲与中亚: 865,392,479 14.0%
+  撒哈拉以南非洲: 681,125,107 11.1%
+  中东、北非、阿富汗与巴基斯坦: 494,850,317 8.0%
+  拉丁美洲与加勒比: 520,272,118 8.4%
+  北美: 312,909,691 5.1%
+2020 World 7854748424
+  东亚与太平洋: 2,369,420,882 30.2%
+  南亚: 1,621,073,417 20.6%
+  欧洲与中亚: 923,664,467 11.8%
+  撒哈拉以南非洲: 1,169,015,451 14.9%
+  中东、北非、阿富汗与巴基斯坦: 756,405,281 9.6%
+  拉丁美洲与加勒比: 645,498,186 8.2%
+  北美: 369,670,740 4.7%
+2024 World 8141808945
+  东亚与太平洋: 2,388,319,494 29.3%
+  南亚: 1,677,384,532 20.6%
+  欧洲与中亚: 928,263,208 11.4%
+  撒哈拉以南非洲: 1,291,044,964 15.9%
+  中东、北非、阿富汗与巴基斯坦: 813,146,136 10.0%
+  拉丁美洲与加勒比: 662,186,388 8.1%
+  北美: 381,464,223 4.7%
+\nIncome contributions:
+1960-1970, world +659,076,447
+  高收入: +103,544,181 15.7%
+  中上等收入: +288,522,007 43.8%
+  中下等收入: +224,661,865 34.1%
+  低收入: +32,668,259 5.0%
+  income sum share 98.53125763421492
+1970-1980, world +757,013,847
+  高收入: +92,204,433 12.2%
+  中上等收入: +321,012,943 42.4%
+  中下等收入: +288,319,537 38.1%
+  低收入: +45,007,120 5.9%
+  income sum share 98.61695871991097
+1980-1990, world +861,643,865
+  高收入: +78,184,024 9.1%
+  中上等收入: +333,458,378 38.7%
+  中下等收入: +379,337,362 44.0%
+  低收入: +52,914,068 6.1%
+  income sum share 97.93998034211036
+1990-2000, world +862,638,054
+  高收入: +73,506,392 8.5%
+  中上等收入: +272,375,583 31.6%
+  中下等收入: +414,924,890 48.1%
+  低收入: +77,329,752 9.0%
+  income sum share 97.15970830565747
+2000-2010, world +839,382,065
+  高收入: +72,961,424 8.7%
+  中上等收入: +208,455,016 24.8%
+  中下等收入: +423,704,853 50.5%
+  低收入: +106,847,359 12.7%
+  income sum share 96.73409593282173
+2010-2020, world +853,481,548
+  高收入: +64,815,121 7.6%
+  中上等收入: +211,394,573 24.8%
+  中下等收入: +418,134,244 49.0%
+  低收入: +131,127,477 15.4%
+  income sum share 96.71813256354079
+2020-2024, world +287,060,521
+  高收入: +24,369,052 8.5%
+  中上等收入: +33,040,826 11.5%
+  中下等收入: +152,582,056 53.2%
+  低收入: +63,965,025 22.3%
+  income sum share 95.43526154193806
+1960-2024, world +5,120,296,347
+  高收入: +509,584,627 10.0%
+  中上等收入: +1,668,259,326 32.6%
+  中下等收入: +2,301,664,807 45.0%
+  低收入: +509,859,060 10.0%
+  income sum share 97.4429502097723
+\nTop 15 economies population:
+1960
+  CHN 667,070,000 22.1%
+  IND 435,990,338 14.4%
+  USA 180,671,000 6.0%
+  RUS 119,897,000 4.0%
+  JPN 93,216,000 3.1%
+  IDN 88,296,070 2.9%
+  DEU 72,814,900 2.4%
+  BRA 72,388,126 2.4%
+  GBR 52,400,000 1.7%
+  BGD 51,828,660 1.7%
+  ITA 50,199,700 1.7%
+  FRA 47,412,964 1.6%
+  PAK 45,709,310 1.5%
+  NGA 45,053,782 1.5%
+  UKR 42,824,093 1.4%
+1990
+  CHN 1,135,185,000 21.4%
+  IND 864,972,221 16.3%
+  USA 249,623,000 4.7%
+  IDN 183,501,098 3.5%
+  BRA 149,143,223 2.8%
+  RUS 147,969,406 2.8%
+  JPN 123,478,000 2.3%
+  PAK 116,155,576 2.2%
+  BGD 111,633,717 2.1%
+  NGA 97,120,925 1.8%
+  MEX 82,820,170 1.6%
+  DEU 79,433,029 1.5%
+  VNM 65,504,552 1.2%
+  PHL 62,854,666 1.2%
+  EGY 58,396,618 1.1%
+2024
+  IND 1,450,935,791 17.8%
+  CHN 1,408,975,000 17.3%
+  USA 340,110,988 4.2%
+  IDN 283,487,931 3.5%
+  PAK 251,269,164 3.1%
+  NGA 232,679,478 2.9%
+  BRA 211,998,573 2.6%
+  BGD 173,562,364 2.1%
+  RUS 143,533,851 1.8%
+  ETH 132,059,767 1.6%
+  MEX 130,861,007 1.6%
+  JPN 123,975,371 1.5%
+  EGY 116,538,258 1.4%
+  PHL 115,843,670 1.4%
+  COD 109,276,265 1.3%
+\nTop 15 contributors:
+1960-2024 world +5,120,296,347
+  IND +1,014,945,453 19.8%
+  CHN +741,905,000 14.5%
+  PAK +205,559,854 4.0%
+  IDN +195,191,861 3.8%
+  NGA +187,625,696 3.7%
+  USA +159,439,988 3.1%
+  BRA +139,610,447 2.7%
+  BGD +121,733,704 2.4%
+  ETH +110,683,074 2.2%
+  MEX +94,136,392 1.8%
+  COD +94,011,419 1.8%
+  EGY +89,641,779 1.8%
+  PHL +87,951,773 1.7%
+  IRN +70,097,304 1.4%
+  VNM +68,455,753 1.3%
+1990-2024 world +2,842,562,188
+  IND +585,963,570 20.6%
+  CHN +273,790,000 9.6%
+  NGA +135,558,553 4.8%
+  PAK +135,113,588 4.8%
+  IDN +99,986,833 3.5%
+  USA +90,487,988 3.2%
+  ETH +84,450,012 3.0%
+  COD +72,592,202 2.6%
+  BRA +62,855,350 2.2%
+  BGD +61,928,647 2.2%
+  EGY +58,141,640 2.0%
+  PHL +52,989,004 1.9%
+  MEX +48,040,837 1.7%
+  TZA +42,449,950 1.5%
+  VNM +35,483,134 1.2%
+2010-2024 world +1,140,542,069
+  IND +207,454,227 18.2%
+  CHN +71,270,000 6.2%
+  NGA +66,036,592 5.8%
+  PAK +52,030,117 4.6%
+  ETH +41,521,253 3.6%
+  COD +40,713,227 3.6%
+  IDN +37,182,609 3.3%
+  USA +30,732,761 2.7%
+  EGY +27,342,186 2.4%
+  TZA +23,801,669 2.1%
+  BGD +21,360,383 1.9%
+  PHL +19,506,545 1.7%
+  BRA +18,296,644 1.6%
+  UGA +17,624,290 1.5%
+  MEX +17,237,112 1.5%
+2020-2024 world +287,060,521
+  IND +48,318,096 16.8%
+  NGA +18,683,297 6.5%
+  PAK +16,267,418 5.7%
+  COD +13,286,267 4.6%
+  ETH +13,142,096 4.6%
+  IDN +8,673,065 3.0%
+  USA +8,533,268 3.0%
+  TZA +7,587,359 2.6%
+  BGD +7,264,340 2.5%
+  EGY +7,223,134 2.5%
+  UGA +5,557,940 1.9%
+  YEM +4,448,301 1.5%
+  AGO +4,434,717 1.5%
+  KEN +4,215,610 1.5%
+  MEX +4,061,953 1.4%
+1960-1990 world +2,277,734,159
+  CHN +468,115,000 20.6%
+  IND +428,981,883 18.8%
+  IDN +95,205,028 4.2%
+  BRA +76,755,097 3.4%
+  PAK +70,446,266 3.1%
+  USA +68,952,000 3.0%
+  BGD +59,805,057 2.6%
+  NGA +52,067,143 2.3%
+  MEX +46,095,555 2.0%
+  IRN +36,909,658 1.6%
+  PHL +34,962,769 1.5%
+  VNM +32,972,619 1.4%
+  EGY +31,500,139 1.4%
+  JPN +30,262,000 1.3%
+  RUS +28,072,406 1.2%
+1990-2010 world +1,702,020,119
+  IND +378,509,343 22.2%
+  CHN +202,520,000 11.9%
+  PAK +83,083,471 4.9%
+  NGA +69,521,961 4.1%
+  IDN +62,804,224 3.7%
+  USA +59,755,227 3.5%
+  BRA +44,558,706 2.6%
+  ETH +42,928,759 2.5%
+  BGD +40,568,264 2.4%
+  PHL +33,482,459 2.0%
+  COD +31,878,975 1.9%
+  MEX +30,803,725 1.8%
+  EGY +30,799,454 1.8%
+  VNM +21,950,600 1.3%
+  IRN +19,040,750 1.1%
+2010-2020 world +853,481,548
+  IND +159,136,131 18.6%
+  CHN +73,395,000 8.6%
+  NGA +47,353,295 5.5%
+  PAK +35,762,699 4.2%
+  IDN +28,509,544 3.3%
+  ETH +28,379,157 3.3%
+  COD +27,426,960 3.2%
+  USA +22,199,493 2.6%
+  EGY +20,119,052 2.4%
+  TZA +16,214,310 1.9%
+  PHL +15,744,139 1.8%
+  BRA +14,958,913 1.8%
+  BGD +14,096,043 1.7%
+  MEX +13,175,159 1.5%
+  UGA +12,066,350 1.4%
+\nChina India crossover:
+first India>=China 2021 1412360000 1414203896 1843896
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> data={(r['Country Code'],int(r['Year'])):int(r['Value']) for r in csv.DictReader(open('/app/input/population.csv'))}
+[?2004l[?2004h> years=list(range(1960,2025))
+[?2004l[?2004h> world={y:data[('WLD',y)] for y in years}
+[?2004l[?2004h> regions=[('EAS','东亚与太平洋'),('SAS','南亚'),('ECS','欧洲与中亚'),('SSF','撒哈拉以南非洲'),('MEA','中东北非阿富汗巴基斯坦'),(''LCN','拉丁美洲与加勒比'),('NAC','北美')]
+[?2004l[?2004h> periods=[(1960,1970),(1970,1980),(1980,1990),(1990,2000),(2000,2010),(2010,2020),(2020,2024),(1960,2024)]
+[?2004l[?2004h> print('REGION_CONTRIB')
+[?2004l[?2004h> for a,b in periods:
+[?2004l[?2004h>     tot=world[b]-world[a]
+[?2004l[?2004h>     row=[f'{a}-{b}',f'{tot}']
+[?2004l[?2004h>     for code,_ in regions:
+[?2004l[?2004h>         v=data[(code,b)]-data[(code,a)]
+[?2004l[?2004h>         row.append(f'{v}:{v/tot*100:.1f}')
+[?2004l[?2004h>     print(','.join(row))
+[?2004l[?2004h> print('REGION_SHARE')
+[?2004l[?2004h> for y in [1960,1980,2000,2020,2024]:
+[?2004l[?2004h>     row=[str(y)]
+[?2004l[?2004h>     for code,_ in regions:
+[?2004l[?2004h>         v=data[(code,y)]
+[?2004l[?2004h>         row.append(f'{v}:{v/world[y]*100:.1f}')
+[?2004l[?2004h>     print(','.join(row))
+[?2004l[?2004h> income=[('HIC','高收入'),('UMC','中上等收入'),('LMC','中下等收入'),('LIC','低收入')]
+[?2004l[?2004h> print('INCOME_CONTRIB')
+[?2004l[?2004h> for a,b in periods:
+[?2004l[?2004h>     tot=world[b]-world[a]
+[?2004l[?2004h>     row=[f'{a}-{b}',f'{tot}']
+[?2004l[?2004h>     for code,_ in income:
+[?2004l[?2004h>         v=data[(code,b)]-data[(code,a)]
+[?2004l[?2004h>         row.append(f'{v}:{v/tot*100:.1f}')
+[?2004l[?2004h>     print(','.join(row))
+[?2004l[?2004h> print('KEY')
+[?2004l[?2004h> for y in [1960,1970,1980,1990,2000,2010,2020,2024]:
+[?2004l[?2004h>     print(y, world[y], f'{(world[y]/1e8):.2f}亿')
+[?2004l[?2004h> growth={y:(world[y]-world[y-1])/world[y-1]*100 for y in years if y>1960}
+[?2004l[?2004h> print('growth_peak', max(growth, key=growth.get), max(growth.values()))
+[?2004l[?2004h> print('growth_low', min(growth, key=growth.get), min(growth.values()))
+[?2004l[?2004h> print('growth_2024', growth[2024])
+[?2004l[?2004h> print('cagr_1960_2024', ((world[2024]/world[1960])**(1/64)-1)*100)
+[?2004l[?2004h> print('CHN_peak', max((data[('CHN',y)],y) for y in years))
+[?2004l[?2004h> print('IND_CHN_2021', data[('IND',2021)], data[('CHN',2021)], data[('IND',2021)]-data[('CHN',2021)])
+[?2004l[?2004h> PY
+[?2004lREGION_CONTRIB
+1960-1970,659076447,245902928:37.3,132158891:20.1,70836717:10.7,66364868:10.1,49636258:7.5,66371225:10.1,27805560:4.2
+1970-1980,757013847,266334323:35.2,166291566:22.0,56638762:7.5,95887726:12.7,71778138:9.5,74717116:9.9,25366216:3.4
+1980-1990,861643865,262680038:30.5,206927243:24.0,49927416:5.8,131355465:15.2,103931238:12.1,81245108:9.4,25577357:3.0
+1990-2000,862638054,232413708:26.9,223888464:26.0,20102228:2.3,159810395:18.5,111571291:12.9,79313974:9.2,35537994:4.1
+2000-2010,839382065,164464198:19.6,207781528:24.8,25597892:3.0,213541550:25.4,129978347:15.5,67480387:8.0,30538163:3.6
+2010-2020,853481548,154807067:18.1,176106407:20.6,32674096:3.8,274348794:32.1,131576617:15.4,57745681:6.8,26222886:3.1
+2020-2024,287060521,18898612:6.6,56311115:19.6,4598741:1.6,122029513:42.5,56740855:19.8,16688202:5.8,11793483:4.1
+1960-2024,5120296347,1345500874:26.3,1169465214:22.8,260375852:5.1,1063338311:20.8,655212744:12.8,443561693:8.7,182841659:3.6
+REGION_SHARE
+1960,1042818620:34.5,507919318:16.8,667887356:22.1,227706653:7.5,157933392:5.2,218624695:7.2,198622564:6.6
+1980,1555055871:35.0,806369775:18.2,795362835:17.9,389959247:8.8,279347788:6.3,359713036:8.1,251794340:5.7
+2000,2050149617:33.3,1237185482:20.1,865392479:14.0,681125107:11.1,494850317:8.0,520272118:8.4,312909691:5.1
+2020,2369420882:30.2,1621073417:20.6,923664467:11.8,1169015451:14.9,756405281:9.6,645498186:8.2,369670740:4.7
+2024,2388319494:29.3,1677384532:20.6,928263208:11.4,1291044964:15.9,813146136:10.0,662186388:8.1,381464223:4.7
+INCOME_CONTRIB
+1960-1970,659076447,103544181:15.7,288522007:43.8,224661865:34.1,32668259:5.0
+1970-1980,757013847,92204433:12.2,321012943:42.4,288319537:38.1,45007120:5.9
+1980-1990,861643865,78184024:9.1,333458378:38.7,379337362:44.0,52914068:6.1
+1990-2000,862638054,73506392:8.5,272375583:31.6,414924890:48.1,77329752:9.0
+2000-2010,839382065,72961424:8.7,208455016:24.8,423704853:50.5,106847359:12.7
+2010-2020,853481548,64815121:7.6,211394573:24.8,418134244:49.0,131127477:15.4
+2020-2024,287060521,24369052:8.5,33040826:11.5,152582056:53.2,63965025:22.3
+1960-2024,5120296347,509584627:10.0,1668259326:32.6,2301664807:45.0,509859060:10.0
+KEY
+1960 3021512598 30.22亿
+1970 3680589045 36.81亿
+1980 4437602892 44.38亿
+1990 5299246757 52.99亿
+2000 6161884811 61.62亿
+2010 7001266876 70.01亿
+2020 7854748424 78.55亿
+2024 8141808945 81.42亿
+growth_peak 1963 2.139329473654536
+growth_low 2021 0.8372824494168676
+growth_2024 0.9641673667887454
+cagr_1960_2024 1.5608922781531698
+CHN_peak (1412360000, 2021)
+IND_CHN_2021 1414203896 1412360000 1843896
+[?2004hroot@akernel:/app# cat > /app/generate_report.py <<'PY'
+[?2004l[?2004h> import csv, json, html
+[?2004l[?2004h> 
+[?2004l[?2004h> rows = list(csv.DictReader(open('/app/input/population.csv', newline='', encoding='utf-8')))
+[?2004l[?2004h> data = {(r['Country Code'], int(r['Year'])): int(r['Value']) for r in rows}
+[?2004l[?2004h> name_by_code = {r['Country Code']: r['Country Name'] for r in rows}
+[?2004l[?2004h> years = list(range(1960, 2025))
+[?2004l[?2004h> world = {y: data[('WLD', y)] for y in years}
+[?2004l[?2004h> 
+[?2004l[?2004h> regions = [
+[?2004l[?2004h>     ('EAS', '东亚与太平洋'),
+[?2004l[?2004h>     ('SAS', '南亚'),
+[?2004l[?2004h>     ('ECS', '欧洲与中亚'),
+[?2004l[?2004h>     ('SSF', '撒哈拉以南非洲'),
+[?2004l[?2004h>     ('MEA', '中东北非阿富汗巴基斯坦'),
+[?2004l[?2004h>     ('LCN', '拉丁美洲与加勒比'),
+[?2004l[?2004h>     ('NAC', '北美'),
+[?2004l[?2004h> ]
+[?2004l[?2004h> region_codes = [c for c, _ in regions]
+[?2004l[?2004h> region_names = {c: n for c, n in regions}
+[?2004l[?2004h> 
+[?2004l[?2004h> income = [
+[?2004l[?2004h>     ('HIC', '高收入'),
+[?2004l[?2004h>     ('UMC', '中上等收入'),
+[?2004l[?2004h>     ('LMC', '中下等收入'),
+[?2004l[?2004h>     ('LIC', '低收入'),
+[?2004l[?2004h> ]
+[?2004l[?2004h> income_codes = [c for c, _ in income]
+[?2004l[?2004h> income_names = {c: n for c, n in income}
+[?2004l[?2004h> 
+[?2004l[?2004h> periods = [(1960,1970),(1970,1980),(1980,1990),(1990,2000),(2000,2010),(2010,2020),(2020,2024),(1960,2024)]
+[?2004l[?2004h> period_labels = [f'{a}-{b}' for a, b in periods]
+[?2004l[?2004h> 
+[?2004l[?2004h> def fmt_int(n):
+[?2004l[?2004h>     return f'{n:,}'
+[?2004l[?2004h> 
+[?2004l[?2004h> def fmt_yi(n):
+[?2004l[?2004h>     return f'{n/1e8:.2f}亿'
+[?2004l[?2004h> 
+[?2004l[?2004h> def fmt_pct(n, d=1):
+[?2004l[?2004h>     return f'{n:.{d}f}%'
+[?2004l[?2004h> 
+[?2004l[?2004h> def cagr(a, b):
+[?2004l[?2004h>     return ((world[b]/world[a])**(1/(b-a))-1)*100
+[?2004l[?2004h> 
+[?2004l[?2004h> growth = [None if y == 1960 else (world[y]-world[y-1])/world[y-1]*100 for y in years]
+[?2004l[?2004h> 
+[?2004l[?2004h> region_values = {c: [data[(c, y)] for y in years] for c, _ in regions}
+[?2004l[?2004h> region_contrib = {c: [data[(c, b)] - data[(c, a)] for a, b in periods] for c, _ in regions}
+[?2004l[?2004h> region_contrib_share = {c: [v/(world[b]-world[a])*100 for v, (a, b) in zip(region_contrib[c], periods)] for c, _ in regions}
+[?2004l[?2004h> 
+[?2004l[?2004h> income_values = {c: [data[(c, y)] for y in years] for c, _ in income}
+[?2004l[?2004h> income_contrib = {c: [data[(c, b)] - data[(c, a)] for a, b in periods] for c, _ in income}
+[?2004l[?2004h> income_contrib_share = {c: [v/(world[b]-world[a])*100 for v, (a, b) in zip(income_contrib[c], periods)] for c, _ in income}
+[?2004l[?2004h> 
+[?2004l[?2004h> china = [data[('CHN', y)] for y in years]
+[?2004l[?2004h> india = [data[('IND', y)] for y in years]
+[?2004l[?2004h> india_china_diff = [india[i] - china[i] for i in range(len(years))]
+[?2004l[?2004h> crossover_year = next(y for y in years if data[('IND', y)] >= data[('CHN', y)] and (y == 1960 or data[('IND', y-1)] < data[('CHN', y-1)]))
+[?2004l[?2004h> 
+[?2004l[?2004h> agg = {'WLD','EAS','TEA','EAP','ECS','TEC','ECA','EUU','HIC','LCN','LAC','TLA','LMY','LIC','LMC','MEA','TMN','MNA','MIC','NAC','OED','SAS','TSA','SSF','TSS','SSSA','UMC','AFE','AFW','ARB','CSS','CEB','EAR','EMU','FCS','HPC','IBD','IBT','IDB','IDX','IDA','LTE','LDC','OSS','PSS','PST','PRE','SST','CHI'}
+[?2004l[?2004h> economy_codes = [c for c in {r['Country Code'] for r in rows} if c not in agg]
+[?2004l[?2004h> 
+[?2004l[?2004h> cn_names = {
+[?2004l[?2004h>     'CHN':'中国','IND':'印度','USA':'美国','IDN':'印度尼西亚','PAK':'巴基斯坦','NGA':'尼日利亚','BRA':'巴西',
+[?2004l[?2004h>     'BGD':'孟加拉国','RUS':'俄罗斯','ETH':'埃塞俄比亚','MEX':'墨西哥','JPN':'日本','EGY':'埃及','PHL':'菲律宾',
+[?2004l[?2004h>     'COD':'刚果（金）','VNM':'越南','IRN':'伊朗','TZA':'坦桑尼亚','UGA':'乌干达','YEM':'也门','AGO':'安哥拉','KEN':'肯尼亚',
+[?2004l[?2004h>     'DEU':'德国','GBR':'英国','FRA':'法国','ITA':'意大利','KOR':'韩国','ZAF':'南非','THA':'泰国','MMR':'缅甸'
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> def disp_name(code):
+[?2004l[?2004h>     return cn_names.get(code, name_by_code.get(code, code))
+[?2004l[?2004h> 
+[?2004l[?2004h> def top_contrib(a, b, n=10):
+[?2004l[?2004h>     tot = world[b] - world[a]
+[?2004l[?2004h>     vals = sorted(((data[(c, b)] - data[(c, a)], c) for c in economy_codes if (c, a) in data and (c, b) in data), reverse=True)[:n]
+[?2004l[?2004h>     return [{'code': c, 'name': disp_name(c), 'abs': v, 'share': v/tot*100} for v, c in vals]
+[?2004l[?2004h> 
+[?2004l[?2004h> top2024 = sorted(((data[(c, 2024)], c) for c in economy_codes if (c, 2024) in data), reverse=True)[:10]
+[?2004l[?2004h> top2024 = [{'code': c, 'name': disp_name(c), 'pop': v, 'share': v/world[2024]*100} for v, c in top2024]
+[?2004l[?2004h> 
+[?2004l[?2004h> contrib_all = top_contrib(1960, 2024)
+[?2004l[?2004h> contrib_recent = top_contrib(2020, 2024)
+[?2004l[?2004h> contrib_1990 = top_contrib(1990, 2024)
+[?2004l[?2004h> 
+[?2004l[?2004h> key_rows = []
+[?2004l[?2004h> benchmark_years = [1960,1970,1980,1990,2000,2010,2020,2024]
+[?2004l[?2004h> for i, y in enumerate(benchmark_years):
+[?2004l[?2004h>     if i == 0:
+[?2004l[?2004h>         key_rows.append({'year': y, 'pop': world[y], 'inc': None, 'cagr': None})
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         a = benchmark_years[i-1]
+[?2004l[?2004h>         key_rows.append({'year': y, 'pop': world[y], 'inc': world[y]-world[a], 'cagr': cagr(a, y)})
+[?2004l[?2004h> 
+[?2004l[?2004h> def region_contrib_cell(code, idx):
+[?2004l[?2004h>     v = region_contrib[code][idx]
+[?2004l[?2004h>     s = region_contrib_share[code][idx]
+[?2004l[?2004h>     return f'{fmt_pct(s)}<br><span class="abs">+{fmt_yi(v)}</span>'
+[?2004l[?2004h> 
+[?2004l[?2004h> def income_contrib_cell(code, idx):
+[?2004l[?2004h>     v = income_contrib[code][idx]
+[?2004l[?2004h>     s = income_contrib_share[code][idx]
+[?2004l[?2004h>     return f'{fmt_pct(s)}<br><span class="abs">+{fmt_yi(v)}</span>'
+[?2004l[?2004h> 
+[?2004l[?2004h> region_table_rows = ''
+[?2004l[?2004h> for i, label in enumerate(period_labels):
+[?2004l[?2004h>     cells = ''.join(f'<td>{region_contrib_cell(c, i)}</td>' for c, _ in regions)
+[?2004l[?2004h>     region_table_rows += f'<tr><td>{label}</td><td>+{fmt_yi(world[periods[i][1]]-world[periods[i][0]])}</td>{cells}</tr>'
+[?2004l[?2004h> 
+[?2004l[?2004h> income_table_rows = ''
+[?2004l[?2004h> for i, label in enumerate(period_labels):
+[?2004l[?2004h>     cells = ''.join(f'<td>{income_contrib_cell(c, i)}</td>' for c, _ in income)
+[?2004l[?2004h>     income_table_rows += f'<tr><td>{label}</td><td>+{fmt_yi(world[periods[i][1]]-world[periods[i][0]])}</td>{cells}</tr>'
+[?2004l[?2004h> 
+[?2004l[?2004h> key_table_rows = ''
+[?2004l[?2004h> for r in key_rows:
+[?2004l[?2004h>     inc = '—' if r['inc'] is None else f'+{fmt_int(r[inc])}'
+[?2004l[?2004h>     cg = '—' if r['cagr'] is None else fmt_pct(r['cagr'], 2)
+[?2004l[?2004h>     key_table_rows += f'<tr><td>{r["year"]}</td><td>{fmt_int(r["pop"])}</td><td>{inc}</td><td>{cg}</td></tr>'
+[?2004l[?2004h> 
+[?2004l[?2004h> cn_ind_rows = ''
+[?2004l[?2004h> for y in range(2018, 2025):
+[?2004l[?2004h>     i = y - 1960
+[?2004l[?2004h>     d = india[i] - china[i]
+[?2004l[?2004h>     status = '印度领先' if d >= 0 else '中国领先'
+[?2004l[?2004h>     cn_ind_rows += f'<tr><td>{y}</td><td>{fmt_int(china[i])}</td><td>{fmt_int(india[i])}</td><td>{"+" if d>=0 else ""}{fmt_int(d)}</td><td>{status}</td></tr>' M>     cn_ind_rows += f'<tr><td>{y}</td><td>{fmt_int(china[i])}</td><td>{fmt_int(india[i])}</td><td>{"+" if d>=0 else ""}{fmt_int(d)}</td><td>{status}</td></tr>[K'
+[?2004l[?2004h> 
+[?2004l[?2004h> def contrib_table(items):
+[?2004l[?2004h>     rows = ''
+[?2004l[?2004h>     for r in items:
+[?2004l[?2004h>         rows += f'<tr><td>{r["name"]}</td><td>+{fmt_int(r["abs"])}</td><td>{fmt_pct(r["share"])}</td></tr>'
+[?2004l[?2004h>     return rows
+[?2004l[?2004h> 
+[?2004l[?2004h> top2024_rows = ''
+[?2004l[?2004h> for i, r in enumerate(top2024, 1):
+[?2004l[?2004h>     top2024_rows += f'<tr><td>{i}</td><td>{r["name"]}</td><td>{fmt_int(r["pop"])}</td><td>{fmt_pct(r["share"])}</td></tr>'
+[?2004l[?2004h> 
+[?2004l[?2004h> data_obj = {
+[?2004l[?2004h>     'years': years,
+[?2004l[?2004h>     'world': [world[y] for y in years],
+[?2004l[?2004h>     'growth': growth,
+[?2004l[?2004h>     'region_codes': region_codes,
+[?2004l[?2004h>     'region_names': {c: n for c, n in regions},
+[?2004l[?2004h>     'region_values': region_values,
+[?2004l[?2004h>     'region_contrib': region_contrib,
+[?2004l[?2004h>     'region_contrib_share': region_contrib_share,
+[?2004l[?2004h>     'income_codes': income_codes,
+[?2004l[?2004h>     'income_names': {c: n for c, n in income},
+[?2004l[?2004h>     'income_contrib': income_contrib,
+[?2004l[?2004h>     'income_contrib_share': income_contrib_share,
+[?2004l[?2004h>     'china': china,
+[?2004l[?2004h>     'india': india,
+[?2004l[?2004h>     'crossover_year': crossover_year,
+[?2004l[?2004h>     'crossover_china': data[('CHN', crossover_year)],
+[?2004l[?2004h>     'crossover_india': data[('IND', crossover_year)],
+[?2004l[?2004h>     'crossover_diff': data[('IND', crossover_year)] - data[('CHN', crossover_year)]
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> template = '''<!DOCTYPE html>
+[?2004l[?2004h> <html lang="zh-CN">
+[?2004l[?2004h> <head>
+[?2004l[?2004h> <meta charset="utf-8">
+[?2004l[?2004h> <meta name="viewport" content="width=device-width, initial-scale=1">
+[?2004l[?2004h> <title>全球人口增长与增长来源变化（1960–2024）</title>
+[?2004l[?2004h> <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+[?2004l[?2004h> <style>
+[?2004l[?2004h> :root { --bg:#fafafa; --text:#222; --muted:#666; --line:#ddd; --blue:#2E86AB; --orange:#F4A261; --red:#E63946; --green:#2A9D8F; }
+[?2004l[?2004h> * { box-sizing: border-box; }
+[?2004l[?2004h> body { margin:0; background:var(--bg); color:var(--text); font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif; linne-height:1.75; }
+[?2004l[?2004h> header { background:#fff; border-bottom:1px solid var(--line); padding:1.5rem 1rem; }
+[?2004l[?2004h> h1 { margin:0; font-size:1.7rem; }
+[?2004l[?2004h> .subtitle { color:var(--muted); margin:.4rem 0 0; }
+[?2004l[?2004h> main { max-width:1100px; margin:0 auto; padding:1rem; }
+[?2004l[?2004h> section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:1.2rem; margin:1rem 0; }
+[?2004l[?2004h> h2 { margin-top:0; font-size:1.3rem; border-left:5px solid var(--blue); padding-left:.6rem; }
+[?2004l[?2004h> h3 { font-size:1.05rem; }
+[?2004l[?2004h> .summary ol { padding-left:1.2rem; }
+[?2004l[?2004h> .summary li { margin:.5rem 0; }
+[?2004l[?2004h> .answer { background:#eef7ff; border:1px solid #cfe3f2; border-radius:8px; padding:.8rem 1rem; }
+[?2004l[?2004h> .chart { width:100%; height:440px; margin:1rem 0; }
+[?2004l[?2004h> table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:.92rem; overflow-x:auto; display:block; }
+[?2004l[?2004h> th, td { border:1px solid var(--line); padding:.5rem .6rem; text-align:right; vertical-align:top; }
+[?2004l[?2004h> th { background:#f3f5f7; font-weight:600; }
+[?2004l[?2004h> th:first-child, td:first-child, td.left { text-align:left; }
+[?2004l[?2004h> .abs { color:var(--muted); font-size:.82em; display:block; }
+[?2004l[?2004h> .note { color:var(--muted); font-size:.9rem; }
+[?2004l[?2004h> footer { color:var(--muted); text-align:center; padding:1.5rem 1rem; font-size:.9rem; }
+[?2004l[?2004h> @media (max-width:640px) { table { font-size:.82rem; } .chart { height:380px; } }
+[?2004l[?2004h> </style>
+[?2004l[?2004h> </head>
+[?2004l[?2004h> <body>
+[?2004l[?2004h> <header>
+[?2004l[?2004h> <h1>全球人口增长与增长来源变化</h1>
+[?2004l[?2004h> <p class="subtitle">基于 population.csv，1960–2024 年逐年观测；图表由 ECharts 渲染。</p>
+[?2004l[?2004h> </header>
+[?2004l[?2004h> <main>
+[?2004l[?2004h> <section class="summary">
+[?2004l[?2004h> <h2>核心判断</h2>
+[?2004l[?2004h> <ol>
+[?2004l[?2004h> <li><strong>规模翻倍多，增速明显放缓。</strong>全球人口从 1960 年 30.22 亿增至 2024 年 81.42 亿，64 年增加 51.20 亿，年均增长�约 1.56%。但年增长率从 1963 年峰值约 2.14% 降到 2021 年观测期最低约 0.84%，2024 年回升至约 0.96%，仍低于 1%。</li>
+[?2004l[?2004h> <li><strong>增长来源从东亚转向南亚和非洲。</strong>1960 年代东亚与太平洋贡献全球新增人口 37.3%，南亚 20.1%，撒哈拉以南�非洲 10.1%；2010 年代撒哈拉以南非洲升至 32.1%，南亚 20.6%，东亚降至 18.1%；2020–2024 年撒哈拉以南非洲已达 42.5%，南亚 19.6%%，东亚仅 6.6%。</li>
+[?2004l[?2004h> <li><strong>收入结构上越来越依赖中下等和低收入经济体。</strong>1960 年代高收入组贡献 15.7%，中下等和低收入合计 39.1%；22020–2024 年高收入组降至 8.5%，中下等和低收入合计升至 75.5%。</li>
+[?2004l[?2004h> <li><strong>印度于 2021 年首次在逐年观测中超过中国。</strong>2021 年印度 14.142 亿，中国 14.124 亿，印度多约 184 万；2024 年���度 14.509 亿，中国 14.090 亿。中国人口在 2021 年达到数据中的峰值后转为下降。</li>
+[?2004l[?2004h> </ol>
+[?2004l[?2004h> <p class="answer"><strong>按这份数据的逐年观测，印度人口首次超过中国是 2021 年。</strong>在下方中印人口走势图中，已用竖�线标注该次反超及年份，方便读者对照。</p>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> 
+[?2004l[?2004h> <section class="meta">
+[?2004l[?2004h> <h2>观察期、统计口径、分母与局限</h2>
+[?2004l[?2004h> <ul>
+[?2004l[?2004h> <li><strong>观察期：</strong>1960–2024 年，共 65 个逐年观测值。</li>
+[?2004l[?2004h> <li><strong>统计口径：</strong>Value 为年中人口估计值，单位为人；以 Country Code 与 Year 为联合键。</li>
+[?2004l[?2004h> <li><strong>分组选择：</strong>区域分析采用 7 个世界银行地理区域——东亚与太平洋、南亚、欧洲与中亚、撒哈拉以南非洲�、中东北非阿富汗巴基斯坦、拉丁美洲与加勒比、北美。这些区域在每一年相加恰好等于世界总计 WLD，便于计算贡献份额�。收入分析另设高收入、中上等收入、中下等收入、低收入组，其合计不完全等于世界总计，2024 年约 98.0%，因部分经济���未归入收入分类或口径差异，收入组结果需谨慎解读。</li>
+[?2004l[?2004h> <li><strong>分母说明：</strong>占比以当年世界总人口为分母；年增长率以上一年世界人口为分母；区间年均增速（CAGR）以���初人口为分母；贡献份额以同期世界新增人口为分母。</li>
+[?2004l[?2004h> <li><strong>局限：</strong>数据为估计值，受统计口径、历史回溯、边界与归属变化影响；部分汇总分组相互重叠；2024 年可�能为最新估计而非最终统计。中印反超基于逐年年中人口观测，若使用不同口径或月度数据，反超时点可能略有差异。本���告只分析人口规模与结构，不直接拆解生育、死亡、迁移等人口动力。</li>
+[?2004l[?2004h> </ul>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> 
+[?2004l[?2004h> <section>
+[?2004l[?2004h> <h2>1 全球人口规模与增速演变</h2>
+[?2004l[?2004h> <div id="chart-world" class="chart"></div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表1 全球人口关键指标</caption>
+[?2004l[?2004h> <thead><tr><th>年份</th><th>世界人口（人）</th><th>较上一基准期新增</th><th>该期年均增速</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __KEY_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> <p>全球人口仍在增长，但增速经历了“高平台—持续放缓—疫后低位回升”的过程。1960 年代至 1970 年代初年增长率多高�于 2%；1990 年代降至约 1.5%；2020–2021 年受疫情等因素影响跌至 0.84% 附近；2022–2024 年虽回升到 0.96%，但仍明显低于历史峰�值。这意味着全球人口增长压力从“总量快速膨胀”转向“增量规模仍大但速度趋缓”。</p>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> 
+[?2004l[?2004h> <section>
+[?2004l[?2004h> <h2>2 增长主要来自哪些地区</h2>
+[?2004l[?2004h> <div id="chart-region-contrib" class="chart"></div>
+[?2004l[?2004h> <div id="chart-region-share" class="chart"></div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表2 各阶段全球新增人口的地区贡献份额（单元为 %，小字为新增人口约数）</caption>
+[?2004l[?2004h> <thead><tr><th>期段</th><th>世界新增</th><th>东亚与太平洋</th><th>南亚</th><th>欧洲与中亚</th><th>撒哈拉以南非洲</th><th>中东北非�等</th><th>拉美与加勒比</th><th>北美</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __REGION_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> <p>值得关注的转折包括：1980 年代南亚开始与东亚并列为主要增长来源；2000 年代撒哈拉以南非洲首次成为单一区域贡献���高（25.4%），超过东亚与太平洋和南亚；2010 年代撒哈拉以南非洲进一步升至 32.1%；2020–2024 年其贡献升至 42.5%。东亚贡���下降反映中国等经济体生育率下降、人口增速放缓甚至转负；非洲贡献上升则对应高生育率与年轻人口结构。人口重心向�南亚、非洲移动，意味着未来教育、就业、城市化和粮食等议题的高增长区会更集中。</p>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> 
+[?2004l[?2004h> <section>
+[?2004l[?2004h> <h2>3 收入组贡献变化</h2>
+[?2004l[?2004h> <div id="chart-income-contrib" class="chart"></div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表3 各阶段全球新增人口的收入组贡献份额</caption>
+[?2004l[?2004h> <thead><tr><th>期段</th><th>世界新增</th><th>高收入</th><th>中上等收入</th><th>中下等收入</th><th>低收入</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __INCOME_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> <p>按收入看，高收入经济体贡献长期偏低，2020–2024 年仅 8.5%，主要受低生育率和老龄化影响。中上等收入组贡献从 1960 �年代 43.8% 降到 2020–2024 年 11.5%，部分反映中国等进入低增长阶段。中下等收入和低收入组合计从 1960 年代 39.1% 升至 2020–�2024 年 75.5%，说明全球人口增量越来越来自发展中和低收入经济体。</p>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> 
+[?2004l[?2004h> <section>
+[?2004l[?2004h> <h2>4 主要经济体与中印反超</h2>
+[?2004l[?2004h> <div id="chart-cn-ind" class="chart"></div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表4 中国与印度逐年观测（2018–2024）</caption>
+[?2004l[?2004h> <thead><tr><th>年份</th><th>中国</th><th>印度</th><th>印度减中国</th><th>关系</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __CN_IND_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> <div class="tables-grid">
+[?2004l[?2004h> <div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表5 2024 年人口前十经济体</caption>
+[?2004l[?2004h> <thead><tr><th>排名</th><th class="left">经济体</th><th>人口</th><th>世界占比</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __TOP2024_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> </div>
+[?2004l[?2004h> <div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表6 1960–2024 年累计增长贡献前十</caption>
+[?2004l[?2004h> <thead><tr><th class="left">经济体</th><th>累计新增</th><th>贡献份额</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __CONTRIB_ALL_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> </div>
+[?2004l[?2004h> <div>
+[?2004l[?2004h> <table>
+[?2004l[?2004h> <caption>表7 2020–2024 年增长贡献前十</caption>
+[?2004l[?2004h> <thead><tr><th class="left">经济体</th><th>新增</th><th>贡献份额</th></tr></thead>
+[?2004l[?2004h> <tbody>
+[?2004l[?2004h> __CONTRIB_RECENT_TABLE__
+[?2004l[?2004h> </tbody>
+[?2004l[?2004h> </table>
+[?2004l[?2004h> </div>
+[?2004l[?2004h> </div>
+[?2004l[?2004h> <p>2021 年是数据中的关键转折：印度不仅在该年首次超过中国，而且中国人口同时达到 14.1236 亿的峰值，随后转降。1960–�2024 年累计增长贡献以印度第一、中国第二；但 2020–2024 年前十里已无中国，印度贡献 16.8%，尼日利亚、巴基斯坦、刚果�（金）、埃塞俄比亚等非洲和南亚经济体突出。这显示全球第一人口大国的更替与增长引擎南移同时发生。</p>
+[?2004l[?2004h> </section>
+[?2004l[?2004h> </main>
+[?2004l[?2004h> <footer>数据来源：/app/input/population.csv；字段说明见 /app/input/README.md。报告由 Python 脚本计算生成。</footer>
+[?2004l[?2004h> <script>
+[?2004l[?2004h> const DATA = __DATA__;
+[?2004l[?2004h> function fmtInt(n){ return n == null ? '—' : n.toLocaleString('en-US'); }
+[?2004l[?2004h> function fmtYi(n){ return n == null ? '—' : (n/1e8).toFixed(2)+'亿'; }
+[?2004l[?2004h> window.addEventListener('load', function(){
+[?2004l[?2004h>   if (typeof echarts === 'undefined'){
+[?2004l[?2004h>     document.querySelectorAll('.chart').forEach(function(el){ el.innerHTML = '图表加载需要联网获取 ECharts CDN。'; });
+[?2004l[?2004h>     return;
+[?2004l[?2004h>   }
+[?2004l[?2004h>   function init(id, opt){
+[?2004l[?2004h>     var el = document.getElementById(id);
+[?2004l[?2004h>     if(!el) return;
+[?2004l[?2004h>     var chart = echarts.init(el);
+[?2004l[?2004h>     chart.setOption(opt);
+[?2004l[?2004h>     window.addEventListener('resize', function(){ chart.resize(); });
+[?2004l[?2004h>   }
+[?2004l[?2004h> 
+[?2004l[?2004h>   init('chart-world', {
+[?2004l[?2004h>     tooltip: { trigger:'axis', axisPointer:{type:'cross'}, formatter: function(p){
+[?2004l[?2004h>       var s = p[0].name + '<br/>全球人口：' + fmtInt(p[0].data);
+[?2004l[?2004h>       if(p[1] && p[1].data != null) s += '<br/>年增长率：' + p[1].data.toFixed(3) + '%';
+[?2004l[?2004h>       return s;
+[?2004l[?2004h>     }},
+[?2004l[?2004h>     legend: { data:['全球人口','年增长率'] },
+[?2004l[?2004h>     grid: { left:70, right:70, bottom:60 },
+[?2004l[?2004h>     xAxis: { type:'category', data:DATA.years, name:'年份' },
+[?2004l[?2004h>     yAxis: [
+[?2004l[?2004h>       { type:'value', name:'人口（人）', axisLabel:{formatter:function(v){ return (v/1e8).toFixed(0)+'亿'; }} },
+[?2004l[?2004h>       { type:'value', name:'年增长率（%）', axisLabel:{formatter:'{value}%'} }
+[?2004l[?2004h>     ],
+[?2004l[?2004h>     dataZoom: [{type:'inside'},{type:'slider', height:18}],
+[?2004l[?2004h>     series: [
+[?2004l[?2004h>       { name:'全球人口', type:'line', data:DATA.world, yAxisIndex:0, itemStyle:{color:'#2E86AB'}, smooth:false },
+[?2004l[?2004h>       { name:'年增长率', type:'bar', data:DATA.growth, yAxisIndex:1, itemStyle:{color:'#F4A261'}, barWidth:'90%' }
+[?2004l[?2004h>     ]
+[?2004l[?2004h>   });
+[?2004l[?2004h> 
+[?2004l[?2004h>   init('chart-region-contrib', {
+[?2004l[?2004h>     tooltip: { trigger:'axis', axisPointer:{type:'shadow'}, formatter: function(p){
+[?2004l[?2004h>       var idx = p[0].dataIndex;
+[?2004l[?2004h>       var lines = ['期段：' + p[0].name, '世界新增：+' + fmtInt(DATA.region_contrib.world[idx])];
+[?2004l[?2004h>       p.forEach(function(item){
+[?2004l[?2004h>         var code = DATA.region_codes[item.seriesIndex];
+[?2004l[?2004h>         lines.push(item.marker + ' ' + item.seriesName + '：' + item.data.toFixed(1) + '%（+' + fmtInt(DATA.region_contrib[code][idx]) + '）');
+[?2004l[?2004h>       });
+[?2004l[?2004h>       return lines.join('<br/>');
+[?2004l[?2004h>     }},
+[?2004l[?2004h>     legend: { data: DATA.region_codes.map(function(c){ return DATA.region_names[c]; }) },
+[?2004l[?2004h>     grid: { left:60, right:20, bottom:30 },
+[?2004l[?2004h>     xAxis: { type:'category', data: ['1960-1970','1970-1980','1980-1990','1990-2000','2000-2010','2010-2020','2020-2024','1960-2024'] },
+[?2004l[?2004h>     yAxis: { type:'value', max:100, name:'贡献份额（%）', axisLabel:{formatter:'{value}%'} },
+[?2004l[?2004h>     series: DATA.region_codes.map(function(c, i){
+[?2004l[?2004h>       return { name: DATA.region_names[c], type:'bar', stack:'total', data: DATA.region_contrib_share[c], itemStyle:{opacity:0.9} };
+[?2004l[?2004h>     })
+[?2004l[?2004h>   });
+[?2004l[?2004h> 
+[?2004l[?2004h>   init('chart-region-share', {
+[?2004l[?2004h>     tooltip: { trigger:'axis', formatter: function(p){
+[?2004l[?2004h>       var idx = p[0].dataIndex;
+[?2004l[?2004h>       var lines = [p[0].name + ' 世界人口：' + fmtInt(DATA.world[idx])];
+[?2004l[?2004h>       p.forEach(function(item){
+[?2004l[?2004h>         var code = DATA.region_codes[item.seriesIndex];
+[?2004l[?2004h>         lines.push(item.marker + ' ' + item.seriesName + '：' + item.data.toFixed(1) + '%（' + fmtInt(DATA.region_values[code][idx]) + '）');
+[?2004l[?2004h>       });
+[?2004l[?2004h>       return lines.join('<br/>');
+[?2004l[?2004h>     }},
+[?2004l[?2004h>     legend: { data: DATA.region_codes.map(function(c){ return DATA.region_names[c]; }) },
+[?2004l[?2004h>     grid: { left:50, right:20, bottom:60 },
+[?2004l[?2004h>     xAxis: { type:'category', data:DATA.years, name:'年份' },
+[?2004l[?2004h>     yAxis: { type:'value', max:100, name:'世界占比（%）', axisLabel:{formatter:'{value}%'} },
+[?2004l[?2004h>     dataZoom: [{type:'inside'},{type:'slider', height:18}],
+[?2004l[?2004h>     series: DATA.region_codes.map(function(c, i){
+[?2004l[?2004h>       return { name: DATA.region_names[c], type:'line', stack:'total', areaStyle:{opacity:0.3}, data: DATA.region_values[c].map(function(v,j){ return v/DATA.woorld[j]*100; }), smooth:false };
+[?2004l[?2004h>     })
+[?2004l[?2004h>   });
+[?2004l[?2004h> 
+[?2004l[?2004h>   init('chart-income-contrib', {
+[?2004l[?2004h>     tooltip: { trigger:'axis', axisPointer:{type:'shadow'}, formatter: function(p){
+[?2004l[?2004h>       var idx = p[0].dataIndex;
+[?2004l[?2004h>       var lines = ['期段：' + p[0].name, '世界新增：+' + fmtInt(DATA.income_contrib.world[idx])];
+[?2004l[?2004h>       p.forEach(function(item){
+[?2004l[?2004h>         var code = DATA.income_codes[item.seriesIndex];
+[?2004l[?2004h>         lines.push(item.marker + ' ' + item.seriesName + '：' + item.data.toFixed(1) + '%（+' + fmtInt(DATA.income_contrib[code][idx]) + '）');
+[?2004l[?2004h>       });
+[?2004l[?2004h>       return lines.join('<br/>');
+[?2004l[?2004h>     }},
+[?2004l[?2004h>     legend: { data: DATA.income_codes.map(function(c){ return DATA.income_names[c]; }) },
+[?2004l[?2004h>     grid: { left:60, right:20, bottom:30 },
+[?2004l[?2004h>     xAxis: { type:'category', data: ['1960-1970','1970-1980','1980-1990','1990-2000','2000-2010','2010-2020','2020-2024','1960-2024'] },
+[?2004l[?2004h>     yAxis: { type:'value', max:100, name:'贡献份额（%）', axisLabel:{formatter:'{value}%'} },
+[?2004l[?2004h>     series: DATA.income_codes.map(function(c, i){
+[?2004l[?2004h>       return { name: DATA.income_names[c], type:'bar', stack:'total', data: DATA.income_contrib_share[c] };
+[?2004l[?2004h>     })
+[?2004l[?2004h>   });
+[?2004l[?2004h> 
+[?2004l[?2004h>   var idx = DATA.years.indexOf(DATA.crossover_year);
+[?2004l[?2004h>   init('chart-cn-ind', {
+[?2004l[?2004h>     tooltip: { trigger:'axis', formatter: function(p){
+[?2004l[?2004h>       var s = p[0].name;
+[?2004l[?2004h>       p.forEach(function(item){ s += '<br/>' + item.marker + ' ' + item.seriesName + '：' + fmtInt(item.data); });
+[?2004l[?2004h>       s += '<br/>印度减中国：' + fmtInt(DATA.india[idx] - DATA.china[idx]);
+[?2004l[?2004h>       return s;
+[?2004l[?2004h>     }},
+[?2004l[?2004h>     legend: { data:['中国','印度'] },
+[?2004l[?2004h>     grid: { left:70, right:30, bottom:60 },
+[?2004l[?2004h>     xAxis: { type:'category', data:DATA.years, name:'年份' },
+[?2004l[?2004h>     yAxis: { type:'value', name:'人口（人）', axisLabel:{formatter:function(v){ return (v/1e8).toFixed(0)+'亿'; }} },
+[?2004l[?2004h>     dataZoom: [{type:'inside'},{type:'slider', height:18}],
+[?2004l[?2004h>     series: [
+[?2004l[?2004h>       { name:'中国', type:'line', data:DATA.china, itemStyle:{color:'#E63946'}, smooth:false,
+[?2004l[?2004h>         markLine: { symbol:['none','none'], label:{ formatter:'2021年印度反超中国', position:'insideEndTop' }, lineStyle:{color:'#333', type:'dashed'},  data:[{xAxis: String(DATA.crossover_year)}] } },
+[?2004l[?2004h>       { name:'印度', type:'line', data:DATA.india, itemStyle:{color:'#2A9D8F'}, smooth:false,
+[?2004l[?2004h>         markPoint: { symbol:'pin', symbolSize:50, itemStyle:{color:'#2A9D8F'}, data:[{ coord:[String(DATA.crossover_year), DATA.crossover_india], value:'反超�' }] } }
+[?2004l[?2004h>     ]
+[?2004l[?2004h>   });
+[?2004l[?2004h> });
+[?2004l[?2004h> </script>
+[?2004l[?2004h> </body>
+[?2004l[?2004h> </html>
+[?2004l[?2004h> '''
+[?2004l[?2004h> 
+[?2004l[?2004h> html = template
+[?2004l[?2004h> html = html.replace('__DATA__', json.dumps(data_obj, ensure_ascii=False))
+[?2004l[?2004h> html = html.replace('__KEY_TABLE__', key_table_rows)
+[?2004l[?2004h> html = html.replace('__REGION_TABLE__', region_table_rows)
+[?2004l[?2004h> html = html.replace('__INCOME_TABLE__', income_table_rows)
+[?2004l[?2004h> html = html.replace('__CN_IND_TABLE__', cn_ind_rows)
+[?2004l[?2004h> html = html.replace('__TOP2024_TABLE__', top2024_rows)
+[?2004l[?2004h> html = html.replace('__CONTRIB_ALL_TABLE__', contrib_table(contrib_all))
+[?2004l[?2004h> html = html.replace('__CONTRIB_RECENT_TABLE__', contrib_table(contrib_recent))
+[?2004l[?2004h> 
+[?2004l[?2004h> with open('/app/report.html', 'w', encoding='utf-8') as f:
+[?2004l[?2004h>     f.write(html)
+[?2004l[?2004h> print('report generated:', '/app/report.html')
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@akernel:/app# python3 /app/generate_report.py
+[?2004lTraceback (most recent call last):
+  File "/app/generate_report.py", line 116, in <module>
+    inc = '—' if r['inc'] is None else f'+{fmt_int(r[inc])}'
+                                                   ~^^^^^
+KeyError: '—'
+[?2004hroot@akernel:/app# ls -lh /app/report.html
+[?2004lls: cannot access '/app/report.html': No such file or directory
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> p = Path('/app/generate_report.py')
+[?2004l[?2004h> s = p.read_text(encoding='utf-8')
+[?2004l[?2004h> s = s.replace("f'+{fmt_int(r[inc])}'", "f'+{fmt_int(r[\"inc\"])}'")
+[?2004l[?2004h> s = s.replace("'region_contrib': region_contrib,", "'region_contrib': {**region_contrib, 'world': [world[b]-world[a] for a,b in periods]},")
+[?2004l[?2004h> s = s.replace("'income_contrib': income_contrib,", "'income_contrib': {**income_contrib, 'world': [world[b]-world[a] for a,b in periods]},")
+[?2004l[?2004h> p.write_text(s, encoding='utf-8')
+[?2004l[?2004h> print('patched')
+[?2004l[?2004h> PY
+[?2004lpatched
+[?2004hroot@akernel:/app# python3 /app/generate_report.py
+[?2004lreport generated: /app/report.html
+[?2004hroot@akernel:/app# ls -lh /app/report.html
+[?2004l-rw-r--r-- 1 root root 37K Dec  9 13:27 /app/report.html
+[?2004hroot@akernel:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> s = Path('/app/report.html').read_text(encoding='utf-8')
+[?2004l[?2004h> print('chars:', len(s))
+[?2004l[?2004h> print('placeholders:', [tag for tag in ['__DATA__','__KEY_TABLE__','__REGION_TABLE__','__INCOME_TABLE__','__CN_IND_TABLE__','__TOP2024_TABLE__','__CONTRIB_ALL__TABLE__','__CONTRIB_RECENT_TABLE__'] if tag in s])
+[?2004l[?2004h> print('has 2021 crossover:', '2021年印度反超中国' in s and '首次超过中国是 2021 年' in s)
+[?2004l[?2004h> PY
+[?2004lchars: 32829
+placeholders: []
+has 2021 crossover: True
+[?2004hroot@akernel:/app# 

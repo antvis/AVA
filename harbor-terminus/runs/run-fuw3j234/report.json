@@ -1,0 +1,32 @@
+{
+  "summaries": [
+    {
+      "dataset": "population",
+      "variant": "with-skill",
+      "scored": 0,
+      "executed": 0,
+      "errors": 1,
+      "mean_score": null
+    }
+  ],
+  "results": [
+    {
+      "dataset": "population",
+      "task": "11-global-population",
+      "variant": "with-skill",
+      "agent_model": "DeepSeek-V4-Flash",
+      "backend": "akernel",
+      "remote": {
+        "job_id": "01a25afd-370c-7571-af06-45818762aaf6",
+        "batch": 1,
+        "status": "COMPLETED",
+        "downloaded": true,
+        "trial_id": 30260227,
+        "directory": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-fuw3j234/akernel/batch-0001/harbor/000001-11-global-population__YLuu5mh"
+      },
+      "status": "error",
+      "stage": "ava_report",
+      "error": "Missing report.mjs evidence in the delivered HTML."
+    }
+  ]
+}

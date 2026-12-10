@@ -1,0 +1,33 @@
+{
+  "name": "ava-terminus-run-8012a68x-batch-0001",
+  "agents": [
+    {
+      "name": "terminus-2",
+      "model_name": "DeepSeek-V4-Flash",
+      "route": "custom",
+      "base_url": "https://antchat.alipay.com/v1",
+      "api_key": "${oc.env:AKERNEL_API_KEY}",
+      "kwargs": {
+        "max_turns": 50,
+        "record_terminal_session": false
+      }
+    }
+  ],
+  "tasks": {
+    "path": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-8012a68x/akernel/batch-0001/tasks"
+  },
+  "environment": {
+    "backend": "akernel",
+    "override_memory_mb": 8192,
+    "override_storage_mb": 20480
+  },
+  "verifier": {
+    "disable": true
+  },
+  "n_attempts": 1,
+  "max_retries": 0,
+  "n_concurrent_trials": 1,
+  "poll_interval": 3,
+  "heartbeat_interval": 5,
+  "output_dir": "/Users/banxuan/Documents/AVA/harbor-terminus/runs/run-8012a68x/akernel/batch-0001/harbor"
+}

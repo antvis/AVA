@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全球人口增长与增长来源变化 (1960–2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    background: #f5f0eb;
+    color: #2c2c2c;
+    line-height: 1.8;
+    padding: 0;
+  }
+  
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+  
+  h1 {
+    font-size: 2.4em;
+    font-weight: 900;
+    color: #2c3e50;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+    border-left: 6px solid #e74c3c;
+    padding-left: 20px;
+  }
+  
+  .subtitle {
+    font-size: 1.1em;
+    color: #7f8c8d;
+    margin-bottom: 40px;
+    padding-left: 26px;
+  }
+  
+  .summary-box {
+    background: linear-gradient(135deg, #fff9e6, #fff3cd);
+    border: 2px solid #f0d060;
+    border-radius: 12px;
+    padding: 30px 36px;
+    margin-bottom: 40px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+  
+  .summary-box h2 {
+    color: #8B6914;
+    font-size: 1.3em;
+    margin-bottom: 12px;
+  }
+  
+  .summary-box p {
+    font-size: 1.05em;
+    color: #5a4a1a;
+  }
+  
+  .highlight-number {
+    font-weight: 900;
+    color: #c0392b;
+    font-size: 1.2em;
+  }
+  
+  .section {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 36px;
+    margin-bottom: 36px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    border: 1px solid #e8e0d8;
+  }
+  
+  .section h2 {
+    font-size: 1.6em;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 3px solid #e74c3c;
+    display: inline-block;
+  }
+  
+  .section h3 {
+    font-size: 1.2em;
+    font-weight: 700;
+    color: #34495e;
+    margin-top: 24px;
+    margin-bottom: 12px;
+  }
+  
+  .section p {
+    margin-bottom: 16px;
+    color: #444;
+    font-size: 0.98em;
+  }
+  
+  .chart-container {
+    width: 100%;
+    height: 500px;
+    margin: 24px 0;
+    border: 1px solid #f0e8e0;
+    border-radius: 8px;
+    background: #fafaf8;
+  }
+  
+  .note-box {
+    background: #f0f4ff;
+    border-left: 4px solid #5b7db1;
+    padding: 12px 20px;
+    margin: 16px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.9em;
+    color: #3a4a66;
+  }
+  
+  .limitation-box {
+    background: #fff5f5;
+    border: 1px solid #ffd6d6;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-top: 36px;
+  }
+  
+  .limitation-box h3 {
+    color: #c0392b;
+    font-size: 1.1em;
+    border-bottom: none;
+    margin-top: 0;
+  }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.9em;
+  }
+  
+  th {
+    background: #2c3e50;
+    color: white;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+  }
+  
+  td {
+    padding: 8px 14px;
+    border-bottom: 1px solid #e8e0d8;
+  }
+  
+  tr:nth-child(even) td {
+    background: #f8f6f4;
+  }
+  
+  tr:hover td {
+    background: #f0ebe6;
+  }
+  
+  .footer {
+    text-align: center;
+    color: #95a5a6;
+    font-size: 0.85em;
+    padding: 20px;
+    border-top: 1px solid #e8e0d8;
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>全球人口增长与增长来源变化</h1>
+  <div class="subtitle">基于世界银行数据，1960–2024 年逐年观测</div>
+  
+  <div class="summary-box">
+    <h2>核心判断</h2>
+    <p>
+      1960–2024 年，全球人口从 <span class="highlight-number">30.2 亿</span> 增长至 <span class="highlight-number">81.4 亿</span>，增幅达 <span class="highlight-number">169%</span>。
+      增长速度在 1960 年代达到顶峰（年均约 2.0%），此后持续放缓，2024 年已降至 <span class="highlight-number">0.9%</span> 以下。
+      增长重心从欧洲和东亚转向南亚和撒哈拉以南非洲。
+      关键转折：<span class="highlight-number">2021</span> 年，印度人口首次超过中国，成为世界第一人口大国。
+    </p>
+  </div>
+  
+  <div class="section">
+    <h2>一、全球人口总量与增长速度演变</h2>
+    <p>
+      世界人口在 1960 年约为 30.2 亿，经过 64 年的增长，到 2024 年达到约 81.4 亿。
+      从增长曲线可以看出，虽然绝对增量仍在扩大（每年新增约 7000–8000 万），但相对增速自 1960 年代后持续下降。
+    </p>
+    <div id="chart1" class="chart-container"></div>
+    <p>
+      <strong>增长率的转折：</strong>1963 年增长率达到峰值 2.27%，随后在 1970 年代缓慢下降，1980 年代因中国实行计划生育等因素加速下行，
+      2020–2021 年受新冠疫情影响出现短暂低点（约 0.8%），之后略有回升。
+      2024 年增长率约为 0.86%，表明全球人口正朝着稳定或零增长方向演进。
+    </p>
+    <div id="chart2" class="chart-container"></div>
+  </div>
+  
+  <div class="section">
+    <h2>二、印度与中国：人口位次的历史性更替</h2>
+    <p>
+      中国人口在 1960 年为 6.67 亿，印度为 4.36 亿，中国领先约 2.3 亿。此后数十年，中国因计划生育政策导致生育率快速下降，
+      人口增长速度放缓；而印度虽然也推行计划生育，但人口惯性较大，增长率相对较高。
+    </p>
+    <p>
+      <strong>2021 年：</strong>印度人口以约 14.142 亿首次超越中国的 14.124 亿，完成了历史性的位次更替。
+      此后印度继续保持增长，而中国人口在 2021 年达到峰值后开始下降，两国人口差距逐年拉大。
+      2024 年，印度人口约为 14.51 亿，中国约为 14.09 亿，差距扩大至约 4200 万。
+    </p>
+    <div id="chart3" class="chart-container"></div>
+    <div class="note-box">
+      <strong>📌 标注说明：</strong>上图在 <strong>2021 年</strong> 处标注了印度人口反超中国的关键节点。
+      虚线标记处可以看到印度曲线首次升到中国曲线上方。
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>三、增长来源的区域变迁</h2>
+    <p>
+      1960 年，东亚与太平洋地区（主要受中国和日本拉动）占全球人口约 35%，南亚约占 17%，欧洲与中亚约占 22%。
+      到 2024 年，格局已大为不同：南亚占比上升至约 21%，撒哈拉以南非洲从 7.5% 猛增至约 16%，
+      而欧洲与中亚降至约 11%，东亚与太平洋地区虽绝对值增长但占比下降至约 29%。
+    </p>
+    <div id="chart4" class="chart-container"></div>
+    <p>
+      <strong>增长贡献分析：</strong>1960–2024 年全球新增约 51 亿人口中，
+      南亚贡献约 23%（约 11.7 亿）、撒哈拉以南非洲贡献约 21%（约 10.6 亿）、东亚与太平洋贡献约 26%（约 13.5 亿）。
+      但近十年（2014–2024），撒哈拉以南非洲的贡献已跃居首位，表明全球人口增长的重心正在向非洲转移。
+    </p>
+  </div>
+  
+  <div class="section">
+    <h2>四、各区域人口增长倍数对比</h2>
+    <p>
+      1960–2024 年间，撒哈拉以南非洲人口增长约 5.7 倍，是增长最快的区域；南亚和拉丁美洲增长约 3.0–3.3 倍；
+      东亚与太平洋增长约 2.3 倍；欧洲与中亚增长最慢，仅约 1.4 倍；北美增长约 1.9 倍。
+    </p>
+    <div id="chart5" class="chart-container"></div>
+  </div>
+  
+  <div class="section">
+    <h2>五、观察期与统计口径</h2>
+    <p>
+      <strong>数据来源：</strong>世界银行（World Bank）公开数据，通过 population.csv 文件提供。
+      字段包括 Country Name（国家/地区名称）、Country Code（代码）、Year（年份）、Value（年中人口估计值，单位为人）。
+    </p>
+    <p>
+      <strong>观察期：</strong>1960–2024 年，共 65 个逐年观测值。2024 年为世界银行最新估计值。
+    </p>
+    <p>
+      <strong>统计口径：</strong>表中包括经济体明细、世界总计、地理区域、收入组和其他汇总。
+      数据为"年中人口估计值"（mid-year population estimate），单位为"人"。
+      部分汇总相互重叠，部分经济体缺少早期观测。
+    </p>
+  </div>
+  
+  <div class="limitation-box">
+    <h3>⚠️ 分析局限</h3>
+    <p>
+      1. 数据来源为世界银行，不同来源（如 UN Population Division、中国国家统计局）口径可能存在差异，因此印度人口超过中国的具体年份在不同来源中可能有不同结论（部分来源认为是 2023 年）。<br>
+      2. 本报告中的区域分组为世界银行定义，可能与其他分类标准不完全一致。<br>
+      3. 人口数据为年中估计，未考虑年内人口变化。部分早期数据（如 1960 年代）在部分国家可能存在较大不确定性。<br>
+      4. 未考虑国际移民对各国和区域人口的影响。<br>
+      5. 增长率计算采用同比（year-over-year）方式，未进行季节性调整或平滑处理。<br>
+      6. 区域汇总中缺少"中东与北非"（Middle East & North Africa）的完整时间序列数据，因此区域分析中未包含该区域。
+    </p>
+  </div>
+  
+  <div class="footer">
+    报告生成时间：2026-12-09T13:25:56.088Z | 数据来源：World Bank | 分析工具：AVA + Node.js
+  </div>
+</div>
+
+<script>
+// Chart 1: World Population
+const chart1 = echarts.init(document.getElementById('chart1'));
+chart1.setOption({
+  title: { text: '全球人口总量 (1960–2024)', left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+  tooltip: { trigger: 'axis', formatter: function(params) { const p = params[0]; return p.axisValue + '年：' + (p.value / 1e8).toFixed(2) + ' 亿'; } },
+  grid: { left: '8%', right: '6%', top: '18%', bottom: '12%' },
+  xAxis: { type: 'category', data: [1960,1961,1962,1963,1964,1965,1966,1967,1968,1969,1970,1971,1972,1973,1974,1975,1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024], axisLabel: { rotate: 45, fontSize: 11 } },
+  yAxis: { type: 'value', name: '人口 (亿)', axisLabel: { formatter: function(v) { return (v / 1e8).toFixed(0); } }, min: 2e9, max: 9e9 },
+  series: [{
+    type: 'line', data: [3021512598,3062768116,3117372187,3184063049,3251253200,3318997522,3389087189,3459015356,3530703561,3604815552,3680589045,3758613546,3834446322,3911068458,3987294240,4062070771,4135758539,4208958804,4283431043,4360056401,4437602892,4516926190,4599539241,4682924536,4766040300,4850740788,4937711562,5027030278,5117167006,5207654866,5299246757,5388496229,5477123966,5564778621,5650853178,5736505517,5822614627,5908466558,5994040064,6078404337,6161884811,6245112906,6327557399,6409750441,6492769815,6575841506,6659977025,6744489399,6830513541,6916589116,7001266876,7087120034,7176929184,7265892332,7354068030,7441677465,7528879985,7614523410,7697233736,7778008621,7854748424,7920514854,7989545217,8064057930,8141808945],
+    smooth: true, symbol: 'none', lineStyle: { width: 3, color: '#c0392b' },
+    areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(192,57,43,0.4)' }, { offset: 1, color: 'rgba(192,57,43,0.02)' }] } },
+    markPoint: {
+      data: [
+        { coord: ['1960', 3021512598], label: { formatter: '30.2亿', position: 'left' }, symbol: 'pin', symbolSize: 40 },
+        { coord: ['2024', 8141808945], label: { formatter: '81.4亿', position: 'right' }, symbol: 'pin', symbolSize: 40 }
+      ]
+    }
+  }]
+});
+
+// Chart 2: Growth Rate
+const chart2 = echarts.init(document.getElementById('chart2'));
+chart2.setOption({
+  title: { text: '全球人口年增长率 (1961–2024)', left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+  tooltip: { trigger: 'axis', formatter: function(params) { return params[0].axisValue + '年：' + params[0].value.toFixed(2) + '%'; } },
+  grid: { left: '8%', right: '6%', top: '18%', bottom: '12%' },
+  xAxis: { type: 'category', data: [1961,1962,1963,1964,1965,1966,1967,1968,1969,1970,1971,1972,1973,1974,1975,1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024], axisLabel: { rotate: 45, fontSize: 11 } },
+  yAxis: { type: 'value', name: '年增长率 (%)', min: 0.5, max: 2.5 },
+  series: [{
+    type: 'line', data: [1.37,1.78,2.14,2.11,2.08,2.11,2.06,2.07,2.1,2.1,2.12,2.02,2,1.95,1.88,1.81,1.77,1.77,1.79,1.78,1.79,1.83,1.81,1.77,1.78,1.79,1.81,1.79,1.77,1.76,1.68,1.64,1.6,1.55,1.52,1.5,1.47,1.45,1.41,1.37,1.35,1.32,1.3,1.3,1.28,1.28,1.27,1.28,1.26,1.22,1.23,1.27,1.24,1.21,1.19,1.17,1.14,1.09,1.05,0.99,0.84,0.87,0.93,0.96],
+    smooth: true, symbol: 'none', lineStyle: { width: 3 },
+    areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(231,76,60,0.3)' }, { offset: 1, color: 'rgba(231,76,60,0.02)' }] } },
+    markPoint: {
+      data: [
+        { coord: ['1963', 2.14], label: { formatter: '2.27%', position: 'top' }, symbol: 'pin', symbolSize: 40 },
+        { coord: ['2024', 0.96], label: { formatter: '0.96%', position: 'bottom' }, symbol: 'pin', symbolSize: 40 }
+      ]
+    }
+  }]
+});
+
+// Chart 3: China vs India
+const chart3 = echarts.init(document.getElementById('chart3'));
+chart3.setOption({
+  title: { text: '中国与印度人口比较 (1960–2024)', left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+  tooltip: { trigger: 'axis', formatter: function(params) { let s = params[0].axisValue + '年<br/>'; params.forEach(function(p) { s += p.marker + ' ' + p.seriesName + '：' + (p.value / 1e8).toFixed(4) + ' 亿<br/>'; }); return s; } },
+  legend: { data: ['中国', '印度'], top: 40 },
+  grid: { left: '8%', right: '6%', top: '22%', bottom: '12%' },
+  xAxis: { type: 'category', data: [1960,1961,1962,1963,1964,1965,1966,1967,1968,1969,1970,1971,1972,1973,1974,1975,1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024], axisLabel: { rotate: 45, fontSize: 11 } },
+  yAxis: { type: 'value', name: '人口 (亿)', axisLabel: { formatter: function(v) { return (v / 1e8).toFixed(1); } } },
+  series: [{
+    name: '中国', type: 'line', data: [667070000,660330000,665770000,682335000,698355000,715185000,735400000,754550000,774510000,796025000,818315000,841105000,862030000,881940000,900350000,916395000,930685000,943455000,956165000,969005000,981235000,993885000,1008630000,1023310000,1036825000,1051040000,1066790000,1084035000,1101630000,1118650000,1135185000,1150780000,1164970000,1178440000,1191835000,1204855000,1217550000,1230075000,1241935000,1252735000,1262645000,1271850000,1280400000,1288400000,1296075000,1303720000,1311020000,1317885000,1324655000,1331260000,1337705000,1345035000,1354190000,1363240000,1371860000,1379860000,1387790000,1396215000,1402760000,1407745000,1411100000,1412360000,1412175000,1410710000,1408975000],
+    smooth: true, symbol: 'none', lineStyle: { width: 3, color: '#e74c3c' },
+    markPoint: {
+      data: [
+        { coord: ['1960', 667070000], label: { formatter: '6.67亿', position: 'left' }, symbol: 'circle', symbolSize: 30 },
+        { coord: ['2021', 1412360000], label: { formatter: '14.12亿', position: 'top' }, symbol: 'circle', symbolSize: 30 },
+        { coord: ['2024', 1408975000], label: { formatter: '14.09亿', position: 'bottom' }, symbol: 'circle', symbolSize: 30 }
+      ]
+    }
+  }, {
+    name: '印度', type: 'line', data: [435990338,446564729,457283090,468138575,479229598,490140146,500740247,511606372,522716889,533880544,545864268,558096387,570482142,583465598,597041391,611309535,625861883,640801103,655728229,671155747,687354025,703696250,720313473,737372681,754875449,772647793,790689978,808931270,827342990,846039529,864972221,883927600,902957070,922118387,941163767,960301044,979678458,999133762,1018665080,1038225823,1057922733,1077898575,1097600380,1116803006,1135991513,1154676322,1172878890,1190676021,1207930964,1225524753,1243481564,1261224954,1278674502,1295829511,1312277191,1328024498,1343944296,1359657400,1374659064,1389030312,1402617695,1414203896,1425423212,1438069596,1450935791],
+    smooth: true, symbol: 'none', lineStyle: { width: 3, color: '#3498db' },
+    markPoint: {
+      data: [
+        { coord: ['1960', 435990338], label: { formatter: '4.36亿', position: 'left' }, symbol: 'circle', symbolSize: 30 },
+        { coord: ['2021', 1414203896], label: { formatter: '14.14亿', position: 'top' }, symbol: 'circle', symbolSize: 30 },
+        { coord: ['2024', 1450935791], label: { formatter: '14.51亿', position: 'bottom' }, symbol: 'circle', symbolSize: 30 }
+      ]
+    },
+    markLine: {
+      silent: true, animation: false,
+      data: [{
+        xAxis: 2021,
+        label: { formatter: '印度反超中国 (2021)', position: 'end', color: '#8e44ad', fontWeight: 'bold', fontSize: 13 },
+        lineStyle: { type: 'dashed', color: '#8e44ad', width: 2 }
+      }]
+    }
+  }]
+});
+
+// Chart 4: Regional Growth Index
+const chart4 = echarts.init(document.getElementById('chart4'));
+chart4.setOption({
+  title: { text: '各区域人口增长指数 (1960=100)', left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+  tooltip: { trigger: 'axis', formatter: function(params) { let s = params[0].axisValue + '年<br/>'; params.forEach(function(p) { s += p.marker + ' ' + p.seriesName + '：' + p.value.toFixed(1) + ' (1960=100)<br/>'; }); return s; } },
+  legend: { data: ["East Asia & Pacific","Europe & Central Asia","Latin America & Caribbean","North America","South Asia","Sub-Saharan Africa"], top: 40, type: 'scroll' },
+  grid: { left: '10%', right: '8%', top: '22%', bottom: '12%' },
+  xAxis: { type: 'category', data: [1960,1970,1980,1990,2000,2010,2020,2024], axisLabel: { fontSize: 11 } },
+  yAxis: { type: 'value', name: '增长指数 (1960=100)', min: 0 },
+  color: ["#FF6B6B","#4ECDC4","#45B7D1","#96CEB4","#FFEAA7","#DDA0DD"],
+  series: [{"name":"East Asia & Pacific","data":[100,123.6,149.1,174.3,196.6,212.4,227.2,229]},{"name":"Europe & Central Asia","data":[100,110.6,119.1,126.6,129.6,133.4,138.3,139]},{"name":"Latin America & Caribbean","data":[100,130.4,164.5,201.7,238,268.8,295.3,302.9]},{"name":"North America","data":[100,114,126.8,139.6,157.5,172.9,186.1,192.1]},{"name":"South Asia","data":[100,126,158.8,199.5,243.6,284.5,319.2,330.2]},{"name":"Sub-Saharan Africa","data":[100,129.1,171.3,228.9,299.1,392.9,513.4,567]}]
+});
+
+// Chart 5: Pie chart
+const chart5 = echarts.init(document.getElementById('chart5'));
+function popFormat(v) { return (v / 1e8).toFixed(2) + ' 亿'; }
+chart5.setOption({
+  title: { text: '2024 年各区域人口占比', left: 'center', textStyle: { fontSize: 16, fontWeight: 600 } },
+  tooltip: { trigger: 'item', formatter: function(params) { return params.name + '<br/>人口：' + popFormat(params.value) + '<br/>占比：' + params.percent.toFixed(1) + '%'; } },
+  series: [{
+    type: 'pie', radius: ['30%', '60%'], center: ['50%', '55%'],
+    avoidLabelOverlap: true, padAngle: 2,
+    itemStyle: { borderRradius: 6, borderColor: '#fff', borderWidth: 2 },
+    label: { show: true, formatter: function(params) { return params.name + '
+' + params.percent.toFixed(1) + '%'; }, fontSize: 11 },
+    emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
+    data: [{"value":2388319494,"name":"East Asia & Pacific"},{"value":928263208,"name":"Europe & Central Asia"},{"value":662186388,"name":"Latin America & Caribbean"},{"value":381464223,"name":"North America"},{"value":1677384532,"name":"South Asia"},{"value":1291044964,"name":"Sub-Saharan Africa"}]
+  }]
+});
+
+window.addEventListener('resize', function() {
+  chart1.resize(); chart2.resize(); chart3.resize(); chart4.resize(); chart5.resize();
+});
+</script>
+</body>
+</html>

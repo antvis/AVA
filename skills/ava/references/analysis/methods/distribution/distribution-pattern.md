@@ -1,0 +1,101 @@
+# M14 特殊分布分析
+
+## 概述
+
+展示均值可能掩盖的零值堆积、偏态、长尾和离散。
+
+## 适用场景
+
+查看分布是否值得用中位数、分位点、尾部或潜在峰形进一步解释。
+
+## 数据要求
+
+`entity_metrics(entity_id VARCHAR, segment VARCHAR, metric_value DOUBLE)`，每个独立合格实体一行，分组稳定，有限观测同单位。校验实体唯一性和缺失，交易先按分析单位汇总。
+
+## 分析逻辑
+
+计算有效样本、零值占比、均值、中位数和分位数。比较中位数到 10%／90% 分位的距离，检查原始分布后再定形态。
+
+## SQL 模板
+
+DuckDB。
+```sql
+WITH entity_metrics AS (
+  SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, {{metric_value}} AS metric_value
+  FROM {{source_relation}}
+), stats AS (
+  SELECT segment, COUNT(*) AS entity_rows, COUNT(metric_value) AS observed_n,
+         COUNT(*) - COUNT(metric_value) AS missing_n,
+         COUNT(*) FILTER (WHERE metric_value = 0) AS zero_n,
+         AVG(metric_value) AS mean_value, MEDIAN(metric_value) AS median_value,
+         QUANTILE_CONT(metric_value, 0.10) AS p10,
+         QUANTILE_CONT(metric_value, 0.25) AS q25,
+         QUANTILE_CONT(metric_value, 0.75) AS q75,
+         QUANTILE_CONT(metric_value, 0.90) AS p90,
+         QUANTILE_CONT(metric_value, 0.99) AS p99
+  FROM entity_metrics GROUP BY segment
+)
+SELECT *, zero_n * 1.0 / NULLIF(observed_n, 0) AS zero_share,
+       q75 - q25 AS interquartile_range,
+       CASE WHEN median_value > p10 THEN (p90 - median_value) / (median_value - p10) END AS tail_asymmetry
+FROM stats ORDER BY segment NULLS LAST;
+```
+
+## 图表表达
+
+```gpt-vis
+{
+  "type": "column",
+  "axisXTitle": "耗时（毫秒；正值标各箱上界）",
+  "axisYTitle": "请求数",
+  "label": false,
+  "data": [
+    {"category": "零值", "value": 96},
+    {"category": "20", "value": 11},
+    {"category": "40", "value": 74},
+    {"category": "60", "value": 184},
+    {"category": "80", "value": 109},
+    {"category": "100", "value": 19},
+    {"category": "120", "value": 0},
+    {"category": "140", "value": 9},
+    {"category": "160", "value": 14},
+    {"category": "180", "value": 48},
+    {"category": "200", "value": 58},
+    {"category": "220", "value": 64},
+    {"category": "240", "value": 42},
+    {"category": "260", "value": 24},
+    {"category": "280", "value": 15},
+    {"category": "300", "value": 5},
+    {"category": "320", "value": 0},
+    {"category": "340", "value": 0},
+    {"category": "360", "value": 1},
+    {"category": "380", "value": 3},
+    {"category": "400", "value": 2},
+    {"category": "420", "value": 1},
+    {"category": "440", "value": 2},
+    {"category": "460", "value": 4},
+    {"category": "480", "value": 3},
+    {"category": "500", "value": 2},
+    {"category": "520", "value": 2},
+    {"category": "540", "value": 0},
+    {"category": "560", "value": 3},
+    {"category": "580", "value": 4},
+    {"category": "600", "value": 1},
+    {"category": "620", "value": 0}
+  ],
+  "annotations": [{"type": "highlight", "data": {"category": "零值"}, "label": "96 次零值"}]
+}
+```
+从同一来源取有限值再分箱。已计算分箱频数用 `column`，原始观测可传 `histogram`。非负且零值明显聚集时可单列零并用 `zero_n` 标记，符号型指标保留负值。确定数值箱顺序和共同边界，空箱可写零，缺失另报，所有频数与 `observed_n` 对账。
+
+## 解读
+
+核对有效和缺失数量。小样本分位数不稳定；零值堆积可能使尾部指标失效。均值与中位数相差较大时排查高影响观测，潜在峰用几套合理箱宽复查。
+
+## 限制
+
+箱宽、抽样和混合人群会影响形态。复核时采用共同坐标及独立或可比切片。
+
+## 后续分析
+
+用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
