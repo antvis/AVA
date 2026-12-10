@@ -1,13 +1,18 @@
 // Run with node --test __tests__/skill-discovery-report.e2e.mjs (Node 22+).
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { mkdtemp, readFile, writeFile, access, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { discover, kinds } from '../skills/ava/scripts/discover.mjs';
 import { discoveryPage, figureColors } from '../skills/ava/scripts/insight-view.mjs';
 import { createDraft, verifyDraft } from '../skills/ava/scripts/insight-draft.mjs';
-import { recordQuery, writeEvidence, queryIndex } from '../skills/ava/scripts/evidence.mjs';
+import { recordQuery, writeEvidence, queryIndex, verifyHTML } from '../skills/ava/scripts/evidence.mjs';
+import { compareIncrements } from '../skills/ava/scripts/compare-increments.mjs';
+import { seriesFacts } from '../skills/ava/scripts/series-facts.mjs';
+import { chartMarkup } from '../skills/ava/scripts/chart-embed.mjs';
 
 const rows = [
   ['2026-04', 'Billing', 800, 720],
@@ -18,6 +23,49 @@ const rows = [
   ['2026-06', 'Tech', 800, 416],
 ].map(([month, queue, volume, onTime]) => ({ month, queue, volume, onTime }));
 const result = (data) => ({ schema: Object.keys(data[0]).map((name) => ({ name })), data });
+
+test('period snapshots keep increments from the full timeline and leave gaps undefined', () => {
+  const observations = [[2021, 115], [2019, 100], [2024, 130], [2020, 104], [2022, 112]];
+  const trend = seriesFacts(observations.map(([index, value]) => ({ key: index, index, value })));
+  const snapshots = trend.rows.filter(({ key }) => key === 2021 || key === 2024);
+  assert.deepEqual(snapshots.map(({ delta }) => delta), [11, null]);
+  assert.equal(trend.highRate.key, 2021);
+  assert.equal(trend.lowRate.key, 2022);
+  assert.equal(trend.latest.rate, null);
+});
+
+test('an increment decomposition reconciles endpoint coverage and keeps signed offsets', () => {
+  const total = { start: 100, middle: 130, end: 150 };
+  const groups = [
+    { name: 'Direct', start: 60, middle: 85, end: 95 },
+    { name: 'Partner', start: 40, middle: 45, end: 55 },
+  ];
+  const { difference, contributions } = compareIncrements(total, groups);
+  assert.equal(difference, -10);
+  assert.deepEqual(contributions.map(({ difference, share }) => [difference, share]), [[-15, 1.5], [5, -.5]]);
+  assert.throws(() => compareIncrements(total, groups.slice(0, 1)), /residual of 40 at start/);
+});
+
+test('numeric calendar categories and markers use the same keys and line legend colors', () => {
+  const option = {
+    xAxis: { type: 'category', data: [2020, 2021, 2022] },
+    series: [{
+      type: 'line',
+      data: [9, 10, 11],
+      lineStyle: { color: '#fb8072' },
+      markPoint: { data: [{ coord: [2021, 10] }] },
+      markLine: { data: [{ xAxis: 2021 }] },
+    }],
+  };
+  const markup = chartMarkup('trend', 'Trend', option);
+  const embedded = JSON.parse(markup.match(/<script[^>]*>(.*?)<\/script>/s)[1]);
+  assert.deepEqual(embedded.xAxis.data, ['2020', '2021', '2022']);
+  assert.deepEqual(embedded.series[0].markPoint.data[0].coord, ['2021', 10]);
+  assert.equal(embedded.series[0].markLine.data[0].xAxis, '2021');
+  assert.equal(embedded.series[0].itemStyle.color, '#fb8072');
+  assert.equal(option.xAxis.data[1], 2021);
+});
+
 const plan = (queryId, replace = {}) => ({
   title: 'Quarterly review',
   language: 'en',
@@ -367,6 +415,21 @@ test('evidence export rechecks edited drafts, checked notes and content-addresse
   const spec = join(root, 'draft.json');
   const output = join(root, 'evidence.html');
   const dataOutput = join(root, 'evidence.json');
+  const manual = {
+    title: 'Queue performance',
+    summary: '{{fact:observation}}',
+    sections: [{ id: 'queue', question: 'What happened?', conclusion: '{{fact:observation}}', queryId: note.queryId }],
+    facts: { observation: { queryId: note.queryId, field: 'observation' } },
+    checks: [{ label: 'Both queues improved', queryId: note.queryId, field: 'ok' }],
+  };
+  const evidenceScript = fileURLToPath(new URL('../skills/ava/scripts/evidence.mjs', import.meta.url));
+  const checkEvidence = () =>
+    execFileSync(process.execPath, [evidenceScript, 'check', '--evidence', evidence, '--spec', spec], { stdio: 'pipe' });
+  await writeFile(spec, JSON.stringify(manual));
+  assert.deepEqual(JSON.parse(checkEvidence()), { verified: true, findingCount: 1, queryCount: 1 });
+  manual.checks[0].field = 'observation';
+  await writeFile(spec, JSON.stringify(manual));
+  assert.throws(checkEvidence, /Checks did not return true: Both queues improved/);
   const write = async (d) => {
     await writeFile(spec, JSON.stringify(d));
     return writeEvidence({ evidence, spec, output });
@@ -408,6 +471,26 @@ test('evidence export rechecks edited drafts, checked notes and content-addresse
   );
   assert.equal(prior.queries.length, 2);
   assert.deepEqual(prior.discoveryDraft, draft);
+  const report = join(root, 'report.html');
+  const summary = prior.summary.replace('improved', '<strong>improved</strong>');
+  const conclusions = prior.sections.map(({ conclusion }) => `<p>${conclusion}</p>`).join('');
+  const claims = `<p>${summary}</p>${conclusions}`;
+  await writeFile(report, `<html><body>${claims}<p>约 3.02 亿（302,000,001 人）</p></body></html>`);
+  assert.deepEqual(await verifyHTML({ html: report, records: dataOutput }), {
+    verified: true,
+    claimCount: prior.sections.length + 1,
+  });
+  await writeFile(report, `<body><section id="trend">${claims}<div id="trend"></div></section></body>`);
+  await assert.rejects(verifyHTML({ html: report, records: dataOutput }), /Duplicate HTML id: trend/);
+  const table = '<table><caption>Queue results</caption><tr><td>Billing</td></tr></table>';
+  await writeFile(report, `<body>${claims}${table}${table}</body>`);
+  assert.equal((await verifyHTML({ html: report, records: dataOutput })).verified, true);
+  await writeFile(report, `<body>${claims}${table.replace('</caption>', '</caption><caption>Queue results</caption>')}</body>`);
+  await assert.rejects(verifyHTML({ html: report, records: dataOutput }), /Duplicate HTML table caption/);
+  await writeFile(report, `<body>${claims}<p>约 3.02 亿（3,020,000,001 人）</p></body>`);
+  await assert.rejects(verifyHTML({ html: report, records: dataOutput }), /Inconsistent unit conversion/);
+  await writeFile(report, `<body><script>${JSON.stringify(claims)}</script></body>`);
+  await assert.rejects(verifyHTML({ html: report, records: dataOutput }), /claims missing or changed.*summary/);
   await assert.rejects(write(draft), /EEXIST/);
   const conflictingOutput = join(root, 'taken.html');
   const existingData = join(root, 'taken.json');

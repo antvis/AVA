@@ -404,15 +404,72 @@ export async function writeEvidence({ evidence, spec, output = 'evidence.html', 
   return { output: destination, dataOutput, queryCount: data.queries.length };
 }
 
+const htmlEntities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const normalizeClaim = (value) => value.replace(/\s+/gu, ' ').trim();
+
+export async function verifyHTML({ html, records }) {
+  check(text(html) && text(records), 'verify-html requires --html and --records.');
+  check(resolve(html) !== resolve(records).replace(/\.json$/i, '.html'), 'Supply the reader-facing report HTML.');
+  const evidence = await readJSON(records);
+  check(text(evidence.summary) && Array.isArray(evidence.sections) && evidence.sections.length, 'Write an evidence spec with a summary and sections first.');
+  const blocks = await readFile(html, 'utf8');
+  const body = blocks.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? blocks;
+  const staticBody = body
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|template|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const ids = new Set();
+  const tableCaptions = [];
+  for (const [tag, closing, name] of staticBody.matchAll(/<(\/?)([a-z][a-z0-9:_-]*)(?=[\s/>])[^>]*>/gi)) {
+    const element = name.toLowerCase();
+    if (closing) {
+      if (element === 'table') tableCaptions.pop();
+      continue;
+    }
+    if (element === 'table') tableCaptions.push(false);
+    if (element === 'caption' && tableCaptions.length) {
+      check(!tableCaptions.at(-1), 'Duplicate HTML table caption. Give each table at most one caption.');
+      tableCaptions[tableCaptions.length - 1] = true;
+    }
+    const id = tag.match(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i)?.slice(1).find(Boolean);
+    if (!id) continue;
+    check(!ids.has(id), `Duplicate HTML id: ${id}. Use unique IDs for sections and charts.`);
+    ids.add(id);
+  }
+  const reportText = normalizeClaim(
+    staticBody
+      .replace(/<\/?(?:h[1-6]|p|br|li|td|th|div|section|figure|figcaption)\b[^>]*>/gi, ' ')
+      .replace(/<\/?[a-z][^>]*>/gi, '')
+      .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
+        if (name[0] !== '#') return htmlEntities[name] ?? entity;
+        const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+        return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+      })
+  );
+  for (const [claim, shown, unit, raw] of reportText.matchAll(/([+−-]?\d[\d,]*(?:\.\d+)?)\s*([万亿])\s*(?:人|户|件|元)?\s*[（(]\s*([+−-]?\d[\d,]*(?:\.\d+)?)\s*(?:人|户|件|元)?\s*[）)]/g)) {
+    const number = (value) => Number(value.replaceAll(',', '').replace('−', '-'));
+    const expected = number(raw) / (unit === '亿' ? 1e8 : 1e4);
+    const rounding = .501 * 10 ** -(shown.split('.')[1]?.length ?? 0);
+    check(Math.abs(number(shown) - expected) <= rounding, `Inconsistent unit conversion in report HTML: ${claim}.`);
+  }
+  const claims = [
+    ['summary', evidence.summary],
+    ...evidence.sections.map(({ id, conclusion }) => [id, conclusion]),
+  ];
+  const missing = claims.filter(([, claim]) => !text(claim) || !reportText.includes(normalizeClaim(claim)));
+  check(!missing.length, `Evidence claims missing or changed in report HTML: ${missing.map(([id]) => id).join(', ')}.`);
+  return { verified: true, claimCount: claims.length };
+}
+
 const help = `AVA Skill evidence (Node.js 22.13+, AVA CLI on PATH)
 
   node evidence.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence evidence
       [--max-rows 10000] [--max-result-bytes 1048576]
   node evidence.mjs index --evidence evidence
   node evidence.mjs discover --evidence evidence --spec plan.json --output draft.json
-  node evidence.mjs check --evidence evidence --spec draft.json
+  node evidence.mjs check --evidence evidence --spec spec.json
   node evidence.mjs write --evidence evidence [--spec draft.json] [--output evidence.html]
       [--previous evidence-v1.json]
+  node evidence.mjs verify-html --html report.html --records evidence.json
 
 write exports saved SQL, results and findings as matching HTML and JSON evidence files.
 The default pair is evidence.html and evidence.json. Existing files are never overwritten.
@@ -425,7 +482,7 @@ async function main() {
     args,
     allowPositionals: true,
     options: Object.fromEntries(
-      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'max-rows', 'max-result-bytes'].map(
+      ['dsl', 'source', 'evidence', 'spec', 'output', 'previous', 'max-rows', 'max-result-bytes', 'html', 'records'].map(
         (key) => [key, { type: 'string' }]
       )
     ),
@@ -467,14 +524,21 @@ async function main() {
         selected: draft.sections.map((s) => s.findingId),
         coverage: draft.coverage,
       };
-    } else {
+    } else if (spec?.workflow === workflow) {
       const verified = verifyDraft(spec, available);
       result = { verified: true, findingCount: verified.selected.length, queryCount: verified.queries.length };
       if (verified.questions.length) result.questions = verified.questions;
+    } else {
+      check(spec?.workflow === undefined, 'Unknown evidence workflow.');
+      const verified = prepareEvidence(spec, undefined, available);
+      result = { verified: true, findingCount: verified.sections.length, queryCount: verified.queries.length };
     }
   } else if (command === 'write') {
     check(!positionals.length, 'write accepts named options only.');
     result = await writeEvidence(values);
+  } else if (command === 'verify-html') {
+    check(!positionals.length, 'verify-html accepts named options only.');
+    result = await verifyHTML(values);
   } else throw new Error(`Unknown command: ${command}. Use --help.`);
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }

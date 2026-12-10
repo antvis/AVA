@@ -30,6 +30,26 @@ Use [ColorBrewer Set3](https://colorbrewer2.org/?n=8&scheme=Set3&type=qualitativ
 
 This product includes color specifications and designs developed by Cynthia Brewer. Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University. [Palette license](https://colorbrewer2.org/export/LICENSE.txt)
 
+## Embed ECharts in a standalone HTML report
+
+For a new HTML report using ECharts, write a JSON array of `{ id, label, option, height }` entries. The option uses the ECharts JSON shape and height is optional. Run `node "$SKILL_DIR/scripts/chart-embed.mjs" charts.json > chart-snippets.json`. Insert `figures[id]` where the chart belongs and insert `runtime` once, below all charts. The embed generates separate IDs for chart containers. Keep the main result visible in a caption, sentence, or supporting table.
+
+In a Node.js builder, you can import the functions directly:
+
+```js
+const { chartMarkup, chartRuntime } = await import(`${skillPath}/scripts/chart-embed.mjs`);
+const plot = chartMarkup('volume', 'Monthly order volume', {
+  xAxis: { type: 'category', data: rows.map(({ month }) => month) },
+  yAxis: { type: 'value', name: 'Orders' },
+  series: [{ type: 'bar', data: rows.map(({ count }) => count) }],
+});
+// Insert plot in the report body and chartRuntime before </body>.
+```
+
+Use the actual observed category key for an annotation. ECharts can interpret a numeric calendar year as a category index. The embed converts numeric category labels and matching marker keys to strings, and uses the line color for its legend symbol when no symbol color is supplied. Verify that the visible annotation appears at the intended point and the legend matches the line in the rendered report. Give each chart its own ID and prefer a few clearly labeled series and concise tick labels.
+
+Use aligned panels for series with different units so each measure gets its own axis and annotations. When shares sum to 100%, show a 0–100% scale and retain a real residual where coverage is incomplete. Use the higher-contrast Set3 colors for small marks and thin lines on white. Keep event labels horizontal when space permits, and place them clear of axis titles and other marks.
+
 ## Choose the comparison the reader should see
 
 | Finding | Choose | Keep visible |
@@ -79,7 +99,7 @@ Put the selected object in `config.annotations`. Choose one primary cue. Paramet
 
 Validate standalone charts with `ava viz --spec @chart.json` and write the HTML with `ava viz --spec @chart.json --output chart.html`. Reuse the saved query rows for charts that support a report. Keep each group’s color consistent across views. For a requested theme, use `baseTheme` and `tokens` for common settings such as `category10` and `fontFamily`.
 
-Preview at delivery width. Verify the named mark, runner-up or reference, labels, and units against the recorded result. If rendering fails, report it and provide the verified values.
+Preview at delivery width after the chart settles. For a shared axis, build each series from the same ordered time or category keys. Keep missing values as null so later values retain their positions. Check first and last plotted points, the annotated event, the legend colors, and label clearance against the delivered figure. Follow the [final artifact review](report-workflow.md#4-review-the-delivered-artifact) for a multi-chart report.
 
 ## CLI field reference
 
