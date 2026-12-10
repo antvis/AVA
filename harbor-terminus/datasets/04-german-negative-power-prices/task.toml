@@ -1,0 +1,14 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/04-german-negative-power-prices"
+description = "德国电力市场负价预警"
+
+[agent]
+timeout_sec = 720.0
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

@@ -1,0 +1,14 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/07-wikispeedia-navigation"
+description = "维基导航断点与新增链接"
+
+[agent]
+timeout_sec = 720.0
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"
