@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Report assembly; upstream attribution and MIT terms are in ../assets/LICENSE.
+// 组装可追溯查询证据的 HTML 报告。
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { access, mkdir, open, readFile, readdir, rm } from 'node:fs/promises';
@@ -17,22 +17,22 @@ const digest = (value) => createHash('sha256').update(JSON.stringify(value)).dig
 const queryIdPattern = /^q_[a-f0-9]{64}$/;
 
 function validateResult(result) {
-  check(object(result) && Array.isArray(result.schema) && Array.isArray(result.data), 'Invalid AVA query result.');
+  check(object(result) && Array.isArray(result.schema) && Array.isArray(result.data), 'AVA 返回的查询结果结构无效。');
   check(
     result.schema.every((column) => object(column) && text(column.name)),
-    'Invalid result schema.'
+    '查询结果的字段结构无效。'
   );
-  check(result.data.every(object), 'Report queries must return rows as objects.');
-  check(result.truncated === undefined || result.truncated === true, 'Invalid truncation flag.');
+  check(result.data.every(object), '报告查询的每一行须返回对象。');
+  check(result.truncated === undefined || result.truncated === true, '查询截断标志无效。');
 }
 
 function validateEvidence(record) {
-  check(object(record), 'Invalid query evidence.');
+  check(object(record), '查询证据无效。');
   const { queryId, ...body } = record;
-  check(queryIdPattern.test(queryId) && queryId === `q_${digest(body)}`, 'Query evidence was changed or is invalid.');
+  check(queryIdPattern.test(queryId) && queryId === `q_${digest(body)}`, '查询证据已被修改或无效。');
   check(
     text(body.datasetId) && text(body.source) && text(body.sql) && text(body.executedAt),
-    'Incomplete query evidence.'
+    '查询证据不完整。'
   );
   validateResult(body.result);
   return record;
@@ -62,7 +62,7 @@ async function windowsAvaEntry() {
       // Continue looking for the scoped AVA package.
     }
   }
-  throw new Error('Could not find the @antv/ava npm CLI on PATH. Install it with npm install -g @antv/ava.');
+  throw new Error('PATH 上找不到 @antv/ava。需要安装时运行 npm install -g @antv/ava。');
 }
 
 // Keep argv and stdin separate even on Windows, where npm's launcher is a .cmd file.
@@ -78,13 +78,13 @@ export async function runAVA(args, input) {
     child.on('error', reject);
     child.on('close', (code) => {
       if (code !== 0) {
-        reject(new Error(Buffer.concat(errors).toString('utf8').trim() || `AVA exited with code ${code}.`));
+        reject(new Error(Buffer.concat(errors).toString('utf8').trim() || `AVA 退出，退出码为 ${code}。`));
         return;
       }
       try {
         resolveResult(JSON.parse(Buffer.concat(output).toString('utf8')));
       } catch {
-        reject(new Error('AVA returned invalid JSON; the operation outcome is uncertain. Do not retry automatically.'));
+        reject(new Error('AVA 返回的 JSON 无效。先确认操作状态再重试。'));
       }
     });
     child.stdin.on('error', () => {});
@@ -95,18 +95,18 @@ export async function runAVA(args, input) {
 export async function recordQuery({ evidence, datasetId, dsl, source, maxRows, maxResultBytes }, invoke = runAVA) {
   check(
     text(evidence) && text(datasetId) && text(dsl) && text(source),
-    'query requires --evidence, datasetId, --dsl and --source.'
+    'query 需要 --evidence、datasetId、--dsl 和 --source。'
   );
-  check(extname(dsl) === '.sql', 'Save the SQL query as a .sql file.');
+  check(extname(dsl) === '.sql', '把查询保存为 .sql 文件。');
   const sql = await readFile(dsl, 'utf8');
-  check(sql.trim() && Buffer.byteLength(sql) <= 512 * 1024, 'DSL must be nonempty and at most 512 KiB.');
+  check(sql.trim() && Buffer.byteLength(sql) <= 512 * 1024, 'SQL 须为非空，且不能超过 512 KiB。');
   const args = ['query', datasetId, '--dsl', '-'];
   for (const [flag, value, limit] of [
     ['--max-rows', maxRows, 10000],
     ['--max-result-bytes', maxResultBytes, Infinity],
   ]) {
     if (value !== undefined) {
-      check(Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= limit, `Invalid ${flag}.`);
+      check(Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= limit, `${flag} 的参数值无效。`);
       args.push(flag, String(value));
     }
   }
@@ -128,7 +128,7 @@ export async function queryIndex(evidence) {
   const queries = [];
   for (const name of files) {
     const query = validateEvidence(await readJSON(join(directory, name)));
-    check(name === `${query.queryId}.json`, 'Evidence filename does not match its queryId.');
+    check(name === `${query.queryId}.json`, '证据文件名与 queryId 不一致。');
     queries.push(query);
   }
   return queries;
@@ -137,11 +137,11 @@ export async function queryIndex(evidence) {
 const numeric = (value) => typeof value === 'number' && Number.isFinite(value);
 
 function evidenceValue(query, { field, rowIndex = 0 }, label) {
-  check(!query.result.truncated, `${label} cannot use truncated results.`);
-  check(Number.isSafeInteger(rowIndex) && rowIndex >= 0, `Invalid rowIndex for ${label}.`);
+  check(!query.result.truncated, `${label}不能引用截断结果。`);
+  check(Number.isSafeInteger(rowIndex) && rowIndex >= 0, `${label}的 rowIndex 无效。`);
   check(
     text(field) && query.result.schema.some((column) => column.name === field),
-    `Unknown query field for ${label}: ${field}.`
+    `${label}引用了未知的查询字段 ${field}。`
   );
   return query.result.data[rowIndex]?.[field];
 }
@@ -149,9 +149,9 @@ function evidenceValue(query, { field, rowIndex = 0 }, label) {
 function bindReportText(report, get) {
   const facts = new Map();
   for (const [id, binding] of Object.entries(report.facts ?? {})) {
-    check(/^[a-z][a-z0-9_-]{0,63}$/.test(id) && object(binding), `Invalid report fact: ${id}.`);
-    const value = evidenceValue(get(binding.queryId), binding, `Fact ${id}`);
-    check(numeric(value) || text(value), `Fact ${id} must reference a number or nonempty text.`);
+    check(/^[a-z][a-z0-9_-]{0,63}$/.test(id) && object(binding), `报告事实 ${id} 的定义无效。`);
+    const value = evidenceValue(get(binding.queryId), binding, `事实 ${id}`);
+    check(numeric(value) || text(value), `事实 ${id}须引用数字或非空文字。`);
     facts.set(id, value);
   }
 
@@ -185,7 +185,7 @@ function bindReportText(report, get) {
   };
   report.title = bind(report.title);
   report.summary = bind(report.summary);
-  if (report.takeaway !== undefined) report.takeaway = bind(report.takeaway);
+  if (report.takeaway != null) report.takeaway = bind(report.takeaway);
   if (report.nextSteps !== undefined) report.nextSteps = report.nextSteps.map(bind);
   for (const section of report.sections) {
     section.question = bind(section.question);
@@ -197,23 +197,23 @@ function bindReportText(report, get) {
 
 function bindChart(section, query) {
   const { chart, chartFields, chartConfigField } = section;
-  check(chart || (chartFields === undefined && chartConfigField === undefined), 'Chart bindings require chart.');
+  check(chart || (chartFields === undefined && chartConfigField === undefined), '图表数据绑定需要 chart 配置。');
   if (!chart) return;
-  check(text(chart.chartType) && object(chart.config), 'Chart requires chartType and config.');
+  check(text(chart.chartType) && object(chart.config), '图表须提供 chartType 和 config。');
   check(
     !['data', 'categories', 'series', 'percent'].some((key) => Object.hasOwn(chart.config, key)),
-    'Chart data must come from query evidence.'
+    '图表数据须来自查询证据。'
   );
-  check(chartFields === undefined || chartConfigField === undefined, 'Use chartFields or chartConfigField, not both.');
+  check(chartFields === undefined || chartConfigField === undefined, 'chartFields 与 chartConfigField 二选一。');
   const columns = new Set(query.result.schema.map((column) => column.name));
   if (chartFields !== undefined)
-    check(object(chartFields) && Object.keys(chartFields).length, 'chartFields must be a nonempty mapping.');
+    check(object(chartFields) && Object.keys(chartFields).length, 'chartFields 须为非空映射。');
   for (const name of chartFields !== undefined
     ? Object.values(chartFields)
     : chartConfigField !== undefined
     ? [chartConfigField]
     : []) {
-    check(text(name) && columns.has(name), `Unknown query column: ${name}. Available: ${[...columns].join(', ')}.`);
+    check(text(name) && columns.has(name), `未知查询列 ${name}。可用列：${[...columns].join(', ')}。`);
   }
   if (!query.result.data.length) return;
   let bound = { data: query.result.data };
@@ -227,7 +227,7 @@ function bindChart(section, query) {
   if (chartConfigField !== undefined) {
     check(
       query.result.data.length === 1 && object(query.result.data[0][chartConfigField]),
-      'chartConfigField requires one row containing a config object.'
+      'chartConfigField 需要返回含有配置对象的单行结果。'
     );
     bound = query.result.data[0][chartConfigField];
   }
@@ -246,7 +246,7 @@ function evidenceBindings({ facts = {}, metrics = [], sections }) {
 }
 
 function prepareReport(spec, previous, available) {
-  check(object(spec), 'Report spec must be an object.');
+  check(object(spec), '报告配置须为对象。');
   const previousText = previous?.textTemplates;
   const sections = new Map(
     (previous?.sections ?? []).map((section) => [
@@ -264,14 +264,14 @@ function prepareReport(spec, previous, available) {
       },
     ])
   );
-  check(spec.sections === undefined || Array.isArray(spec.sections), 'sections must be an array.');
+  check(spec.sections === undefined || Array.isArray(spec.sections), 'sections 须为数组。');
   const seen = new Set();
   for (const section of spec.sections ?? []) {
     check(
       object(section) && text(section.id) && /^[a-z0-9][a-z0-9_-]{0,79}$/.test(section.id),
-      'Each section needs a stable lowercase id.'
+      '每个章节须有稳定的小写 ID。'
     );
-    check(!seen.has(section.id), `Duplicate section id: ${section.id}.`);
+    check(!seen.has(section.id), `章节 ID 重复：${section.id}。`);
     seen.add(section.id);
     sections.set(section.id, section);
   }
@@ -290,52 +290,52 @@ function prepareReport(spec, previous, available) {
   if (previous?.facts !== undefined || spec.facts !== undefined) {
     check(
       (previous?.facts === undefined || object(previous.facts)) && (spec.facts === undefined || object(spec.facts)),
-      'facts must map IDs to query bindings.'
+      'facts 须把事实 ID 映射到查询结果。'
     );
     report.facts = { ...previous?.facts, ...spec.facts };
   }
   check(
     text(report.title) && text(report.summary) && report.sections.length,
-    'Report requires title, summary and at least one section.'
+    '报告需要标题、摘要和至少一个章节。'
   );
   for (const key of ['definitions', 'limitations'])
-    check(Array.isArray(report[key]) && report[key].every(text), `${key} must contain strings.`);
-  check(report.takeaway === undefined || text(report.takeaway), '结尾须为非空文字。');
+    check(Array.isArray(report[key]) && report[key].every(text), `${key} 须为非空文字组成的列表。`);
+  check(report.takeaway == null || text(report.takeaway), '结尾须为非空文字或 null。');
   check(
     report.nextSteps === undefined || (Array.isArray(report.nextSteps) && report.nextSteps.every(text)),
     '后续分析须为非空文字组成的列表。'
   );
-  check(Array.isArray(report.metrics), 'metrics must be an array.');
+  check(Array.isArray(report.metrics), 'metrics 须为数组。');
   const queries = new Map();
   const get = (id) => {
-    check(queryIdPattern.test(id) && available.has(id), `Unknown queryId: ${id}. Use the saved evidence index.`);
+    check(queryIdPattern.test(id) && available.has(id), `未知查询 ID ${id}，请核对已保存的证据索引。`);
     const query = available.get(id);
     queries.set(id, query);
     return query;
   };
   for (const metric of report.metrics) {
     const query = get(metric.queryId);
-    check(text(metric.label) && text(metric.field), 'Metrics require label and field.');
+    check(text(metric.label) && text(metric.field), '指标须有 label 与 field。');
     metric.rowIndex ??= 0;
-    const value = evidenceValue(query, metric, `Metric ${metric.label}`);
+    const value = evidenceValue(query, metric, `指标 ${metric.label}`);
     check(
       numeric(value) || (text(value) && Number.isFinite(Number(value))),
-      `Metric ${metric.label} must reference a finite number.`
+      `指标 ${metric.label}须引用有限数值。`
     );
   }
-  check(report.checks === undefined || Array.isArray(report.checks), 'checks must be an array.');
+  check(report.checks === undefined || Array.isArray(report.checks), 'checks 须为数组。');
   const failures = [];
   for (const assertion of report.checks ?? []) {
-    check(object(assertion) && text(assertion.label), 'Each report check needs a label and query binding.');
-    const value = evidenceValue(get(assertion.queryId), assertion, `Check ${assertion.label}`);
+    check(object(assertion) && text(assertion.label), '每项报告断言须有名称和查询绑定。');
+    const value = evidenceValue(get(assertion.queryId), assertion, `断言 ${assertion.label}`);
     if (value !== true) failures.push(assertion.label);
   }
-  check(!failures.length, `Report checks did not return true: ${failures.join('; ')}.`);
+  check(!failures.length, `以下报告断言未返回 true：${failures.join('、')}。`);
 
   const plans = [];
   const chartErrors = [];
   for (const section of report.sections) {
-    check(text(section.question) && text(section.conclusion), 'Sections require question and conclusion.');
+    check(text(section.question) && text(section.conclusion), '章节须有标题（question）和结论（conclusion）。');
   }
   const textTemplates = bindReportText(report, get);
   for (const [index, section] of report.sections.entries()) {
@@ -352,7 +352,7 @@ function prepareReport(spec, previous, available) {
     } else plans.push({ section: index + 1, spec: chart });
   }
   if (previous?.checks?.length && spec.checks === undefined) {
-    check(evidenceBindings(previous) === evidenceBindings(report), 'Report evidence changed. Supply updated checks.');
+    check(evidenceBindings(previous) === evidenceBindings(report), '报告证据已变更，请提供更新后的 checks。');
   }
   return { report, queries: [...queries.values()], plans, chartErrors, textTemplates };
 }
@@ -360,24 +360,20 @@ function prepareReport(spec, previous, available) {
 export async function renderReport({ evidence, spec, output, previous, template }, invoke = runAVA) {
   check(
     text(spec) && text(output) && extname(output).toLowerCase() === '.html',
-    'render requires --spec and a new --output .html path.'
+    'render 需要 --spec 和一个新的 .html 输出路径。'
   );
   const prior = previous ? await readJSON(previous) : undefined;
-  check(!prior || (Array.isArray(prior.queries) && Array.isArray(prior.sections)), 'Invalid previous report JSON.');
+  check(!prior || (Array.isArray(prior.queries) && Array.isArray(prior.sections)), '上一版报告的 JSON 无效。');
   const available = new Map();
   for (const query of [...(prior?.queries ?? []), ...(evidence ? await queryIndex(evidence) : [])]) {
     available.set(query.queryId, validateEvidence(query));
   }
   const { report, queries, plans, chartErrors, textTemplates } = prepareReport(await readJSON(spec), prior, available);
   const templatePath = template === undefined ? new URL('../assets/report.html', import.meta.url) : resolve(template);
-  const logo = await readFile(new URL('../assets/icon.svg', import.meta.url));
-  const reportTemplate = (await readFile(templatePath, 'utf8')).replace(
-    'src="icon.svg"',
-    () => `src="data:image/svg+xml;base64,${logo.toString('base64')}"`
-  );
+  const reportTemplate = await readFile(templatePath, 'utf8');
   check(
     reportTemplate.split('<!-- ARTIFACT_DATA -->').length === 2,
-    'Report template must contain exactly one ARTIFACT_DATA slot.'
+    '报告模板须含一个 ARTIFACT_DATA 槽。'
   );
   const destination = resolve(output);
   const dataOutput = destination.slice(0, -extname(destination).length) + '.json';
@@ -390,7 +386,7 @@ export async function renderReport({ evidence, spec, output, previous, template 
     for (const plan of plans) {
       try {
         const { config } = await invoke(['viz', '--spec', '-'], JSON.stringify(plan.spec));
-        check(object(config) && config.type === plan.spec.chartType, 'AVA returned an invalid chart config.');
+        check(object(config) && config.type === plan.spec.chartType, 'AVA 返回了无效的图表配置。');
         charts.push({ section: plan.section, config });
       } catch (error) {
         chartErrors.push({ section: plan.section, message: error.message });
@@ -446,7 +442,7 @@ export async function renderReport({ evidence, spec, output, previous, template 
   }
 }
 
-const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
+const help = `AVA 技能报告（需要 Node.js 22.13+，且 AVA CLI 在 PATH 上）
 
   node report.mjs query <datasetId> --dsl query.sql --source sales.csv --evidence /task/evidence
       [--max-rows 10000] [--max-result-bytes 1048576]
@@ -454,11 +450,10 @@ const help = `AVA Skill reports (Node.js 22.13+, AVA CLI on PATH)
   node report.mjs render --evidence /task/evidence --spec report-spec.json --output /task/report-v1.html
       [--previous /task/report-v0.json] [--template /task/report-template.html]
 
-query executes SQL once and saves content-addressed evidence; index lists its metadata.
-render consumes saved results and optionally merges sections by stable id with a previous report.
-Facts such as {{fact:revenue}} are bound to query values, and declared checks must return true before rendering.
-It uses the bundled default layout unless --template selects a task-local customized template.
-It does not rerun queries. Existing output files are never overwritten.
+query 执行 SQL 并保存查询证据，index 列出证据索引。
+render 使用已保存的查询结果，可按稳定的章节 ID 更新旧报告。
+用 {{fact:revenue}} 引用查询值，声明的断言都通过后才生成报告。
+默认用技能内置的版式，可用 --template 指定自定义模板。渲染时复用查询结果并写入新路径。
 `;
 
 async function main() {
@@ -475,7 +470,7 @@ async function main() {
   });
   let result;
   if (command === 'query') {
-    check(positionals.length === 1, 'query requires one datasetId.');
+    check(positionals.length === 1, 'query 需要一个 datasetId。');
     result = await recordQuery({
       ...values,
       datasetId: positionals[0],
@@ -483,7 +478,7 @@ async function main() {
       maxResultBytes: values['max-result-bytes'],
     });
   } else if (command === 'index') {
-    check(text(values.evidence), 'index requires --evidence.');
+    check(text(values.evidence), 'index 需要 --evidence。');
     result = (await queryIndex(values.evidence)).map(
       ({ queryId, datasetId, source, language, executedAt, result }) => ({
         queryId,
@@ -497,7 +492,7 @@ async function main() {
       })
     );
   } else if (command === 'render') result = await renderReport(values);
-  else throw new Error(`Unknown command: ${command}. Use --help.`);
+  else throw new Error(`未知命令 ${command}，请查看 --help。`);
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 

@@ -56,13 +56,13 @@
 
 | 方法 | 方法 | 方法 |
 | --- | --- | --- |
-| [M01 显著变化](methods/trend/significant-change.md) | [M02 持续趋势](methods/trend/sustained-trend.md) | [M03 趋势分化](methods/trend/trend-divergence.md) |
-| [M04 变点](methods/trend/change-point.md) | [M05 变化贡献](methods/contribution/change-contribution.md) | [M06 多维贡献](methods/contribution/multidimensional-contribution.md) |
-| [M07 递归下钻](methods/contribution/recursive-drilldown.md) | [M08 因素拆解](methods/contribution/factor-decomposition.md) | [M09 结构效应](methods/contribution/structural-effect.md) |
-| [M10 新增、流失与存续](methods/contribution/entry-exit-decomposition.md) | [M11 帕累托](methods/distribution/pareto.md) | [M12 集中度](methods/distribution/concentration.md) |
-| [M13 长尾价值](methods/distribution/long-tail.md) | [M14 分布特征](methods/distribution/distribution-pattern.md) | [M15 动态基线](methods/anomaly/dynamic-baseline.md) |
-| [M16 持续异常](methods/anomaly/persistent-anomaly.md) | [M17 多维异常](methods/anomaly/multidimensional-anomaly.md) | [M18 异常影响](methods/anomaly/anomaly-impact.md) |
-| [M19 四象限](methods/opportunity/quadrant-analysis.md) | [M20 对标缺口](methods/opportunity/benchmark-gap.md) | [M21 投入产出效率](methods/opportunity/input-output-efficiency.md) |
-| [M22 漏斗瓶颈](methods/opportunity/funnel-bottleneck.md) | [M23 子群体发现](methods/segment/subgroup-discovery.md) | [M24 群体提升幅度](methods/segment/segment-lift.md) |
-| [M25 群体稳定性](methods/segment/segment-stability.md) | [M26 相关矩阵](methods/association/correlation-matrix.md) | [M27 非线性关联](methods/association/nonlinear-association.md) |
-| [M28 分层关联](methods/association/stratified-association.md) | [M29 辛普森悖论](methods/association/simpsons-paradox.md) | [M30 机会影响情景](methods/scenario/opportunity-impact.md) |
+| [显著变化](methods/trend/significant-change.md) | [持续趋势](methods/trend/sustained-trend.md) | [趋势分化](methods/trend/trend-divergence.md) |
+| [变点](methods/trend/change-point.md) | [变化贡献](methods/contribution/change-contribution.md) | [多维贡献](methods/contribution/multidimensional-contribution.md) |
+| [递归下钻](methods/contribution/recursive-drilldown.md) | [因素拆解](methods/contribution/factor-decomposition.md) | [结构效应](methods/contribution/structural-effect.md) |
+| [新增、流失与存续](methods/contribution/entry-exit-decomposition.md) | [帕累托](methods/distribution/pareto.md) | [集中度](methods/distribution/concentration.md) |
+| [长尾价值](methods/distribution/long-tail.md) | [分布特征](methods/distribution/distribution-pattern.md) | [动态基线](methods/anomaly/dynamic-baseline.md) |
+| [持续异常](methods/anomaly/persistent-anomaly.md) | [多维异常](methods/anomaly/multidimensional-anomaly.md) | [异常影响](methods/anomaly/anomaly-impact.md) |
+| [四象限](methods/opportunity/quadrant-analysis.md) | [对标缺口](methods/opportunity/benchmark-gap.md) | [投入产出效率](methods/opportunity/input-output-efficiency.md) |
+| [漏斗瓶颈](methods/opportunity/funnel-bottleneck.md) | [子群体发现](methods/segment/subgroup-discovery.md) | [群体提升幅度](methods/segment/segment-lift.md) |
+| [群体稳定性](methods/segment/segment-stability.md) | [相关矩阵](methods/association/correlation-matrix.md) | [非线性关联](methods/association/nonlinear-association.md) |
+| [分层关联](methods/association/stratified-association.md) | [辛普森悖论](methods/association/simpsons-paradox.md) | [机会影响情景](methods/scenario/opportunity-impact.md) |

@@ -4,13 +4,13 @@
     "name": "AntV Visualization Team"
   },
   "metadata": {
-    "description": "AVA skills for data analysis and visualization",
+    "description": "使用 AVA 分析数据、生成图表和交付报告",
     "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "ava",
-      "description": "Explore, query, analyze, and visualize structured data with the AVA CLI.",
+      "description": "使用 AVA CLI 探查、查询和分析结构化数据，生成图表和可核验的中文报告。",
       "source": "./",
       "strict": false,
       "skills": ["./skills/ava"]
