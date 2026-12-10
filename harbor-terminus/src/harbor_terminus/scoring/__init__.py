@@ -1,5 +1,7 @@
 import base64
+import hashlib
 import json
+import re
 from fractions import Fraction
 from pathlib import Path
 
@@ -15,6 +17,19 @@ RUBRIC = {
 }
 WEIGHTS = {code: weight for group in RUBRIC.values() for code, weight in group.items()}
 GATE_CAPS = {"G01": 0, "G02": 49, "G03": 59, "G04": 59, "G05": 69}
+INLINE_SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+GPT_VIS_141_SHA256 = "be18eb20bfc94470d939275acff07214786f991b68a52251385de871441c7671"
+
+
+def html_for_judge(report_html: str) -> str:
+    # Render the original report, but omit the known runtime from the prompt.
+    def omit_runtime(match: re.Match[str]) -> str:
+        script = match.group(1).strip()
+        if script.startswith("!function(") and hashlib.sha256(script.encode()).hexdigest() == GPT_VIS_141_SHA256:
+            return "<!-- 内嵌 GPT-Vis 运行库已省略。截图来自原始报告。 -->"
+        return match.group(0)
+
+    return INLINE_SCRIPT.sub(omit_runtime, report_html)
 
 
 def nonempty(value: object) -> bool:
@@ -147,7 +162,7 @@ async def score(
     images = [base64.b64encode(path.read_bytes()).decode("ascii") for path in screenshots]
     evidence = json.dumps(
         {
-            "report_html": report_html,
+            "report_html": html_for_judge(report_html),
             "question": inputs.get("question"),
             "reference": inputs.get("reference"),
             "not_applicable": not_applicable,

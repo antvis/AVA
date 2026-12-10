@@ -24,4 +24,4 @@ ClickHouse 查询省略 `FORMAT`、`SETTINGS` 和 `INTO OUTFILE`。Snowflake 的
 
 结果包含 `data` 和列 `schema`。`truncated: true` 表示输出不完整，`truncatedBy` 给出原因。未截断时 `rowCount` 是结果行数。默认上限为 200 行或 1 MiB，单字段另有 1 MiB 上限。可用参数见 `ava query --help`。从完整数据计算整体统计量，再从聚合结果选取展示行；结果是否截断和源数据是否完整分别核对。
 
-SQL 交付按目标方言附参数和最少运行说明，标明是否实际执行。需要报告时用[查询记录](reports.md#记录查询)保存证据。
+SQL 交付按目标方言附参数和最少运行说明，标明是否实际执行。需要报告时在工作区保存所用 SQL 和结果，将必要的来源、计算口径和核对结论写入报告。

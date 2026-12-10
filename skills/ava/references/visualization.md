@@ -1,6 +1,6 @@
 # 图表表达
 
-先确定读者需要看清的比较，再选择图形。正式报告将每张主图连到一条已核实的发现；单图任务按用户提出的问题选型。复杂分析优先读[对应方法](analysis/deep-analysis.md#分析方法)的图表示例。AVA 使用已发布的 GPT-Vis 1.4.1，原生选项见[图表文档](https://gpt-vis.antv.vision/docs/charts)。
+先确定读者需要看清的比较，再选择图形。每张交付的图表都带可见的标题和说明。正式报告将每张主图连到一条已核实的发现；单图任务按用户提出的问题选型。复杂分析优先读[对应方法](analysis/deep-analysis.md#分析方法)的图表示例。此处示例以当前项目使用的 GPT-Vis 1.4.1 为基准；已安装的 CLI 生成 HTML 时，确认实际挂载的版本。原生选项见[图表文档](https://gpt-vis.antv.vision/docs/charts)。
 
 ## 问题与视觉表达
 
@@ -15,7 +15,7 @@
 | 流失、对标或情景 | 有序阶段用漏斗说明分母和留存关系；差额、两期比较和情景用带符号的条形或并列视图，实测和假设用不同标记。 |
 | 查精确数、少量对比或句内趋势 | 用表格、短句、指标卡或紧邻结论的小图。迷你图用同一实体、单位和时间轴；成组的小图统一刻度。同一组证据在正文出现多次时，尽量复用主图或指向证据。 |
 
-- 图标题写读者应该看到的发现。图内强调一处为主，给出具体期、阈值或对象；图旁用短句解释发现。次要系列用较弱的颜色，关键信息同时用标注、符号或线型表达。
+- **标题**写图要回答的问题或已核实的发现。**说明**用一两句告诉读者怎么读、先看什么、能读出什么。按需交代指标、单位、时间窗、分母和主要限制。标题、图例与说明各有作用，图注可用关键数支持重点。图内强调一处为主，给出具体期、阈值或对象。次要系列用较弱的颜色，关键信息同时用标注、符号或线型表达。
 - 同一个实体跨图保持颜色，实际、基线、预测和正负采用一致约定。图例、类目次序和单位可以直接读懂。柱形的长度比较通常从零起，折线缩放交代单位与范围，任何刻度都应覆盖用于支持结论的观测值。
 - 数据来自核实查询，保持标签、数值和标注配对。若界面需减少点数，明确采样或聚合方法和保留的区间；首次、峰谷、排名与趋势判断仍基于完整适用数据。两个单位不同的量通常用两张对齐图，双轴确能改善读取时写清两轴及对应系列。
 - 看板先选使用者最常做的比较和必须的筛选。明确全局和各图筛选口径、默认范围及空结果状态；逐一试筛选、重置、跨图一致性及窄屏显示。需要动态连接真实数据或发布时，按用户授权处理。图表及 HTML 内嵌数据的范围与共享目的相符。
@@ -48,17 +48,19 @@
 
 ### 主题、排序和标注
 
+数据报告默认的分类色板采用 [ColorBrewer Set2](https://colorbrewer2.org/#type=qualitative&scheme=Set2&n=8)。按实际类别出现顺序应用 `config.style.palette`，提前预留跨图一致的实体色；顺序量和正负值另按各自语义选色。Set2 的八色顺序为 `#66C2A5`、`#FC8D62`、`#8DA0CB`、`#E78AC3`、`#A6D854`、`#FFD92F`、`#E5C494`、`#B3B3B3`。
+
 `config.theme` 可用 `default`／`light`、`dark`、`academy`、`gpt-vis`、`midnight`、`paper`、`product`、`neon-circuit`、`terra-print`、`mono-signal`、`candy-pop`、`pop`、`bauhaus`。自定义主题按[主题字段](https://gpt-vis.antv.vision/docs/reference/theme-spec)传完整对象，至少提供 `id` 和 `label`，可加 `description`、`baseTheme`、`tokens`、`style`、`charts`。每张图重用主题对象，主题 ID 不注册全局名称。覆盖顺序为内置默认 → `tokens` → 主题 `style` → `charts[type].style` → `config.style`。嵌套对象合并，数组替换。
 
 颜色用 CSS 值；线宽用 `style.mark.line.lineWidth`。已有分组排序时，按实际组顺序生成 `style.palette`；瀑布图按正、负、总计传色。箱线、小提琴、双轴的 `style.startAtZero` 是单图选项。用实际数据确认阈值、范围和标注坐标；简单条／柱可用 `highlight`，阈值用 `threshold`。对齐时间序列的事件示例（放入折线图 `config.annotations`，`time` 类型需对应查询数据）：
 
 ```json
 [
-  { "type": "event", "data": { "time": "{{fact:cross-year}}" }, "label": "{{fact:cross-year}} 年首次反超" }
+  { "type": "event", "data": { "time": 2021 }, "label": "2021 年首次反超" }
 ]
 ```
 
-上例作为报告配置时，由[报告工具](reports.md#绑定事实与断言)解析事实。独立图使用同一个查询结果生成配置的实际时间和文字。图表映射排序后检查标注锚点仍在对应序列。对于报告，用 `chartFields` 或 `chartConfigField` 连接查询结果。
+示例中的年份从已核实的查询结果生成，分别用作时间和显示文字。将已记录的查询结果按原生字段映射为 `config.data`，或从查询取得经验证的特殊配置所需数组。图表排序后检查标注锚点仍在对应序列。
 
 ## 实际预览
 
@@ -66,6 +68,6 @@
 ava viz --spec @chart.json --output chart.html
 ```
 
-`viz` 不需要会话 ID。提供 `--output` 会写新 HTML 并返回绝对路径；省略时返回校验与标准化后的配置。自定义 HTML 如需交互可用 [GPT-Vis 1.4.1 的 UMD 包](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js)，给容器实际尺寸，再用 `new GPTVis.GPTVis({ container }).render(config)`。
+`viz` 不需要会话 ID。提供 `--output` 会写新 HTML 并返回绝对路径；省略时返回校验与标准化后的配置。报告中的交互图优先用 [国内 npmmirror 提供的 GPT-Vis 1.4.1 UMD 包](https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js)，在正文对应位置创建有实际宽高的图表容器，再用 `new GPTVis.GPTVis({ container }).render(config)`。同页共用一个运行时。HTML 用 `figure` 和 `figcaption` 把可见标题和说明与图放在一起，图表容器用 `aria-labelledby` 与 `aria-describedby` 关联对应文字。单图任务可用 `--output` 生成 HTML，核实已有标题与说明，必要时在交付页面补齐。
 
-预览显示宽度和窄屏，核对标注、单位、时间间隔、排序、色义、刻度、图例与提示框；检查标题可读、文本无遮挡。未成功绘制时查配置、连网和图表报错，必要时交付核实的数据表或可渲染的替代图。需要离线或禁用脚本时，在页面直接呈现表或嵌入静态图。按实际查看情况说明核验范围。
+预览显示宽度和窄屏，核对标注、单位、时间间隔、排序、色义、刻度、图例与提示框；检查每张图的标题与说明在成品上都能直接看到，文本无遮挡。未成功绘制时查配置、连网和图表报错，必要时交付核实的数据表或可渲染的替代图。需要离线或禁用脚本时，在页面直接呈现表或嵌入静态图。按实际查看情况说明核验范围。
