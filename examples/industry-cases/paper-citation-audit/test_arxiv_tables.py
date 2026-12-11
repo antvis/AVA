@@ -136,6 +136,41 @@ class TableEvidenceTest(unittest.TestCase):
         self.assertFalse(match(table, delta.replace("On WebBench, ", "")))
         self.assertFalse(match(table, delta.replace("using an accessibility tree ", "")))
 
+    def test_scoped_success_rate_rejects_conflicting_model_releases(self):
+        table = """
+        <table><caption>Success rates (SR) on PhoneBench and WebBench.</caption>
+        <tr><th>Agent</th><th>Input</th><th>Base model</th>
+        <th>SR<sub>PhoneBench</sub></th><th>SR<sub>WebBench</sub></th></tr>
+        <tr><td>Delta</td><td>a11y tree</td><td>GPT-4 Turbo</td><td id="target">30.6</td><td>59.7</td></tr>
+        <tr><td>Beta</td><td>a11y tree</td><td>Gemini 1.5 Pro</td><td>14.7</td><td>55.2</td></tr></table>
+        """
+        claim = "In PhoneBench, Delta with GPT-4 Turbo and an accessibility tree achieved a success rate of 30.6%."
+        self.assertEqual(match(table, claim)["table_anchor"], "target")
+        self.assertEqual(match(table, claim.replace("GPT-4 Turbo", "GPT4-T"))["table_anchor"], "target")
+        for model in ("GPT-4.1", "GPT-4o", "Gemini 1.5 Pro"):
+            with self.subTest(model=model):
+                self.assertFalse(match(table, claim.replace("GPT-4 Turbo", model)))
+
+    def test_plain_percentages_reject_conflicting_model_variants(self):
+        table = """
+        <table><caption>Success rate (%) on PhoneBench.</caption>
+        <tr><th>Method</th><th>Gemini 1.5 Flash</th></tr>
+        <tr><td>Delta</td><td id="target">57</td></tr></table>
+        """
+        claim = "On PhoneBench, Delta with Gemini 1.5 Flash achieved a 57% success rate."
+        self.assertEqual(match(table, claim)["table_anchor"], "target")
+        self.assertFalse(match(table, claim.replace("Flash", "Pro")))
+
+        caption_only = table.replace("on PhoneBench.", "on PhoneBench with Gemini 1.5 Flash.")
+        caption_only = caption_only.replace("<th>Gemini 1.5 Flash</th>", "<th>Overall</th>")
+        self.assertEqual(match(caption_only, claim)["table_anchor"], "target")
+        self.assertFalse(match(caption_only, claim.replace("Flash", "Pro")))
+
+        gpt_table = table.replace("Gemini 1.5 Flash", "GPT-4o")
+        gpt_claim = claim.replace("Gemini 1.5 Flash", "GPT-4o")
+        self.assertEqual(match(gpt_table, gpt_claim)["table_anchor"], "target")
+        self.assertFalse(match(gpt_table, gpt_claim.replace("GPT-4o", "GPT-4o mini")))
+
     def test_named_score_filters_conditions_before_looking_for_its_value(self):
         table = """
         <table><caption>Agent evaluation.</caption>
@@ -313,6 +348,16 @@ class TableEvidenceTest(unittest.TestCase):
         self.assertFalse(match(table, "Delta's success rate was 15%."))
         hit = match(table, "Delta's online success rate was 15%.")
         self.assertEqual(hit["table_anchor"], "online")
+
+    def test_equal_values_with_a_shared_row_link_require_a_group(self):
+        table = """
+        <table><caption>Success rate (%).</caption>
+        <tr><th>Method</th><th>Public tasks</th><th>Private tasks</th></tr>
+        <tr id="results"><td>Delta</td><td>57</td><td>57</td></tr></table>
+        """
+        self.assertFalse(match(table, "Delta achieved a 57% success rate."))
+        hit = match(table, "Delta achieved a 57% success rate on private tasks.")
+        self.assertEqual((hit["table_anchor"], hit["table_column"]), ("results", "Private tasks"))
 
     def test_panels_keep_shared_caption_and_distinct_pass_columns(self):
         html = """

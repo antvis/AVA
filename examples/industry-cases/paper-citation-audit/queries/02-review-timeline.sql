@@ -79,7 +79,7 @@ review AS (
     p.paper_evidence,
     n.notice_evidence,
     list_sort(list_distinct(list_concat(p.paper_evidence, n.notice_evidence))) AS notice_events,
-    list_sort(list_distinct(list_transform(notice_events, entry -> entry.notice_doi))) AS notice_dois,
+    list_sort(list_distinct(list_transform(notice_events, lambda entry: entry.notice_doi))) AS notice_dois,
     n.notice_target_dois
   FROM paper_matches AS p
   LEFT JOIN notice_matches AS n USING (doi, audit_date, snapshot)

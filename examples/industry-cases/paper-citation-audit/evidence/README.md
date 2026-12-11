@@ -60,6 +60,14 @@ python review_claim.py "Across all six prompts, ReAct averaged a 57% overall suc
 python review_claim.py "Across all six prompts, ReAct averaged a 57% overall success rate on ALFWorld." 10.48550/arXiv.2210.03629 --cited react-v3.html --offline --out review.md
 ```
 
+用 AndroidWorld 的固定版本可以检查模型错配。在本目录保存 [2405.14573v5 的 HTML](https://arxiv.org/html/2405.14573v5)，运行以下命令。报告会标出 M3A 在无障碍树输入下得到 30.6% 的原表位置。将句中的 `GPT-4 Turbo` 改成 `GPT-4.1` 后，候选里仍能打开表 3 核对。 [原表位置](https://arxiv.org/html/2405.14573v5#S4.T3.4.1.10.4)
+
+```sh
+python review_claim.py "In AndroidWorld, M3A with GPT-4 Turbo and an accessibility tree achieved a success rate of 30.6%." 10.48550/arXiv.2405.14573 --cited 2405.14573v5.html --offline --out review-androidworld.md
+```
+
+分组并列时也是整表复核。若同一行的 Public 和 Private 列都是 57%，句子只写“成功率 57%”，共享一个行锚点的两个单元格仍分别计为候选。补上具体分组后，可以用报告定位到相应的行和列。 [模型与分组回归测试](../test_arxiv_tables.py)
+
 如果需要单独保存候选 CSV，可先在浏览器将 [ReAct 全文](https://arxiv.org/html/2210.03629v3)按「仅 HTML」保存，再运行：
 
 ```sh

@@ -76,6 +76,12 @@ SHORT_MODEL_OR_LIMIT = re.compile(r"(?<![\w.-])(?:[a-z]+\d[a-z\d]*|\d+[a-z]+)(?!
 HYPHENATED_LABEL = re.compile(r"\b[a-z]+(?:-[a-z]+)+\b", re.I)
 ACCESSIBILITY_TREE = re.compile(r"\b(?:accessibility|a11y)[ -]+trees?\b", re.I)
 MODEL_SIZE = re.compile(r"\b([a-z][a-z0-9.-]*)-(\d+(?:\.\d+)?b)\b", re.I)
+MODEL_RELEASE = re.compile(
+    r"\b(gpt|claude|gemini|llama|gemma|qwen|deepseek)[ -]*v?"
+    r"(\d+(?:\.\d+)*o?)"
+    r"(?:[ -]*(turbo|mini|nano|vision|flash(?:[- ]lite)?|pro|sonnet|opus|haiku|t|v))?(?![\w]|\.\d)"
+)
+MODEL_VARIANTS = {"t": "turbo", "v": "vision", "flash lite": "flash-lite"}
 ALTERNATIVE_RATE_UNIT = re.compile(r"‰|\b(?:per thousand|per million|basis points?)\b", re.I)
 PARENTHESIZED_LABEL = re.compile(r"\([^()]*[a-z][^()]*\)", re.I)
 MAX_COLUMNS = 64
@@ -405,6 +411,22 @@ def model_sizes(text):
     return models
 
 
+def model_releases(text):
+    # Match release identifiers across the spellings used in table labels and manuscript text.
+    text = re.sub(r"[_‐‑‒–—]", " ", numeric_text(text).casefold())
+    return {
+        (family, release, MODEL_VARIANTS.get(variant, variant))
+        for family, release, variant in MODEL_RELEASE.findall(text)
+    }
+
+
+def model_releases_match(requested, cell_context, caption):
+    if not requested:
+        return True
+    recorded = model_releases(cell_context) or model_releases(caption)
+    return not recorded or requested.issubset(recorded)
+
+
 def score_columns(panel, table):
     leaves = [header.split(" / ")[-1].strip().casefold() for header in panel.headers]
     step_and_task = table.step_task_rates and {"step sr", "sr"} <= set(leaves)
@@ -485,7 +507,10 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
     if len(rows_with_scope) != 1 or not rows_with_scope[0][1]:
         return []
     (row, values, labels), row_words = rows_with_scope[0]
-    cited_sizes = {**model_sizes(caption), **model_sizes(" ".join(text for _, text in labels))}
+    row_text = " ".join(text for _, text in labels)
+    if not model_releases_match(model_releases(claim), f"{header} {row_text}", caption):
+        return []
+    cited_sizes = {**model_sizes(caption), **model_sizes(row_text)}
     if any(family in cited_sizes and sizes.isdisjoint(cited_sizes[family])
            for family, sizes in model_sizes(claim).items()):
         return []
@@ -533,6 +558,7 @@ def displayed_value(value):
 def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
     claim_words = scope_terms(claim, tokenize)
     claim_settings = settings(claim)
+    claim_models = model_releases(claim)
     caption_words = claim_words.intersection(tokenize(caption))
     requested = {metric_name(metric) for metric in METRIC.findall(claim)}
     metric_words = scope_terms(METRIC_WORDS, tokenize)
@@ -578,7 +604,10 @@ def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
             if value is not None and (Decimal(value[1]) not in percentages or not (value[2] or scale_is_percent)):
                 continue
             labels = row_labels(panel.headers, row, tuple(parsed or fraction for parsed, fraction in zip(values, fractions)))
-            row_words = shared_scope(claim_words, claim_settings, " ".join(text for _, text in labels), tokenize)
+            row_text = " ".join(text for _, text in labels)
+            if not model_releases_match(claim_models, f"{header} {row_text}", caption):
+                continue
+            row_words = shared_scope(claim_words, claim_settings, row_text, tokenize)
             if row_words is None or (role == "count" and not row_words):
                 continue
             if role == "trial_fraction" and not (row_words and column_words):
@@ -607,9 +636,9 @@ def best_table_match(matches):
     if not matches:
         return {}
     best = max(matches, key=lambda match: match[:3])
-    positions = {hit["table_anchor"] or (hit["table_row"], hit["table_column"])
-                 for *priority, hit in matches if tuple(priority) == best[:3]}
-    return best[3] if len(positions) == 1 else {}
+    # Each hit represents a row and column. Several cells can share a fallback row link.
+    best_count = sum(match[:3] == best[:3] for match in matches)
+    return best[3] if best_count == 1 else {}
 
 
 def match_table(table, claim, tokenize):
