@@ -321,14 +321,20 @@ python verify_agent_evidence.py --papers metric-papers --labels evidence/metric-
 
 ## 四篇额外论文的表格定位
 
-先在 TravelPlanner、WorkArena++ 和 AppWorld 的原表固定 12 条待核查句和锚点。首轮发现缺少两类线索。TravelPlanner 的表注把数值称为通过率，单元格用 0–100 刻度。WorkArena++ 的表头有连续的分组列，`L2` 和 `32k` 也参与区分实验条件。补齐这些线索后，用同一批标注复跑。最后补取 AndroidWorld 的四条作为单独检查。 [标注与原表锚点](table-location-holdout.json) · [两版逐条结果与原文哈希](table-location-expected.json)
+先在 TravelPlanner、WorkArena++ 和 AppWorld 的原表固定 12 条待核查句和锚点，再补取 AndroidWorld 的四条。旧版先补齐通过率刻度和分组列识别，当前版再按同格指标的顺序、评测环境和输入方式定位。两次修复都用原标注回归。 [标注与原表锚点](table-location-holdout.json) · [逐条结果与原文哈希](table-location-expected.json) · [上一版逐条结果](https://github.com/cai-56/AVA/blob/a07f79c4e9ddd4eaeada1149a244cc50b39ab0d7/examples/industry-cases/paper-citation-audit/evidence/table-location-expected.json)
 
-| 样本 | 正确表格进前三，当前 | 首条直达单元格，93cb551 → 当前 |
-| --- | ---: | ---: |
-| TravelPlanner、WorkArena++、AppWorld，12 条 | 12/12 | 2/12 → 8/12 |
-| AndroidWorld，修完后抽查的 4 条 | 4/4 | 0/4 → 0/4 |
+| 样本 | 首条直达，初版 `93cb551` | 上一版 `a07f79c` | 当前版 |
+| --- | ---: | ---: | ---: |
+| TravelPlanner、WorkArena++、AppWorld | 2/12 | 8/12 | 12/12 |
+| AndroidWorld | 0/4 | 0/4 | 4/4 |
+| 合计 | 2/16 | 8/16 | 16/16 |
 
-默认和可选 CPU 模式的汇总相同。TravelPlanner 的四条和 WorkArena++ 的四条均直达。AppWorld 把多项指标排在同一格，AndroidWorld 把环境名称和指标缩写合成表头，两组仍可从候选表回到原文核对。 [TravelPlanner 难度与预算约束](https://arxiv.org/html/2402.01622v4#S5.T4.2.1.13.7) · [WorkArena++ 32k 的成功率](https://arxiv.org/html/2407.05291v2#A7.T3.8.2.4)
+当前版在默认和可选 CPU 模式下均将正确表格排在首条。直达还要求链接中的锚点和标注的原表单元格一致。
+
+- AppWorld 的 Test-C 表格把 F1、精确率和召回率排在同一格。核对 GPT4O API Predictor 时，报告按原表顺序列出 F1 71、精确率 74、召回率 71，并指出当前句对应的指标。 [AppWorld 原表单元格](https://arxiv.org/html/2407.18901v1#A6.T4.2.3.3)
+- AndroidWorld 的论文在同一张表中报告两套环境的成功率。MobileMiniWoB++ 列里，M3A-Simple 用无障碍树，M3A 用 SoM（屏幕与无障碍树），两者都得到 67.7%。报告按方法、输入方式和评测环境提供各自的链接。 [M3A-Simple 的 67.7%](https://arxiv.org/html/2405.14573v5#S4.T3.4.1.6.5) · [M3A 的 67.7%](https://arxiv.org/html/2405.14573v5#S4.T3.4.1.11.5)
+
+另外在这两篇论文上检查了 6 条未列入回归标注的正确说法和 3 条错配说法。正确说法都直达对应单元格，错配说法的单元格误链为 0。 [用自己的句子复核](#从-word-或-pdf-复制一句话)
 
 把四篇完整 HTML 以表中的版本号命名，保存到同一个目录。
 

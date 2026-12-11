@@ -48,8 +48,8 @@ METRIC_WORDS = "accuracy completion exact f1 match percent percentage precision 
 LABEL = re.compile(r"\b(?:[a-z][a-z\d]*(?:[-.][a-z\d]+)+|\d+-[a-z][a-z\d]*|[a-z]+\(\d+\))", re.I)
 SETTING = re.compile(rf"\b([a-z][a-z0-9_-]*)\s*=\s*({NUMBER})(?![\w%]|\.\d)", re.I)
 SCORE_METRIC = (
-    r"step success rate|task success rate|resolv(?:e|ed) rate|accuracy|precision|recall|"
-    r"exact match|f[- ]?1(?:[- ]score)?"
+    r"step success rate|task success rate|success rate|resolv(?:e|ed) rate|accuracy|precision|recall|"
+    r"task goal completion|scenario goal completion|tgc|sgc|exact match|f[- ]?1(?:[- ]score)?"
 )
 SCORE_LABEL = rf"(?:(?:macro|micro|weighted)(?:[- ]averaged)?[- ]+)?(?:{SCORE_METRIC})"
 SCORE_AMOUNT = rf"(?P<value>{NUMBER})(?!\w|\.\d)(?:\s*(?P<percent>\\?%|percent\b))?"
@@ -63,13 +63,18 @@ TASK_RESOLUTION = re.compile(rf"\bresolved\s+{SCORE_AMOUNT}\s+of\b", re.I)
 AGGREGATION = re.compile(r"\b(macro|micro|weighted)\b", re.I)
 CAPTION_AGGREGATION = re.compile(r"\b(macro|micro|weighted)[- ]averag\w*\b", re.I)
 SCORE_ALIASES = {"acc": "accuracy", "prec": "precision", "rec": "recall"}
+GOAL_COMPLETION_ALIASES = {"tgc": "task goal completion", "sgc": "scenario goal completion"}
+CAPTION_DEFINED_ALIASES = {"p": "precision", "r": "recall", **GOAL_COMPLETION_ALIASES}
 SCORE_ALIAS = re.compile(r"\b(?:acc|prec|rec)\b", re.I)
 SCORE_METRIC_RE = re.compile(rf"\b(?:{SCORE_METRIC})\b", re.I)
 RESOLVE_CAPTION = re.compile(r"\bresolve rates?\b", re.I)
 STEP_RATE = re.compile(r"\bstep success rate\b", re.I)
+SUCCESS_RATE_DEFINITION = re.compile(r"\bsuccess rates?\s*\(\s*sr\s*\)", re.I)
+SCOPED_SR = re.compile(r"sr\s+(\w.*)", re.I)
 TASK_RATE = re.compile(r"\b(?:task success rate\b|success rate\s*\(for the whole task\))", re.I)
 SHORT_MODEL_OR_LIMIT = re.compile(r"(?<![\w.-])(?:[a-z]+\d[a-z\d]*|\d+[a-z]+)(?![\w-]|\.\w)", re.I)
 HYPHENATED_LABEL = re.compile(r"\b[a-z]+(?:-[a-z]+)+\b", re.I)
+ACCESSIBILITY_TREE = re.compile(r"\b(?:accessibility|a11y)[ -]+trees?\b", re.I)
 MODEL_SIZE = re.compile(r"\b([a-z][a-z0-9.-]*)-(\d+(?:\.\d+)?b)\b", re.I)
 ALTERNATIVE_RATE_UNIT = re.compile(r"‰|\b(?:per thousand|per million|basis points?)\b", re.I)
 PARENTHESIZED_LABEL = re.compile(r"\([^()]*[a-z][^()]*\)", re.I)
@@ -80,14 +85,24 @@ def html_text(node):
     return " ".join(node.get_text().split()) if node else ""
 
 
-def table_text(node):
+def scoped_success_rate(header, caption):
+    scope = SCOPED_SR.fullmatch(header)
+    return bool(scope and SUCCESS_RATE_DEFINITION.search(caption)
+                and re.search(rf"(?<!\w){re.escape(scope[1])}(?!\w)", caption, re.I))
+
+
+def table_text(node, caption=""):
     # MathML also contains the same expression as an invisible TeX annotation.
     fragments = []
     for part in node.strings:
-        if part.find_parent(["annotation", "annotation-xml", "mphantom"]):
+        if part.find_parent(["annotation", "annotation-xml", "mphantom"]) or part.find_parent(class_="ltx_phantom"):
             continue
         if part in ("¯", "‾") and part.find_parent("munder", accentunder="true"):
             continue
+        # Preserve the benchmark label separately in headings such as SR<sub>Benchmark</sub>.
+        if (fragments and fragments[-1].strip().casefold() == "sr"
+                and part.find_parent(["sub", "msub"]) and scoped_success_rate(f"SR {part.strip()}", caption)):
+            fragments.append(" ")
         fragments.append(part)
     return " ".join("".join(fragments).split())
 
@@ -121,7 +136,7 @@ class Table:
         return f"{self.caption}\n" + "\n\n".join(panel.text for panel in self.panels)
 
 
-def table_grid(source_rows):
+def table_grid(source_rows, caption):
     pending = {}
     grid = []
     for row_index, row in enumerate(source_rows):
@@ -135,7 +150,7 @@ def table_grid(source_rows):
             width = int(node.get("colspan", 1))
             if rows < 1 or width < 1 or column + width > MAX_COLUMNS or row_index + rows > len(source_rows):
                 raise ValueError("invalid table span")
-            cell = Cell(table_text(node), node.get("id") or row.get("id") or "")
+            cell = Cell(table_text(node, caption), node.get("id") or row.get("id") or "")
             for index in range(column, column + width):
                 if index in occupied:
                     raise ValueError("overlapping table cells")
@@ -162,9 +177,16 @@ def repeated_heading_scopes(header, row):
     return any(len(labels) > 1 for labels in groups.values())
 
 
-def header_depth(source_rows, grid):
+def header_depth(source_rows, grid, caption):
     explicit = sum(1 for _ in takewhile(lambda row: row.find_parent("thead"), source_rows))
     first = grid[0]
+    # A LaTeXML thead can include the first scored rows in a table of named benchmarks.
+    if explicit > 1:
+        rate_columns = [index for index, cell in enumerate(first) if scoped_success_rate(cell.text, caption)]
+        for index, row in enumerate(grid[1:explicit], 1):
+            if row[0].text and row[0] is not first[0] and any(numeric_values(row[col].text) for col in rate_columns):
+                explicit = index
+                break
     # Some summaries put the overall count in thead and use it as a denominator below.
     if explicit <= 1 and len(first) == 2 and first[0].text.casefold().startswith("total "):
         total = numeric_text(first[1].text).rstrip(" *∗†‡")
@@ -194,7 +216,10 @@ def header_depth(source_rows, grid):
         # Adjacent header rows may carry a horizontal or vertical span without branching.
         continued_group = len(set(parent_child_pairs)) < len(parent_child_pairs)
         continued_stub = bool(groups) and parents[0] is children[0] and bool(parents[0].text)
-        if not (grouped_columns or continued_group or continued_stub):
+        combined_scores = any(
+            parent.text and combined_metrics(child.text, caption) for parent, child in zip(parents, children)
+        )
+        if not (grouped_columns or continued_group or continued_stub or combined_scores):
             break
         depth += 1
     return depth
@@ -240,14 +265,15 @@ def parse_table(table, *, step_task_rates=False):
     source_rows = table.find_all("tr")
     if not caption or len(source_rows) < 2:
         return None
+    caption_text = table_text(caption)
     try:
-        grid = table_grid(source_rows)
+        grid = table_grid(source_rows, caption_text)
     except ValueError:
         return None
     if len(grid[0]) < 2:
         return None
-    panels = table_panels(grid, header_depth(source_rows, grid))
-    return Table(table_text(caption), panels, step_task_rates) if panels else None
+    panels = table_panels(grid, header_depth(source_rows, grid, caption_text))
+    return Table(caption_text, panels, step_task_rates) if panels else None
 
 
 def metric_name(text):
@@ -256,7 +282,29 @@ def metric_name(text):
         return "f1"
     if text in ("resolve rate", "resolved rate"):
         return "resolution rate"
-    return text
+    return GOAL_COMPLETION_ALIASES.get(text, text)
+
+
+def combined_metrics(heading, caption):
+    fields = heading.split("|")
+    if not 2 <= len(fields) <= 3:
+        return ()
+    caption = caption.casefold().replace("task and scenario goal completion",
+                                        "task goal completion and scenario goal completion")
+    metrics = []
+    for field in fields:
+        label = re.sub(r"\s*(?:\(\s*%\s*\)|%)\s*$", "", field).strip(" .↑↓").casefold()
+        if name := CAPTION_DEFINED_ALIASES.get(label):
+            if not re.search(rf"\b{re.escape(name)}\b", caption):
+                return ()
+        elif SCORE_METRIC_RE.fullmatch(label):
+            name = metric_name(label)
+        elif label in SCORE_ALIASES:
+            name = SCORE_ALIASES[label]
+        else:
+            return ()
+        metrics.append(name)
+    return tuple(metrics) if len(set(metrics)) == len(metrics) else ()
 
 
 @dataclass(frozen=True)
@@ -299,8 +347,9 @@ def numeric_values(text):
         text = count_rate["percent"] + "%"
     if COUNT_CELL.fullmatch(text):
         text = text.replace(",", "")
-    parts = tuple(NUMERIC_CELL.fullmatch(part.strip()) for part in text.split("/"))
-    return parts if len(parts) <= 2 and all(parts) else ()
+    separator = "|" if "|" in text else "/"
+    parts = tuple(NUMERIC_CELL.fullmatch(part.strip()) for part in text.split(separator))
+    return parts if len(parts) <= (3 if separator == "|" else 2) and all(parts) else ()
 
 
 def trial_number(text):
@@ -360,13 +409,19 @@ def score_columns(panel, table):
     leaves = [header.split(" / ")[-1].strip().casefold() for header in panel.headers]
     step_and_task = table.step_task_rates and {"step sr", "sr"} <= set(leaves)
     for header, leaf in zip(panel.headers, leaves):
+        if "|" in leaf:
+            yield combined_metrics(leaf, table.caption)
+            continue
         names = {metric_name(term) for term in SCORE_METRIC_RE.findall(header)}
+        names.discard("success rate")
         names.update(SCORE_ALIASES[term.casefold()] for term in SCORE_ALIAS.findall(leaf))
         if step_and_task and leaf in ("step sr", "sr"):
             names.add("step success rate" if leaf == "step sr" else "task success rate")
+        if scoped_success_rate(leaf, table.caption):
+            names.add("success rate")
         if re.fullmatch(r"%\s*resolved", leaf):
             names.add("resolution rate")
-        yield next(iter(names)) if len(names) == 1 else ""
+        yield tuple(names) if len(names) == 1 else ()
 
 
 def strongest_context(items):
@@ -378,6 +433,7 @@ def strongest_context(items):
 def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
     if not 0 <= score.value <= 100:
         return []
+    claim = ACCESSIBILITY_TREE.sub("a11y tree", claim)
 
     def tokens(text):
         yield from tokenize(text)
@@ -385,7 +441,9 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
 
     claim_words = scope_terms(claim, tokens)
     claim_settings = settings(claim)
-    metric_words = scope_terms(METRIC_WORDS + " macro micro weighted acc prec rec sr task step resolution", tokens)
+    metric_words = scope_terms(
+        METRIC_WORDS + " macro micro weighted acc prec rec sr task step resolution scenario goal tgc sgc", tokens
+    )
     caption_words = claim_words & scope_terms(caption, tokens)
 
     def context(text):
@@ -393,10 +451,11 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
         return None if words is None else words - metric_words
 
     def row_context(labels):
-        words = context(" ".join(text for _, text in labels))
+        labels = [ACCESSIBILITY_TREE.sub("a11y tree", text) for _, text in labels]
+        words = context(" ".join(labels))
         if words is None:
             return None
-        for _, text in labels:
+        for text in labels:
             label = numeric_text(text).casefold().strip(" *∗†‡")
             if label and re.search(rf"(?<![\w.-]){re.escape(label)}(?![\w-]|\.\w)", claim):
                 words.add(label)
@@ -404,10 +463,10 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
 
     rows = [(row, tuple(numeric_values(cell.text) for cell in row)) for row in panel.rows]
     candidates = []
-    for index, (header, name) in enumerate(zip(panel.headers, column_names)):
-        resolution_column = (score.name == "resolution rate" and not name and RESOLVE_CAPTION.search(caption)
+    for index, (header, names) in enumerate(zip(panel.headers, column_names)):
+        resolution_column = (score.name == "resolution rate" and not names and RESOLVE_CAPTION.search(caption)
                              and any(values[index] for _, values in rows))
-        if name != score.name and not resolution_column:
+        if score.name not in names and not resolution_column:
             continue
         averages = AGGREGATION.findall(header) or CAPTION_AGGREGATION.findall(caption)
         if score.aggregation and {tag.casefold() for tag in averages} != {score.aggregation}:
@@ -431,11 +490,17 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
            for family, sizes in model_sizes(claim).items()):
         return []
     options = values[column]
-    if len(options) != 1 or Decimal(options[0][1]) != score.value:
+    metrics = column_names[column] or (score.name,)
+    raw = numeric_text(row[column].text)
+    combined = len(metrics) > 1
+    if len(options) != len(metrics) or (combined and "|" not in raw):
+        return []
+    value = options[metrics.index(score.name)]
+    if Decimal(value[1]) != score.value:
         return []
 
-    percent_scale = bool(options[0][2] or UNIT.search(header) or UNIT.search(caption))
-    typed_rate = score.name in {"step success rate", "task success rate", "resolution rate"}
+    percent_scale = bool(value[2] or UNIT.search(header) or UNIT.search(caption))
+    typed_rate = score.name in {"step success rate", "task success rate", "success rate", "resolution rate"}
     if ALTERNATIVE_RATE_UNIT.search(f"{header} {caption}"):
         return []
     if score.percent and not percent_scale and (typed_rate or score.name == "accuracy"):
@@ -451,12 +516,18 @@ def named_panel_matches(panel, caption, column_names, score, claim, tokenize):
         "table_scope_matches": len(scope),
         "table_row": " · ".join(f"{label} {text}".strip() for label, text in labels),
         "table_column": header,
-        "table_value": numeric_text(row[column].text),
-        "table_metric": metric if not score.percent or typed_rate else "",
+        "table_value": displayed_value(value) if combined else raw,
+        "table_metric": metric if not score.percent or typed_rate or combined else "",
         "table_value_kind": "score" if not score.percent else "",
-        "table_paired_values": "",
+        "table_paired_values": " · ".join(
+            f"{name} {displayed_value(part)}" for name, part in zip(metrics, options)
+        ) if combined else "",
         "table_anchor": row[column].anchor,
     })]
+
+
+def displayed_value(value):
+    return value[1] + ("%" if value[2] else "")
 
 
 def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
@@ -496,7 +567,8 @@ def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
                 role = "count"
             elif not rate_column:
                 continue
-            elif len(options) == 2 and len(set(metrics)) == 2 and len(requested) == 1 and requested.issubset(metrics):
+            elif ("|" not in raw and len(options) == 2 and len(set(metrics)) == 2
+                  and len(requested) == 1 and requested.issubset(metrics)):
                 role = next(iter(requested))
                 value = options[metrics.index(role)]
             elif len(options) == 1 and (not header_metrics or not requested or requested & header_metrics):
@@ -521,10 +593,10 @@ def panel_matches(panel, caption, claim, tokenize, percentages, counts, trials):
                     "table_scope_matches": scope_matches,
                     "table_row": " · ".join(f"{label} {text}".strip() for label, text in labels),
                     "table_column": header,
-                    "table_value": (value[1] + ("%" if value[2] else "")) if paired else raw,
+                    "table_value": displayed_value(value) if paired else raw,
                     "table_metric": role,
                     "table_paired_values": " · ".join(
-                        f"{metric} {part[1]}" + ("%" if part[2] else "") for metric, part in zip(metrics, options)
+                        f"{metric} {displayed_value(part)}" for metric, part in zip(metrics, options)
                     ) if paired else "",
                     "table_anchor": row[column].anchor,
                 }))
@@ -544,9 +616,12 @@ def match_table(table, claim, tokenize):
     score = metric_score(claim)
     if score:
         panels = [(panel, tuple(score_columns(panel, table))) for panel in table.panels]
-        named = {name for _, names in panels for name in names if name}
-        outcome_rates = {"step success rate", "task success rate", "resolution rate"}
-        guarded = (bool(named & outcome_rates) if score.name in outcome_rates else bool(named - outcome_rates))
+        named = {name for _, columns in panels for names in columns for name in names}
+        outcome_rates = {"step success rate", "task success rate", "success rate", "resolution rate"}
+        if score.name == "success rate":
+            guarded = score.name in named
+        else:
+            guarded = bool(named & outcome_rates) if score.name in outcome_rates else bool(named - outcome_rates)
         if not score.percent or guarded or (score.name == "resolution rate" and RESOLVE_CAPTION.search(table.caption)):
             return best_table_match([
                 hit for panel, names in panels

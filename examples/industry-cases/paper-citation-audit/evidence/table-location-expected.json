@@ -269,11 +269,11 @@
   "default": {
     "current": {
       "claims": 16,
-      "top1": 14,
+      "top1": 16,
       "top3": 16,
       "top10": 16,
-      "table_rows_found": 8,
-      "table_cells_found": 8,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
       "cases": [
         {
           "id": "travelplanner-hard-sandbox-two-stage",
@@ -349,59 +349,83 @@
         },
         {
           "id": "appworld-gpt4o-react-testn-tgc",
-          "gold_rank": 2,
-          "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.3",
+          "linked_column": "Test-N / TGC | SGC",
+          "linked_metric": "task goal completion",
+          "cell_rank": 1
         },
         {
           "id": "appworld-gpt4o-react-testc-sgc",
-          "gold_rank": 2,
-          "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.4",
+          "linked_column": "Test-C / TGC | SGC",
+          "linked_metric": "scenario goal completion",
+          "cell_rank": 1
         },
         {
           "id": "appworld-llama-api-testn-f1",
           "gold_rank": 1,
           "first_anchor": "A6.T4.2",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.2",
+          "linked_column": "Test-N / F1 | P | R",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "appworld-llama-api-testc-recall",
           "gold_rank": 1,
           "first_anchor": "A6.T4.2",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.3",
+          "linked_column": "Test-C / F1 | P | R",
+          "linked_metric": "recall",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-tree-gpt4",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.10.4",
+          "linked_column": "SR AndroidWorld",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-seeact-som-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.3.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-simple-tree-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.6.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-som-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.11.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         }
       ]
     }
@@ -409,11 +433,11 @@
   "cpu": {
     "current": {
       "claims": 16,
-      "top1": 14,
+      "top1": 16,
       "top3": 16,
       "top10": 16,
-      "table_rows_found": 8,
-      "table_cells_found": 8,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
       "cases": [
         {
           "id": "travelplanner-hard-sandbox-two-stage",
@@ -489,59 +513,83 @@
         },
         {
           "id": "appworld-gpt4o-react-testn-tgc",
-          "gold_rank": 2,
-          "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.3",
+          "linked_column": "Test-N / TGC | SGC",
+          "linked_metric": "task goal completion",
+          "cell_rank": 1
         },
         {
           "id": "appworld-gpt4o-react-testc-sgc",
-          "gold_rank": 2,
-          "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
-          "row_rank": null,
-          "cell_rank": null
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.4",
+          "linked_column": "Test-C / TGC | SGC",
+          "linked_metric": "scenario goal completion",
+          "cell_rank": 1
         },
         {
           "id": "appworld-llama-api-testn-f1",
           "gold_rank": 1,
           "first_anchor": "A6.T4.2",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.2",
+          "linked_column": "Test-N / F1 | P | R",
+          "linked_metric": "f1",
+          "cell_rank": 1
         },
         {
           "id": "appworld-llama-api-testc-recall",
           "gold_rank": 1,
           "first_anchor": "A6.T4.2",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.3",
+          "linked_column": "Test-C / F1 | P | R",
+          "linked_metric": "recall",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-tree-gpt4",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.10.4",
+          "linked_column": "SR AndroidWorld",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-seeact-som-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.3.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-simple-tree-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.6.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         },
         {
           "id": "androidworld-m3a-som-mobile",
           "gold_rank": 1,
           "first_anchor": "S4.T3.4.1",
-          "row_rank": null,
-          "cell_rank": null
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.11.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
         }
       ]
     }

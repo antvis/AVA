@@ -139,7 +139,7 @@ function appendEvidenceCandidate(lines, candidate) {
     const label = { count: '原表计数', trial_fraction: '原表试验结果' }[candidate.table_metric]
       ?? markdown(candidate.table_metric?.replace(/\bf1\b/i, 'F1') || '原表数值');
     lines.push(`**${label} ${markdown(candidate.table_value)}** · ${coordinate.join(' · ')}`, '');
-    if (candidate.table_paired_values) lines.push(`同格指标按表注顺序为 ${markdown(candidate.table_paired_values)}`, '');
+    if (candidate.table_paired_values) lines.push(`同格指标按原表顺序为 ${markdown(candidate.table_paired_values)}`, '');
     if (candidate.table_match_url !== candidate.passage_url) {
       const rowLink = webLink('打开原表对应位置', candidate.table_match_url);
       if (rowLink) lines.push(rowLink, '');

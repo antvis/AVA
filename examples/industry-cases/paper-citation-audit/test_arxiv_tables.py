@@ -76,6 +76,66 @@ class TableEvidenceTest(unittest.TestCase):
                          ("target", "Two-stage planning / Private tasks / Context 32k"))
         self.assertFalse(match(table, "In two-stage planning at 32k, the constraint pass rate was 2.7%."))
 
+    def test_multiple_scores_in_one_cell_follow_the_metric_order(self):
+        table = """
+        <table><caption>Task and scenario goal completion scores (TGC | SGC).</caption>
+        <tr><td></td><td>Test-N</td><td>Test-C</td></tr>
+        <tr><td>Agent</td><td>TGC | SGC</td><td>TGC | SGC</td></tr>
+        <tr><td>Delta</td><td id="normal">44.6 | 23.2</td><td>23.2 | 7.9</td></tr>
+        <tr><td>Beta</td><td>22.6 | 7.9</td><td>22.1 | 5.9</td></tr></table>
+        """
+        claim = "On Test-N, Delta reported a scenario goal completion score of 23.2."
+        hit = match(table, claim)
+        self.assertEqual((hit["table_anchor"], hit["table_metric"], hit["table_value"]),
+                         ("normal", "scenario goal completion", "23.2"))
+        self.assertEqual(hit["table_paired_values"], "task goal completion 44.6 · scenario goal completion 23.2")
+        self.assertEqual(match(table, claim.replace("scenario goal completion", "SGC"))["table_anchor"], "normal")
+        self.assertFalse(match(table, claim.replace("scenario goal completion", "task goal completion")))
+        self.assertFalse(match(table, claim.replace("Test-N", "Test-C")))
+        self.assertFalse(match(table.replace("44.6 | 23.2", "44.6 | 23.2 | 8"), claim))
+        self.assertFalse(match(table.replace("44.6 | 23.2", "44.6 / 23.2"), claim))
+        self.assertFalse(match(table.replace("Task and scenario goal completion scores", "Two scores"), claim))
+
+    def test_visible_scores_ignore_latexml_padding_and_use_documented_short_labels(self):
+        table = """
+        <table><caption>F1, Precision and Recall scores for the predictor.</caption>
+        <tr><td></td><td>Test-N</td><td>Test-C</td></tr>
+        <tr><td>Model</td><td>F1 | P | R</td><td>F1 | P | R</td></tr>
+        <tr><td>Delta</td><td>80 | 81 | 79</td>
+        <td id="test-c">71<span class="ltx_phantom">x</span> | 74 | 71</td></tr></table>
+        """
+        claim = "On Test-C, Delta reported a recall of 71."
+        hit = match(table, claim)
+        self.assertEqual((hit["table_anchor"], hit["table_metric"], hit["table_paired_values"]),
+                         ("test-c", "recall", "f1 71 · precision 74 · recall 71"))
+        self.assertFalse(match(table, claim.replace("recall", "precision")))
+        self.assertFalse(match(table.replace("Precision and Recall", "other metrics"), claim))
+
+    def test_subscript_rate_columns_recover_scored_rows_and_keep_benchmarks_separate(self):
+        table = """
+        <table><caption>Success Rates (SR) on PhoneBench and WebBench.</caption>
+        <thead>
+        <tr><th>Agent</th><th>Input</th><th>SR<sub>PhoneBench</sub></th><th>SR<sub>WebBench</sub></th></tr>
+        <tr><th>Human</th><th>screen</th><th id="human-phone">80.0</th><th>100.0</th></tr>
+        <tr><th>Beta</th><th>screen</th><th>15.5</th><th id="beta-web">66.1</th></tr>
+        </thead>
+        <tbody><tr><td>Delta</td><td>a11y tree</td><td>67.7</td><td id="delta-web">67.7</td></tr>
+        <tr><td>Delta</td><td>SoM (screen + a11y tree)</td><td>29.8</td>
+        <td id="delta-som-web">67.7</td></tr></tbody></table>
+        """
+        human = "On PhoneBench, the human using the screen achieved a success rate of 80.0%."
+        delta = "On WebBench, Delta using an accessibility tree achieved a success rate of 67.7%."
+        self.assertEqual(match(table, human)["table_anchor"], "human-phone")
+        self.assertEqual(match(table, "On WebBench, Beta using the screen had a success rate of 66.1%.")["table_anchor"],
+                         "beta-web")
+        self.assertEqual(match(table, delta)["table_anchor"], "delta-web")
+        som = delta.replace("an accessibility tree", "SoM (screen and accessibility tree)")
+        self.assertEqual(match(table, som)["table_anchor"], "delta-som-web")
+        self.assertFalse(match(table, delta.replace("WebBench", "PhoneBench").replace("67.7%", "29.8%")))
+        self.assertFalse(match(table, human.replace("PhoneBench", "WebBench")))
+        self.assertFalse(match(table, delta.replace("On WebBench, ", "")))
+        self.assertFalse(match(table, delta.replace("using an accessibility tree ", "")))
+
     def test_named_score_filters_conditions_before_looking_for_its_value(self):
         table = """
         <table><caption>Agent evaluation.</caption>
