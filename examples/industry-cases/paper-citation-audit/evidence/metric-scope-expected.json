@@ -1,0 +1,624 @@
+{
+  "labels_sha256": "d6cae5e3805a4bfbcaf6c3d3d73ce000157d278194df049ddfad86f544b8028d",
+  "paper_html_sha256": {
+    "2311.10775v1": "6ca333009eba0d56542546d3819317e42220e3fbe3780394c74b8c1f6de755bb",
+    "2402.05930v2": "f584345c2f25c0d5f0af4754c983cf4ad278e7befc7bd19cd24d4fa58b197379",
+    "2408.04682v2": "e21a68b56c3833e7c5f21ba3fc85f3583c03079562a8f750faaf4a42d67d7968",
+    "2408.08067v2": "79ef8feba170a23180e186890a586cd43b0575ea7b219c30d08760b465d2ae15"
+  },
+  "previous_commit": "9e901080e631f1a8456a2784eab13fb9c05ee6aa",
+  "previous": {
+    "default": {
+      "current": {
+        "claims": 16,
+        "top1": 14,
+        "top3": 15,
+        "top10": 16,
+        "table_rows_found": 8,
+        "table_cells_found": 8,
+        "cases": [
+          {
+            "id": "weblinx-gpt4t-zero-shot-text",
+            "gold_rank": 10,
+            "first_anchor": "A3.T21.3",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-gpt35t-zero-shot-text",
+            "gold_rank": 2,
+            "first_anchor": "S5.SS2.SSS0.Px3.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-unseen-websites-text",
+            "gold_rank": 1,
+            "first_anchor": "S6.T5.9",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-unseen-categories-text",
+            "gold_rank": 1,
+            "first_anchor": "S6.T5.9",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-llama8-average-f1",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-gpt4-average-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-llama70-average-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-gpt4-novelqa-f1",
+            "gold_rank": 1,
+            "first_anchor": "A9.T7.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "tooltalk-gpt4-hard-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T1.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T1.2.5.4",
+            "linked_column": "Precision",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt35-easy-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T1.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T1.2.2.5",
+            "linked_column": "Recall",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt35-hard-no-docs-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.2.4.4",
+            "linked_column": "Precision",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt4-easy-no-docs-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.2.3.5",
+            "linked_column": "Recall",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-gpt4o-simulator-hallucination",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.2.2",
+            "linked_column": "GPT-4o",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-claude-simulator-if",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.3.3",
+            "linked_column": "Claude-3-Opus",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-gemini-simulator-total-error",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.4.4",
+            "linked_column": "Gemini-1.5-Pro",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-demo-setup-if",
+            "gold_rank": 1,
+            "first_anchor": "S2.T2.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T2.2.1.4.3",
+            "linked_column": "IF ↓",
+            "cell_rank": 1
+          }
+        ]
+      }
+    },
+    "cpu": {
+      "current": {
+        "claims": 16,
+        "top1": 14,
+        "top3": 15,
+        "top10": 15,
+        "table_rows_found": 8,
+        "table_cells_found": 8,
+        "cases": [
+          {
+            "id": "weblinx-gpt4t-zero-shot-text",
+            "gold_rank": null,
+            "first_anchor": "A3.T21.3",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-gpt35t-zero-shot-text",
+            "gold_rank": 2,
+            "first_anchor": "S5.SS2.SSS0.Px3.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-unseen-websites-text",
+            "gold_rank": 1,
+            "first_anchor": "S6.T5.9",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "weblinx-unseen-categories-text",
+            "gold_rank": 1,
+            "first_anchor": "S6.T5.9",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-llama8-average-f1",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-gpt4-average-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-llama70-average-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "ragchecker-bm25-gpt4-novelqa-f1",
+            "gold_rank": 1,
+            "first_anchor": "A9.T7.5.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "tooltalk-gpt4-hard-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T1.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T1.2.5.4",
+            "linked_column": "Precision",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt35-easy-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T1.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T1.2.2.5",
+            "linked_column": "Recall",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt35-hard-no-docs-precision",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.2.4.4",
+            "linked_column": "Precision",
+            "cell_rank": 1
+          },
+          {
+            "id": "tooltalk-gpt4-easy-no-docs-recall",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.2",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.2.3.5",
+            "linked_column": "Recall",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-gpt4o-simulator-hallucination",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.2.2",
+            "linked_column": "GPT-4o",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-claude-simulator-if",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.3.3",
+            "linked_column": "Claude-3-Opus",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-gemini-simulator-total-error",
+            "gold_rank": 1,
+            "first_anchor": "S2.T3.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T3.2.1.4.4",
+            "linked_column": "Gemini-1.5-Pro",
+            "cell_rank": 1
+          },
+          {
+            "id": "sandbox-demo-setup-if",
+            "gold_rank": 1,
+            "first_anchor": "S2.T2.2.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T2.2.1.4.3",
+            "linked_column": "IF ↓",
+            "cell_rank": 1
+          }
+        ]
+      }
+    }
+  },
+  "default": {
+    "current": {
+      "claims": 16,
+      "top1": 16,
+      "top3": 16,
+      "top10": 16,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
+      "cases": [
+        {
+          "id": "weblinx-gpt4t-zero-shot-text",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.20",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.20.6.5",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-gpt35t-zero-shot-text",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.20",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.20.5.5",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-unseen-websites-text",
+          "gold_rank": 1,
+          "first_anchor": "S6.T5.9",
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.3.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-unseen-categories-text",
+          "gold_rank": 1,
+          "first_anchor": "S6.T5.9",
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.4.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-llama8-average-f1",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.4.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-gpt4-average-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.3.2",
+          "linked_column": "Overall / Prec.↑",
+          "linked_metric": "precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-llama70-average-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.5.3",
+          "linked_column": "Overall / Rec.↑",
+          "linked_metric": "recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-gpt4-novelqa-f1",
+          "gold_rank": 1,
+          "first_anchor": "A9.T7.5.1",
+          "row_rank": 1,
+          "linked_anchor": "A9.T7.5.1.3.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt4-hard-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T1.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T1.2.5.4",
+          "linked_column": "Precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt35-easy-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T1.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T1.2.2.5",
+          "linked_column": "Recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt35-hard-no-docs-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.4.4",
+          "linked_column": "Precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt4-easy-no-docs-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.5",
+          "linked_column": "Recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-gpt4o-simulator-hallucination",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.2.2",
+          "linked_column": "GPT-4o",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-claude-simulator-if",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.3.3",
+          "linked_column": "Claude-3-Opus",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-gemini-simulator-total-error",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.4.4",
+          "linked_column": "Gemini-1.5-Pro",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-demo-setup-if",
+          "gold_rank": 1,
+          "first_anchor": "S2.T2.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T2.2.1.4.3",
+          "linked_column": "IF ↓",
+          "cell_rank": 1
+        }
+      ]
+    }
+  },
+  "cpu": {
+    "current": {
+      "claims": 16,
+      "top1": 16,
+      "top3": 16,
+      "top10": 16,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
+      "cases": [
+        {
+          "id": "weblinx-gpt4t-zero-shot-text",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.20",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.20.6.5",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-gpt35t-zero-shot-text",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.20",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.20.5.5",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-unseen-websites-text",
+          "gold_rank": 1,
+          "first_anchor": "S6.T5.9",
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.3.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "weblinx-unseen-categories-text",
+          "gold_rank": 1,
+          "first_anchor": "S6.T5.9",
+          "row_rank": 1,
+          "linked_anchor": "S6.T5.9.4.4",
+          "linked_column": "Text / F1",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-llama8-average-f1",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.4.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-gpt4-average-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.3.2",
+          "linked_column": "Overall / Prec.↑",
+          "linked_metric": "precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-llama70-average-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.1.5.3",
+          "linked_column": "Overall / Rec.↑",
+          "linked_metric": "recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "ragchecker-bm25-gpt4-novelqa-f1",
+          "gold_rank": 1,
+          "first_anchor": "A9.T7.5.1",
+          "row_rank": 1,
+          "linked_anchor": "A9.T7.5.1.3.4",
+          "linked_column": "Overall / F1↑",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt4-hard-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T1.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T1.2.5.4",
+          "linked_column": "Precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt35-easy-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T1.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T1.2.2.5",
+          "linked_column": "Recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt35-hard-no-docs-precision",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.4.4",
+          "linked_column": "Precision",
+          "cell_rank": 1
+        },
+        {
+          "id": "tooltalk-gpt4-easy-no-docs-recall",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.5",
+          "linked_column": "Recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-gpt4o-simulator-hallucination",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.2.2",
+          "linked_column": "GPT-4o",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-claude-simulator-if",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.3.3",
+          "linked_column": "Claude-3-Opus",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-gemini-simulator-total-error",
+          "gold_rank": 1,
+          "first_anchor": "S2.T3.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T3.2.1.4.4",
+          "linked_column": "Gemini-1.5-Pro",
+          "cell_rank": 1
+        },
+        {
+          "id": "sandbox-demo-setup-if",
+          "gold_rank": 1,
+          "first_anchor": "S2.T2.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T2.2.1.4.3",
+          "linked_column": "IF ↓",
+          "cell_rank": 1
+        }
+      ]
+    }
+  },
+  "default_direct_link_audit": {
+    "links_checked": 16,
+    "links_at_target": 16
+  }
+}

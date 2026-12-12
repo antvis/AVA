@@ -1,0 +1,230 @@
+{
+  "current": {
+    "claims": 12,
+    "top1": 12,
+    "top3": 12,
+    "top10": 12,
+    "table_rows_found": 12,
+    "table_cells_found": 12,
+    "cases": [
+      {
+        "id": "webcanvas-deepseek-test",
+        "gold_rank": 1,
+        "first_anchor": "S4.T3.2",
+        "row_rank": 1,
+        "linked_anchor": "S4.T3.2.6.3",
+        "linked_column": "Task SR (%)",
+        "cell_rank": 1
+      },
+      {
+        "id": "webcanvas-strict-offline",
+        "gold_rank": 1,
+        "first_anchor": "S4.T4.2",
+        "row_rank": 1,
+        "linked_anchor": "S4.T4.2.3.3",
+        "linked_column": "Offline / Task SR(0)(%)",
+        "cell_rank": 1
+      },
+      {
+        "id": "webcanvas-strict-online",
+        "gold_rank": 1,
+        "first_anchor": "S4.T4.2",
+        "row_rank": 1,
+        "linked_anchor": "S4.T4.2.4.7",
+        "linked_column": "Online / Task SR(0)(%)",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-text-overall",
+        "gold_rank": 1,
+        "first_anchor": "S5.T3.2.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T3.2.1.6.5",
+        "linked_column": "Success Rate (↑) / Overall",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-no-ocr",
+        "gold_rank": 1,
+        "first_anchor": "S6.T4.2.1",
+        "row_rank": 1,
+        "linked_anchor": "S6.T4.2.1.3.3",
+        "linked_column": "SR (↑)",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-shopping",
+        "gold_rank": 1,
+        "first_anchor": "A2.T5.2",
+        "row_rank": 1,
+        "linked_anchor": "A2.T5.2.6.5",
+        "linked_column": "Success Rate (↑) / Shopping",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-dashboard",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.7.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.7.1.4.4",
+        "linked_column": "GPT-4o-V / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-think-history",
+        "gold_rank": 1,
+        "first_anchor": "S5.T3.8.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T3.8.1.6.4",
+        "linked_column": "WorkArena / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-list-sort",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.7.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.7.1.8.6",
+        "linked_column": "GPT-3.5 / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "agentcl-react-second-pass",
+        "gold_rank": 1,
+        "first_anchor": "S5.T4.10",
+        "row_rank": 1,
+        "linked_anchor": "S5.T4.10.3.4",
+        "linked_column": "Dependent Stream / 2-SR",
+        "cell_rank": 1
+      },
+      {
+        "id": "agentcl-exprag-progress",
+        "gold_rank": 1,
+        "first_anchor": "S5.T4.10",
+        "row_rank": 1,
+        "linked_anchor": "S5.T4.10.4.5",
+        "linked_column": "Dependent Stream / 2-PR",
+        "cell_rank": 1
+      },
+      {
+        "id": "agentcl-remem-conventional",
+        "gold_rank": 1,
+        "first_anchor": "S5.T4.10",
+        "row_rank": 1,
+        "linked_anchor": "S5.T4.10.5.8",
+        "linked_column": "Conventional Stream / 2-SR",
+        "cell_rank": 1
+      }
+    ]
+  },
+  "baseline": {
+    "claims": 12,
+    "top1": 8,
+    "top3": 9,
+    "top10": 9,
+    "table_rows_found": 8,
+    "table_cells_found": 8,
+    "cases": [
+      {
+        "id": "webcanvas-deepseek-test",
+        "gold_rank": 3,
+        "first_anchor": "S4.T5.2",
+        "row_rank": null,
+        "cell_rank": null
+      },
+      {
+        "id": "webcanvas-strict-offline",
+        "gold_rank": 1,
+        "first_anchor": "S4.T4.2",
+        "row_rank": 1,
+        "linked_anchor": "S4.T4.2.3.3",
+        "linked_column": "Offline / Task SR(0)(%)",
+        "cell_rank": 1
+      },
+      {
+        "id": "webcanvas-strict-online",
+        "gold_rank": 1,
+        "first_anchor": "S4.T4.2",
+        "row_rank": 1,
+        "linked_anchor": "S4.T4.2.4.7",
+        "linked_column": "Online / Task SR(0)(%)",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-text-overall",
+        "gold_rank": 1,
+        "first_anchor": "S5.T3.2.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T3.2.1.6.5",
+        "linked_column": "Success Rate ( \\uparrow ) / Overall",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-no-ocr",
+        "gold_rank": 1,
+        "first_anchor": "S6.T4.2.1",
+        "row_rank": 1,
+        "linked_anchor": "S6.T4.2.1.3.3",
+        "linked_column": "SR ( \\uparrow )",
+        "cell_rank": 1
+      },
+      {
+        "id": "visualwebarena-shopping",
+        "gold_rank": 1,
+        "first_anchor": "A2.T5.2",
+        "row_rank": 1,
+        "linked_anchor": "A2.T5.2.6.5",
+        "linked_column": "Success Rate ( \\uparrow ) / Shopping",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-dashboard",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.7.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.7.1.4.4",
+        "linked_column": "GPT-4o-V / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-think-history",
+        "gold_rank": 1,
+        "first_anchor": "S5.T3.8.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T3.8.1.6.4",
+        "linked_column": "WorkArena / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "workarena-list-sort",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.7.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.7.1.8.6",
+        "linked_column": "GPT-3.5 / SR %",
+        "cell_rank": 1
+      },
+      {
+        "id": "agentcl-react-second-pass",
+        "gold_rank": null,
+        "first_anchor": "A2.T15.5",
+        "row_rank": null,
+        "cell_rank": null
+      },
+      {
+        "id": "agentcl-exprag-progress",
+        "gold_rank": null,
+        "first_anchor": "A2.T10.7",
+        "row_rank": null,
+        "cell_rank": null
+      },
+      {
+        "id": "agentcl-remem-conventional",
+        "gold_rank": null,
+        "first_anchor": "A2.T19.11",
+        "row_rank": null,
+        "cell_rank": null
+      }
+    ]
+  }
+}

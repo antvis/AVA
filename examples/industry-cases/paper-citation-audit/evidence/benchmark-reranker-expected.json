@@ -1,0 +1,238 @@
+{
+  "all": {
+    "dev": [
+      {
+        "method": "exact_bm25",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 68,
+        "top3": 112,
+        "top10": 170
+      },
+      {
+        "method": "stemmed_bm25",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 79,
+        "top3": 120,
+        "top10": 174
+      },
+      {
+        "method": "stemmed_bm25_with_roles",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 79,
+        "top3": 120,
+        "top10": 174
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 79,
+        "top3": 126,
+        "top10": 174
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars_and_fallback",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 79,
+        "top3": 126,
+        "top10": 175
+      },
+      {
+        "method": "local_pair_rerank",
+        "claims": 316,
+        "labelled_claims": 255,
+        "without_evidence_labels": 61,
+        "top1": 80,
+        "top3": 137,
+        "top10": 183,
+        "gained_top3": 16,
+        "lost_top3": 5
+      }
+    ],
+    "test": [
+      {
+        "method": "exact_bm25",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 106,
+        "top3": 187,
+        "top10": 287
+      },
+      {
+        "method": "stemmed_bm25",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 106,
+        "top3": 193,
+        "top10": 308
+      },
+      {
+        "method": "stemmed_bm25_with_roles",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 106,
+        "top3": 193,
+        "top10": 308
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 114,
+        "top3": 195,
+        "top10": 308
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars_and_fallback",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 115,
+        "top3": 196,
+        "top10": 312
+      },
+      {
+        "method": "local_pair_rerank",
+        "claims": 606,
+        "labelled_claims": 487,
+        "without_evidence_labels": 119,
+        "top1": 115,
+        "top3": 213,
+        "top10": 342,
+        "gained_top3": 27,
+        "lost_top3": 9
+      }
+    ]
+  },
+  "known_paper": {
+    "dev": [
+      {
+        "method": "exact_bm25",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 207,
+        "top3": 264,
+        "top10": 280
+      },
+      {
+        "method": "stemmed_bm25",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 212,
+        "top3": 282,
+        "top10": 297
+      },
+      {
+        "method": "stemmed_bm25_with_roles",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 212,
+        "top3": 282,
+        "top10": 297
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 217,
+        "top3": 282,
+        "top10": 297
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars_and_fallback",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 225,
+        "top3": 295,
+        "top10": 311
+      },
+      {
+        "method": "local_pair_rerank",
+        "claims": 361,
+        "labelled_claims": 361,
+        "without_evidence_labels": 0,
+        "top1": 250,
+        "top3": 336,
+        "top10": 361,
+        "gained_top3": 54,
+        "lost_top3": 0
+      }
+    ],
+    "test": [
+      {
+        "method": "exact_bm25",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 405,
+        "top3": 520,
+        "top10": 544
+      },
+      {
+        "method": "stemmed_bm25",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 437,
+        "top3": 566,
+        "top10": 598
+      },
+      {
+        "method": "stemmed_bm25_with_roles",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 437,
+        "top3": 566,
+        "top10": 598
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 439,
+        "top3": 565,
+        "top10": 598
+      },
+      {
+        "method": "stemmed_bm25_with_roles_and_chars_and_fallback",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 460,
+        "top3": 601,
+        "top10": 638
+      },
+      {
+        "method": "local_pair_rerank",
+        "claims": 770,
+        "labelled_claims": 770,
+        "without_evidence_labels": 0,
+        "top1": 513,
+        "top3": 703,
+        "top10": 767,
+        "gained_top3": 144,
+        "lost_top3": 6
+      }
+    ]
+  }
+}

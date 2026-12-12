@@ -1,0 +1,187 @@
+[
+  {
+    "id": "swe-claude-opus-lite",
+    "paper": "2310.06770v3",
+    "claim": "On SWE-bench Lite with BM25 retrieval, Claude 3 Opus resolved 4.33% of the issues.",
+    "gold": [
+      "S5.T5.2"
+    ],
+    "table_row": "S5.T5.2.3",
+    "table_cell": "S5.T5.2.3.4"
+  },
+  {
+    "id": "swe-claude-bm25-27k",
+    "paper": "2310.06770v3",
+    "claim": "With a 27k context limit for BM25 retrieval, Claude 2 resolved 1.87% of SWE-bench tasks.",
+    "gold": [
+      "S4.T3.fig1.1"
+    ],
+    "table_row": "S4.T3.fig1.1.3",
+    "table_cell": "S4.T3.fig1.1.3.3"
+  },
+  {
+    "id": "swe-gpt4-turbo-apply-full",
+    "paper": "2310.06770v3",
+    "claim": "For the full SWE-bench set with BM25 retrieval, 26.90% of GPT-4-turbo patches applied successfully.",
+    "gold": [
+      "S5.T5.2"
+    ],
+    "table_row": "S5.T5.2.6",
+    "table_cell": "S5.T5.2.6.3"
+  },
+  {
+    "id": "swe-fail-to-pass-filter",
+    "paper": "2310.06770v3",
+    "claim": "During SWE-bench construction, the execution filter dropped candidate tasks that had no test going from a failure before the fix to a pass after it.",
+    "gold": [
+      "S2.SS1.p4.1"
+    ]
+  },
+  {
+    "id": "swe-resolved-definition",
+    "paper": "2310.06770v3",
+    "claim": "A generated SWE-bench fix counts as resolved only if the patch applies and all tests for the task pass.",
+    "gold": [
+      "S2.SS2.p2.1"
+    ]
+  },
+  {
+    "id": "mind2web-task-count",
+    "paper": "2306.06070v3",
+    "claim": "Mind2Web contains 2,350 tasks collected on real websites.",
+    "gold": [
+      "S2.T1.4.1"
+    ],
+    "table_row": "S2.T1.4.1.8",
+    "table_cell": "S2.T1.4.1.8.6"
+  },
+  {
+    "id": "mind2web-flan-domain-step",
+    "paper": "2306.06070v3",
+    "claim": "The main Mind2Web results put Flan-T5XL MindAct's cross-domain step success rate at 39.6%.",
+    "gold": [
+      "S4.T2.8.1"
+    ],
+    "table_row": "S4.T2.8.1.8",
+    "table_cell": "S4.T2.8.1.8.12"
+  },
+  {
+    "id": "mind2web-gpt4-domain-task",
+    "paper": "2306.06070v3",
+    "claim": "In the cross-domain evaluation, MindAct with GPT-4 completed 2.0% of entire tasks.",
+    "gold": [
+      "S4.T2.8.1"
+    ],
+    "table_row": "S4.T2.8.1.10",
+    "table_cell": "S4.T2.8.1.10.13"
+  },
+  {
+    "id": "mind2web-dom-ranking",
+    "paper": "2306.06070v3",
+    "claim": "MindAct's first stage ranks candidate DOM elements using the goal, the current page snapshot, and the actions taken so far.",
+    "gold": [
+      "S3.SS1.p1.1"
+    ]
+  },
+  {
+    "id": "mind2web-visibility-filter",
+    "paper": "2306.06070v3",
+    "claim": "Keeping visible, semantically relevant elements during Mind2Web preprocessing lowered the average number of DOM elements from 1,135 to 580.",
+    "gold": [
+      "S4.SS2.p1.1"
+    ]
+  },
+  {
+    "id": "paperbench-basic-sonnet",
+    "paper": "2504.01848v3",
+    "claim": "With the BasicAgent scaffold, Claude 3.5 Sonnet averaged a 21.0% replication score on PaperBench.",
+    "gold": [
+      "S5.T4.2"
+    ],
+    "table_row": "S5.T4.2.7",
+    "table_cell": "S5.T4.2.7.2"
+  },
+  {
+    "id": "paperbench-iterative-o1-36h",
+    "paper": "2504.01848v3",
+    "claim": "Under IterativeAgent's extended 36-hour limit, o1-high reached a mean replication score of 26.0%.",
+    "gold": [
+      "S5.T5.2"
+    ],
+    "table_row": "S5.T5.2.6",
+    "table_cell": "S5.T5.2.6.2"
+  },
+  {
+    "id": "paperbench-judge-o1-macro-f1",
+    "paper": "2504.01848v3",
+    "claim": "The o1 judge using SimpleJudge achieved a macro F1 of 0.84 on JudgeEval.",
+    "gold": [
+      "S4.T3.4"
+    ],
+    "table_row": "S4.T3.4.7",
+    "table_cell": "S4.T3.4.7.5"
+  },
+  {
+    "id": "paperbench-rubric-holdback",
+    "paper": "2504.01848v3",
+    "claim": "PaperBench keeps the grading rubric from the candidate during its replication attempt so it must infer the required experiments from the research paper.",
+    "gold": [
+      "S2.SS1.p2.1"
+    ]
+  },
+  {
+    "id": "paperbench-fresh-vm",
+    "paper": "2504.01848v3",
+    "claim": "After the agent finishes its attempt, PaperBench runs the submitted reproduction script on a newly provisioned virtual machine before grading.",
+    "gold": [
+      "S2.SS2.p1.1",
+      "S2.SS2.p2.1"
+    ]
+  },
+  {
+    "id": "browsecomp-human-solved",
+    "paper": "2504.12516v1",
+    "claim": "Human trainers solved 29.2% of the questions in the two-hour BrowseComp study.",
+    "gold": [
+      "S3.T2.6"
+    ],
+    "table_row": "S3.T2.6.3",
+    "table_cell": "S3.T2.6.3.2"
+  },
+  {
+    "id": "browsecomp-gpt4o-browsing",
+    "paper": "2504.12516v1",
+    "claim": "With web browsing enabled, GPT-4o reached 1.9% accuracy on BrowseComp.",
+    "gold": [
+      "S4.T3.5"
+    ],
+    "table_row": "S4.T3.5.3",
+    "table_cell": "S4.T3.5.3.2"
+  },
+  {
+    "id": "browsecomp-deep-research-ece",
+    "paper": "2504.12516v1",
+    "claim": "The reported calibration error for Deep Research on BrowseComp was 91%.",
+    "gold": [
+      "S4.T3.5"
+    ],
+    "table_row": "S4.T3.5.6",
+    "table_cell": "S4.T3.5.6.3"
+  },
+  {
+    "id": "browsecomp-semantic-grading",
+    "paper": "2504.12516v1",
+    "claim": "BrowseComp uses a model to judge whether the predicted short answer means the same thing as the reference answer.",
+    "gold": [
+      "S2.SS3.p1.1"
+    ]
+  },
+  {
+    "id": "browsecomp-first-page-check",
+    "paper": "2504.12516v1",
+    "claim": "During BrowseComp question construction, writers were asked to use five simple searches to check that the answer was not readily visible on any first results page.",
+    "gold": [
+      "S2.I1.i2.p1.1"
+    ]
+  }
+]

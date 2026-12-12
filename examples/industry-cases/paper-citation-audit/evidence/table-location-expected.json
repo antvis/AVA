@@ -1,0 +1,597 @@
+{
+  "labels_sha256": "604e5e32b494ed94bbbda55706e3fb07ce6746847d78cad3518a93c761878984",
+  "first_twelve_labels_sha256": "a53935c97ab017eccc60b8f8257693ea88db92efab1cde5ec1cd904f68f291d3",
+  "paper_html_sha256": {
+    "2402.01622v4": "5b5569437acd6f010d6ca71b0958c15a92ecdc3c5e90e8ecc13966d9ebdd7699",
+    "2405.14573v5": "1ec3b4ffac350d9925da7eb2ab8ee6d3b005dc9fe5703127f7b8315e8deb2619",
+    "2407.05291v2": "6856a116f6867f7401d9f3dd64f2c949847a1cc6e2d5e11d1fa15e3eac262bd5",
+    "2407.18901v1": "2c57f648a1a8cbbfe3aa8a29b2b92c0a01e03ea84e84c3641919faf3c4c81259"
+  },
+  "comparison_commit": "93cb551a02887beb08f40d8f9df06cbb8516cae9",
+  "previous": {
+    "default": {
+      "current": {
+        "claims": 16,
+        "top1": 13,
+        "top3": 16,
+        "top10": 16,
+        "table_rows_found": 2,
+        "table_cells_found": 2,
+        "cases": [
+          {
+            "id": "travelplanner-hard-sandbox-two-stage",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-hard-budget-sole",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-medium-final-two-stage",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-easy-final-sole",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "workarenaplus-l2-visual-agent",
+            "gold_rank": 1,
+            "first_anchor": "S4.T2.6.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.T2.6.1.10.6",
+            "linked_column": "Agent Curriculum",
+            "cell_rank": 1
+          },
+          {
+            "id": "workarenaplus-l2-text-agent",
+            "gold_rank": 1,
+            "first_anchor": "S4.T2.6.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.T2.6.1.10.4",
+            "linked_column": "Agent Curriculum",
+            "cell_rank": 1
+          },
+          {
+            "id": "workarenaplus-l2-human",
+            "gold_rank": 2,
+            "first_anchor": "S4.SS4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "workarenaplus-l1-context-ablation",
+            "gold_rank": 1,
+            "first_anchor": "A7.T3.8",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-gpt4o-react-testn-tgc",
+            "gold_rank": 2,
+            "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-gpt4o-react-testc-sgc",
+            "gold_rank": 2,
+            "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-llama-api-testn-f1",
+            "gold_rank": 1,
+            "first_anchor": "A6.T4.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-llama-api-testc-recall",
+            "gold_rank": 1,
+            "first_anchor": "A6.T4.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-tree-gpt4",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-seeact-som-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-simple-tree-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-som-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          }
+        ]
+      }
+    },
+    "cpu": {
+      "current": {
+        "claims": 16,
+        "top1": 13,
+        "top3": 16,
+        "top10": 16,
+        "table_rows_found": 2,
+        "table_cells_found": 2,
+        "cases": [
+          {
+            "id": "travelplanner-hard-sandbox-two-stage",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-hard-budget-sole",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-medium-final-two-stage",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "travelplanner-easy-final-sole",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "workarenaplus-l2-visual-agent",
+            "gold_rank": 1,
+            "first_anchor": "S4.T2.6.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.T2.6.1.10.6",
+            "linked_column": "Agent Curriculum",
+            "cell_rank": 1
+          },
+          {
+            "id": "workarenaplus-l2-text-agent",
+            "gold_rank": 1,
+            "first_anchor": "S4.T2.6.1",
+            "row_rank": 1,
+            "linked_anchor": "S4.T2.6.1.10.4",
+            "linked_column": "Agent Curriculum",
+            "cell_rank": 1
+          },
+          {
+            "id": "workarenaplus-l2-human",
+            "gold_rank": 2,
+            "first_anchor": "S4.SS4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "workarenaplus-l1-context-ablation",
+            "gold_rank": 1,
+            "first_anchor": "A7.T3.8",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-gpt4o-react-testn-tgc",
+            "gold_rank": 2,
+            "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-gpt4o-react-testc-sgc",
+            "gold_rank": 2,
+            "first_anchor": "S1.SS0.SSS0.Px4.p1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-llama-api-testn-f1",
+            "gold_rank": 1,
+            "first_anchor": "A6.T4.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "appworld-llama-api-testc-recall",
+            "gold_rank": 1,
+            "first_anchor": "A6.T4.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-tree-gpt4",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-seeact-som-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-simple-tree-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "androidworld-m3a-som-mobile",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.4.1",
+            "row_rank": null,
+            "cell_rank": null
+          }
+        ]
+      }
+    }
+  },
+  "default": {
+    "current": {
+      "claims": 16,
+      "top1": 16,
+      "top3": 16,
+      "top10": 16,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
+      "cases": [
+        {
+          "id": "travelplanner-hard-sandbox-two-stage",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.4.4",
+          "linked_column": "Two-stage / Hard",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-hard-budget-sole",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.13.7",
+          "linked_column": "Sole-planning / Hard",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-medium-final-two-stage",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.19.3",
+          "linked_column": "Two-stage / Medium",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-easy-final-sole",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.19.5",
+          "linked_column": "Sole-planning / Easy",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-visual-agent",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.6",
+          "linked_column": "Agent Curriculum / (full benchmark) / GPT-4o-v",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-text-agent",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.4",
+          "linked_column": "Agent Curriculum / (full benchmark) / GPT-4o",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-human",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.12",
+          "linked_column": "Human Curriculum / (subset of tasks) / Human",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l1-context-ablation",
+          "gold_rank": 1,
+          "first_anchor": "A7.T3.8",
+          "row_rank": 1,
+          "linked_anchor": "A7.T3.8.2.4",
+          "linked_column": "32k",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-gpt4o-react-testn-tgc",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.3",
+          "linked_column": "Test-N / TGC | SGC",
+          "linked_metric": "task goal completion",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-gpt4o-react-testc-sgc",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.4",
+          "linked_column": "Test-C / TGC | SGC",
+          "linked_metric": "scenario goal completion",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-llama-api-testn-f1",
+          "gold_rank": 1,
+          "first_anchor": "A6.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.2",
+          "linked_column": "Test-N / F1 | P | R",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-llama-api-testc-recall",
+          "gold_rank": 1,
+          "first_anchor": "A6.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.3",
+          "linked_column": "Test-C / F1 | P | R",
+          "linked_metric": "recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-tree-gpt4",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.10.4",
+          "linked_column": "SR AndroidWorld",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-seeact-som-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.3.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-simple-tree-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.6.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-som-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.11.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        }
+      ]
+    }
+  },
+  "cpu": {
+    "current": {
+      "claims": 16,
+      "top1": 16,
+      "top3": 16,
+      "top10": 16,
+      "table_rows_found": 16,
+      "table_cells_found": 16,
+      "cases": [
+        {
+          "id": "travelplanner-hard-sandbox-two-stage",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.4.4",
+          "linked_column": "Two-stage / Hard",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-hard-budget-sole",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.13.7",
+          "linked_column": "Sole-planning / Hard",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-medium-final-two-stage",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.19.3",
+          "linked_column": "Two-stage / Medium",
+          "cell_rank": 1
+        },
+        {
+          "id": "travelplanner-easy-final-sole",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2.1",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.1.19.5",
+          "linked_column": "Sole-planning / Easy",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-visual-agent",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.6",
+          "linked_column": "Agent Curriculum / (full benchmark) / GPT-4o-v",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-text-agent",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.4",
+          "linked_column": "Agent Curriculum / (full benchmark) / GPT-4o",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l2-human",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.6.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.6.1.10.12",
+          "linked_column": "Human Curriculum / (subset of tasks) / Human",
+          "cell_rank": 1
+        },
+        {
+          "id": "workarenaplus-l1-context-ablation",
+          "gold_rank": 1,
+          "first_anchor": "A7.T3.8",
+          "row_rank": 1,
+          "linked_anchor": "A7.T3.8.2.4",
+          "linked_column": "32k",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-gpt4o-react-testn-tgc",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.3",
+          "linked_column": "Test-N / TGC | SGC",
+          "linked_metric": "task goal completion",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-gpt4o-react-testc-sgc",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.2",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.2.3.4",
+          "linked_column": "Test-C / TGC | SGC",
+          "linked_metric": "scenario goal completion",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-llama-api-testn-f1",
+          "gold_rank": 1,
+          "first_anchor": "A6.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.2",
+          "linked_column": "Test-N / F1 | P | R",
+          "linked_metric": "f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "appworld-llama-api-testc-recall",
+          "gold_rank": 1,
+          "first_anchor": "A6.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "A6.T4.2.5.3",
+          "linked_column": "Test-C / F1 | P | R",
+          "linked_metric": "recall",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-tree-gpt4",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.10.4",
+          "linked_column": "SR AndroidWorld",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-seeact-som-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.3.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-simple-tree-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.6.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "androidworld-m3a-som-mobile",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.1.11.5",
+          "linked_column": "SR MobileMiniWoB++",
+          "linked_metric": "success rate",
+          "cell_rank": 1
+        }
+      ]
+    }
+  }
+}

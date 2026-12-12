@@ -1,0 +1,668 @@
+{
+  "labels_sha256": "46cfdfe947805b63c4710091aafef815b2ed0921cefadb35269e4a32fbc3a32a",
+  "paper_html_sha256": {
+    "2306.06070v3": "fe0b9e68880ca2883dcfb50762d9aa92c86eca55920335c16b3e5da3b026f45c",
+    "2310.06770v3": "1805d61ac3c0161a187fbbbf1063717f2d5098cc78b36a2ac08aa29f20723cea",
+    "2504.01848v3": "405cc40108adb6b7c7453401ad65c6ef465e2cbc86e896ee3338350fb4f26ac7",
+    "2504.12516v1": "c60984cd99d7f923ca9fe6f8f05cb041b9a30ed8ca187a1d7e1f6a43e421c0d5"
+  },
+  "default": {
+    "current": {
+      "claims": 20,
+      "top1": 20,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 12,
+      "table_cells_found": 12,
+      "cases": [
+        {
+          "id": "swe-claude-opus-lite",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.3.4",
+          "linked_column": "SWE-bench Lite / % Resolved",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-claude-bm25-27k",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.fig1.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.fig1.1.3.3",
+          "linked_column": "Max. Content / 27k",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-gpt4-turbo-apply-full",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.6.3",
+          "linked_column": "SWE-bench / % Apply",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-fail-to-pass-filter",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS1.p4.1"
+        },
+        {
+          "id": "swe-resolved-definition",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS2.p2.1"
+        },
+        {
+          "id": "mind2web-task-count",
+          "gold_rank": 1,
+          "first_anchor": "S2.T1.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T1.4.1.8.6",
+          "linked_column": "# Tasks",
+          "linked_metric": "count",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-flan-domain-step",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.8.12",
+          "linked_column": "Cross-Domain / Step SR",
+          "linked_metric": "step success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-gpt4-domain-task",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.10.13",
+          "linked_column": "Cross-Domain / SR",
+          "linked_metric": "task success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-dom-ranking",
+          "gold_rank": 1,
+          "first_anchor": "S3.SS1.p1.1"
+        },
+        {
+          "id": "mind2web-visibility-filter",
+          "gold_rank": 1,
+          "first_anchor": "S4.SS2.p1.1"
+        },
+        {
+          "id": "paperbench-basic-sonnet",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.7.2",
+          "linked_column": "PaperBench",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-iterative-o1-36h",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.6.2",
+          "linked_column": "PaperBench",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-judge-o1-macro-f1",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.7.5",
+          "linked_column": "F1",
+          "linked_metric": "macro f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-rubric-holdback",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS1.p2.1"
+        },
+        {
+          "id": "paperbench-fresh-vm",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS2.p2.1"
+        },
+        {
+          "id": "browsecomp-human-solved",
+          "gold_rank": 1,
+          "first_anchor": "S3.T2.6",
+          "row_rank": 1,
+          "linked_anchor": "S3.T2.6.3.2",
+          "linked_column": null,
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-gpt4o-browsing",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.3.2",
+          "linked_column": "Accuracy (%)",
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-deep-research-ece",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.6.3",
+          "linked_column": "Calibration Error (%)",
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-semantic-grading",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS3.p1.1"
+        },
+        {
+          "id": "browsecomp-first-page-check",
+          "gold_rank": 1,
+          "first_anchor": "S2.I1.i2.p1.1"
+        }
+      ]
+    }
+  },
+  "cpu": {
+    "current": {
+      "claims": 20,
+      "top1": 20,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 12,
+      "table_cells_found": 12,
+      "cases": [
+        {
+          "id": "swe-claude-opus-lite",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.3.4",
+          "linked_column": "SWE-bench Lite / % Resolved",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-claude-bm25-27k",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.fig1.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.fig1.1.3.3",
+          "linked_column": "Max. Content / 27k",
+          "linked_metric": "resolution rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-gpt4-turbo-apply-full",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.6.3",
+          "linked_column": "SWE-bench / % Apply",
+          "cell_rank": 1
+        },
+        {
+          "id": "swe-fail-to-pass-filter",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS1.p4.1"
+        },
+        {
+          "id": "swe-resolved-definition",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS2.p2.1"
+        },
+        {
+          "id": "mind2web-task-count",
+          "gold_rank": 1,
+          "first_anchor": "S2.T1.4.1",
+          "row_rank": 1,
+          "linked_anchor": "S2.T1.4.1.8.6",
+          "linked_column": "# Tasks",
+          "linked_metric": "count",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-flan-domain-step",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.8.12",
+          "linked_column": "Cross-Domain / Step SR",
+          "linked_metric": "step success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-gpt4-domain-task",
+          "gold_rank": 1,
+          "first_anchor": "S4.T2.8.1",
+          "row_rank": 1,
+          "linked_anchor": "S4.T2.8.1.10.13",
+          "linked_column": "Cross-Domain / SR",
+          "linked_metric": "task success rate",
+          "cell_rank": 1
+        },
+        {
+          "id": "mind2web-dom-ranking",
+          "gold_rank": 1,
+          "first_anchor": "S3.SS1.p1.1"
+        },
+        {
+          "id": "mind2web-visibility-filter",
+          "gold_rank": 1,
+          "first_anchor": "S4.SS2.p1.1"
+        },
+        {
+          "id": "paperbench-basic-sonnet",
+          "gold_rank": 1,
+          "first_anchor": "S5.T4.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T4.2.7.2",
+          "linked_column": "PaperBench",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-iterative-o1-36h",
+          "gold_rank": 1,
+          "first_anchor": "S5.T5.2",
+          "row_rank": 1,
+          "linked_anchor": "S5.T5.2.6.2",
+          "linked_column": "PaperBench",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-judge-o1-macro-f1",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.4",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.4.7.5",
+          "linked_column": "F1",
+          "linked_metric": "macro f1",
+          "cell_rank": 1
+        },
+        {
+          "id": "paperbench-rubric-holdback",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS1.p2.1"
+        },
+        {
+          "id": "paperbench-fresh-vm",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS2.p2.1"
+        },
+        {
+          "id": "browsecomp-human-solved",
+          "gold_rank": 1,
+          "first_anchor": "S3.T2.6",
+          "row_rank": 1,
+          "linked_anchor": "S3.T2.6.3.2",
+          "linked_column": null,
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-gpt4o-browsing",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.3.2",
+          "linked_column": "Accuracy (%)",
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-deep-research-ece",
+          "gold_rank": 1,
+          "first_anchor": "S4.T3.5",
+          "row_rank": 1,
+          "linked_anchor": "S4.T3.5.6.3",
+          "linked_column": "Calibration Error (%)",
+          "cell_rank": 1
+        },
+        {
+          "id": "browsecomp-semantic-grading",
+          "gold_rank": 1,
+          "first_anchor": "S2.SS3.p1.1"
+        },
+        {
+          "id": "browsecomp-first-page-check",
+          "gold_rank": 1,
+          "first_anchor": "S2.I1.i2.p1.1"
+        }
+      ]
+    }
+  },
+  "first_run": {
+    "commits": [
+      "9cd87c59c4401a8949ad03404e8d5a82a00f3727",
+      "1c89ab88871f42a517e6898f11c5713f3695d198"
+    ],
+    "default": {
+      "current": {
+        "claims": 20,
+        "top1": 17,
+        "top3": 19,
+        "top10": 20,
+        "table_rows_found": 7,
+        "table_cells_found": 7,
+        "cases": [
+          {
+            "id": "swe-claude-opus-lite",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.3.4",
+            "linked_column": "SWE-bench Lite / % Resolved",
+            "cell_rank": 1
+          },
+          {
+            "id": "swe-claude-bm25-27k",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.fig1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "swe-gpt4-turbo-apply-full",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.6.3",
+            "linked_column": "SWE-bench / % Apply",
+            "cell_rank": 1
+          },
+          {
+            "id": "swe-fail-to-pass-filter",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS1.p4.1"
+          },
+          {
+            "id": "swe-resolved-definition",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS2.p2.1"
+          },
+          {
+            "id": "mind2web-task-count",
+            "gold_rank": 1,
+            "first_anchor": "S2.T1.4.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T1.4.1.8.6",
+            "linked_column": "# Tasks",
+            "linked_metric": "count",
+            "cell_rank": 1
+          },
+          {
+            "id": "mind2web-flan-domain-step",
+            "gold_rank": 5,
+            "first_anchor": "A4.T5.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "mind2web-gpt4-domain-task",
+            "gold_rank": 2,
+            "first_anchor": "A4.T7.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "mind2web-dom-ranking",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS1.p1.1"
+          },
+          {
+            "id": "mind2web-visibility-filter",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS2.p1.1"
+          },
+          {
+            "id": "paperbench-basic-sonnet",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T4.2.7.2",
+            "linked_column": "PaperBench",
+            "cell_rank": 1
+          },
+          {
+            "id": "paperbench-iterative-o1-36h",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.6.2",
+            "linked_column": "PaperBench",
+            "cell_rank": 1
+          },
+          {
+            "id": "paperbench-judge-o1-macro-f1",
+            "gold_rank": 3,
+            "first_anchor": "S4.SS2.p4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "paperbench-rubric-holdback",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS1.p2.1"
+          },
+          {
+            "id": "paperbench-fresh-vm",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS2.p2.1"
+          },
+          {
+            "id": "browsecomp-human-solved",
+            "gold_rank": 1,
+            "first_anchor": "S3.T2.6",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "browsecomp-gpt4o-browsing",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.5.3.2",
+            "linked_column": "Accuracy (%)",
+            "cell_rank": 1
+          },
+          {
+            "id": "browsecomp-deep-research-ece",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.5.6.3",
+            "linked_column": "Calibration Error (%)",
+            "cell_rank": 1
+          },
+          {
+            "id": "browsecomp-semantic-grading",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS3.p1.1"
+          },
+          {
+            "id": "browsecomp-first-page-check",
+            "gold_rank": 1,
+            "first_anchor": "S2.I1.i2.p1.1"
+          }
+        ]
+      }
+    },
+    "cpu": {
+      "current": {
+        "claims": 20,
+        "top1": 17,
+        "top3": 19,
+        "top10": 20,
+        "table_rows_found": 7,
+        "table_cells_found": 7,
+        "cases": [
+          {
+            "id": "swe-claude-opus-lite",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.3.4",
+            "linked_column": "SWE-bench Lite / % Resolved",
+            "cell_rank": 1
+          },
+          {
+            "id": "swe-claude-bm25-27k",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.fig1.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "swe-gpt4-turbo-apply-full",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.6.3",
+            "linked_column": "SWE-bench / % Apply",
+            "cell_rank": 1
+          },
+          {
+            "id": "swe-fail-to-pass-filter",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS1.p4.1"
+          },
+          {
+            "id": "swe-resolved-definition",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS2.p2.1"
+          },
+          {
+            "id": "mind2web-task-count",
+            "gold_rank": 1,
+            "first_anchor": "S2.T1.4.1",
+            "row_rank": 1,
+            "linked_anchor": "S2.T1.4.1.8.6",
+            "linked_column": "# Tasks",
+            "linked_metric": "count",
+            "cell_rank": 1
+          },
+          {
+            "id": "mind2web-flan-domain-step",
+            "gold_rank": 4,
+            "first_anchor": "A4.T5.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "mind2web-gpt4-domain-task",
+            "gold_rank": 2,
+            "first_anchor": "A4.T7.2",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "mind2web-dom-ranking",
+            "gold_rank": 1,
+            "first_anchor": "S3.SS1.p1.1"
+          },
+          {
+            "id": "mind2web-visibility-filter",
+            "gold_rank": 1,
+            "first_anchor": "S4.SS2.p1.1"
+          },
+          {
+            "id": "paperbench-basic-sonnet",
+            "gold_rank": 1,
+            "first_anchor": "S5.T4.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T4.2.7.2",
+            "linked_column": "PaperBench",
+            "cell_rank": 1
+          },
+          {
+            "id": "paperbench-iterative-o1-36h",
+            "gold_rank": 1,
+            "first_anchor": "S5.T5.2",
+            "row_rank": 1,
+            "linked_anchor": "S5.T5.2.6.2",
+            "linked_column": "PaperBench",
+            "cell_rank": 1
+          },
+          {
+            "id": "paperbench-judge-o1-macro-f1",
+            "gold_rank": 3,
+            "first_anchor": "S4.SS2.p4.1",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "paperbench-rubric-holdback",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS1.p2.1"
+          },
+          {
+            "id": "paperbench-fresh-vm",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS2.p2.1"
+          },
+          {
+            "id": "browsecomp-human-solved",
+            "gold_rank": 1,
+            "first_anchor": "S3.T2.6",
+            "row_rank": null,
+            "cell_rank": null
+          },
+          {
+            "id": "browsecomp-gpt4o-browsing",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.5.3.2",
+            "linked_column": "Accuracy (%)",
+            "cell_rank": 1
+          },
+          {
+            "id": "browsecomp-deep-research-ece",
+            "gold_rank": 1,
+            "first_anchor": "S4.T3.5",
+            "row_rank": 1,
+            "linked_anchor": "S4.T3.5.6.3",
+            "linked_column": "Calibration Error (%)",
+            "cell_rank": 1
+          },
+          {
+            "id": "browsecomp-semantic-grading",
+            "gold_rank": 1,
+            "first_anchor": "S2.SS3.p1.1"
+          },
+          {
+            "id": "browsecomp-first-page-check",
+            "gold_rank": 1,
+            "first_anchor": "S2.I1.i2.p1.1"
+          }
+        ]
+      }
+    }
+  },
+  "previous_regression": {
+    "commit": "9e901080e631f1a8456a2784eab13fb9c05ee6aa",
+    "default": {
+      "claims": 20,
+      "top1": 18,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 8,
+      "table_cells_found": 8
+    },
+    "cpu": {
+      "claims": 20,
+      "top1": 18,
+      "top3": 20,
+      "top10": 20,
+      "table_rows_found": 8,
+      "table_cells_found": 8
+    }
+  }
+}

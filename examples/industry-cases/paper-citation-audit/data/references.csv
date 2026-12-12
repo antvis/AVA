@@ -1,0 +1,135 @@
+list_id,reference_id,list_date,doi,body_xref_count,body_locations
+bowls-2013,pone.0078224-Wansink1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Wansink2,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-VanIttersum1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-VanIttersum2,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Wansink3,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Young1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Faith1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Hallstrom1,2013-10-30,,0,
+bowls-2013,pone.0078224-Kakizaki1,2013-10-30,,0,
+bowls-2013,pone.0078224-FRustin1,2013-10-30,,0,
+bowls-2013,pone.0078224-Pierobon1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Martsh1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Eysenck1,2013-10-30,,0,
+bowls-2013,pone.0078224-Eysenck2,2013-10-30,,2,Introduction
+bowls-2013,pone.0078224-Herman1,2013-10-30,,3,Introduction | General Discussion
+bowls-2013,pone.0078224-Harringron1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Selby1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Doucet1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Craeynest1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Cuperman1,2013-10-30,,2,Introduction | Methods
+bowls-2013,pone.0078224-Grant1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Graydon1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Ferguson1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Golan1,2013-10-30,,1,Introduction
+bowls-2013,pone.0078224-Gudjonsson1,2013-10-30,,1,Methods
+plates-2019,CR1,2019-08-28,,1,Introduction [Par6]
+plates-2019,CR2,2019-08-28,,1,Introduction [Par6]
+plates-2019,CR3,2019-08-28,10.1038/s41562-017-0140,1,Introduction [Par6]
+plates-2019,CR4,2019-08-28,10.1126/science.1226918,2,Introduction [Par6] | Introduction [Par10]
+plates-2019,CR5,2019-08-28,10.1111/obr.12200,3,Introduction [Par7] | Discussion [Par39]
+plates-2019,CR6,2019-08-28,10.1002/14651858.CD011045.pub2,3,Introduction [Par7] | Discussion [Par39]
+plates-2019,CR7,2019-08-28,10.1086/684441,5,Introduction [Par7] | Methods / Sample and setting [Par14] | Discussion [Par39]
+plates-2019,CR8,2019-08-28,10.1186/s40795-017-0167-x,1,Introduction [Par8]
+plates-2019,CR9,2019-08-28,10.1136/bmj.k4309,2,Introduction [Par8] | Discussion [Par39]
+plates-2019,CR10,2019-08-28,10.1001/archpedi.162.10.994,1,Introduction [Par8]
+plates-2019,CR11,2019-08-28,10.1038/s41562-016-0021,1,Introduction [Par8]
+plates-2019,CR12,2019-08-28,10.1016/j.appet.2017.11.101,2,Introduction [Par10]
+plates-2019,CR13,2019-08-28,10.1126/science.1222426,1,Introduction [Par10]
+plates-2019,CR14,2019-08-28,10.3758/BRM.41.4.1149,1,Methods / Sample and setting [Par14]
+plates-2019,CR15,2019-08-28,10.1016/S0195-6663(84)80026-4,1,Methods / Measures / Additional measures [Par22]
+plates-2019,CR16,2019-08-28,10.3758/BRM.40.2.479,1,Methods / Measures / Effect modifiers (assessed pre-intervention) [Par23]
+plates-2019,CR17,2019-08-28,10.1016/j.neubiorev.2012.11.008,1,Methods / Measures / Effect modifiers (assessed pre-intervention) [Par23]
+plates-2019,CR18,2019-08-28,10.1016/j.paid.2009.04.008,1,Methods / Measures / Effect modifiers (assessed pre-intervention) [Par23]
+plates-2019,CR19,2019-08-28,,1,Methods / Measures / Effect modifiers (assessed pre-intervention) [Par24]
+plates-2019,CR20,2019-08-28,10.1037/pas0000102,1,Methods / Measures / Effect modifiers (assessed pre-intervention) [Par25]
+plates-2019,CR21,2019-08-28,10.1016/j.appet.2007.06.007,1,Methods / Measures / Measure not included in the analysis [Par27]
+plates-2019,CR22,2019-08-28,,1,Methods / Data analysis [Par31]
+plates-2019,CR23,2019-08-28,10.1037/1040-3590.6.4.284,1,Results / Meal micro-structure [Par34]
+plates-2019,CR24,2019-08-28,10.1001/jama.1991.03470010097038,1,Discussion [Par36]
+plates-2019,CR25,2019-08-28,10.1016/j.appet.2009.02.004,2,Discussion [Par39]
+plates-2019,CR26,2019-08-28,10.1016/j.appet.2007.04.005,1,Discussion [Par40]
+plates-2019,CR27,2019-08-28,10.1111/j.1365-277X.2011.01210.x,1,Discussion [Par39]
+plates-2019,CR28,2019-08-28,10.1017/S1368980015001408,1,Discussion [Par39]
+plates-2019,CR29,2019-08-28,10.1016/j.appet.2013.05.017,1,Discussion [Par39]
+plates-2019,CR30,2019-08-28,10.1016/j.jneb.2011.03.001,2,Discussion [Par39]
+plates-2019,CR31,2019-08-28,10.1037/a0035053,1,Discussion [Par42]
+plates-2019,CR32,2019-08-28,10.1016/j.jpeds.2013.09.036,3,Discussion [Par39] | Discussion [Par42]
+plates-2019,CR33,2019-08-28,,1,Discussion [Par40]
+plates-2019,CR34,2019-08-28,10.1136/bmj.h5863,1,Discussion [Par40]
+plates-2019,CR35,2019-08-28,10.1093/nutrit/nuz047,1,Discussion [Par42]
+plates-2019,CR36,2019-08-28,10.1186/s12966-018-0705-1,0,
+plates-2019,CR37,2019-08-28,10.1093/ajcn/nqy013,0,
+plates-2019,CR38,2019-08-28,10.1007/s13679-017-0239-x,0,
+plates-2019,CR39,2019-08-28,10.1509/jm.12.0303,1,Discussion [Par42]
+plates-2019,CR40,2019-08-28,10.1016/j.appet.2018.11.013,1,Discussion [Par42]
+serving-dishes-2023,pone.0288956.ref001,2023-08-25,https://doi.org/10.1016/j.appet.2011.04.005,1,1. Introduction
+serving-dishes-2023,pone.0288956.ref002,2023-08-25,https://doi.org/10.1038/ijo.2008.102,1,1. Introduction
+serving-dishes-2023,pone.0288956.ref003,2023-08-25,https://doi.org/10.3390/ijerph7030765,1,1. Introduction
+serving-dishes-2023,pone.0288956.ref004,2023-08-25,https://doi.org/10.3390/ijerph17145049,1,1. Introduction
+serving-dishes-2023,pone.0288956.ref005,2023-08-25,https://doi.org/10.1016/j.appet.2012.11.023,2,1. Introduction | 1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref006,2023-08-25,https://doi.org/10.1016/j.appet.2006.02.011,4,1. Introduction | 1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref007,2023-08-25,https://doi.org/10.1146/annurev.publhealth.29.020907.090926,2,1. Introduction | 3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref008,2023-08-25,,8,1. Introduction | 1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref009,2023-08-25,,4,1. Introduction / 1.2. Weight of dishes and food evaluation | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref010,2023-08-25,,4,1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref011,2023-08-25,https://doi.org/10.3390/foods7080119,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref012,2023-08-25,,6,1. Introduction | 1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref013,2023-08-25,https://doi.org/10.1093/ajcn/76.6.1207,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref014,2023-08-25,https://doi.org/10.1016/0031-9384%2883%2990232-9,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref015,2023-08-25,,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref016,2023-08-25,https://doi.org/10.1146/annurev.nutr.24.012003.132140,2,1. Introduction / 1.1 Effects of environment on eating | 3. General discussion
+serving-dishes-2023,pone.0288956.ref017,2023-08-25,,2,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref018,2023-08-25,https://doi.org/10.1038/oby.2004.64,2,1. Introduction / 1.1 Effects of environment on eating | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref019,2023-08-25,,0,
+serving-dishes-2023,pone.0288956.ref020,2023-08-25,https://doi.org/10.1016/S0195-6663%2803%2900117-X,3,1. Introduction / 1.1 Effects of environment on eating | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref021,2023-08-25,,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref022,2023-08-25,https://doi.org/10.1126/science.280.5368.1371,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref023,2023-08-25,https://doi.org/10.1093/jn/135.4.905,0,
+serving-dishes-2023,pone.0288956.ref024,2023-08-25,https://doi.org/10.2105/ajph.92.2.246,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref025,2023-08-25,https://doi.org/10.1016/j.physbeh.2005.08.064,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref026,2023-08-25,,2,1. Introduction / 1.1 Effects of environment on eating | 3. General discussion
+serving-dishes-2023,pone.0288956.ref027,2023-08-25,https://doi.org/10.1016/j.appet.2007.04.005,0,
+serving-dishes-2023,pone.0288956.ref028,2023-08-25,https://doi.org/10.1111/obr.12200,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref029,2023-08-25,,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref030,2023-08-25,,0,
+serving-dishes-2023,pone.0288956.ref031,2023-08-25,https://doi.org/10.1016/j.appet.2009.02.015,1,1. Introduction / 1.1 Effects of environment on eating
+serving-dishes-2023,pone.0288956.ref032,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref033,2023-08-25,https://doi.org/10.1016/j.appet.2016.11.021,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref034,2023-08-25,https://doi.org/10.1371/journal.pone.0186121,6,1. Introduction / 1.2. Weight of dishes and food evaluation | 1. Introduction / 1.3 Summary and hypotheses | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref035,2023-08-25,https://doi.org/10.1016/j.appet.2011.12.021,2,1. Introduction / 1.2. Weight of dishes and food evaluation | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref036,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref037,2023-08-25,,2,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref038,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref039,2023-08-25,,2,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref040,2023-08-25,https://doi.org/10.1016/j.copsyc.2022.101348,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref041,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref042,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref043,2023-08-25,,3,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref044,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation
+serving-dishes-2023,pone.0288956.ref045,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref046,2023-08-25,https://doi.org/10.3410/B4-21,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref047,2023-08-25,https://doi.org/10.1016/0031-9384%2883%2990003-3,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref048,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref049,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref050,2023-08-25,https://doi.org/10.1037/h0046162,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref051,2023-08-25,,0,
+serving-dishes-2023,pone.0288956.ref052,2023-08-25,https://doi.org/10.1016/j.cub.2008.10.008,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref053,2023-08-25,,1,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation
+serving-dishes-2023,pone.0288956.ref054,2023-08-25,,3,1. Introduction / 1.2. Weight of dishes and food evaluation / 1.2.1 Sensitivity to weight: A psychophysical explanation | 2. Materials and methods / 2.1 Study 1: Heavier trays lead to increased food serving / 2.1.1 Methods | 3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref055,2023-08-25,https://doi.org/10.1037//0022-3514.78.4.753,4,"2. Materials and methods / 2.2 Study 2: Replication, moderating condition, and underlying process | 3. General discussion"
+serving-dishes-2023,pone.0288956.ref056,2023-08-25,https://doi.org/10.1037/a0027221,4,"2. Materials and methods / 2.2 Study 2: Replication, moderating condition, and underlying process"
+serving-dishes-2023,pone.0288956.ref057,2023-08-25,,1,"2. Materials and methods / 2.2 Study 2: Replication, moderating condition, and underlying process"
+serving-dishes-2023,pone.0288956.ref058,2023-08-25,https://doi.org/10.1016/j.nut.2004.05.012,1,3. General discussion
+serving-dishes-2023,pone.0288956.ref059,2023-08-25,https://doi.org/10.1016/s1499-4046%2806%2960278-9,1,3. General discussion
+serving-dishes-2023,pone.0288956.ref060,2023-08-25,https://doi.org/10.1037/pspi0000155,2,3. General discussion | 3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref061,2023-08-25,https://doi.org/10.1093/pubmed/fds003,1,3. General discussion / 3.1 Theoretical implications
+serving-dishes-2023,pone.0288956.ref062,2023-08-25,,1,3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref063,2023-08-25,https://doi.org/10.1016/j.appet.2012.04.009,2,3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref064,2023-08-25,https://doi.org/10.1177/1745691620931460,1,3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref065,2023-08-25,https://doi.org/10.1257/aer.99.2.159,1,3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref066,2023-08-25,https://doi.org/10.1111/j.1753-4887.1998.tb01732.x,1,3. General discussion / 3.2 Policy and practical implications
+serving-dishes-2023,pone.0288956.ref067,2023-08-25,https://doi.org/10.1016/j.appet.2004.02.001,1,3. General discussion / 3.3 Limitations and future research
+serving-dishes-2023,pone.0288956.ref068,2023-08-25,https://doi.org/10.1016/j.appet.2010.12.018,0,
+serving-dishes-2023,pone.0288956.ref069,2023-08-25,https://doi.org/10.1016/j.appet.2011.01.002,1,3. General discussion / 3.3 Limitations and future research

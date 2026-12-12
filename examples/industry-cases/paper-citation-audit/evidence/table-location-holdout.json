@@ -1,0 +1,162 @@
+[
+  {
+    "id": "travelplanner-hard-sandbox-two-stage",
+    "paper": "2402.01622v4",
+    "claim": "For hard TravelPlanner test tasks, GPT-4-Turbo in two-stage mode passed the Within Sandbox constraint in 33.9% of cases.",
+    "gold": [
+      "S5.T4.2.1"
+    ],
+    "table_row": "S5.T4.2.1.4",
+    "table_cell": "S5.T4.2.1.4.4"
+  },
+  {
+    "id": "travelplanner-hard-budget-sole",
+    "paper": "2402.01622v4",
+    "claim": "GPT-4-Turbo's sole-planning mode had a budget pass rate of 25.1% on hard TravelPlanner test cases.",
+    "gold": [
+      "S5.T4.2.1"
+    ],
+    "table_row": "S5.T4.2.1.13",
+    "table_cell": "S5.T4.2.1.13.7"
+  },
+  {
+    "id": "travelplanner-medium-final-two-stage",
+    "paper": "2402.01622v4",
+    "claim": "GPT-4-Turbo's two-stage evaluation reached a 0.3% final pass rate on medium TravelPlanner test cases.",
+    "gold": [
+      "S5.T4.2.1"
+    ],
+    "table_row": "S5.T4.2.1.19",
+    "table_cell": "S5.T4.2.1.19.3"
+  },
+  {
+    "id": "travelplanner-easy-final-sole",
+    "paper": "2402.01622v4",
+    "claim": "In the Direct sole-planning setting, GPT-4-Turbo had an 8.0% final pass rate on easy TravelPlanner test cases.",
+    "gold": [
+      "S5.T4.2.1"
+    ],
+    "table_row": "S5.T4.2.1.19",
+    "table_cell": "S5.T4.2.1.19.5"
+  },
+  {
+    "id": "workarenaplus-l2-visual-agent",
+    "paper": "2407.05291v2",
+    "claim": "GPT-4o-v's success rate on WorkArena L2 in the full Agent Curriculum was 3.8%.",
+    "gold": [
+      "S4.T2.6.1"
+    ],
+    "table_row": "S4.T2.6.1.10",
+    "table_cell": "S4.T2.6.1.10.6"
+  },
+  {
+    "id": "workarenaplus-l2-text-agent",
+    "paper": "2407.05291v2",
+    "claim": "GPT-4o recorded a 3.0% success rate on WorkArena L2 in the full Agent Curriculum.",
+    "gold": [
+      "S4.T2.6.1"
+    ],
+    "table_row": "S4.T2.6.1.10",
+    "table_cell": "S4.T2.6.1.10.4"
+  },
+  {
+    "id": "workarenaplus-l2-human",
+    "paper": "2407.05291v2",
+    "claim": "On the Human Curriculum subset for WorkArena L2, human participants achieved a 93.9% success rate.",
+    "gold": [
+      "S4.T2.6.1"
+    ],
+    "table_row": "S4.T2.6.1.10",
+    "table_cell": "S4.T2.6.1.10.12"
+  },
+  {
+    "id": "workarenaplus-l1-context-ablation",
+    "paper": "2407.05291v2",
+    "claim": "In the WorkArena L1 context-size ablation, Llama3's success rate at 32k was 17.6%.",
+    "gold": [
+      "A7.T3.8"
+    ],
+    "table_row": "A7.T3.8.2",
+    "table_cell": "A7.T3.8.2.4"
+  },
+  {
+    "id": "appworld-gpt4o-react-testn-tgc",
+    "paper": "2407.18901v1",
+    "claim": "On AppWorld Test-N, the ReAct agent with GPT4O received a task goal completion score of 48.8.",
+    "gold": [
+      "S4.T3.2"
+    ],
+    "table_row": "S4.T3.2.3",
+    "table_cell": "S4.T3.2.3.3"
+  },
+  {
+    "id": "appworld-gpt4o-react-testc-sgc",
+    "paper": "2407.18901v1",
+    "claim": "On AppWorld Test-C, GPT4O with ReAct received a scenario goal completion score of 13.0.",
+    "gold": [
+      "S4.T3.2"
+    ],
+    "table_row": "S4.T3.2.3",
+    "table_cell": "S4.T3.2.3.4"
+  },
+  {
+    "id": "appworld-llama-api-testn-f1",
+    "paper": "2407.18901v1",
+    "claim": "On AppWorld Test-N, the LLaMA3 API predictor reported an F1 score of 78.",
+    "gold": [
+      "A6.T4.2"
+    ],
+    "table_row": "A6.T4.2.5",
+    "table_cell": "A6.T4.2.5.2"
+  },
+  {
+    "id": "appworld-llama-api-testc-recall",
+    "paper": "2407.18901v1",
+    "claim": "On AppWorld Test-C, the LLaMA3 API predictor reported a recall of 62.",
+    "gold": [
+      "A6.T4.2"
+    ],
+    "table_row": "A6.T4.2.5",
+    "table_cell": "A6.T4.2.5.3"
+  },
+  {
+    "id": "androidworld-m3a-tree-gpt4",
+    "paper": "2405.14573v5",
+    "claim": "In AndroidWorld, M3A with GPT-4 Turbo and accessibility-tree input achieved a success rate of 30.6%.",
+    "gold": [
+      "S4.T3.4.1"
+    ],
+    "table_row": "S4.T3.4.1.10",
+    "table_cell": "S4.T3.4.1.10.4"
+  },
+  {
+    "id": "androidworld-seeact-som-mobile",
+    "paper": "2405.14573v5",
+    "claim": "SeeAct with GPT-4 Turbo and SoM input had a 66.1% success rate on MobileMiniWoB++.",
+    "gold": [
+      "S4.T3.4.1"
+    ],
+    "table_row": "S4.T3.4.1.3",
+    "table_cell": "S4.T3.4.1.3.5"
+  },
+  {
+    "id": "androidworld-m3a-simple-tree-mobile",
+    "paper": "2405.14573v5",
+    "claim": "On MobileMiniWoB++, M3A-Simple with GPT-4 Turbo and accessibility-tree input achieved a 67.7% success rate.",
+    "gold": [
+      "S4.T3.4.1"
+    ],
+    "table_row": "S4.T3.4.1.6",
+    "table_cell": "S4.T3.4.1.6.5"
+  },
+  {
+    "id": "androidworld-m3a-som-mobile",
+    "paper": "2405.14573v5",
+    "claim": "On MobileMiniWoB++, M3A with GPT-4 Turbo and SoM screen input achieved a 67.7% success rate.",
+    "gold": [
+      "S4.T3.4.1"
+    ],
+    "table_row": "S4.T3.4.1.11",
+    "table_cell": "S4.T3.4.1.11.5"
+  }
+]

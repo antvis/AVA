@@ -1,0 +1,148 @@
+[
+  {
+    "id": "assistantbench-seeds",
+    "paper": "2407.15711v2",
+    "claim": "With GPT4-T, AssistantBench's one-shot closed-book baseline (CB-1S) scored 29.7% accuracy on seed tasks.",
+    "gold": [
+      "S5.T3.2"
+    ],
+    "table_row": "S5.T3.2.4",
+    "table_cell": "S5.T3.2.4.2"
+  },
+  {
+    "id": "assistantbench-stable",
+    "paper": "2407.15711v2",
+    "claim": "In the GPT4-T comparison on AssistantBench, SeeAct achieved 12.2% accuracy on stable tasks.",
+    "gold": [
+      "A1.T12.2"
+    ],
+    "table_row": "A1.T12.2.7",
+    "table_cell": "A1.T12.2.7.3"
+  },
+  {
+    "id": "assistantbench-types",
+    "paper": "2407.15711v2",
+    "claim": "AssistantBench can automatically evaluate strings, numbers and dictionaries and permits at most five answers for a task.",
+    "gold": [
+      "S3.SS4.p1.1"
+    ]
+  },
+  {
+    "id": "assistantbench-abstain",
+    "paper": "2407.15711v2",
+    "claim": "AssistantBench reports the fraction of questions answered separately from mean accuracy on questions the model chose to answer.",
+    "gold": [
+      "S3.SS4.p3.1"
+    ]
+  },
+  {
+    "id": "agentbench-gpt4-householding",
+    "paper": "2308.03688v3",
+    "claim": "GPT-4 (0613) reached a 78.0% success rate in the House Holding environment on the AgentBench standard test set.",
+    "gold": [
+      "S4.T3.8.1"
+    ],
+    "table_row": "S4.T3.8.1.3",
+    "table_cell": "S4.T3.8.1.3.10"
+  },
+  {
+    "id": "agentbench-gpt35-householding",
+    "paper": "2308.03688v3",
+    "claim": "On the standard AgentBench test set, GPT-3.5-turbo (0613) succeeded on 16.0% of House Holding tasks.",
+    "gold": [
+      "S4.T3.8.1"
+    ],
+    "table_row": "S4.T3.8.1.8",
+    "table_cell": "S4.T3.8.1.8.10"
+  },
+  {
+    "id": "agentbench-overall-weights",
+    "paper": "2308.03688v3",
+    "claim": "AgentBench uses fixed per-task weights for future overall scores, based on the reciprocal of the mean score among models originally evaluated on that task.",
+    "gold": [
+      "S4.SS1.p11.1"
+    ]
+  },
+  {
+    "id": "agentbench-turn-budget",
+    "paper": "2308.03688v3",
+    "claim": "In AgentBench's analysis across environments, the leading cause of failed runs was exhausting the allowed interaction rounds.",
+    "gold": [
+      "S4.SS3.p2.1"
+    ]
+  },
+  {
+    "id": "tot-breadth-five",
+    "paper": "2305.10601v2",
+    "claim": "On Game of 24, Tree of Thoughts with breadth b=5 solved 74% of the test puzzles.",
+    "gold": [
+      "S4.F3.fig1.1",
+      "S4.SS1.p5.1"
+    ],
+    "table_row": "S4.F3.fig1.1.6",
+    "table_cell": "S4.F3.fig1.1.6.2"
+  },
+  {
+    "id": "tot-crosswords-oracle",
+    "paper": "2305.10601v2",
+    "claim": "In the Mini Crosswords experiment, Tree of Thoughts using the oracle best-state selection reached a 67.5% word success rate.",
+    "gold": [
+      "S4.F5.fig2.1"
+    ],
+    "table_row": "S4.F5.fig2.1.6",
+    "table_cell": "S4.F5.fig2.1.6.3"
+  },
+  {
+    "id": "tot-difficult-puzzles",
+    "paper": "2305.10601v2",
+    "claim": "The Game of 24 evaluation used 100 relatively difficult puzzles, and a correct solution had to use each input number once.",
+    "gold": [
+      "S4.SS1.p2.1"
+    ]
+  },
+  {
+    "id": "tot-plan-then-write",
+    "paper": "2305.10601v2",
+    "claim": "For the creative writing experiment, Tree of Thoughts compares alternative plans before it generates candidate passages.",
+    "gold": [
+      "S4.SS2.p4.1"
+    ]
+  },
+  {
+    "id": "voyager-diamond-tier",
+    "paper": "2305.16291v2",
+    "claim": "Voyager unlocked diamond tools in one out of three tech-tree trials.",
+    "gold": [
+      "S3.T1.5.1"
+    ],
+    "table_row": "S3.T1.5.1.6",
+    "table_cell": "S3.T1.5.1.6.5"
+  },
+  {
+    "id": "voyager-autogpt-compass",
+    "paper": "2305.16291v2",
+    "claim": "In zero-shot transfer, AutoGPT equipped with Voyager's skill library made a compass in two out of three attempts.",
+    "gold": [
+      "S3.T2.5.1"
+    ],
+    "table_row": "S3.T2.5.1.5",
+    "table_cell": "S3.T2.5.1.5.5"
+  },
+  {
+    "id": "voyager-fresh-world",
+    "paper": "2305.16291v2",
+    "claim": "For zero-shot generalization, Voyager was moved to a newly instantiated world and started without its previous inventory.",
+    "gold": [
+      "S3.SS3.p5.1"
+    ]
+  },
+  {
+    "id": "voyager-feedback",
+    "paper": "2305.16291v2",
+    "claim": "Voyager executes generated code in the Minecraft simulator and uses feedback from the environment and execution errors to refine subsequent attempts.",
+    "gold": [
+      "S1.p5.1",
+      "S2.I2.i3.p1.1"
+    ]
+  }
+]

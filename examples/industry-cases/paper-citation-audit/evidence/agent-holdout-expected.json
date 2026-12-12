@@ -1,0 +1,207 @@
+{
+  "current": {
+    "claims": 15,
+    "top1": 14,
+    "top3": 15,
+    "top10": 15,
+    "table_rows_found": 8,
+    "cases": [
+      {
+        "id": "webarena-achievable",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.2",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.2.8.5",
+        "linked_column": "SRAC"
+      },
+      {
+        "id": "webarena-unachievable",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.2",
+        "row_rank": 1,
+        "linked_anchor": "S5.T2.2.4.6",
+        "linked_column": "SRUA"
+      },
+      {
+        "id": "webarena-early-stop",
+        "gold_rank": 1,
+        "first_anchor": "S5.SS1.SSS0.Px1.p1.1"
+      },
+      {
+        "id": "osworld-professional",
+        "gold_rank": 1,
+        "first_anchor": "S4.T5.4.1",
+        "row_rank": 1,
+        "linked_anchor": "S4.T5.4.1.6.6",
+        "linked_column": "Success Rate (↑) / Profess."
+      },
+      {
+        "id": "osworld-workflow",
+        "gold_rank": 1,
+        "first_anchor": "S5.T6.2.1",
+        "row_rank": 1,
+        "linked_anchor": "S5.T6.2.1.8.3",
+        "linked_column": "SR (↑)"
+      },
+      {
+        "id": "osworld-composition",
+        "gold_rank": 2,
+        "first_anchor": "S3.T3.1"
+      },
+      {
+        "id": "agentboard-grounding",
+        "gold_rank": 1,
+        "first_anchor": "S4.T4.4.1",
+        "row_rank": 1,
+        "linked_anchor": "S4.T4.4.1.4.3",
+        "linked_column": "Embodied AI / SW"
+      },
+      {
+        "id": "agentboard-success",
+        "gold_rank": 1,
+        "first_anchor": "S3.T3.17.1",
+        "row_rank": 1,
+        "linked_anchor": "S3.T3.17.1.3.8",
+        "linked_column": "Web / WA",
+        "linked_metric": "success rate"
+      },
+      {
+        "id": "agentboard-partial-progress",
+        "gold_rank": 1,
+        "first_anchor": "S2.SS2.p1.1"
+      },
+      {
+        "id": "gaia-level-two",
+        "gold_rank": 1,
+        "first_anchor": "A4.T4.2",
+        "row_rank": 1,
+        "linked_anchor": "A4.T4.2.7.3",
+        "linked_column": "Score in % (↑) / Level 2"
+      },
+      {
+        "id": "gaia-validation",
+        "gold_rank": 1,
+        "first_anchor": "A4.T3.2",
+        "row_rank": 1,
+        "linked_anchor": "A4.T3.2.2.2",
+        "linked_column": null
+      },
+      {
+        "id": "gaia-overall",
+        "gold_rank": 1,
+        "first_anchor": "abstract1.1"
+      },
+      {
+        "id": "taubench-domain-average",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.1",
+        "row_rank": null
+      },
+      {
+        "id": "taubench-opus-airline",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.1",
+        "row_rank": null
+      },
+      {
+        "id": "taubench-state-check",
+        "gold_rank": 1,
+        "first_anchor": "S1.p4.1"
+      }
+    ]
+  },
+  "baseline": {
+    "claims": 15,
+    "top1": 9,
+    "top3": 11,
+    "top10": 11,
+    "table_rows_found": 0,
+    "cases": [
+      {
+        "id": "webarena-achievable",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.2",
+        "row_rank": null
+      },
+      {
+        "id": "webarena-unachievable",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.2",
+        "row_rank": null
+      },
+      {
+        "id": "webarena-early-stop",
+        "gold_rank": 1,
+        "first_anchor": "S5.SS1.SSS0.Px1.p1.1"
+      },
+      {
+        "id": "osworld-professional",
+        "gold_rank": null,
+        "first_anchor": "S4.SS2.SSS0.Px1.p1.1",
+        "row_rank": null
+      },
+      {
+        "id": "osworld-workflow",
+        "gold_rank": 1,
+        "first_anchor": "S5.T6.2.1",
+        "row_rank": null
+      },
+      {
+        "id": "osworld-composition",
+        "gold_rank": 2,
+        "first_anchor": "S3.T3.1"
+      },
+      {
+        "id": "agentboard-grounding",
+        "gold_rank": null,
+        "first_anchor": "S4.SS3.SSS0.Px1.p1.1",
+        "row_rank": null
+      },
+      {
+        "id": "agentboard-success",
+        "gold_rank": null,
+        "first_anchor": "S5.p1.1",
+        "row_rank": null
+      },
+      {
+        "id": "agentboard-partial-progress",
+        "gold_rank": 1,
+        "first_anchor": "S2.SS2.p1.1"
+      },
+      {
+        "id": "gaia-level-two",
+        "gold_rank": null,
+        "first_anchor": "S4.SS0.SSS0.Px2.p4.1",
+        "row_rank": null
+      },
+      {
+        "id": "gaia-validation",
+        "gold_rank": 1,
+        "first_anchor": "A4.T3.2",
+        "row_rank": null
+      },
+      {
+        "id": "gaia-overall",
+        "gold_rank": 2,
+        "first_anchor": "S4.SS0.SSS0.Px2.p4.1"
+      },
+      {
+        "id": "taubench-domain-average",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.1",
+        "row_rank": null
+      },
+      {
+        "id": "taubench-opus-airline",
+        "gold_rank": 1,
+        "first_anchor": "S5.T2.1",
+        "row_rank": null
+      },
+      {
+        "id": "taubench-state-check",
+        "gold_rank": 1,
+        "first_anchor": "S1.p4.1"
+      }
+    ]
+  }
+}
