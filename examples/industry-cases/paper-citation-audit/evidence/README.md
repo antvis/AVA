@@ -108,7 +108,7 @@ python find_evidence.py my-requests.json --papers my-articles --out evidence-loc
 
 ## 源文件和版本
 
-重建 [Agent 分数对照表](../EVIDENCE.md#在-ava-中复跑)用前两份 HTML。
+重建 [Agent 分数对照表](../EVIDENCE.md#在-ava-中复跑)用前两份 HTML。2026-12-12 重新下载 ReAct v3，文件 SHA-256 为 `fae08c685d083c0c482255ef3dc17d37bf6cd3616c1688154589b2affd332be6`。与下表先前快照的文件哈希不同，重新提取的 14 个 ReAct 成绩与原记录一致。新增的 ReAct-Tuning 成绩来自 Wang 表 1。
 
 | 文件名 | 原文及下载 | 本次输入 SHA-256 |
 | --- | --- | --- |

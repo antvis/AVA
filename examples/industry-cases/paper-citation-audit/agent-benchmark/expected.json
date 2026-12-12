@@ -6,8 +6,8 @@
       "source_pct": 57,
       "quoted_pct": 57,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.8"
     },
     {
       "task": "All",
@@ -15,8 +15,8 @@
       "source_pct": 71,
       "quoted_pct": 71,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.8",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.8"
     },
     {
       "task": "Clean",
@@ -24,8 +24,8 @@
       "source_pct": 39,
       "quoted_pct": 39,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.3",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.3"
     },
     {
       "task": "Clean",
@@ -33,8 +33,8 @@
       "source_pct": 58,
       "quoted_pct": 58,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.3",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.3"
     },
     {
       "task": "Cool",
@@ -42,8 +42,8 @@
       "source_pct": 76,
       "quoted_pct": 76,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.5",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.5"
     },
     {
       "task": "Cool",
@@ -51,8 +51,8 @@
       "source_pct": 86,
       "quoted_pct": 86,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.5",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.5"
     },
     {
       "task": "Heat",
@@ -60,8 +60,8 @@
       "source_pct": 83,
       "quoted_pct": 83,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.4",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.4"
     },
     {
       "task": "Heat",
@@ -69,8 +69,8 @@
       "source_pct": 96,
       "quoted_pct": 96,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.4",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.4"
     },
     {
       "task": "Look",
@@ -78,8 +78,8 @@
       "source_pct": 55,
       "quoted_pct": 55,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.6",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.6"
     },
     {
       "task": "Look",
@@ -87,8 +87,8 @@
       "source_pct": 78,
       "quoted_pct": 78,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.6",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.6"
     },
     {
       "task": "Pick",
@@ -96,8 +96,8 @@
       "source_pct": 65,
       "quoted_pct": 65,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.2",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.2"
     },
     {
       "task": "Pick",
@@ -105,8 +105,8 @@
       "source_pct": 92,
       "quoted_pct": 92,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.2",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.2"
     },
     {
       "task": "Pick 2",
@@ -114,8 +114,8 @@
       "source_pct": 24,
       "quoted_pct": 24,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.7",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.7"
     },
     {
       "task": "Pick 2",
@@ -123,8 +123,8 @@
       "source_pct": 41,
       "quoted_pct": 41,
       "status": "match",
-      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4",
-      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"
+      "source_url": "https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.7",
+      "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.7"
     }
   ],
   "08-agent-baseline-comparison": [
@@ -134,9 +134,15 @@
       "ltc_avg": 90,
       "react_best": 71,
       "ltc_best": 91,
+      "tuning_avg": 77,
+      "tuning_best": 78,
       "average_gap_pp": 33,
       "best_gap_pp": 20,
       "mixed_gap_pp": 34,
+      "tuning_average_gap_pp": 13,
+      "tuning_best_gap_pp": 13,
+      "tuning_average_relative_pct": 16.88,
+      "tuning_best_relative_pct": 16.67,
       "status": "complete"
     },
     {
@@ -145,9 +151,15 @@
       "ltc_avg": 91,
       "react_best": 58,
       "ltc_best": 97,
+      "tuning_avg": 91,
+      "tuning_best": 97,
       "average_gap_pp": 52,
       "best_gap_pp": 39,
       "mixed_gap_pp": 58,
+      "tuning_average_gap_pp": 0,
+      "tuning_best_gap_pp": 0,
+      "tuning_average_relative_pct": 0,
+      "tuning_best_relative_pct": 0,
       "status": "complete"
     },
     {
@@ -156,9 +168,15 @@
       "ltc_avg": 97,
       "react_best": 86,
       "ltc_best": 100,
+      "tuning_avg": 90,
+      "tuning_best": 95,
       "average_gap_pp": 21,
       "best_gap_pp": 14,
       "mixed_gap_pp": 24,
+      "tuning_average_gap_pp": 7,
+      "tuning_best_gap_pp": 5,
+      "tuning_average_relative_pct": 7.78,
+      "tuning_best_relative_pct": 5.26,
       "status": "complete"
     },
     {
@@ -167,9 +185,15 @@
       "ltc_avg": 93,
       "react_best": 96,
       "ltc_best": 96,
+      "tuning_avg": 91,
+      "tuning_best": 96,
       "average_gap_pp": 10,
       "best_gap_pp": 0,
       "mixed_gap_pp": 13,
+      "tuning_average_gap_pp": 2,
+      "tuning_best_gap_pp": 0,
+      "tuning_average_relative_pct": 2.2,
+      "tuning_best_relative_pct": 0,
       "status": "complete"
     },
     {
@@ -178,9 +202,15 @@
       "ltc_avg": 96,
       "react_best": 78,
       "ltc_best": 100,
+      "tuning_avg": 72,
+      "tuning_best": 78,
       "average_gap_pp": 41,
       "best_gap_pp": 22,
       "mixed_gap_pp": 45,
+      "tuning_average_gap_pp": 24,
+      "tuning_best_gap_pp": 22,
+      "tuning_average_relative_pct": 33.33,
+      "tuning_best_relative_pct": 28.21,
       "status": "complete"
     },
     {
@@ -189,9 +219,15 @@
       "ltc_avg": 89,
       "react_best": 92,
       "ltc_best": 92,
+      "tuning_avg": 83,
+      "tuning_best": 92,
       "average_gap_pp": 24,
       "best_gap_pp": 0,
       "mixed_gap_pp": 27,
+      "tuning_average_gap_pp": 6,
+      "tuning_best_gap_pp": 0,
+      "tuning_average_relative_pct": 7.23,
+      "tuning_best_relative_pct": 0,
       "status": "complete"
     },
     {
@@ -200,9 +236,15 @@
       "ltc_avg": 67,
       "react_best": 41,
       "ltc_best": 76,
+      "tuning_avg": 8,
+      "tuning_best": 24,
       "average_gap_pp": 43,
       "best_gap_pp": 35,
       "mixed_gap_pp": 52,
+      "tuning_average_gap_pp": 59,
+      "tuning_best_gap_pp": 52,
+      "tuning_average_relative_pct": 737.5,
+      "tuning_best_relative_pct": 216.67,
       "status": "complete"
     }
   ]

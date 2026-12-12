@@ -252,7 +252,7 @@ const scoreKey = (paper, label, task) => JSON.stringify([paper, label, task]);
 const agentScores = new Map([...readTable(agentSample).records()].map(
   (row) => [scoreKey(row.paper, row.row_label, row.task), row],
 ));
-assert.equal(agentScores.size, 42);
+assert.equal(agentScores.size, 56);
 assert.equal(agentExpected[agentSourceQuery].length, 14);
 for (const row of agentExpected[agentSourceQuery]) {
   const original = agentScores.get(scoreKey('yao', row.row_label, row.task));
@@ -270,18 +270,42 @@ const scoreInWang = (label, task) => Number(agentScores.get(scoreKey('wang', lab
 for (const row of agentComparison) {
   const baselineAvg = scoreInWang('ReAct (avg)', row.task);
   const baselineBest = scoreInWang('ReAct (best of 6)', row.task);
+  const tuningAvg = scoreInWang('ReAct-Tuning (avg)', row.task);
+  const tuningBest = scoreInWang('ReAct-Tuning (best of 3)', row.task);
   const ltcAvg = scoreInWang('LTC (avg)', row.task);
   const ltcBest = scoreInWang('LTC (best of 3)', row.task);
   assert.deepEqual([row.react_avg, row.react_best, row.ltc_avg, row.ltc_best],
     [baselineAvg, baselineBest, ltcAvg, ltcBest]);
   assert.deepEqual([row.average_gap_pp, row.best_gap_pp, row.mixed_gap_pp],
     [ltcAvg - baselineAvg, ltcBest - baselineBest, ltcBest - baselineAvg]);
+  assert.deepEqual([row.tuning_avg, row.tuning_best, row.tuning_average_gap_pp, row.tuning_best_gap_pp],
+    [tuningAvg, tuningBest, ltcAvg - tuningAvg, ltcBest - tuningBest]);
+  for (const [relative, score, baseline] of [
+    [row.tuning_average_relative_pct, ltcAvg, tuningAvg],
+    [row.tuning_best_relative_pct, ltcBest, tuningBest],
+  ]) {
+    // The query rounds the percentage to two decimal places.
+    assert.ok(Math.abs(relative - (score / baseline - 1) * 100) <= 0.005 + 1e-10);
+  }
   assert.equal(row.status, 'complete');
 }
 const overallAgentScores = agentComparison.find((row) => row.task === 'All');
 assert.deepEqual([overallAgentScores.react_avg, overallAgentScores.react_best,
   overallAgentScores.ltc_avg, overallAgentScores.ltc_best], [57, 71, 90, 91]);
 assert.deepEqual(agentComparison.filter((row) => row.best_gap_pp === 0).map((row) => row.task), ['Heat', 'Pick']);
+assert.deepEqual([overallAgentScores.tuning_best_gap_pp, overallAgentScores.tuning_average_gap_pp], [13, 13]);
+assert.deepEqual([overallAgentScores.tuning_best_relative_pct, overallAgentScores.tuning_average_relative_pct],
+  [16.67, 16.88]);
+assert.deepEqual(agentComparison.filter((row) => row.tuning_best_gap_pp === 0).map((row) => row.task),
+  ['Clean', 'Heat', 'Pick']);
+assert.equal(agentComparison.find((row) => row.task === 'Pick 2').tuning_best_gap_pp, 52);
+
+// A changed quotation must stop publication even if a stale comparison still says "complete".
+const stale = structuredClone(agentExpected);
+stale[agentSourceQuery][0].status = 'changed';
+assert.throws(() => renderAgentDemo(demo, agentSample, stale), /Unverified quotation/);
+const wrongColumn = agentSample.replace('S4.T1.fig1.2.1.9.8', 'S4.T1.fig1.2.1.9.7');
+assert.throws(() => renderAgentDemo(demo, wrongColumn, agentExpected), /Check Table 1/);
 
 const pastedLink = 'DOI\nhttps://doi.org/10.1001/ARCHPEDI.162.10.994?utm_source=library#ref1\n';
 const pasted = prepareDataset(pastedLink, notices, { before: '2018-05-01', after: asOf });
@@ -342,17 +366,22 @@ if (values['ava-cli']) {
   const dir = mkdtempSync(join(tmpdir(), 'ava-citation-audit-'));
   const file = join(dir, 'review.csv');
   const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8' }));
-  function verifyCsvInAva(label, csvPath, results) {
+  function queryCsv(csvPath, names) {
     const { datasetId } = run('source', csvPath, '--engine', 'duckdb');
     assert.ok(datasetId);
     try {
-      for (const [name, reference] of Object.entries(results)) {
+      return Object.fromEntries(names.map((name) => {
         const sql = fileURLToPath(new URL('queries/' + name + '.sql', import.meta.url));
-        const result = run('query', datasetId, '--dsl', '@' + sql);
-        assert.deepEqual(result.data, reference, label + '/' + name);
-      }
+        return [name, run('query', datasetId, '--dsl', '@' + sql).data];
+      }));
     } finally {
       run('dispose', datasetId);
+    }
+  }
+  function verifyCsvInAva(label, csvPath, results) {
+    const actual = queryCsv(csvPath, Object.keys(results));
+    for (const [name, reference] of Object.entries(results)) {
+      assert.deepEqual(actual[name], reference, label + '/' + name);
     }
     console.log('AVA verified ' + label);
   }
@@ -375,6 +404,29 @@ if (values['ava-cli']) {
       { [evidenceQuery]: shortlist });
     verifyCsvInAva('Agent benchmark scores and provenance',
       fileURLToPath(new URL('agent-benchmark/sample.csv', import.meta.url)), agentExpected);
+    // Change one quotation, drop both copies of a cell, duplicate a source, and invalidate a tuned score.
+    const damaged = agentSample
+      .replace('wang,ReAct (best of 6),All,71,', 'wang,ReAct (best of 6),All,72,')
+      .replace(/^\w+,ReAct \(avg\),Clean,.*\r?\n/gm, '')
+      .replace(/^yao,ReAct \(best of 6\),Pick,.*\r?\n/m, '$&$&')
+      .replace('wang,ReAct-Tuning (avg),Look,72,', 'wang,ReAct-Tuning (avg),Look,101,')
+      .replace('wang,ReAct-Tuning (avg),Pick 2,8,', 'wang,ReAct-Tuning (avg),Pick 2,0,');
+    writeFileSync(file, damaged);
+    const checked = queryCsv(file, [agentSourceQuery, agentComparisonQuery]);
+    assert.equal(checked[agentSourceQuery].length, 14);
+    assert.deepEqual(checked[agentSourceQuery].filter((r) => r.status !== 'match').map((r) => [r.task, r.status]),
+      [['All', 'changed'], ['Clean', 'missing_both'], ['Pick', 'duplicate_cell']]);
+    const byTask = Object.fromEntries(checked[agentComparisonQuery].map((r) => [r.task, r]));
+    assert.deepEqual(Object.values(byTask).filter((r) => r.status === 'needs_review').map((r) => r.task),
+      ['All', 'Clean', 'Look', 'Pick']);
+    assert.deepEqual([byTask.All.best_gap_pp, byTask.Clean.mixed_gap_pp, byTask.Clean.average_gap_pp,
+      byTask.Pick.best_gap_pp, byTask.Look.tuning_average_gap_pp], [null, null, null, null, null]);
+    assert.equal(byTask.All.tuning_best_gap_pp, 13);
+    assert.equal(byTask.Look.tuning_average_relative_pct, null);
+    assert.equal(byTask['Pick 2'].tuning_average_gap_pp, 67);
+    assert.equal(byTask['Pick 2'].tuning_average_relative_pct, null);
+    assert.throws(() => renderAgentDemo(demo, damaged, checked), /All .*changed, source 71, quote 72/);
+    console.log('AVA verified changed, missing, duplicate and invalid cells and a zero baseline');
     if (values['benchmark-full']) {
       verifyCsvInAva('full chronology benchmark', resolve(values['benchmark-full']), { [benchmarkQuery]: benchmark.full });
     }

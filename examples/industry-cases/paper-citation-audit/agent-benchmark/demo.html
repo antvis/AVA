@@ -3,210 +3,250 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>论文引用核查 · ReAct 的 57% 和 71%</title>
+  <title>引言里的 12% · AVA 论文引用核查</title>
   <style>
     :root {
       color-scheme: light;
-      --paper: #f1f5f3;
-      --white: #fff;
-      --ink: #152521;
-      --muted: #4d625b;
-      --line: #cad8d2;
-      --track: #e3ece8;
-      --link: #165744;
-      --react: #217a63;
-      --ltc: #4754a0;
-      font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
-      font-size: 16px;
+      --ink: #102f36;
+      --muted: #486268;
+      --teal: #006957;
+      --line: #cfdbd8;
+      font: 16px/1.55 system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
     }
     * { box-sizing: border-box; }
-    body { background: var(--paper); color: var(--ink); margin: 0; }
-    main { margin: 0 auto; max-width: 900px; padding: 48px 24px; }
-    h1 { font-size: clamp(1.9rem, 6vw, 3rem); letter-spacing: -0.045em; line-height: 1.17; margin: 0; }
-    p { line-height: 1.6; }
-    header p { color: var(--muted); margin: 12px 0 23px; }
-    .workbench { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
-    .controls { display: grid; gap: 18px; grid-template-columns: minmax(145px, 0.7fr) minmax(0, 1.3fr); }
-    label, .filter-name { display: block; font-size: 0.875rem; font-weight: 650; margin-bottom: 7px; }
-    select, button {
-      min-height: 44px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--white);
-      color: var(--ink);
-      font: inherit;
-      font-size: 0.875rem;
+    body { background: #f5f7f4; margin: 0; }
+    main { max-width: 1060px; margin: auto; padding: 34px 28px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); letter-spacing: -.04em; line-height: 1.22; margin: 20px 0 9px; }
+    h2 { font-size: 1.13rem; }
+    .mast, .heading, .score, .legend { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mast { color: var(--teal); font-size: .87rem; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+    .brand { font-weight: 700; }
+    .brand b { letter-spacing: .06em; margin-right: 9px; }
+    .note, footer, .legend { color: var(--muted); font-size: .875rem; }
+    .lead { color: var(--muted); }
+    .work { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(330px, 1fr); margin: 24px 0 15px; }
+    .matrix { background: white; padding: 24px; border-radius: 16px 0 0 16px; border: 1px solid var(--line); border-right: 0; }
+    .legend { gap: 6px; font-size: .78rem; }
+    .ramp { width: 62px; height: 10px; border-radius: 3px; background: linear-gradient(90deg,#f1f5f3,#90d8c1,#0d765e); }
+    .note { margin: 5px 0 13px; }
+    table { width: 100%; table-layout: fixed; border-spacing: 4px; font-size: .875rem; }
+    th, td { padding: 0; }
+    thead th { font-weight: 600; }
+    thead tr:first-child th { padding: 0 0 5px; border-bottom: 1px solid var(--line); }
+    thead tr:last-child th { color: var(--muted); font-size: .82rem; padding: 1px 0 4px; }
+    thead tr:last-child th:first-child { color: #9f490e; }
+    th:first-child[scope="row"], #corner { text-align: left; width: 64px; }
+    tbody tr:first-child > * { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    tbody tr > :nth-child(5) { padding-left: 6px; }
+    tbody tr:has([aria-pressed="true"]) th { color: var(--teal); }
+    button {
+      border: none; border-radius: 5px; width: 100%; height: 42px; cursor: pointer;
+      font: 620 1rem system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums;
     }
-    select { width: 100%; padding: 6px 9px; }
-    .modes { display: grid; gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    button { cursor: pointer; padding: 5px 6px; }
-    button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
-    select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--ltc);
-      outline-offset: 2px;
-    }
-    .comparison { border-top: 1px solid var(--line); display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr) 176px; margin-top: 24px; padding-top: 22px; }
-    .score + .score { margin-top: 15px; }
-    .score-name { align-items: baseline; display: flex; flex-wrap: wrap; gap: 6px 9px; }
-    .score-name output { color: var(--ink); font-weight: 650; margin-left: auto; }
-    .score-name span, .ticks, .gap-name, .small { color: var(--muted); font-size: 0.875rem; }
-    .track { background: var(--track); border-radius: 100vw; height: 12px; margin-top: 7px; overflow: hidden; }
-    .mark { border-radius: 100vw; height: 100%; transition: width 180ms ease-out; }
-    #react-bar { background: var(--react); }
-    #ltc-bar { background: var(--ltc); }
-    .ticks { display: flex; justify-content: space-between; margin-top: 8px; }
-    .gap { background: var(--paper); border-radius: 10px; display: grid; align-content: center; padding: 14px 16px; }
-    .gap-number { font-size: 2.3rem; font-weight: 680; letter-spacing: -0.055em; line-height: 1.05; margin: 4px 0; }
-    output, .gap-number { font-variant-numeric: tabular-nums; }
-    #condition { color: var(--muted); margin: 14px 0 0; }
-    .evidence { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 14px; }
-    .sources { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-    a { color: var(--link); text-underline-offset: 3px; }
+    button:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+    button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px white; outline: 2px solid var(--ink); }
+    :focus-visible { outline: 3px solid #db7127 !important; outline-offset: 2px; }
+    .detail { background: #11343b; color: #fff; padding: 26px; border-radius: 0 16px 16px 0; }
+    .detail h2 { font-size: 1rem; color: #c5f4e6; }
+    .difference { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 3px; }
+    #gap { font-size: 3.7rem; letter-spacing: -.05em; font-weight: 640; line-height: 1.2; }
+    #equation { font-size: 1rem; color: #d0e3e2; }
+    #relative { color: #ffdb9f; font-size: .91rem; margin-top: 6px; }
+    .score { margin: 17px 0 6px; font-size: .9rem; }
+    .score strong { font-size: 1rem; }
+    .track { background: #34545b; height: 9px; border-radius: 2px; }
+    .track span { display: block; height: 100%; border-radius: inherit; background: #7de6bf; }
+    #baseline-bar { background: #f5c381; }
+    #advice { border-top: 1px solid #446269; padding-top: 15px; margin: 21px 0 16px; font-size: .96rem; }
+    nav { display: flex; align-items: baseline; gap: 5px 14px; flex-wrap: wrap; font-size: .84rem; }
+    a { color: var(--teal); text-underline-offset: 3px; }
+    nav a { color: #b3f4e2; }
     a:hover { text-decoration-thickness: 2px; }
-    #copy-check { margin: 10px 0 0; }
-    footer { color: var(--muted); font-size: 0.875rem; margin-top: 17px; }
-    footer summary { cursor: pointer; width: fit-content; }
-    footer p { margin: 8px 0; }
-    @media (max-width: 540px) {
-      main { padding: 26px 14px; }
-      .workbench { padding: 16px; }
-      .controls, .comparison { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .comparison { padding-top: 15px; margin-top: 17px; }
-      .gap { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 9px; }
-      .gap-number { font-size: 1.8rem; margin: 0; }
-      #equation { grid-column: 2; }
+    footer p { margin: 7px 0; }
+    summary { cursor: pointer; width: fit-content; color: var(--teal); font-weight: 600; }
+    @media (max-width: 850px) {
+      main { max-width: 630px; padding: 22px 16px; }
+      .work { grid-template-columns: 100%; margin-top: 17px; }
+      .matrix { border-radius: 13px 13px 0 0; border-right: 1px solid var(--line); padding: 17px 14px; }
+      .detail { border-radius: 0 0 13px 13px; padding: 18px; }
+      .difference { margin: 4px 0; }
+      #gap { font-size: 2.7rem; }
+      #equation { float: right; margin: -36px 0 0; }
+      .score { margin-top: 11px; }
+      button { height: 39px; }
     }
-    @media (max-width: 380px) {
-      h1 { font-size: 1.55rem; }
-      .modes button { padding-inline: 2px; white-space: nowrap; }
+    @media (max-width: 460px) {
+      main { padding: 16px 10px; }
+      .mast { font-size: .76rem; padding-bottom: 10px; }
+      .brand b { margin-right: 4px; }
+      h1 { margin-top: 13px; }
+      .lead { font-size: .92rem; }
+      h1 { font-size: 1.7rem; }
+      h2 { font-size: 1rem; }
+      .note { font-size: .79rem; margin: 4px 0 9px; }
+      .legend { font-size: .72rem; }
+      .ramp { width: 37px; }
+      table { font-size: .78rem; border-spacing: 3px; }
+      th:first-child[scope="row"], #corner { width: 42px; }
+      tbody tr > :nth-child(5) { padding-left: 2px; }
+      button { font-size: .88rem; height: 36px; padding: 0; }
+      .matrix { padding: 14px 8px 10px; }
+      .detail { padding: 16px; }
     }
-    @media (prefers-reduced-motion: reduce) { .mark { transition: none; } }
+    @media (max-width: 355px) {
+      .legend { display: none; }
+      h1 { font-size: 1.52rem; }
+      #equation { float: none; margin: 0; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>引用 ReAct，选哪一行？</h1>
-      <p>Wang 等人的 LTC 论文引用了 ReAct 的两行成绩。用 AVA 对照原表，再算换一种取值口径会差多少。</p>
+      <div class="mast"><span class="brand"><b>AVA</b> 论文引用核查</span><span id="audit">ALFWorld</span></div>
+      <h1>引言里的 12% 怎么算？</h1>
+      <p class="lead">Wang 等人在<a href="https://arxiv.org/html/2310.01444v3#S1.p5.1" target="_blank" rel="noopener noreferrer">引言</a>中说，LTC 在 ALFWorld 上比指令微调基线高 12%。<a href="https://arxiv.org/html/2310.01444v3#S4.SS3.SSS0.Px1.p1.1" target="_blank" rel="noopener noreferrer">结果段</a>给出两项成功率。试着用表 1 的整数复算。</p>
     </header>
-
-    <section class="workbench" aria-label="ALFWorld 实验结果对照">
-      <div class="controls">
-        <div>
-          <label for="task">任务</label>
-          <select id="task">
-            <option value="All">总成绩 All</option>
-            <option value="Pick">拾取 Pick</option>
-            <option value="Clean">清洁 Clean</option>
-            <option value="Heat">加热 Heat</option>
-            <option value="Cool">冷却 Cool</option>
-            <option value="Look">查看 Look</option>
-            <option value="Pick 2">拾取两个 Pick 2</option>
-          </select>
+    <section class="work" aria-label="ALFWorld 成功率核查">
+      <div class="matrix">
+        <div class="heading">
+          <h2>成功率差值 · 百分点</h2>
+          <span class="legend" aria-hidden="true">持平<span class="ramp"></span>差距大</span>
         </div>
-        <div>
-          <span class="filter-name" id="mode-label">比较口径</span>
-          <div class="modes" role="group" aria-labelledby="mode-label">
-            <button type="button" data-mode="average" aria-pressed="false">均值对均值</button>
-            <button type="button" data-mode="best" aria-pressed="true">最佳对最佳</button>
-            <button type="button" data-mode="mixed" aria-pressed="false">混用口径</button>
-          </div>
-        </div>
+        <p class="note" id="guide">点选差值，查看两项成绩和原表。混用指 LTC 最佳减去 ReAct 均值。</p>
+        <table aria-label="LTC 减去对照方法的成功率" aria-describedby="guide">
+          <thead>
+            <tr><th id="corner" rowspan="2">任务</th><th scope="colgroup" colspan="3">ReAct</th><th scope="colgroup" colspan="2">ReAct-Tuning</th></tr>
+            <tr><th scope="col">混用</th><th scope="col">最佳</th><th scope="col">均值</th><th scope="col">最佳</th><th scope="col">均值</th></tr>
+          </thead>
+          <tbody id="matrix"></tbody>
+        </table>
       </div>
-
-      <div class="comparison">
-        <div aria-label="任务成功率">
-          <div class="score">
-            <div class="score-name"><strong>ReAct</strong><span id="react-setting"></span><output id="react-value"></output></div>
-            <div class="track" aria-hidden="true"><div class="mark" id="react-bar"></div></div>
-          </div>
-          <div class="score">
-            <div class="score-name"><strong>LTC</strong><span id="ltc-setting"></span><output id="ltc-value"></output></div>
-            <div class="track" aria-hidden="true"><div class="mark" id="ltc-bar"></div></div>
-          </div>
-          <div class="ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>
-        </div>
-        <div class="gap" aria-live="polite">
-          <span class="gap-name">差值（百分点）</span>
-          <output class="gap-number" id="gap-value"></output>
-          <span class="small" id="equation"></span>
-        </div>
-      </div>
-      <p id="condition"></p>
-
-      <div class="evidence">
-        <nav class="sources" aria-label="查询原表">
-          <a id="react-source" href="https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4" target="_blank" rel="noopener noreferrer">ReAct 的原始成绩</a>
-          <a id="ltc-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11" target="_blank" rel="noopener noreferrer">LTC 的实验成绩</a>
-          <a id="quoted-source" href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3" target="_blank" rel="noopener noreferrer">LTC 论文引用的 ReAct 成绩</a>
+      <div class="detail" aria-live="polite" aria-atomic="true">
+        <h2 id="selection">对照结果</h2>
+        <div class="difference"><span id="gap"></span><span>个百分点</span></div>
+        <p id="equation"></p>
+        <p id="relative"></p>
+        <div class="score"><span id="ltc-label"></span><strong id="ltc-value"></strong></div>
+        <div class="track" aria-hidden="true"><span id="ltc-bar"></span></div>
+        <div class="score"><span id="baseline-label"></span><strong id="baseline-value"></strong></div>
+        <div class="track" aria-hidden="true"><span id="baseline-bar"></span></div>
+        <p id="advice"></p>
+        <nav aria-label="核对原表单元格">
+          <a id="ltc" target="_blank" rel="noopener noreferrer">LTC 成绩</a>
+          <a id="baseline" target="_blank" rel="noopener noreferrer">对照成绩</a>
+          <a id="original" target="_blank" rel="noopener noreferrer">ReAct 原表</a>
         </nav>
-        <p class="small" id="copy-check"></p>
       </div>
-      <noscript><p>可打开上方原表，也可查看 <a href="../EVIDENCE.md">AVA 查询与对照结果</a>。</p></noscript>
     </section>
-
+    <noscript>请启用 JavaScript 切换对照。也可直接查看 <a href="https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1">原表</a>。</noscript>
     <footer>
+      <p>All 取论文总成绩。ReAct 比较六套提示，ReAct-Tuning 和 LTC 均用 Llama-7B 微调，分别报告三次试验结果。表中差值仅描述已发表的成绩。</p>
       <details>
         <summary>数据来源与署名</summary>
-        <p>成绩选自两篇论文的 ALFWorld 结果表。AVA 对照两表并计算百分点差。</p>
+        <p>AVA 对照 Yao 等表 3 与 Wang 等表 1 的两行 ReAct 成绩，再用表 1 的六行计算差值。表格提取、对照与中文说明为本案例整理，两篇论文都采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
         <p>Shunyu Yao、Jeffrey Zhao、Dian Yu、Nan Du、Izhak Shafran、Karthik Narasimhan、Yuan Cao，<a href="https://arxiv.org/abs/2210.03629v3">ReAct: Synergizing Reasoning and Acting in Language Models</a>，arXiv v3。</p>
-        <p>Kuan Wang、Yadong Lu、Michael Santacroce、Yeyun Gong、Chao Zhang、Yelong Shen，<a href="https://arxiv.org/abs/2310.01444v3">Adapting LLM Agents with Universal Feedback in Communication</a>，arXiv v3。两篇论文均采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>
+        <p>Kuan Wang、Yadong Lu、Michael Santacroce、Yeyun Gong、Chao Zhang、Yelong Shen，<a href="https://arxiv.org/abs/2310.01444v3">Adapting LLM Agents with Universal Feedback in Communication</a>，arXiv v3。</p>
       </details>
     </footer>
   </main>
   <script id="agent-demo-data" type="application/json">
-{"tasks":{"All":{"react_avg":57,"ltc_avg":90,"react_best":71,"ltc_best":91,"average_gap_pp":33,"best_gap_pp":20,"mixed_gap_pp":34},"Clean":{"react_avg":39,"ltc_avg":91,"react_best":58,"ltc_best":97,"average_gap_pp":52,"best_gap_pp":39,"mixed_gap_pp":58},"Cool":{"react_avg":76,"ltc_avg":97,"react_best":86,"ltc_best":100,"average_gap_pp":21,"best_gap_pp":14,"mixed_gap_pp":24},"Heat":{"react_avg":83,"ltc_avg":93,"react_best":96,"ltc_best":96,"average_gap_pp":10,"best_gap_pp":0,"mixed_gap_pp":13},"Look":{"react_avg":55,"ltc_avg":96,"react_best":78,"ltc_best":100,"average_gap_pp":41,"best_gap_pp":22,"mixed_gap_pp":45},"Pick":{"react_avg":65,"ltc_avg":89,"react_best":92,"ltc_best":92,"average_gap_pp":24,"best_gap_pp":0,"mixed_gap_pp":27},"Pick 2":{"react_avg":24,"ltc_avg":67,"react_best":41,"ltc_best":76,"average_gap_pp":43,"best_gap_pp":35,"mixed_gap_pp":52}},"links":{"react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3","react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11","quoted":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3"}},"cellCount":14,"matchCount":14}
+{"tasks":{"Pick":{"react_avg":65,"ltc_avg":89,"react_best":92,"ltc_best":92,"tuning_avg":83,"tuning_best":92,"average_gap_pp":24,"best_gap_pp":0,"mixed_gap_pp":27,"tuning_average_gap_pp":6,"tuning_best_gap_pp":0,"tuning_average_relative_pct":7.23,"tuning_best_relative_pct":0,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.2","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.2","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.2","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.2","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.2","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.2","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.2","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.2"}},"Clean":{"react_avg":39,"ltc_avg":91,"react_best":58,"ltc_best":97,"tuning_avg":91,"tuning_best":97,"average_gap_pp":52,"best_gap_pp":39,"mixed_gap_pp":58,"tuning_average_gap_pp":0,"tuning_best_gap_pp":0,"tuning_average_relative_pct":0,"tuning_best_relative_pct":0,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.3","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.3","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.3","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.3","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.3","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.3","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.3","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.3"}},"Heat":{"react_avg":83,"ltc_avg":93,"react_best":96,"ltc_best":96,"tuning_avg":91,"tuning_best":96,"average_gap_pp":10,"best_gap_pp":0,"mixed_gap_pp":13,"tuning_average_gap_pp":2,"tuning_best_gap_pp":0,"tuning_average_relative_pct":2.2,"tuning_best_relative_pct":0,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.4","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.4","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.4","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.4","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.4","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.4","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.4","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.4"}},"Cool":{"react_avg":76,"ltc_avg":97,"react_best":86,"ltc_best":100,"tuning_avg":90,"tuning_best":95,"average_gap_pp":21,"best_gap_pp":14,"mixed_gap_pp":24,"tuning_average_gap_pp":7,"tuning_best_gap_pp":5,"tuning_average_relative_pct":7.78,"tuning_best_relative_pct":5.26,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.5","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.5","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.5","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.5","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.5","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.5","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.5","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.5"}},"Look":{"react_avg":55,"ltc_avg":96,"react_best":78,"ltc_best":100,"tuning_avg":72,"tuning_best":78,"average_gap_pp":41,"best_gap_pp":22,"mixed_gap_pp":45,"tuning_average_gap_pp":24,"tuning_best_gap_pp":22,"tuning_average_relative_pct":33.33,"tuning_best_relative_pct":28.21,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.6","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.6","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.6","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.6","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.6","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.6","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.6","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.6"}},"Pick 2":{"react_avg":24,"ltc_avg":67,"react_best":41,"ltc_best":76,"tuning_avg":8,"tuning_best":24,"average_gap_pp":43,"best_gap_pp":35,"mixed_gap_pp":52,"tuning_average_gap_pp":59,"tuning_best_gap_pp":52,"tuning_average_relative_pct":737.5,"tuning_best_relative_pct":216.67,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.7","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.7","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.7","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.7","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.7","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.7","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.7","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.7"}},"All":{"react_avg":57,"ltc_avg":90,"react_best":71,"ltc_best":91,"tuning_avg":77,"tuning_best":78,"average_gap_pp":33,"best_gap_pp":20,"mixed_gap_pp":34,"tuning_average_gap_pp":13,"tuning_best_gap_pp":13,"tuning_average_relative_pct":16.88,"tuning_best_relative_pct":16.67,"links":{"react_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.2.8","original_react_avg":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8","react_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.8","original_react_best":"https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.8","tuning_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.8.8","tuning_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.9.8","ltc_avg":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.10.8","ltc_best":"https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.11.8"}}},"cellCount":14}
   </script>
   <script>
-    const byId = (id) => document.getElementById(id);
-    const data = JSON.parse(byId('agent-demo-data').textContent);
-    const task = byId('task');
-    const buttons = document.querySelectorAll('[data-mode]');
-    const modes = {
-      average: { react: 'react_avg', ltc: 'ltc_avg', gap: 'average_gap_pp', reactSetting: '均值', ltcSetting: '均值' },
-      best: { react: 'react_best', ltc: 'ltc_best', gap: 'best_gap_pp', reactSetting: '六套提示中最佳', ltcSetting: '三次中最佳' },
-      mixed: { react: 'react_avg', ltc: 'ltc_best', gap: 'mixed_gap_pp', reactSetting: '均值', ltcSetting: '三次中最佳' }
+    const el = (id) => document.getElementById(id);
+    const { tasks, cellCount } = JSON.parse(el('agent-demo-data').textContent);
+    const modes = [
+      ['mixed_gap_pp', 'ltc_best', 'react_avg', '混用'],
+      ['best_gap_pp', 'ltc_best', 'react_best', '最佳'],
+      ['average_gap_pp', 'ltc_avg', 'react_avg', '均值'],
+      ['tuning_best_gap_pp', 'ltc_best', 'tuning_best', '最佳'],
+      ['tuning_average_gap_pp', 'ltc_avg', 'tuning_avg', '均值'],
+    ];
+    const labels = {
+      react_avg: 'ReAct · 六套提示均值', react_best: 'ReAct · 六套提示最佳',
+      tuning_avg: 'ReAct-Tuning · 三次均值', tuning_best: 'ReAct-Tuning · 三次最佳',
+      ltc_avg: 'LTC · 三次均值', ltc_best: 'LTC · 三次最佳'
     };
-    let mode = 'best';
-    const score = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6 });
-    const signed = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 6, signDisplay: 'exceptZero' });
-    const percent = (value) => score.format(value) + '%';
-
-    function update() {
-      const row = data.tasks[task.value];
-      const selected = modes[mode];
-      const react = row[selected.react];
-      const ltc = row[selected.ltc];
-      byId('react-value').textContent = percent(react);
-      byId('ltc-value').textContent = percent(ltc);
-      byId('react-setting').textContent = selected.reactSetting;
-      byId('ltc-setting').textContent = selected.ltcSetting;
-      byId('react-bar').style.width = react + '%';
-      byId('ltc-bar').style.width = ltc + '%';
-      byId('gap-value').textContent = signed.format(row[selected.gap]);
-      byId('equation').textContent = percent(ltc) + ' − ' + percent(react);
-      byId('react-source').href = data.links[selected.react];
-      byId('ltc-source').href = data.links[selected.ltc];
-      byId('quoted-source').href = data.links.quoted[selected.react];
-      const conditions = {
-        average: '两边都使用论文表中的平均成功率。',
-        best: '最佳值取自 LTC 三次试验、ReAct 六套提示。差值按原表计算。',
-        mixed: '演示写稿时混用口径。换用 ReAct 的均值后，差值变化 ' +
-          signed.format(row.mixed_gap_pp - row.best_gap_pp) + ' 个百分点。'
-      };
-      byId('condition').textContent = conditions[mode];
-      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    const signed = (n) => n > 0 ? '+' + n : String(n);
+    const buttons = [];
+    let selected;
+    function select(button, task, mode) {
+      if (selected) {
+        selected.setAttribute('aria-pressed', 'false');
+        selected.tabIndex = -1;
+      }
+      selected = button;
+      button.setAttribute('aria-pressed', 'true');
+      button.tabIndex = 0;
+      const row = tasks[task];
+      const [gap, left, right, metric] = mode;
+      const tuned = right.startsWith('tuning');
+      const name = tuned ? 'ReAct-Tuning' : 'ReAct';
+      const relative = row[gap.replace('_gap_pp', '_relative_pct')];
+      el('relative').hidden = !tuned;
+      el('relative').textContent = !tuned ? '' : relative == null ? '基线为零，相对增幅无定义。'
+        : '相对变化  ' + row[gap] + ' ÷ ' + row[right] + ' ≈ ' + relative.toFixed(2) + '%';
+      el('selection').textContent = task + '  /  ' + name + '  /  ' + metric;
+      el('gap').textContent = signed(row[gap]);
+      el('equation').textContent = row[left] + '% − ' + row[right] + '%';
+      for (const [id, key] of [['ltc', left], ['baseline', right]]) {
+        el(id + '-value').textContent = row[key] + '%';
+        el(id + '-label').textContent = labels[key];
+        el(id + '-bar').style.width = row[key] + '%';
+        el(id).href = row.links[key];
+      }
+      el('baseline').textContent = name + (tuned ? ' 成绩' : ' 引用值');
+      el('original').hidden = tuned;
+      if (tuned) el('original').removeAttribute('href');
+      else el('original').href = row.links['original_' + right];
+      const subject = task === 'All' ? 'ALFWorld 总成绩' : task + ' 任务';
+      const direction = row[gap] > 0 ? ' 高 ' : ' 低 ';
+      const outcome = row[gap] === 0 ? '两者打平' : 'LTC 比 ' + name + direction + Math.abs(row[gap]) + ' 个百分点';
+      el('advice').textContent = metric === '混用'
+        ? '这里拿最佳值和均值作差。改为双方都取最佳，' + subject + '的差值为 ' + row.best_gap_pp + ' 个百分点。'
+        : subject + '取' + (metric === '均值' ? '均值' : '最佳值') + '时，' + outcome + '。' + (tuned
+          ? (task === 'All' ? '用表中整数算出的差值和相对变化都无法还原引言的 12%。' : '两种方法都在 Llama-7B 上微调，训练方式不同。')
+          : '这里的 ReAct 来自另一篇论文。核对引言时请选择 ReAct-Tuning。');
     }
-
-    byId('copy-check').textContent = 'AVA 对照两篇论文的 ReAct 引用值，' + data.matchCount + ' / ' + data.cellCount + ' 项相符。';
-    task.addEventListener('change', update);
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        mode = button.dataset.mode;
-        update();
-      });
+    el('audit').textContent = 'ReAct 引用核对  ' + cellCount + ' / ' + cellCount + '  相符';
+    const colors = ['#f1f5f3', '#e1f3eb', '#c0ebdc', '#99dfc9', '#6fceb0', '#39b191', '#0d765e'];
+    for (const [i, task] of ['All', 'Pick', 'Clean', 'Heat', 'Cool', 'Look', 'Pick 2'].entries()) {
+      const tr = el('matrix').insertRow();
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = task;
+      tr.append(th);
+      buttons.push([]);
+      for (const [j, mode] of modes.entries()) {
+        const [key, , baseline, metric] = mode;
+        const value = tasks[task][key];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = signed(value);
+        b.style.backgroundColor = colors[Math.min(6, Math.ceil(Math.abs(value) / 10))];
+        if (Math.abs(value) > 50) b.style.color = '#fff';
+        b.tabIndex = -1;
+        b.setAttribute('aria-pressed', 'false');
+        const name = baseline.startsWith('tuning') ? 'ReAct-Tuning' : 'ReAct';
+        b.setAttribute('aria-label', task + ' 对照 ' + name + ' ' + metric + '，差值 ' + value + ' 个百分点');
+        b.addEventListener('click', () => select(b, task, mode));
+        b.addEventListener('keydown', (event) => {
+          const next = { ArrowLeft: [i,j-1], ArrowRight: [i,j+1], ArrowUp: [i-1,j], ArrowDown: [i+1,j] }[event.key];
+          if (!next) return;
+          event.preventDefault();
+          const target = buttons[next[0]]?.[next[1]];
+          target?.focus();
+          target?.click();
+        });
+        tr.insertCell().append(b);
+        buttons[i].push(b);
+      }
     }
-    update();
+    buttons[0][3].click();
   </script>
 </body>
 </html>

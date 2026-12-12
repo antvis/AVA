@@ -11,29 +11,60 @@ const dataBlock = /(<script id="agent-demo-data" type="application\/json">)[\s\S
 const templatePath = new URL('demo.html', import.meta.url);
 const samplePath = new URL('sample.csv', import.meta.url);
 
+// Every link must refer to the selected task, including ties with the same score.
+const columns = ['Pick', 'Clean', 'Heat', 'Cool', 'Look', 'Pick 2', 'All'];
+const rows = {
+  react_avg: ['ReAct (avg)', 2],
+  react_best: ['ReAct (best of 6)', 3],
+  tuning_avg: ['ReAct-Tuning (avg)', 8],
+  tuning_best: ['ReAct-Tuning (best of 3)', 9],
+  ltc_avg: ['LTC (avg)', 10],
+  ltc_best: ['LTC (best of 3)', 11],
+};
+
 export function renderAgentDemo(template, scores, reports) {
   const provenance = reports[sourceQuery];
   const comparisons = reports[comparisonQuery];
-  const overall = provenance.filter((row) => row.task === 'All');
-  const reactAvg = overall.find((row) => row.row_label === 'ReAct (avg)');
-  const reactBest = overall.find((row) => row.row_label === 'ReAct (best of 6)');
-  const ltc = [...readTable(scores).records()].filter((row) => row.paper === 'wang' && row.task === 'All');
-  const tasks = Object.fromEntries(comparisons.map(({ task, status, ...values }) => {
-    if (status !== 'complete') throw new Error(`Incomplete comparison for ${task}`);
-    return [task, values];
-  }));
-  const links = {
-    react_avg: reactAvg?.source_url,
-    react_best: reactBest?.source_url,
-    ltc_avg: ltc.find((row) => row.row_label === 'LTC (avg)')?.source_url,
-    ltc_best: ltc.find((row) => row.row_label === 'LTC (best of 3)')?.source_url,
-    quoted: { react_avg: reactAvg?.quoted_url, react_best: reactBest?.quoted_url },
-  };
-  const urls = [links.react_avg, links.react_best, links.ltc_avg, links.ltc_best, ...Object.values(links.quoted)];
-  if (!urls.every((url) => /^https:\/\/arxiv\.org\/html\/\d{4}\.\d{4,5}v\d+#[A-Za-z0-9._-]+$/.test(url))) {
-    throw new Error('The demo requires versioned arXiv source links with row anchors');
+  const cells = [...readTable(scores).records()];
+  const tasks = {};
+  const issue = provenance.find((pair) => pair.status !== 'match');
+  if (issue) {
+    const { task, row_label, status, source_pct, quoted_pct } = issue;
+    throw new Error(`Unverified quotation: ${task} / ${row_label} (${status}, source ${source_pct}, quote ${quoted_pct})`);
   }
-  const data = { tasks, links, cellCount: provenance.length, matchCount: provenance.filter((row) => row.status === 'match').length };
+  if (provenance.length !== columns.length * 2 || comparisons.length !== columns.length ||
+      cells.length !== columns.length * (Object.keys(rows).length + 2)) {
+    throw new Error('Incomplete ALFWorld dataset');
+  }
+  for (const [index, task] of columns.entries()) {
+    const comparison = comparisons.find((row) => row.task === task);
+    const { task: name, status, ...values } = comparison ?? {};
+    if (status !== 'complete') throw new Error(`Incomplete comparison for ${task}`);
+    const links = {};
+    for (const [key, [label, row]] of Object.entries(rows)) {
+      const matches = (cell) => cell.task === task && cell.row_label === label;
+      const wang = cells.find((cell) => cell.paper === 'wang' && matches(cell));
+      const column = index + 2;
+      if (!wang || !wang.success_pct.trim() || Number(wang.success_pct) !== values[key] ||
+          wang.source_url !== `https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.${row}.${column}`) {
+        throw new Error(`Check Table 1: ${task} / ${label}`);
+      }
+      links[key] = wang.source_url;
+      if (key.startsWith('react_')) {
+        const pair = provenance.find(matches);
+        const yao = cells.find((cell) => cell.paper === 'yao' && matches(cell));
+        if (!pair || pair.source_pct !== values[key] || pair.quoted_pct !== values[key] ||
+            pair.quoted_url !== wang.source_url || pair.source_url !== yao?.source_url ||
+            pair.source_url !== `https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.${row + 1}.${column}` ||
+            !yao.success_pct.trim() || Number(yao.success_pct) !== pair.source_pct) {
+          throw new Error(`Unverified quotation: ${task} / ${label}`);
+        }
+        links['original_' + key] = pair.source_url;
+      }
+    }
+    tasks[name] = { ...values, links };
+  }
+  const data = { tasks, cellCount: provenance.length };
   if (!dataBlock.test(template)) throw new Error('The demo data block is missing');
   const embedded = JSON.stringify(data).replaceAll('<', '\\u003c');
   return template.replace(dataBlock, (_match, open, close) => `${open}\n${embedded}\n  ${close}`);
