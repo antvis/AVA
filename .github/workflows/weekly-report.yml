@@ -1,0 +1,76 @@
+name: Weekly user changelog
+
+on:
+  push:
+    paths:
+      - 'tools/weekly-report/**'
+      - '.github/workflows/weekly-report.yml'
+  pull_request:
+    paths:
+      - 'tools/weekly-report/**'
+      - '.github/workflows/weekly-report.yml'
+  schedule:
+    # Monday 09:23 in Asia/Shanghai. Reports the previous complete calendar week.
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Target repository (owner/name)'
+        default: 'antvis/AVA'
+        required: true
+        type: string
+      start_date:
+        description: 'Optional start date, YYYY-MM-DD in Beijing time'
+        type: string
+      end_date:
+        description: 'Optional exclusive end date, 7 days after start'
+        type: string
+      exclude_labels:
+        description: 'Comma-separated labels to omit; use * to include all issues'
+        default: '征集中'
+        type: string
+      notes_file:
+        description: 'Optional path to a checked editorial JSON file in this checkout'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REPORT_REPOSITORY: ${{ inputs.repository || vars.REPORT_REPOSITORY || 'antvis/AVA' }}
+      START_DATE: ${{ inputs.start_date }}
+      END_DATE: ${{ inputs.end_date }}
+      REPORT_EXCLUDE_LABELS: ${{ inputs.exclude_labels || vars.REPORT_EXCLUDE_LABELS || '征集中' }}
+      WEEKLY_NOTES: ${{ inputs.notes_file }}
+      REPORT_OUTPUT: ${{ runner.temp }}/weekly-report
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install AVA dependencies
+        run: npm install --legacy-peer-deps --no-package-lock
+      - name: Build local AVA
+        run: npm run build:cjs
+      - name: Check report logic and GitHub integration
+        run: node --test tools/weekly-report/*.test.mjs
+      - name: Generate report through AVA
+        run: node tools/weekly-report/generate.mjs
+      - name: Recompute report statistics
+        run: |
+          for evidence in "$REPORT_OUTPUT"/*/*/evidence.json; do
+            node tools/weekly-report/verify.mjs "$evidence" > "$(dirname "$evidence")/verification.json"
+          done
+      - name: Show weekly report
+        run: find "$REPORT_OUTPUT" -name WEEKLY.md -exec cat {} \; >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-user-changelog-${{ github.run_id }}
+          path: ${{ env.REPORT_OUTPUT }}/
+          if-no-files-found: error
+          retention-days: 90
