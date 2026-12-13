@@ -46,7 +46,7 @@ jobs:
       END_DATE: ${{ inputs.end_date }}
       REPORT_EXCLUDE_LABELS: ${{ inputs.exclude_labels || vars.REPORT_EXCLUDE_LABELS || '征集中' }}
       WEEKLY_NOTES: ${{ inputs.notes_file }}
-      REPORT_OUTPUT: ${{ runner.temp }}/weekly-report
+      REPORT_OUTPUT: ${{ github.workspace }}/.weekly-report-output
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
