@@ -1,7 +1,5 @@
 # 特殊子群体发现
 
-## 概述
-
 在可解释的单维和有限交叉维度中寻找表现不同的群体，用样本规模、差值和受影响数决定先查谁。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 与互斥补集比较成功率，保留百分点差及按补集率计算的预期成功数差。按有支持的绝对影响再按率差排序。在另一批独立数据固定原条件复核。
+
+## 限制
+
+按结果挑属性、重叠规则和小样本易形成选择偏差，独立批次方能验证。
 
 ## SQL 模板
 
@@ -46,13 +48,30 @@ WITH entity_outcomes AS (
          (population_successes - successes) * 1.0 / NULLIF(population_n - support_n, 0) AS complement_rate
   FROM grouped g CROSS JOIN totals t
 )
-SELECT r.*, subgroup_rate - complement_rate AS rate_gap,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_outcomes) AND support_n + complement_n = population_n AND successes BETWEEN 0 AND support_n) IS TRUE AS ok_population,
+       r.*, subgroup_rate - complement_rate AS rate_gap,
        successes - complement_rate * support_n AS successes_relative_to_complement,
        support_n * 1.0 / population_n AS population_share,
        support_n >= p.minimum_support AND complement_n >= p.minimum_support AS sufficient_screening_support
 FROM rates r CROSS JOIN params p
 ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement) DESC NULLS LAST,
          ABS(rate_gap) DESC NULLS LAST, predicate_type, key1 NULLS LAST, key2 NULLS LAST;
+```
+
+## 判读与复验
+
+先冻结发现集名单，再左连接留出样本。未命中与覆盖不足都保留。
+
+检查每个候选与补集的样本数和成功数对账。报告支持阈值。叠加估计前先确定互斥归属，避免同一实体多算。
+
+## 后续分析
+
+进一步算[群体提升幅度](segment-lift.md)，用[群体稳定性](segment-stability.md)比较另一时期。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["predicate_type","key1","key2","support_n","complement_n","rate_gap","sufficient_screening_support"],"labels":{"predicate_type":"维度组合","key1":"条件一","key2":"条件二","support_n":"群体人数","complement_n":"对照人数","rate_gap":"比率差","sufficient_screening_support":"样本达标"}}
 ```
 
 ## 图表表达
@@ -129,15 +148,3 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 ]
 ```
 用透明条形建立分类尺度、`thresholdY` 给零线，在有支持的 `rate_gap × 100` 画发现与复核两点，完整对用 `path` 连线。给两批的样本量与差值；独立复核缺失时只标探索数据。
-
-## 解读
-
-检查每个候选与补集的样本数和成功数对账。报告支持阈值。叠加估计前先确定互斥归属，避免同一实体多算。
-
-## 限制
-
-按结果挑属性、重叠规则和小样本易形成选择偏差，独立批次方能验证。
-
-## 后续分析
-
-进一步算[群体提升幅度](segment-lift.md)，用[群体稳定性](segment-stability.md)比较另一时期。

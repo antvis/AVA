@@ -1,7 +1,5 @@
 # 指标因素拆解
 
-## 概述
-
 拆解已确认的指标恒等式。以销售额 = 数量 × 实际单位价值为例，两个因素的交互项对称分配。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 基期 `Q0, P0` 与本期 `Q1, P1`。数量项为 `(Q1 - Q0) × (P0 + P1) / 2`，单位价值项为 `(P1 - P0) × (Q0 + Q1) / 2`。和为两期指标差，与独立结果对账，未定义因素保留为空。
+
+## 限制
+
+单位和定义不兼容时无法拆解。价格或政策的因果效果需另行识别。
 
 ## SQL 模板
 
@@ -59,9 +61,27 @@ WITH sales_facts AS (
          (p1 - p0) * (q0 + q1) / 2.0 AS unit_value_effect
   FROM paired
 )
-SELECT *, total_change - quantity_effect - unit_value_effect AS reconciliation_residual,
+SELECT (q0 > 0 AND q1 > 0
+             AND abs(total_change - quantity_effect - unit_value_effect) <= 1e-10 * greatest(1, abs(revenue0), abs(revenue1))) IS TRUE AS ok_balance,
+       *, total_change - quantity_effect - unit_value_effect AS reconciliation_residual,
        CASE WHEN q0 > 0 AND q1 > 0 THEN 'defined' ELSE 'undefined_quantity' END AS status
 FROM effects;
+```
+
+## 判读与复验
+
+两项相抵时并列贡献。单位价值变化继续按产品构成核查。
+
+按精度选择对账容差。多个因素需单独推导，逐步替换法需披露顺序和交互分配。结论表述为已观测变化在恒等式上的分配。
+
+## 后续分析
+
+[递归下钻](recursive-drilldown.md)查看产品或渠道；分析比率的权重变化前，先读[结构效应](structural-effect.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期销售额","revenue1":"本期销售额","quantity_effect":"销量影响","unit_value_effect":"单位价值影响","total_change":"净变化"},"steps":["quantity_effect","unit_value_effect"]}
 ```
 
 ## 图表表达
@@ -79,15 +99,3 @@ FROM effects;
 }
 ```
 `status = 'defined'` 时用 `revenue0`、带符号 `quantity_effect` 与 `unit_value_effect`，结尾总计行 `isTotal: true` 不手填 `value`，与 `revenue1` 及 `reconciliation_residual` 对账。数量和单位价值的前后值用作注释，柱用同单位金额并只在显示时舍入。因素未定义时，呈现已观测的两期金额和限制。
-
-## 解读
-
-按精度选择对账容差。多个因素需单独推导，逐步替换法需披露顺序和交互分配。结论表述为已观测变化在恒等式上的分配。
-
-## 限制
-
-单位和定义不兼容时无法拆解。价格或政策的因果效果需另行识别。
-
-## 后续分析
-
-[递归下钻](recursive-drilldown.md)查看产品或渠道；分析比率的权重变化前，先读[结构效应](structural-effect.md)。

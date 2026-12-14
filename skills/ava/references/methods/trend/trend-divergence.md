@@ -1,7 +1,5 @@
 # 趋势分化分析
 
-## 概述
-
 在同一区间比较总体与分组路径，找方向相反的对象和首末相似但中间走势不同的对象。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 对完整系列按经过天数拟合描述性最小二乘斜率，低于绝对阈值为平。比较方向，结合真实水平与组间差距决定下钻。
+
+## 限制
+
+斜率概括整个区间，分化可能受规模、非线性、病例构成和选窗影响。统计交互效应需另检验。
 
 ## SQL 模板
 
@@ -56,7 +58,8 @@ WITH series_daily AS (
          MAX(daily_slope) FILTER (WHERE is_overall) OVER () AS overall_daily_slope
   FROM scored s CROSS JOIN params p
 )
-SELECT d.*,
+SELECT ((SELECT count(*) = count(DISTINCT (series, day)) AND count(*) = count(*) FILTER (WHERE series IS NOT NULL AND day IS NOT NULL) FROM series_daily) AND overall_rows = 1) IS TRUE AS ok_series,
+       d.*,
        CASE WHEN complete_calendar AND first_value > 0 THEN 100.0 * last_value / first_value END AS endpoint_index,
        CASE WHEN is_overall THEN 'overall'
             WHEN overall_rows <> 1 OR overall_daily_slope IS NULL OR direction IS NULL THEN 'insufficient_support'
@@ -67,6 +70,23 @@ SELECT d.*,
             ELSE 'same_direction_or_flat' END AS comparison_status
 FROM directions d CROSS JOIN params p
 ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
+```
+
+## 判读与复验
+
+分组和总体反向时检查成员覆盖和权重，再看共同区间的斜率。
+
+比较斜率方向和大小后，回到原路径核对急转、离群与初始水平。同窗口与总体人群须一致；加总指标中反向分组的影响可能被其他分组抵消。
+
+## 后续分析
+
+- [变化贡献](../contribution/change-contribution.md)
+- [结构效应](../contribution/structural-effect.md)
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["series","observed_days","first_value","last_value","daily_slope","comparison_status"],"labels":{"series":"序列","observed_days":"观测天数","first_value":"期初值","last_value":"期末值","daily_slope":"日斜率","comparison_status":"趋势判断"}}
 ```
 
 ## 图表表达
@@ -143,16 +163,3 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 }
 ```
 用与斜率相同范围的日值；`time` 为日期，`group` 为系列，按共同起点指数化到 100；用 `thresholdY` 和 `last` 标基期与选中系列的 `endpoint_index`。图旁给实际量级和单位。按 `comparison_status`、斜率和业务影响筛选，缺失系列另画有效原始段并保留缺期。
-
-## 解读
-
-比较斜率方向和大小后，回到原路径核对急转、离群与初始水平。同窗口与总体人群须一致；加总指标中反向分组的影响可能被其他分组抵消。
-
-## 限制
-
-斜率概括整个区间，分化可能受规模、非线性、病例构成和选窗影响。统计交互效应需另检验。
-
-## 后续分析
-
-- [变化贡献](../contribution/change-contribution.md)
-- [结构效应](../contribution/structural-effect.md)

@@ -3,7 +3,7 @@
 在 SQL 中先限定总体、对齐粒度、给字段起下表中的别名。保留 AVA 的完整 JSON 输出，包含 `data` 数组。结果需完整、分组唯一且 `ok_*` 均为真。数值用 JSON number，精确金额优先转安全范围内的整数分。大整数、高精度小数直接用数据库计算并格式化为文本。
 
 ```sh
-calc="$AVA_SKILL/scripts/analyze.mjs"
+calc="$S/analyze.mjs"
 node "$calc" change groups.json totals.json
 ```
 
@@ -37,12 +37,40 @@ node "$calc" answer result.json '已配对 {{matched}} 格，净差 {{delta}} �
 
 ## 开放探索
 
-仅在需要候选对照时运行 `node "$AVA_SKILL/scripts/discover.mjs" result.json input.json`。每期每组一行，排除小计。以下 input.json 适用于逐月渠道销售额。
+先看表结构，只在字段角色或粒度有疑问时追加单表查询结果 `sample.json`（最多取前 100 行）。样本能否定候选键，唯一性、可加性与完整性仍要用全量验证。
 
-```json
-{"metric":"销售额","unit":"元","mode":"amount","period":"month","group":"channel","value":"sales"}
+```sh
+node "$S/discover.mjs" plan schema.json "分析目标" > plan.json
+# 单表有样本时，在目标后追加 sample.json
 ```
 
-- mode 为 amount 时组间可加，level 表示不可相加的水平。rate 用 numerator 和 denominator 替换 value，传原始计数。period 与 group 至少指定一个。时间用 ISO 年、月、日或 periodOrder 数组。
-- 可选对照用 compare 指定另一数值列。两个口径的配对序列用 scenarios 指定组名对。列联表用 group、column 和 value 传入频数。
-- 返回覆盖、候选数和最多五条线索。focus 数组可限定类型，如 `["crossing","rate-mix"]`。顺序不代表业务价值。缺期时仅报告首次观测，不能断言真实首次。传入分组范围外的缺失无法检测。用独立总体或窗口复算后再引用。
+按每张表返回的 `checks` 核实假设。`playbook` 指向分析策略。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
+
+```sh
+node "$S/discover.mjs" result.json mapping.json
+```
+
+| 模式 | mapping 示例 | 条件 |
+| --- | --- | --- |
+| 可加金额 | `{"mode":"amount","period":"month","group":"channel","value":"sales"}` | 每期每组一行，剔除小计，先对账。存量只在同一期跨互斥组汇总 |
+| 不可加水平 | `{"mode":"level","period":"year","value":"index"}` | 保留零和缺测，增速基数须为正。单序列可查增量、增速极值与两段转向 |
+| 比率 | `{"mode":"rate","group":"team","period":"month","numerator":"passed","denominator":"eligible"}` | 原始计数。先看支持量，组内和结构效应以百分点计 |
+| 频数矩阵 | `{"mode":"matrix","group":"unit","measures":["a","b","c"],"top":3}` | 每个实体一行，非负整数，确认可加。检查头部份额、构成偏离和期望频数。长表用 amount 配 group、column 和 value |
+| 多序列 | `{"mode":"trajectories","period":"day","measures":["a","b","ref"],"benchmark":"ref","window":12}` | 每期一行，同频、正值、可作相对变化。基准与窗口按实际问题指定 |
+
+前三种至少提供 period 或 group。时间用 ISO 年、月、日，非自然日历用 periodOrder 显式列出应有顺序，缺期不填零。compare 可对单序列或截面追加数值列，scenarios 可指定两个组做成对敏感性比较。指定 window 时普通序列比较末尾两段等长区间。
+
+比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。
+
+默认保留五条线索。focus 可选类型，limit 可调至 20。优先核实会推翻原判断的对照，排序只用于安排排查顺序。按 next 回查原始总体和子群，不把线索当作已验证结论。
+
+## 多序列
+
+将上表多序列映射原样填入 `sources.<名称>.trajectories`。按共同日期对齐正水平值，用原始序列核实峰谷。价格类指标另查币种、复权和分红口径。
+
+| 读取位置 | 解释与限制 |
+| --- | --- |
+| `coverage` | `gaps` 统计跨越日历缺期的间隔数，需查业务日历区分休息和漏采。`window` 按实际观测间隔计，默认取全期后一半的完整间隔 |
+| `metrics` | `totalPct` 与 `recentPct` 分开排名。`volatilityPct` 是逐期变化百分数的样本标准差，指定 `periodsPerYear` 后乘年期数的平方根。`correlation` 用与基准配对的逐期变化率 |
+| 峰谷与恢复 | `drawdownPct` 是从历史高点到谷底的最深变化率，并列前高取谷底前最近一次。`commonPct` 使用基准最大降幅的同一对日期。`recoverySteps` 从前高计，`reboundSteps` 从谷底计。日粒度的 `recoveryDays` 用自然日。未恢复时保留空值，另列名单，不参加已恢复对象的排名 |
+| `monthly` 与 `annual` | 前者保留起点及每月最后观测，`index` 以起点为 100。后者用相邻年末观测算 `changePct`，首尾 `boundary` 须核实是否完整年度 |

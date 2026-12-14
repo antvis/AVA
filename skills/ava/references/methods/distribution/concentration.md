@@ -1,7 +1,5 @@
 # 集中度分析
 
-## 概述
-
 用头部占比、份额平方和（HHI）及其倒数衡量对少数实体的依赖。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 排序并计算各组份额。HHI 是份额平方和，范围为 1／组数到 1。倒数是得到同样集中度所需的等份组数。
+
+## 限制
+
+依赖强弱需结合业务、粒度和覆盖。总量为零时有效组数未知。
 
 ## SQL 模板
 
@@ -39,10 +41,27 @@ WITH segment_facts AS (
          SUM(CASE WHEN position <= p.top_n THEN share END) OVER () AS top_n_share
   FROM shares s CROSS JOIN params p
 )
-SELECT *, 1.0 / NULLIF(hhi, 0) AS effective_segments,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+       *, 1.0 / NULLIF(hhi, 0) AS effective_segments,
        CASE WHEN segment_count > 1 THEN (hhi - 1.0 / segment_count) / (1.0 - 1.0 / segment_count) END
          AS normalized_hhi
 FROM metrics ORDER BY position;
+```
+
+## 判读与复验
+
+头部份额与 HHI 方向不一致时，复核头部内部结构和成员进出。
+
+检查总量、份额之和、0–1 尺度和同一实体定义。只有一组时规范化 HHI 未定义。
+
+## 后续分析
+
+查看[帕累托](pareto.md)和[长尾价值](long-tail.md)，再评估头部是否也解释了变化。
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）"},"scale100":["share"]}
 ```
 
 ## 图表表达
@@ -94,15 +113,3 @@ FROM metrics ORDER BY position;
 }
 ```
 `position → time`，累计 `share × 100 → value`，从零组零占比开始。多期分别按各期全集排序和分母求份额，用日期区分系列。`thresholdX` 标 `top_n`，标注来自各期 `top_n_share` 的实际点。组数不足时保留真实范围。HHI 与有效组数写在图旁。
-
-## 解读
-
-检查总量、份额之和、0–1 尺度和同一实体定义。只有一组时规范化 HHI 未定义。
-
-## 限制
-
-依赖强弱需结合业务、粒度和覆盖。总量为零时有效组数未知。
-
-## 后续分析
-
-查看[帕累托](pareto.md)和[长尾价值](long-tail.md)，再评估头部是否也解释了变化。

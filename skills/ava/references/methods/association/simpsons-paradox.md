@@ -1,7 +1,5 @@
 # 辛普森悖论检查
 
-## 概述
-
 检查总体 B 减 A 的成功率方向，是否与每个可比层内方向严格相反。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 先求各层和总体的率差与两组的层权重。每层差值非零且同方向、总体反向时才标严格反转。标准化时两组共用一套权重（示例用合并合格人群）；某层不可比则不产出调整率。
+
+## 限制
+
+严格判定依赖共同支持与同方向。因果调整要有独立设计依据。
 
 ## SQL 模板
 
@@ -50,13 +52,30 @@ WITH stratum_rates AS (
          MAX(stratum_difference) OVER () AS maximum_difference
   FROM differences
 )
-SELECT *, CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
+SELECT ((SELECT count(*) FILTER (WHERE (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates) AND unsupported_strata = 0 AND {{exposure_a}} <> {{exposure_b}}) IS TRUE AS ok_support,
+       *, CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
                WHEN minimum_difference > 0 AND overall_difference < 0 THEN 'strict_reversal'
                WHEN maximum_difference < 0 AND overall_difference > 0 THEN 'strict_reversal'
                ELSE 'no_strict_reversal' END AS reversal_status
 FROM summary ORDER BY stratum NULLS LAST;
+```
+
+## 判读与复验
+
+整体和各层方向相反时对照统一权重后的差值。缺少共同支持的层单列。
+
+独立对账分子分母，用权重与层内差解释总体。近零、混合方向也可进一步排查构成。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
+
+## 后续分析
+
+结合[结构效应](../contribution/structural-effect.md)和[分层关联](stratified-association.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）"},"scale100":["stratum_difference","overall_difference"]}
 ```
 
 ## 图表表达
@@ -119,15 +138,3 @@ FROM summary ORDER BY stratum NULLS LAST;
 ]
 ```
 透明条形填总体和分层内 A、B 的 `rate × 100` 设定共同百分比坐标；每组用稳定颜色画 `point`，有完整对才用 `path` 相连。表列总体与各层的两率及分母；分别呈现观测率和标准化率，按 `reversal_status` 陈述。
-
-## 解读
-
-独立对账分子分母，用权重与层内差解释总体。近零、混合方向也可进一步排查构成。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
-
-## 限制
-
-严格判定依赖共同支持与同方向。因果调整要有独立设计依据。
-
-## 后续分析
-
-结合[结构效应](../contribution/structural-effect.md)和[分层关联](stratified-association.md)。

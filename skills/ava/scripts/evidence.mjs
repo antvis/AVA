@@ -5,6 +5,9 @@ import { access, mkdir, open, readFile, readdir, rm } from 'node:fs/promises';
 import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { trajectoryViews } from './trajectories.mjs';
+import { auditScope, factText } from './facts.mjs';
+import { projection } from './method.mjs';
 import { answer, rows, requireValue as check } from './analyze.mjs';
 
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -31,7 +34,7 @@ function validateEvidence(record) {
   return record;
 }
 
-async function writeNew(path, value) {
+export async function writeNew(path, value) {
   const file = await open(path, 'wx', 0o600);
   try {
     try {
@@ -135,34 +138,164 @@ export async function queryIndex(evidence) {
 const htmlEntities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const normalizeClaim = (value) => value.replace(/\s+/gu, ' ').trim();
 
-// Each claim references one checked result. Multi-source facts can be joined in SQL.
-// Rebuild the text from original query records on every check, including the final HTML check.
-export async function checkEvidence({ evidence, spec, html }) {
-  check(text(evidence) && text(spec), 'check requires --evidence and --spec.');
-  const bindings = await readJSON(spec);
+// Named sources let a report reuse a single checked query in prose and visuals.
+// Views are recomputed from the stored result, never accepted as supplied chart arrays.
+export async function resolveEvidence(evidence, bindings, sources = {}) {
+  check(text(evidence) && object(sources), 'Provide evidence directory and sources.');
   check(object(bindings) && Object.keys(bindings).length, 'Supply one or more named claims.');
   const queries = new Map(),
+    audited = new Map(),
+    views = new Map(),
     claims = Object.create(null);
-  for (const [id, binding] of Object.entries(bindings)) {
-    check(/^[a-z][a-z0-9_-]*$/i.test(id) && object(binding), 'Invalid claim ID or binding: ' + id);
-    check(
-      Object.keys(binding).every((key) => ['queryId', 'text', 'rowIndex'].includes(key)),
-      'Unknown claim field: ' + id
-    );
-    const { queryId, text: template, rowIndex } = binding;
-    check(typeof queryId === 'string' && queryIdPattern.test(queryId), 'Invalid queryId: ' + id);
+  async function raw({ queryId, source, view }) {
+    check(!(source !== undefined && queryId !== undefined), 'Use either source or queryId.');
+    if (source !== undefined) {
+      check(text(source) && Object.hasOwn(sources, source), 'Unknown source: ' + source);
+      queryId = sources[source].queryId;
+    }
+    check(typeof queryId === 'string' && queryIdPattern.test(queryId), 'Invalid queryId.');
     if (!queries.has(queryId)) {
       const record = validateEvidence(await readJSON(join(evidence, queryId + '.json')));
       check(queryId === record.queryId, 'Query ID and filename differ.');
-      queries.set(queryId, rows(record.result));
+      rows(record.result);
+      queries.set(queryId, record);
     }
-    const data = queries.get(queryId);
-    const index = rowIndex ?? (data.length === 1 ? 0 : undefined);
-    check(Number.isSafeInteger(index) && index >= 0 && index < data.length, 'Choose a valid rowIndex for ' + id);
-    claims[id] = answer({ data: [data[index]] }, template);
+    const { result } = queries.get(queryId);
+    const scope = source === undefined ? undefined : sources[source].scope;
+    const validated = async (data) => {
+      if (!scope || (scope.view ?? undefined) !== view || audited.has(source)) return data;
+      check(
+        object(scope) && Object.keys(scope).every((k) => ['queryId', 'view', 'by', 'totals'].includes(k)),
+        'Invalid scope.'
+      );
+      check(scope.queryId !== queryId, 'The population needs its own query.');
+      const expected = await raw({ queryId: scope.queryId });
+      const a = queries.get(queryId),
+        b = queries.get(scope.queryId);
+      check(a.datasetId === b.datasetId, 'Population and measurements must use the same dataset.');
+      check(a.sql.trim() !== b.sql.trim(), 'Independently obtain the population.');
+      auditScope(data, expected, scope);
+      const from = scope.view === 'metrics' ? '条序列' : '个对象';
+      audited.set(source, { by: scope.by, count: data.length, unit: from });
+      return data;
+    };
+    if (view === undefined) return validated(result.data);
+    check(
+      source && sources[source].trajectories && ['metrics', 'annual', 'monthly'].includes(view),
+      'Unknown evidence view.'
+    );
+    if (!views.has(source)) views.set(source, trajectoryViews(result, sources[source].trajectories));
+    return validated(views.get(source)[view]);
   }
-  if (html) await verifyHTML(html, claims);
-  return { verified: true, claimCount: Object.keys(claims).length, queryCount: queries.size, claims };
+  // Reconcile original units first. Convert for text and graphics together, once.
+  const projected = new Map();
+  async function project(binding) {
+    const { source, view } = binding;
+    const data = await raw(binding);
+    if (source === undefined || view !== undefined) {
+      check(!sources[source]?.method, 'A method expects its SQL result, not another derived view.');
+      return { data, labels: {}, visual: {} };
+    }
+    if (!projected.has(source)) projected.set(source, await projection(sources[source], data));
+    return projected.get(source);
+  }
+  for (const [id, binding] of Object.entries(bindings)) {
+    check(/^[a-z][a-z0-9_-]*$/i.test(id) && object(binding), 'Invalid claim ID or binding: ' + id);
+    check(
+      Object.keys(binding).every((key) =>
+        ['queryId', 'source', 'view', 'text', 'rowIndex', 'assert', 'decimals', 'fact'].includes(key)
+      ),
+      'Unknown claim field: ' + id
+    );
+    const { data, labels } = await project(binding);
+    try {
+      if (Object.hasOwn(binding, 'fact')) {
+        check(
+          object(binding.fact) &&
+            text(binding.source) &&
+            Object.keys(binding).every((k) => ['source', 'view', 'fact'].includes(k)),
+          'A structured fact cannot include a hand-written sentence, assertion or row index.'
+        );
+        const scope = sources[binding.source].scope;
+        if (!['value', 'change'].includes(binding.fact.op) || scope) {
+          check(
+            scope &&
+              scope.view === binding.view &&
+              (binding.fact.by === undefined || scope.by === binding.fact.by) &&
+              audited.has(binding.source),
+            'Independently reconcile the member set before ranking.'
+          );
+        }
+        const metrics = binding.view === 'metrics' ? views.get(binding.source).definitions : undefined;
+        claims[id] = factText(data, binding.fact, metrics, labels);
+      } else {
+        claims[id] = answer({ data }, binding.text, binding);
+      }
+    } catch (error) {
+      throw new Error(id + ': ' + error.message);
+    }
+  }
+  return {
+    claims,
+    project,
+    audited,
+    get queryCount() {
+      return queries.size;
+    },
+  };
+}
+
+export async function checkEvidence({ evidence, spec, html, runtime }) {
+  check(text(spec), 'Supply --spec.');
+  const specData = await readJSON(spec);
+  const full = object(specData?.claims) && object(specData?.sources);
+  const resolved = await resolveEvidence(evidence, full ? specData.claims : specData, full ? specData.sources : {});
+  const { claims } = resolved;
+  const info = {
+    claimCount: Object.keys(claims).length,
+    get scopes() {
+      return Object.fromEntries(resolved.audited);
+    },
+    get queryCount() {
+      return resolved.queryCount;
+    },
+    claims,
+  };
+  const content = html ? await readFile(html, 'utf8') : undefined;
+  if (html) verifyHTML(content, claims);
+  if (!full) {
+    // Legacy templates certify quoted field values only. A relational statement needs structured evidence.
+    const limited = Object.values(specData).some((b) => b.assert?.length);
+    return {
+      verified: !limited,
+      coverage: 'bindings-only',
+      status: 'needs-review',
+      excluded: ['wording', 'charts', 'SQL semantics'],
+      ...info,
+    };
+  }
+  check(
+    Object.values(specData.claims).every((b) => b.fact),
+    'Full verification requires structured facts. Legacy sentences are drafts only.'
+  );
+  const checks = { records: 'matched', factCalculations: 'passed', artifact: 'not-checked' };
+  const review = [];
+  const audit = {
+    status: 'needs-review',
+    checks,
+    review,
+    excluded: ['input SQL semantics', 'business definitions', 'unstructured interpretation', 'browser rendering'],
+  };
+  if (!html) return { coverage: 'facts-only', ...info, ...audit };
+  // Do not trust a checksum supplied by the artifact. Reconstruct markup, tables and chart data from evidence.
+  const { renderResolvedReport } = await import('./report.mjs');
+  const expected = await renderResolvedReport(specData, resolved, {
+    runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
+    review,
+  });
+  check(content === expected, 'Report differs from evidence. Rebuild with the same CLI and trusted runtime.');
+  checks.artifact = 'matched';
+  return { coverage: 'facts-and-rendered-artifact', ...info, ...audit };
 }
 
 // Match an entire numeric value at either end, e.g. 25 must not match -25 or 250.
@@ -174,8 +307,7 @@ function containsClaim(report, claim) {
   return new RegExp(before + pattern + after).test(report);
 }
 
-async function verifyHTML(html, claims) {
-  const blocks = await readFile(html, 'utf8');
+export function verifyHTML(blocks, claims) {
   const body = blocks.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? blocks;
   const staticBody = body
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -227,14 +359,14 @@ async function verifyHTML(html, claims) {
 const help = `AVA query evidence
   query <datasetId> --dsl query.sql --source sales --evidence directory [--max-rows 10000] [--max-result-bytes 1048576]
   index --evidence directory
-  check --evidence directory --spec claims.json [--html report.html]`;
+  check --evidence directory --spec claims.json [--html report.html] [--runtime trusted-gpt-vis.umd.js]`;
 
 async function main([command, ...args]) {
   if (!command || ['--help', '-h'].includes(command)) return console.log(help);
   const flags = new Map([
     ['query', ['dsl', 'source', 'max-rows', 'max-result-bytes']],
     ['index', []],
-    ['check', ['spec', 'html']],
+    ['check', ['spec', 'html', 'runtime']],
   ]);
   check(flags.has(command), help);
   const { values, positionals } = parseArgs({

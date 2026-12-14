@@ -1,7 +1,5 @@
 # 特殊分布分析
 
-## 概述
-
 展示均值可能掩盖的零值堆积、偏态、长尾和离散。
 
 ## 适用场景
@@ -15,6 +13,10 @@
 ## 分析逻辑
 
 计算有效样本、零值占比、均值、中位数和分位数。比较中位数到 10%／90% 分位的距离，检查原始分布后再定形态。
+
+## 限制
+
+箱宽、抽样和混合人群会影响形态。复核时采用共同坐标及独立或可比切片。
 
 ## SQL 模板
 
@@ -35,10 +37,27 @@ WITH entity_metrics AS (
          QUANTILE_CONT(metric_value, 0.99) AS p99
   FROM entity_metrics GROUP BY segment
 )
-SELECT *, zero_n * 1.0 / NULLIF(observed_n, 0) AS zero_share,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_metrics) AND observed_n + missing_n = entity_rows) IS TRUE AS ok_population,
+       *, zero_n * 1.0 / NULLIF(observed_n, 0) AS zero_share,
        q75 - q25 AS interquartile_range,
        CASE WHEN median_value > p10 THEN (p90 - median_value) / (median_value - p10) END AS tail_asymmetry
 FROM stats ORDER BY segment NULLS LAST;
+```
+
+## 判读与复验
+
+均值变化而中位数稳定时，检查尾部分位、零值和样本构成。
+
+核对有效和缺失数量。小样本分位数不稳定；零值堆积可能使尾部指标失效。均值与中位数相差较大时排查高影响观测，潜在峰用几套合理箱宽复查。
+
+## 后续分析
+
+用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位"}}
 ```
 
 ## 图表表达
@@ -87,15 +106,3 @@ FROM stats ORDER BY segment NULLS LAST;
 }
 ```
 从同一来源取有限值再分箱。已计算分箱频数用 `column`，原始观测可传 `histogram`。非负且零值明显聚集时可单列零并用 `zero_n` 标记，符号型指标保留负值。确定数值箱顺序和共同边界，空箱可写零，缺失另报，所有频数与 `observed_n` 对账。
-
-## 解读
-
-核对有效和缺失数量。小样本分位数不稳定；零值堆积可能使尾部指标失效。均值与中位数相差较大时排查高影响观测，潜在峰用几套合理箱宽复查。
-
-## 限制
-
-箱宽、抽样和混合人群会影响形态。复核时采用共同坐标及独立或可比切片。
-
-## 后续分析
-
-用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。

@@ -1,7 +1,5 @@
 # 四象限机会分析
 
-## 概述
-
 用两个决策轴筛选值得调查的候选，例如规模高覆盖低、投入高产出低。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 
 按双阈值给有效分组归类，等于阈值归高侧，无效项留状态。先验证高规模低绩效场景的适用性。
 
+## 限制
+
+阈值轻微变化可能把边界项划到另一象限；行动还要看不确定性和实施约束。
+
 ## SQL 模板
 
 DuckDB。两阈值分别使用对应轴单位；示例绩效轴为比率小数。
@@ -27,7 +29,8 @@ WITH segment_performance AS (
 ), params AS (
   SELECT {{volume_cutoff}} AS volume_cutoff, {{performance_cutoff}} AS performance_cutoff
 )
-SELECT s.*, p.volume_cutoff, p.performance_cutoff,
+SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_performance) AND volume >= 0 AND isfinite(volume) AND isfinite(performance) AND isfinite(volume_cutoff) AND isfinite(performance_cutoff)) IS TRUE AS ok_metrics,
+       s.*, p.volume_cutoff, p.performance_cutoff,
        CASE WHEN ISFINITE(volume) IS NOT TRUE OR ISFINITE(performance) IS NOT TRUE
                   OR volume < 0 THEN 'invalid_input'
             WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'large_underperforming'
@@ -36,6 +39,22 @@ SELECT s.*, p.volume_cutoff, p.performance_cutoff,
             ELSE 'small_underperforming' END AS quadrant
 FROM segment_performance s CROSS JOIN params p
 ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
+```
+
+## 判读与复验
+
+轻微移动分割线，单列跨象限的临界对象。
+
+核对唯一、分母与口径；检查界限附近的连续值、人群难度与小群体的可扩展性。
+
+## 后续分析
+
+结合[基准差距](benchmark-gap.md)、[投入产出](input-output-efficiency.md)和[机会情景](../scenario/opportunity-impact.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"表现","volume":"规模","segment":"对象","quadrant":"象限"},"group":"quadrant","name":"segment"}
 ```
 
 ## 图表表达
@@ -117,15 +136,3 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 }
 ```
 绑定数值 `x`、`y`，在 `quadrant` 用对应阈值与业务标签。底层散点设透明以建立轴，用真实点配 `point` 标注。需要第三维且有计数时，标记大小按平方根缩放，使面积与数量成比例；否则同大小。当前配置用注释构造标记，未知项仍在证据表。
-
-## 解读
-
-核对唯一、分母与口径；检查界限附近的连续值、人群难度与小群体的可扩展性。
-
-## 限制
-
-阈值轻微变化可能把边界项划到另一象限；行动还要看不确定性和实施约束。
-
-## 后续分析
-
-结合[基准差距](benchmark-gap.md)、[投入产出](input-output-efficiency.md)和[机会情景](../scenario/opportunity-impact.md)。

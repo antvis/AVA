@@ -1,7 +1,5 @@
 # 持续趋势分析
 
-## 概述
-
 用短期滚动比较识别持续运动，保留原始观测便于查单日极值。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 比较最新窗口与紧邻的同长前窗，要求日值齐全。差值达到阈值后按方向分类，同向连续形成区间；小于阈值、缺期或反向会断开。检查原序列是否由少数极端点驱动。
+
+## 限制
+
+相邻滚动窗共享观测，结果为描述性。达到输入边界的持续期可能更长，节假日、缺日与窗长会改变起点。
 
 ## SQL 模板
 
@@ -64,7 +66,8 @@ WITH daily_metric AS (
          CASE WHEN direction <> 0 THEN MIN(day) OVER (PARTITION BY run_id) END AS run_start
   FROM runs
 )
-SELECT day, value, recent_days, prior_days,
+SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+       day, value, recent_days, prior_days,
        CASE WHEN recent_days = window_days THEN recent_mean END AS recent_mean,
        CASE WHEN prior_days = window_days THEN prior_mean END AS prior_mean,
        window_gap, direction, run_id, run_days, run_start,
@@ -72,6 +75,24 @@ SELECT day, value, recent_days, prior_days,
 FROM persistence CROSS JOIN params
 WHERE day >= display_start AND day < display_end
 ORDER BY day;
+```
+
+## 判读与复验
+
+单日冲击可能连续影响多个重叠窗口。移除极端日后再判持续。
+
+按范围用日值对账，核查极端值对滚动窗的影响，报原单位的差值和持续时长。比较无法支持时保留未定义的标志。
+
+## 后续分析
+
+- [趋势分化](trend-divergence.md)
+- [变点](change-point.md)
+- [动态基线](../anomaly/dynamic-baseline.md)
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值"},"series":["value","recent_mean","prior_mean"]}
 ```
 
 ## 图表表达
@@ -144,17 +165,3 @@ ORDER BY day;
 }
 ```
 `day → time`，绘制日值、`recent_mean`、`prior_mean`，用浅色保留日值，强调近期均值。原生 JSON 省略需要 JavaScript 回调的系列虚线。以 `run_id`、`run_start` 和观测日期用 `rangeX` 标观察到的区间，近期均值上标首个有支持的 `sustained_flag`。已在展示边界达标要说明。缺期按系列断开，表保留未知均值与有效日值，图注交代窗及支持标准。
-
-## 解读
-
-按范围用日值对账，核查极端值对滚动窗的影响，报原单位的差值和持续时长。比较无法支持时保留未定义的标志。
-
-## 限制
-
-相邻滚动窗共享观测，结果为描述性。达到输入边界的持续期可能更长，节假日、缺日与窗长会改变起点。
-
-## 后续分析
-
-- [趋势分化](trend-divergence.md)
-- [变点](change-point.md)
-- [动态基线](../anomaly/dynamic-baseline.md)

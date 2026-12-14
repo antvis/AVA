@@ -1,7 +1,5 @@
 # 长尾价值分析
 
-## 概述
-
 计算头部分界以外的分组数量与累计价值。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 按量排序，按当前组之前的累计份额分类；保留实体和金额累计曲线及两侧总额和组数。
+
+## 限制
+
+阈值和粒度会影响成员。成本、收益与增长潜力需额外证据。
 
 ## SQL 模板
 
@@ -41,7 +43,8 @@ WITH segment_facts AS (
                  WHEN preceding_amount / total_amount < p.head_share THEN 'head' ELSE 'tail' END AS bucket
   FROM ordered CROSS JOIN params p
 )
-SELECT segment, position, amount, bucket,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+       segment, position, amount, bucket,
        position * 1.0 / total_segments AS cumulative_segment_share,
        (preceding_amount + amount) / NULLIF(total_amount, 0) AS cumulative_amount_share,
        COUNT(*) OVER by_bucket AS bucket_segments,
@@ -50,6 +53,22 @@ SELECT segment, position, amount, bucket,
 FROM labeled
 WINDOW by_bucket AS (PARTITION BY bucket)
 ORDER BY position;
+```
+
+## 判读与复验
+
+换头部切点，检查尾部价值是否集中在刚过界的少量成员。
+
+头尾金额和组数与总体对账。成员行上的分桶合计按桶只取一次。说明达到的真实比例、并列方式；尾部可能为空，总量为零时无法分界。
+
+## 后续分析
+
+用[帕累托](pareto.md)定位长尾，再按[投入产出效率](../opportunity/input-output-efficiency.md)核实服务成本。
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"position","y":"cumulative_amount_share","labels":{"position":"累计分组数","cumulative_amount_share":"累计贡献（%）"},"scale100":["cumulative_amount_share"]}
 ```
 
 ## 图表表达
@@ -112,15 +131,3 @@ ORDER BY position;
 }
 ```
 按 `position` 用实体累计百分比作 `time`，金额累计百分比作 `value`，以 `bucket` 着色。从 (0, 0) 起，绘制衔接时把头部末点作为尾部画线起点，计算仅使用一次。用 `path` 画等份对角线，按真实头部阈值点加 `rangeX`、参考线和份额标注。份额未定义时改报数量和金额。
-
-## 解读
-
-头尾金额和组数与总体对账。成员行上的分桶合计按桶只取一次。说明达到的真实比例、并列方式；尾部可能为空，总量为零时无法分界。
-
-## 限制
-
-阈值和粒度会影响成员。成本、收益与增长潜力需额外证据。
-
-## 后续分析
-
-用[帕累托](pareto.md)定位长尾，再按[投入产出效率](../opportunity/input-output-efficiency.md)核实服务成本。

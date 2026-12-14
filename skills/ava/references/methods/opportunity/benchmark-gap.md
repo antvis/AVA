@@ -1,7 +1,5 @@
 # 基准差距分析
 
-## 概述
-
 找到相对于可靠基准的缺口，按可改善规模排序。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 用已核实的计数求现状率，将正差乘合格数。互斥同类对照可用（同类总成功数 − 本组成功数）／（同类总合格量 − 本组合格量）。参考缺失时保留现状，缺口和条件结果留空。
+
+## 限制
+
+可达性、采纳率、成本和因果提升另行验证。
 
 ## SQL 模板
 
@@ -37,13 +39,30 @@ WITH segment_targets AS (
   SELECT *, CASE WHEN valid_input THEN target_rate - observed_rate END AS rate_gap
   FROM checked
 )
-SELECT *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,
+SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_targets) AND valid_input) IS TRUE AS ok_target,
+       *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,
        CASE WHEN valid_input THEN 100.0 * rate_gap END AS gap_percentage_points,
        CASE WHEN NOT valid_input THEN 'invalid_or_missing_input'
             WHEN rate_gap <= 0 THEN 'at_or_above_target'
             ELSE 'below_target_scenario' END AS opportunity_status
 FROM gaps
 ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
+```
+
+## 判读与复验
+
+区分率差和可改善总量。优先级不一致时核实资格分母和目标可达性。
+
+规模和混合构成固定、目标达成是情景假设。分数人数也是估算。对账各组规模并排查资格、生命周期、地域和难度差异；小分母的差距可能绝对机会小。缺目标时说明需要的参照。
+
+## 后续分析
+
+用[漏斗瓶颈](funnel-bottleneck.md)或[机会情景](../scenario/opportunity-impact.md)补足。
+
+## 报告映射
+
+```ava-view
+{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数"}}
 ```
 
 ## 图表表达
@@ -89,15 +108,3 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 ]
 ```
 `segment` 作类目，`observed_rate × 100` 为柱，`point` 标有效 `target_rate × 100`。证据表给 `gap_percentage_points`、`scenario_additional_successes` 和分母，按有支持的新增量排序，无效目标不作点。
-
-## 解读
-
-规模和混合构成固定、目标达成是情景假设。分数人数也是估算。对账各组规模并排查资格、生命周期、地域和难度差异；小分母的差距可能绝对机会小。缺目标时说明需要的参照。
-
-## 限制
-
-可达性、采纳率、成本和因果提升另行验证。
-
-## 后续分析
-
-用[漏斗瓶颈](funnel-bottleneck.md)或[机会情景](../scenario/opportunity-impact.md)补足。

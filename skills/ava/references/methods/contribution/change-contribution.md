@@ -1,7 +1,5 @@
 # 变动贡献分析
 
-## 概述
-
 量化可加指标的变化来自哪些部分，同时保留正负变化。这是算术分解。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 各组本期减基期，与独立总变化对账，分别计算带符号净贡献、绝对变动和下降额占比。
+
+## 限制
+
+多个分区会独立解释同一总变化。描述变化为何发生需额外证据。
 
 ## SQL 模板
 
@@ -54,12 +56,32 @@ WITH metric_facts AS (
          CASE WHEN complete THEN SUM(GREATEST(-delta, 0)) OVER () END AS gross_losses
   FROM changes
 )
-SELECT *, delta / NULLIF(net_change, 0) AS net_contribution_share,
+SELECT (complete
+             AND abs(current_total - baseline_total - net_change) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
+       *, delta / NULLIF(net_change, 0) AS net_contribution_share,
        ABS(delta) / NULLIF(absolute_movement, 0) AS absolute_movement_share,
        GREATEST(-delta, 0) / NULLIF(gross_losses, 0) AS loss_share,
        CASE WHEN baseline_value > 0 THEN delta / baseline_value END AS relative_change
 FROM totals
 ORDER BY ABS(delta) DESC, segment NULLS LAST;
+```
+
+## 判读与复验
+
+净额小而总变动大时，分列正负贡献。换窗口看主导成员是否更替。
+
+两期窗口须非空且不重叠。先查 supported 与 complete。缺任何一侧或有空值时停止整体分解，只有确认的业务零才可在上游补齐。单独对原始总体求两期合计，不能仅用分组窗口合计自证。截取排名前先验证 `SUM(delta) = current_total - baseline_total`，空结果不足以认定为零。净贡献可以为负或超过 100%；净变化小则展示总增、总减和绝对变动占比。绝对变动占比讲量级、`loss_share` 只讲下降额。不同分区各自与总量对账。
+
+## 后续分析
+
+- [递归下钻](recursive-drilldown.md)
+- [因素拆解](factor-decomposition.md)
+- [结构效应](structural-effect.md)
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化"},"x":"segment","y":"delta"}
 ```
 
 ## 图表表达
@@ -79,17 +101,3 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 }
 ```
 瀑布图从 `baseline_total` 开始，逐项画互斥分组的带符号 `delta`，必要时把尾部合并为已对账的「其他」。最后用 `isTotal: true` 省略 `value`，核对终值与 `current_total`、各步合计与 `net_change`。柱高使用差值，贡献比例在证据表呈现。
-
-## 解读
-
-两期窗口须非空且不重叠。先查 supported 与 complete。缺任何一侧或有空值时停止整体分解，只有确认的业务零才可在上游补齐。单独对原始总体求两期合计，不能仅用分组窗口合计自证。截取排名前先验证 `SUM(delta) = current_total - baseline_total`，空结果不足以认定为零。净贡献可以为负或超过 100%；净变化小则展示总增、总减和绝对变动占比。绝对变动占比讲量级、`loss_share` 只讲下降额。不同分区各自与总量对账。
-
-## 限制
-
-多个分区会独立解释同一总变化。描述变化为何发生需额外证据。
-
-## 后续分析
-
-- [递归下钻](recursive-drilldown.md)
-- [因素拆解](factor-decomposition.md)
-- [结构效应](structural-effect.md)

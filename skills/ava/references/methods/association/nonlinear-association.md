@@ -1,7 +1,5 @@
 # 非线性关联分析
 
-## 概述
-
 将散点与分箱结果配合使用，查看阈值、饱和、U 形等线性相关可能掩盖的关系。
 
 ## 适用场景
@@ -15,6 +13,10 @@
 ## 分析逻辑
 
 按完整配对 x 的范围分箱，计算含空箱的数、均值、中位与波动。有支持才画概况点，常量 x 无法得出形状。
+
+## 限制
+
+离群、稀疏、共同趋势和混合构成影响形状；预测拟合或因果阈值需进一步验证。
 
 ## SQL 模板
 
@@ -43,7 +45,8 @@ WITH paired_metrics AS (
          MEDIAN(y) AS median_y, STDDEV_SAMP(y) AS sd_y
   FROM binned GROUP BY bin_id
 )
-SELECT b.bin_id,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM paired_metrics) AND sum(paired_n) OVER () + excluded_rows = source_rows) IS TRUE AS ok_pairs,
+       b.bin_id,
        min_x + (max_x - min_x) * b.bin_id / bin_count AS lower_x,
        min_x + (max_x - min_x) * (b.bin_id + 1) / bin_count AS upper_x,
        COALESCE(paired_n, 0) AS paired_n, mean_x, mean_y, median_y, sd_y,
@@ -58,6 +61,22 @@ FROM coverage CROSS JOIN params
 CROSS JOIN LATERAL range(0, CASE WHEN max_x > min_x THEN bin_count ELSE 1 END) b(bin_id)
 LEFT JOIN profiles USING (bin_id)
 ORDER BY b.bin_id;
+```
+
+## 判读与复验
+
+相邻分箱出现转折时换箱宽和最低样本量，检验位置能否复现。
+
+核对箱计数与排除量。左闭右开，末箱含最大值。用合理替代分箱和独立范围复验。二元 y 的均值是完整对的成功率。
+
+## 后续分析
+
+用[分层关联](stratified-association.md)看构成，[相关矩阵](correlation-matrix.md)检查其他变量。
+
+## 报告映射
+
+```ava-view
+{"type":"scatter","x":"mean_x","y":"profile_value","labels":{"mean_x":"分箱自变量均值","profile_value":"分箱结果均值"}}
 ```
 
 ## 图表表达
@@ -153,15 +172,3 @@ ORDER BY b.bin_id;
 }
 ```
 散点用同范围的完整 x／y 对。大表可只对展示抽样并说明，概况仍用全集。散点淡化，保持 `style.mark.point.fillOpacity: 0.3` 和 `strokeOpacity: 0`；遮挡多可更淡或更小。以 `bin_id` 排序，在同 x 单位上连箱中点与 `median_y`，每段至少有两个连续 `supported_bin`。缺箱或支持不足处断开，`rangeX` 只标有根据的区间。
-
-## 解读
-
-核对箱计数与排除量。左闭右开，末箱含最大值。用合理替代分箱和独立范围复验。二元 y 的均值是完整对的成功率。
-
-## 限制
-
-离群、稀疏、共同趋势和混合构成影响形状；预测拟合或因果阈值需进一步验证。
-
-## 后续分析
-
-用[分层关联](stratified-association.md)看构成，[相关矩阵](correlation-matrix.md)检查其他变量。

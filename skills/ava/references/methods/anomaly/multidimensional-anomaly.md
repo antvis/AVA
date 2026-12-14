@@ -1,7 +1,5 @@
 # 多维异常定位
 
-## 概述
-
 定位总体偏离由哪些互斥格子贡献，分别看异常程度和绝对影响。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 计算带符号差值、标准化分数及当日绝对偏离中的份额。边际小计只用于对照或下钻。
+
+## 限制
+
+稀疏、重叠或不兼容参考会扭曲定位。
 
 ## SQL 模板
 
@@ -36,7 +38,8 @@ WITH cell_baselines AS (
   SELECT *, COUNT(*) FILTER (WHERE gap IS NULL) OVER (PARTITION BY day) AS missing_cells
   FROM scored
 )
-SELECT c.*, CASE WHEN gap IS NULL THEN NULL
+SELECT ((SELECT count(*) = count(DISTINCT (day, region, channel)) AND count(*) = count(*) FILTER (WHERE day IS NOT NULL AND region IS NOT NULL AND channel IS NOT NULL) FROM cell_baselines) AND baseline_n >= 0 AND baseline_sd >= 0) IS TRUE AS ok_cell,
+       c.*, CASE WHEN gap IS NULL THEN NULL
                  WHEN baseline_sd = 0 THEN gap <> 0
                  ELSE ABS(screening_score) >= p.score_threshold END AS screening_flag,
        CASE WHEN missing_cells = 0
@@ -45,6 +48,22 @@ SELECT c.*, CASE WHEN gap IS NULL THEN NULL
        CASE WHEN missing_cells = 0 THEN SUM(gap) OVER (PARTITION BY day) END AS total_gap
 FROM coverage c CROSS JOIN params p
 ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
+```
+
+## 判读与复验
+
+同向偏离查共同基线，方向相反时按格拆开并核对抵消。
+
+独立验证实际和基线总计、预期网格和覆盖。缺失行不能仅靠空值计数识别。大分数可能对应小业务量，方向讲原单位差。恒定基线下分数未知，标志仅说明发生了偏离。
+
+## 后续分析
+
+用[异常影响量](anomaly-impact.md)合计互斥区间，并在父条件内[下钻](../contribution/recursive-drilldown.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share"],"labels":{"day":"日期","region":"地区","channel":"渠道","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额"}}
 ```
 
 ## 图表表达
@@ -125,15 +144,3 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 }
 ```
 选定日期，转成地区行和渠道列的 `table`。显示 `gap` 与有支持的 `screening_score`；用 `highlight` 的 `data.row`、`data.column` 着色，正负异色、同一对称强度尺度，零与未知分开。头部偏离单独标，整网格覆盖时才报告 `movement_share`，将份额和着色分数分别标注。
-
-## 解读
-
-独立验证实际和基线总计、预期网格和覆盖。缺失行不能仅靠空值计数识别。大分数可能对应小业务量，方向讲原单位差。恒定基线下分数未知，标志仅说明发生了偏离。
-
-## 限制
-
-稀疏、重叠或不兼容参考会扭曲定位。
-
-## 后续分析
-
-用[异常影响量](anomaly-impact.md)合计互斥区间，并在父条件内[下钻](../contribution/recursive-drilldown.md)。

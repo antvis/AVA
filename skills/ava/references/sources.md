@@ -11,9 +11,23 @@ ava source @source.json > session.json
 
 `@file` 或标准输入 `-` 读取配置，直接传 `.json` 路径会按数据加载。配置与 `--type` 分开使用。相对路径基于当前目录，同一次调用列出的多个来源可在同一会话分析。
 
+## 数据体检
+
+先看 `ava schema` 的样例和类型。陌生文件可用 `ava profile "$id" --metrics row_count,null_count,distinct_count,min,max`。`--metrics` 替换默认统计项，省略时还包含 `top_values`、`mean`。每次计算有成本，大表优先在授权分区做聚合。
+
+| 发现 | 回查来源 |
+| --- | --- |
+| 解析后缺失或量级突变 | 查工作表、表头、分隔符、文本 ID 前导零、千位与小数点、币种和单位。保留原值，算转换失败行占比与漏计规模 |
+| 一键多行、汇总与明细混排 | 按发布版本、稳定实体键、业务事件与时间逐层查重。对照关联前后记录数、未匹配和金额。汇总层级分别对账 |
+| 时间覆盖不齐 | 区分选择事件、业务归期和采集时间。按可比窗口核实补报、节假日、未成熟批次与缺期，保留未知、零和不适用的区别 |
+
 ## 查询边界
 
-CLI 查询默认最多返回 200 行或 1 MiB。优先在源端聚合。确需完整序列时查看 `ava query --help` 调整上限，复核截断和覆盖。大表先过滤分区。ClickHouse 查询省略 FORMAT、SETTINGS 和 INTO OUTFILE。Snowflake 按字段列表保留标识符大小写，使用只读 SQL，避开 SYSTEM$ 函数、存储过程与动态 IDENTIFIER。
+引擎由 `ava source` 确定。按 schema 的 `language` 与 `instructions` 选择方言，SQL 使用单条只读 SELECT 或 CTE。交付 SQL 时写明方言、执行状态和待核项。
+
+`ava query` 默认最多返回 200 行或 1 MiB。先看 `truncated` 与 `truncatedBy`，未截断再比 `rowCount` 与 `data.length`。优先把聚合、排序与窗口下推到源端。确需完整序列时按 `ava query --help` 调整 `--max-rows`（最多 10000）和 `--max-result-bytes`，重新确认两项限制。
+
+ClickHouse 查询省略 FORMAT、SETTINGS 和 INTO OUTFILE。Snowflake 按字段列表保留标识符大小写，使用只读 SQL，避开 SYSTEM$ 函数、存储过程与动态 IDENTIFIER。
 
 ## 文件和内联数据
 

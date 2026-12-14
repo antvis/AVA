@@ -1,7 +1,5 @@
 # 机会影响量估算
 
-## 概述
-
 把可信基准上的缺口转换为明确的行动情景，写出覆盖、增益和成本假设。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 从合法计数求现状率；假设不足时仍保留现状。以当前人群比率为基线，若有目标人群基线则按其重算。触达量 = 合格数 × 覆盖率，新增成功数 = 触达量 × 正向率差，净值 = 新增成功收益 − 触达成本 − 固定成本。无行动的对照设为零增益零成本。
+
+## 限制
+
+静态情景固定规模、未干预表现和单位经济；时间、机会相互作用、需求响应和真实可达效果需要额外证据。
 
 ## SQL 模板
 
@@ -46,10 +48,27 @@ WITH opportunity_segments AS (
               THEN GREATEST(target_rate - observed_rate, 0) * eligible * adoption_fraction END AS additional_successes
   FROM checked
 )
-SELECT *, additional_successes * unit_benefit AS scenario_benefit,
+SELECT ((SELECT count(*) = count(DISTINCT segment) FROM opportunity_segments) AND valid_scenario) IS TRUE AS ok_scenario,
+       *, additional_successes * unit_benefit AS scenario_benefit,
        CASE WHEN valid_scenario THEN targeted_entities * unit_targeting_cost + fixed_cost END AS scenario_cost,
        additional_successes * unit_benefit - targeted_entities * unit_targeting_cost - fixed_cost AS scenario_net_value
 FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
+```
+
+## 判读与复验
+
+试算盈亏平衡覆盖率。只有不重复计入共同成本时才合并情景。
+
+新增数不能超过可纳入的未成功人群。目标不高于现状时增益零，成本仍可能存在。覆盖率指触达比例。互斥后才汇总，公共成本一次计。用授权的替代设定分析敏感性。
+
+## 后续分析
+
+用[基准差距](../opportunity/benchmark-gap.md)与[投入产出效率](../opportunity/input-output-efficiency.md)校验，必要时用试点或实验验证。
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"人群"},"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"]}
 ```
 
 ## 图表表达
@@ -67,15 +86,3 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 }
 ```
 瀑布从 `scenario_benefit` 起画负的触达成本和固定成本，末项用无 `value` 的总计，与 `scenario_net_value` 对账。成本无法拆分时用整体一步，旁边交代目标、覆盖和单位收益。
-
-## 解读
-
-新增数不能超过可纳入的未成功人群。目标不高于现状时增益零，成本仍可能存在。覆盖率指触达比例。互斥后才汇总，公共成本一次计。用授权的替代设定分析敏感性。
-
-## 限制
-
-静态情景固定规模、未干预表现和单位经济；时间、机会相互作用、需求响应和真实可达效果需要额外证据。
-
-## 后续分析
-
-用[基准差距](../opportunity/benchmark-gap.md)与[投入产出效率](../opportunity/input-output-efficiency.md)校验，必要时用试点或实验验证。

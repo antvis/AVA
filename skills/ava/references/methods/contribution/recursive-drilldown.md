@@ -1,7 +1,5 @@
 # 递归下钻分析
 
-## 概述
-
 在已证实的重要分组内做条件贡献分析。固定父范围，用一个剩余维度划分互斥子组。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 固定父条件，算该范围内各组差值并与独立的父组变化对账，再决定沿哪一条线深入。
+
+## 限制
+
+多个维度的路径可能交叠。解释对层级敏感时，用其他分区复核。
 
 ## SQL 模板
 
@@ -57,7 +59,9 @@ WITH metric_facts AS (
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM children
 )
-SELECT c.*, a.parent_delta,
+SELECT (baseline_rows > 0 AND current_rows > 0
+             AND abs(parent_delta - sum(delta) OVER ()) <= 1e-10 * greatest(1, abs(parent_delta), sum(abs(delta)) OVER ())) IS TRUE AS ok_parent,
+       c.*, a.parent_delta,
        CASE WHEN ABS(a.parent_delta) >= p.min_parent_net_for_share
             THEN c.delta / NULLIF(a.parent_delta, 0) END AS parent_net_share,
        ABS(c.delta) / NULLIF(SUM(ABS(c.delta)) OVER (), 0) AS parent_movement_share,
@@ -66,6 +70,22 @@ FROM changes c CROSS JOIN parent a CROSS JOIN params p
 ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 ```
 后续每层把父条件（含空键）写入 `scoped`；差值在分组后另一个 CTE 计算，避免与连接输入的同名列冲突。
+
+## 判读与复验
+
+下钻后若子组对不上父组，先排查继承条件、未分组项和连接基数。
+
+报告完整路径和贡献分母（父组或整体）。纳入空类与新进／消失类别。业务相关性和支持量决定下一层；当差额不影响决策、支持不足或已找到行动点时收束。记录数与独立人数及显著性分别判断。
+
+## 后续分析
+
+固定条件后进入[多维贡献](multidimensional-contribution.md)或检验[指标因素拆解](factor-decomposition.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量"}}
+```
 
 ## 图表表达
 
@@ -87,15 +107,3 @@ ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 }
 ```
 用 `delta` 作带符号条形，类目加上维度或父路径，颜色区分正负，`highlight` 标已核实的分支。父与直系子代表不同层次的同一金额，分别读；保留余下分支和支持量。
-
-## 解读
-
-报告完整路径和贡献分母（父组或整体）。纳入空类与新进／消失类别。业务相关性和支持量决定下一层；当差额不影响决策、支持不足或已找到行动点时收束。记录数与独立人数及显著性分别判断。
-
-## 限制
-
-多个维度的路径可能交叠。解释对层级敏感时，用其他分区复核。
-
-## 后续分析
-
-固定条件后进入[多维贡献](multidimensional-contribution.md)或检验[指标因素拆解](factor-decomposition.md)。

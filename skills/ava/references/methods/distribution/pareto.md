@@ -1,7 +1,5 @@
 # 帕累托分析
 
-## 概述
-
 找少数分组占非负可加总量的多少，观察依赖与排查优先级。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 汇总、确定性排序，计算累计金额和累计分组份额；阈值是任务设定。
+
+## 限制
+
+分组粒度与覆盖会改变曲线。并列恰在边界时可能需要业务规则。
 
 ## SQL 模板
 
@@ -34,11 +36,28 @@ WITH segment_facts AS (
          ) AS cumulative_amount
   FROM grouped
 )
-SELECT *, amount / NULLIF(total_amount, 0) AS amount_share,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+       *, amount / NULLIF(total_amount, 0) AS amount_share,
        cumulative_amount / NULLIF(total_amount, 0) AS cumulative_share,
        position * 1.0 / segment_count AS cumulative_segment_share
 FROM ranked
 ORDER BY position;
+```
+
+## 判读与复验
+
+检查首次达标及前一位的累计份额。截点并列时披露选择规则。
+
+截取前独立对账，总量零时份额未定义。并列按标签排序，阈值边界有业务影响时说明。集中度解读为规模或依赖，贡献存量与贡献变化分别计算。
+
+## 后续分析
+
+[集中度](concentration.md)量化依赖，[长尾价值](long-tail.md)查看余量，[变化贡献](../contribution/change-contribution.md)解释两期差值。
+
+## 报告映射
+
+```ava-view
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模"}}
 ```
 
 ## 图表表达
@@ -160,15 +179,3 @@ ORDER BY position;
 }
 ```
 按 `position` 作类目，柱为 `amount_share × 100`。将累计值留在比例尺度中，用 `highlight` 隐藏其柱并以 `path` 绘累计曲线。首个达到阈值的位置与累计值驱动高亮、`thresholdY` 和标注。截取展示仍用完整分母，保留交叉点并说明省略项；省略的排名间隔在图上保留。份额未定义时用量值表。
-
-## 解读
-
-截取前独立对账，总量零时份额未定义。并列按标签排序，阈值边界有业务影响时说明。集中度解读为规模或依赖，贡献存量与贡献变化分别计算。
-
-## 限制
-
-分组粒度与覆盖会改变曲线。并列恰在边界时可能需要业务规则。
-
-## 后续分析
-
-[集中度](concentration.md)量化依赖，[长尾价值](long-tail.md)查看余量，[变化贡献](../contribution/change-contribution.md)解释两期差值。

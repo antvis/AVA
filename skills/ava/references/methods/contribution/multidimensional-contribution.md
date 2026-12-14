@@ -1,7 +1,5 @@
 # 多维贡献分析
 
-## 概述
-
 按多个单维与交叉维度复算同一可加变化，找被边际汇总掩盖的重要交叉项。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 按地区、渠道、地区 × 渠道分别分区计算并各自与同一总变化对账。
+
+## 限制
+
+维度增加会扩大候选数量。保持搜索范围可解释，用绝对量和支持量复核小群体。
 
 ## SQL 模板
 
@@ -52,12 +54,30 @@ WITH metric_facts AS (
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM grouped
 )
-SELECT *, SUM(delta) OVER (PARTITION BY partition_name) AS partition_net_change,
+SELECT (baseline_rows > 0 AND current_rows > 0 AND delta IS NOT NULL
+             AND (SELECT count(*) FILTER (WHERE (amount IS NOT NULL) IS NOT TRUE) = 0 FROM scoped)) IS TRUE AS ok_partition,
+       *, SUM(delta) OVER (PARTITION BY partition_name) AS partition_net_change,
        SUM(baseline_value) OVER (PARTITION BY partition_name) AS partition_baseline,
        SUM(current_value) OVER (PARTITION BY partition_name) AS partition_current,
        ABS(delta) / NULLIF(SUM(ABS(delta)) OVER (PARTITION BY partition_name), 0) AS movement_share
 FROM changes
 ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
+```
+
+## 判读与复验
+
+主导单元格在边际分组中被抵消时，保留交叉明细。不同分区不得叠加。
+
+各分区的两期合计及净变化都须独立对账。保留两个原始键以区分拼接显示名相似的格子。按有业务影响的交叉项排序，下钻前检查涉及实体数和两期记录。
+
+## 后续分析
+
+选中一个重要交叉项，把范围传给[递归下钻](recursive-drilldown.md)。对照其他维度前，先读[变化贡献](change-contribution.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["partition_name","key1","key2","baseline_value","current_value","delta"],"labels":{"partition_name":"分区方式","key1":"维度一","key2":"维度二","baseline_value":"基期","current_value":"本期","delta":"带符号贡献"}}
 ```
 
 ## 图表表达
@@ -138,15 +158,3 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 }
 ```
 将一组比较的 `delta` 转成地区行、渠道列的 `table`。通过单元格 `highlight` 的 `data.row` 与 `data.column` 着色，对正负用不同色且共用对称量级；已确认的零与未知分开。高亮前对账整张网格，证据保留两轴合计、带分母的占比和两期支持量。
-
-## 解读
-
-各分区的两期合计及净变化都须独立对账。保留两个原始键以区分拼接显示名相似的格子。按有业务影响的交叉项排序，下钻前检查涉及实体数和两期记录。
-
-## 限制
-
-维度增加会扩大候选数量。保持搜索范围可解释，用绝对量和支持量复核小群体。
-
-## 后续分析
-
-选中一个重要交叉项，把范围传给[递归下钻](recursive-drilldown.md)。对照其他维度前，先读[变化贡献](change-contribution.md)。

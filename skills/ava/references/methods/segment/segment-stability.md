@@ -1,7 +1,5 @@
 # 群体稳定性分析
 
-## 概述
-
 在多个可比时期检查相对同类参照的表现是否持续，保留每期有效覆盖。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 把全集对齐到每月，分别算群体与剩余人群率。所有预期月份均有支持且同方向超过阈值才判稳定；保留每期差和两侧分母。
+
+## 限制
+
+相同实体跨期观测相关。稳定差可伴随成员和构成变化，可用固定队列或稳定 ID 的流动查看。
 
 ## SQL 模板
 
@@ -65,13 +67,30 @@ WITH segment_period_rates AS (
   FROM gaps g CROSS JOIN params p
   WINDOW per_segment AS (PARTITION BY segment)
 )
-SELECT r.*, CASE WHEN valid_periods < expected_periods OR valid_periods < p.minimum_periods
+SELECT ((SELECT count(*) = count(DISTINCT (period_start, segment)) AND count(*) = count(*) FILTER (WHERE period_start IS NOT NULL AND segment IS NOT NULL) FROM scoped) AND (eligible IS NULL OR valid_counts)) IS TRUE AS ok_period_grain,
+       r.*, CASE WHEN valid_periods < expected_periods OR valid_periods < p.minimum_periods
                  THEN 'insufficient_support'
                  WHEN above_periods = expected_periods THEN 'consistently_above'
                  WHEN below_periods = expected_periods THEN 'consistently_below'
                  ELSE 'varies_or_small' END AS stability_status
 FROM repetitions r CROSS JOIN params p
 ORDER BY segment NULLS LAST, period_start;
+```
+
+## 判读与复验
+
+变化来自成员更替还是同批成员表现改变，用固定样本复验。
+
+按月对账组人数、成功数与全集，另查从未出现的应有组。组状态只用一次。补集未知时该期无法比较，组自身率仍可呈现。
+
+## 后续分析
+
+结合[群体提升](segment-lift.md)、[分层关联](../association/stratified-association.md)和[进出分解](../contribution/entry-exit-decomposition.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"period_start","y":"rate_gap","labels":{"period_start":"月份","rate_gap":"相对对照组的差距（个百分点）","segment":"群体"},"group":"segment","scale100":["rate_gap"]}
 ```
 
 ## 图表表达
@@ -110,15 +129,3 @@ ORDER BY segment NULLS LAST, period_start;
 }
 ```
 `period_start → time`、`segment → group`、`rate_gap × 100 → value`，按真实日期排序，以 `minimum_gap × 100` 的正负对称界限绘 `rangeY`。缺期断线并沿用同实体色，保留覆盖表。`varies_or_small` 包含小变动和其他状态，需看实际方向。
-
-## 解读
-
-按月对账组人数、成功数与全集，另查从未出现的应有组。组状态只用一次。补集未知时该期无法比较，组自身率仍可呈现。
-
-## 限制
-
-相同实体跨期观测相关。稳定差可伴随成员和构成变化，可用固定队列或稳定 ID 的流动查看。
-
-## 后续分析
-
-结合[群体提升](segment-lift.md)、[分层关联](../association/stratified-association.md)和[进出分解](../contribution/entry-exit-decomposition.md)。

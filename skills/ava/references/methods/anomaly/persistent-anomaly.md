@@ -1,7 +1,5 @@
 # 持续异常分析
 
-## 概述
-
 在已经建立只用过去数据的兼容基线后，识别连续同方向偏离。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 先按连续日期、方向和状态划出边界，再只对有效标志聚成持续区间并应用最短期。
+
+## 限制
+
+结果受粒度、缺失、输入边界和上游标志影响；单日冲击若重要仍需分析。
 
 ## SQL 模板
 
@@ -45,9 +47,26 @@ WITH anomaly_daily AS (
          COUNT(*) AS flagged_days, SUM(value - baseline) AS total_gap, AVG(value - baseline) AS mean_daily_gap
   FROM runs WHERE flagged GROUP BY run_id, direction
 )
-SELECT e.* FROM episodes e CROSS JOIN params p
+SELECT ((SELECT count(*) = count(DISTINCT day) FROM anomaly_daily) AND flagged_days = date_diff('day', start_day, end_day) + 1) IS TRUE AS ok_continuous_days,
+       e.* FROM episodes e CROSS JOIN params p
 WHERE flagged_days >= p.minimum_run
 ORDER BY flagged_days DESC, start_day;
+```
+
+## 判读与复验
+
+连续性中断时区分恢复、缺报和方向反转。影响量按同一事件窗口复核。
+
+核对每段天数与跨度、区间互斥及数据边界；典型偏离可用日均差值，连同阈值及持续期说明。
+
+## 后续分析
+
+结合[多维异常](multidimensional-anomaly.md)与[异常影响量](anomaly-impact.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["start_day","end_day","flagged_days","total_gap","mean_daily_gap"],"labels":{"start_day":"开始日","end_day":"结束日","flagged_days":"持续天数","total_gap":"累计偏差","mean_daily_gap":"日均偏差"}}
 ```
 
 ## 图表表达
@@ -135,15 +154,3 @@ ORDER BY flagged_days DESC, start_day;
 }
 ```
 用同一范围的 `value` 与 `baseline` 绘曲线。上游提供逐日界限才同时画上下界。用 `rangeX` 标 `start_day` 至 `end_day`，标方向与 `flagged_days`，`point` 标实际可见观测。缺失观测与基线分开断线；即使无达标区间也核对预期日历。报告 `total_gap` 或 `mean_daily_gap` 及单位。
-
-## 解读
-
-核对每段天数与跨度、区间互斥及数据边界；典型偏离可用日均差值，连同阈值及持续期说明。
-
-## 限制
-
-结果受粒度、缺失、输入边界和上游标志影响；单日冲击若重要仍需分析。
-
-## 后续分析
-
-结合[多维异常](multidimensional-anomaly.md)与[异常影响量](anomaly-impact.md)。

@@ -1,7 +1,5 @@
 # 新增流失存量分解
 
-## 概述
-
 将可加指标的变化分为仅本期出现、仅基期出现和两期都出现的实体贡献。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 先分别汇总实体，再按出现情况分类并汇总带符号差值。仅本期值减仅基期值，加持续对象差值，为整体变化。
+
+## 限制
+
+迟报和 ID 变化会制造假进出；生命周期通常需要更长历史。
 
 ## SQL 模板
 
@@ -58,13 +60,32 @@ WITH entity_facts AS (
          COALESCE(c.contribution, 0) AS contribution
   FROM classes k LEFT JOIN components c USING (population_class)
 )
-SELECT c.*, t.*,
+SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND amount IS NOT NULL) IS NOT TRUE) = 0 FROM scoped)
+             AND (SELECT count(DISTINCT period) = 2 FROM scoped)
+             AND abs(current_total - baseline_total - sum(contribution) OVER ()) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
+       c.*, t.*,
        current_total - baseline_total AS net_change,
        current_total - baseline_total - SUM(contribution) OVER () AS reconciliation_residual
 FROM complete c CROSS JOIN totals t
 ORDER BY step_order;
 ```
 固定返回三类，核实空类使用零。若需单行汇总，可用 `MAX(entities) FILTER (WHERE population_class = 'current_only') AS entry_n` 一类一次，图和摘要引用同一结果。
+
+## 判读与复验
+
+先排查标识迁移或覆盖变化，再解释新增、退出与存续的贡献。
+
+对齐类人数与并集、数值与两期独立总量。退出负贡献实体可能提高总量。要写拉新或流失时复核资格与所需回看期。
+
+## 后续分析
+
+查持续对象的[因素拆解](factor-decomposition.md)，或用[群体稳定性](../segment/segment-stability.md)与更多观察期复核。
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化"},"x":"population_class","y":"contribution"}
+```
 
 ## 图表表达
 
@@ -82,15 +103,3 @@ ORDER BY step_order;
 }
 ```
 从 `baseline_total` 起画，按 `step_order` 使用带符号的 `contribution`，分类人数标 `entities`，末项使用计算后的总计。对账 `current_total`、`net_change`。缺期保留未知。
-
-## 解读
-
-对齐类人数与并集、数值与两期独立总量。退出负贡献实体可能提高总量。要写拉新或流失时复核资格与所需回看期。
-
-## 限制
-
-迟报和 ID 变化会制造假进出；生命周期通常需要更长历史。
-
-## 后续分析
-
-查持续对象的[因素拆解](factor-decomposition.md)，或用[群体稳定性](../segment/segment-stability.md)与更多观察期复核。

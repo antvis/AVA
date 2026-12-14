@@ -1,0 +1,200 @@
+// Evidence statements are generated from measured columns, never inferred from prose.
+import { ok as check } from 'node:assert/strict';
+
+const label = (s) => typeof s === 'string' && s.trim() && !s.startsWith('ok_');
+function read(row, field) {
+  check(label(field) && Object.hasOwn(row, field), 'Missing field: ' + field);
+  return row[field];
+}
+function value(row, field) {
+  const n = read(row, field);
+  check(Number.isFinite(n) && Math.abs(n) <= Number.MAX_SAFE_INTEGER, 'Expected a finite number: ' + field);
+  return n;
+}
+function members(data, by) {
+  check(Array.isArray(data) && data.length, 'Empty population.');
+  const index = new Map();
+  for (const row of data) {
+    const checks = Object.keys(row).filter((k) => k.startsWith('ok_'));
+    check(checks.length && checks.every((k) => row[k] === true), 'Require passing ok_* checks on every row.');
+    const key = read(row, by);
+    check(
+      (typeof key === 'string' && key.trim() === key && key) || Number.isSafeInteger(key),
+      'Missing or invalid member key.'
+    );
+    check(!index.has(key), 'Duplicate member. Aggregate at the intended grain first.');
+    index.set(key, row);
+  }
+  return index;
+}
+
+// A reference is one row per eligible member, independently derived upstream.
+// Avoid comparing totals alone: a dropped member can be masked by another duplicated one.
+export function auditScope(data, reference, { by, totals = [] }) {
+  check(Array.isArray(totals) && totals.every(label), 'Invalid reconciliation columns.');
+  const observed = members(data, by),
+    expected = members(reference, by);
+  check(observed.size === expected.size, 'Population size mismatch.');
+  for (const [key, row] of expected) {
+    check(observed.has(key), 'Population membership mismatch.');
+    for (const field of totals)
+      check(value(row, field) === value(observed.get(key), field), 'Reconciliation failed for ' + field);
+  }
+}
+
+// Method results can repeat a window total. Never silently select the first group.
+export function sharedValue(rows, field) {
+  check(rows.length, 'Missing total.');
+  const first = value(rows[0], field);
+  for (const row of rows) {
+    const tests = Object.keys(row).filter((k) => k.startsWith('ok_'));
+    check(tests.length && tests.every((k) => row[k] === true), 'Require passing ok_* checks on every row.');
+    check(value(row, field) === first, 'Select one entity or compute an explicit total for ' + field);
+  }
+  return first;
+}
+
+export function factText(data, fact, definitions = {}, labels = {}) {
+  check(fact && typeof fact === 'object' && !Array.isArray(fact), 'Expected a structured fact.');
+  const { op, by, field, key, before, decimals = 2, n } = fact;
+  const comparison = ['test', 'against'];
+  const fields = {
+    all: comparison,
+    unique: comparison,
+    count: comparison,
+    compare: [...comparison, 'key'],
+    cross: [...comparison, 'order'],
+    trend: ['test', 'order'],
+    argmax: [],
+    argmin: [],
+    rank: ['key'],
+    topn: ['n'],
+    value: ['key'],
+    change: ['before', 'key'],
+  };
+  check(Object.hasOwn(fields, op), 'Unknown fact operation.');
+  check(
+    Object.keys(fact).every((k) => ['op', 'by', 'field', 'decimals', ...fields[op]].includes(k)),
+    'Unexpected fact parameter.'
+  );
+  check(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid precision.');
+  const show = (x) => {
+    check(Number.isFinite(x) && Math.abs(x) <= Number.MAX_SAFE_INTEGER, 'Unsafe derived value.');
+    const displayed = Number(x.toFixed(decimals));
+    return x !== 0 && displayed === 0 ? String(x) : String(displayed);
+  };
+  check(field !== by && label(field), 'Choose a metric distinct from the entity key.');
+  const common = by === undefined && key === undefined && ['value', 'change'].includes(op);
+  const items = common ? null : members(data, by);
+  const describe = (column) => {
+    if (Object.hasOwn(definitions, column)) return definitions[column];
+    // Only infer a unit from an explicit label. A ratio stored in [0,1] needs conversion upstream.
+    if (Object.hasOwn(labels, column)) column = labels[column];
+    const parts = /^(.+?)（([%％]|元|万元|件|单|笔|人|次|天|秒|小时|分钟|个百分点)）$/u.exec(column);
+    return parts ? [parts[1], /[%％]/.test(parts[2]) ? '%' : ' ' + parts[2]] : [column, ''];
+  };
+  const [name, unit] = describe(field);
+  const format = (x) => show(x) + unit;
+  const subjectLabel = (id) => String(id) + (/\p{Script=Han}$/u.test(id) ? '的' : ' 的');
+
+  if (['all', 'unique', 'count', 'compare', 'cross', 'trend'].includes(op)) {
+    const { against, test, order } = fact;
+    const states = [...items].map(([id, row]) => ({ id, row, x: value(row, field) }));
+    if (op === 'trend' || op === 'cross') {
+      check(test === 'gt' || test === 'lt', 'Specify gt or lt for ordered comparisons.');
+      const times = states.map(({ row }) => value(row, order));
+      check(
+        times.length >= 2 && times.every((t, i) => Number.isSafeInteger(t) && (!i || t === times[i - 1] + 1)),
+        'Ordered comparisons need complete calendar indexes.'
+      );
+      if (op === 'trend') {
+        check(
+          states.every((s, i) => !i || (test === 'gt' ? s.x > states[i - 1].x : s.x < states[i - 1].x)),
+          'The full series is not strictly monotone.'
+        );
+        const start = states[0],
+          end = states.at(-1);
+        check(show(start.x) !== show(end.x), 'Increase display precision to preserve the trend.');
+        return `${start.id} 至 ${end.id}，${name}从 ${format(start.x)} 逐期${
+          test === 'gt' ? '上升' : '下降'
+        }至 ${format(end.x)}。`;
+      }
+    }
+    const ops = {
+      gt: ['高于', (a, b) => a > b],
+      lt: ['低于', (a, b) => a < b],
+      gte: ['不低于', (a, b) => a >= b],
+      lte: ['不高于', (a, b) => a <= b],
+      eq: ['等于', (a, b) => a === b],
+    };
+    check(Object.hasOwn(ops, test) && against !== field && against !== by, 'Invalid comparison.');
+    const [verb, match] = ops[test];
+    const hits = states.filter(({ x, row }) => match(x, value(row, against)));
+    const [other, otherUnit] = describe(against);
+    check(unit === otherUnit, 'Compare metrics in the same units.');
+    const predicate = name + verb + other;
+    if (op === 'count') return '核对的 ' + items.size + ' 个对象中，' + hits.length + ' 个满足' + predicate + '。';
+    if (op === 'all') {
+      check(hits.length === items.size, 'Not every member matches.');
+      return '核对的 ' + items.size + ' 个对象均满足' + predicate + '。';
+    }
+    if (op === 'cross') check(hits.length && hits[0] !== states[0], 'Missing observed transition.');
+    if (op === 'unique') check(hits.length === 1, 'Not a unique match.');
+    const hit = op === 'compare' ? hits.find((s) => s.id === key) : hits[0];
+    check(hit, 'Selected member does not meet the stated relation.');
+    const y = value(hit.row, against);
+    check(hit.x === y || show(hit.x) !== show(y), 'Increase display precision to preserve the comparison.');
+    const subject = op === 'unique' ? '仅 ' + hit.id : hit.id;
+    const qualifier = op === 'cross' ? '在观察期内首次' : '';
+    return `${subjectLabel(subject)}${name}（${format(hit.x)}）${qualifier}${verb}${other}（${format(y)}）。`;
+  }
+  if (op === 'value' || op === 'change') {
+    if (!common) check(items.has(key), 'Unknown member.');
+    const row = common ? data[0] : items.get(key);
+    const subject = common ? '' : subjectLabel(key);
+    const current = common ? sharedValue(data, field) : value(row, field);
+    if (op === 'value') return subject + name + '为 ' + format(current) + '。';
+    check(before !== by && before !== field, 'Specify two distinct measures.');
+    const base = common ? sharedValue(data, before) : value(row, before),
+      delta = current - base;
+    check(delta === 0 || show(base) !== show(current), 'Increase display precision to preserve the change.');
+    const direction = delta > 0 ? '上升' : delta < 0 ? '下降' : '持平';
+    const [past, pastUnit] = describe(before);
+    check(unit === pastUnit, 'Compare metrics in the same units.');
+    const relative =
+      unit !== '%' && unit.trim() !== '个百分点' && base > 0 && delta !== 0
+        ? '（' + show(Math.abs(delta / base) * 100) + '%）'
+        : '';
+    const amount = delta ? ' ' + show(Math.abs(delta)) + (unit === '%' ? ' 个百分点' : unit) : '';
+    return `${subject}${past}为 ${format(base)}，${name}为 ${format(current)}，${direction}${amount}${relative}。`;
+  }
+  check(items.size >= 2, 'Need at least two comparable members.');
+  const order = [...items].map(([id, row]) => ({ id, x: value(row, field) }));
+  order.sort((a, b) => (op === 'argmin' ? a.x - b.x : b.x - a.x));
+  if (op === 'rank') {
+    const target = order.find((x) => x.id === key);
+    check(target, 'Unknown member.');
+    const tied = order.filter((r) => r.x === target.x).length > 1;
+    const rank = order.findIndex((r) => r.x === target.x) + 1;
+    return `${subjectLabel(key)}${name}为 ${format(target.x)}，按降序${tied ? '并列' : ''}第 ${rank}。`;
+  }
+  const cutoff = op === 'topn' ? n : 1;
+  check(Number.isSafeInteger(cutoff) && cutoff > 0 && cutoff <= order.length, 'Invalid cutoff.');
+  if (cutoff < order.length) {
+    const a = order[cutoff - 1].x,
+      b = order[cutoff].x;
+    check(a !== b, 'Tied at cutoff. Report the tie explicitly.');
+    check(show(a) !== show(b), 'Increase display precision to preserve the difference.');
+  }
+  if (op === 'topn') {
+    const list = order
+      .slice(0, cutoff)
+      .map((r) => `${r.id}（${format(r.x)}）`)
+      .join('、');
+    return `${name}前 ${cutoff} 名为 ${list}。`;
+  }
+  const direction = ['天', '秒', '小时', '分钟', '个观测间隔'].includes(unit.trim())
+    ? ['最长', '最短']
+    : ['最高', '最低'];
+  return `${subjectLabel(order[0].id)}${name}${direction[op === 'argmax' ? 0 : 1]}，为 ${format(order[0].x)}。`;
+}

@@ -1,7 +1,5 @@
 # 异常影响量分析
 
-## 概述
-
 以已说明的基线量化事件差值，分开统计正向抵消与缺口。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 在格子都有两侧数值时计算每事件的带符号净差、正缺口和超出量。先用日期与分组生成预期网格，再左联两侧。observed_net_gap 仅统计已配对格，net_gap 要求全覆盖。重复或无标识的格子需先排查。
+
+## 限制
+
+差额取决于基线，原因与可追回的数额仍需证据。
 
 ## SQL 模板
 
@@ -45,6 +47,22 @@ SELECT episode_id, cells, observed_cells, expected_cells, missing_cells,
 FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 ```
 
+## 判读与复验
+
+净差接近零时对照缺口和超额。缺格时只解释可配对部分。
+
+检查净差等于超出减缺口，跨事件求和限于互斥日期与人群。比率用实际和可比基准，或注明转换所用分母。按替代参照检查敏感性。
+
+## 后续分析
+
+用[动态基线](dynamic-baseline.md)复查历史，或用[基准差距](../opportunity/benchmark-gap.md)确定后续对照。
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"]}
+```
+
 ## 图表表达
 
 ```gpt-vis
@@ -60,15 +78,3 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 }
 ```
 从 `expected_total` 出发，画 `-baseline_shortfall` 和 `baseline_excess`，末行总计无 `value`，检查与 `observed_total`、`net_gap` 一致；多个事件可用带符号条形比较有支持的差，明确列出缺失。
-
-## 解读
-
-检查净差等于超出减缺口，跨事件求和限于互斥日期与人群。比率用实际和可比基准，或注明转换所用分母。按替代参照检查敏感性。
-
-## 限制
-
-差额取决于基线，原因与可追回的数额仍需证据。
-
-## 后续分析
-
-用[动态基线](dynamic-baseline.md)复查历史，或用[基准差距](../opportunity/benchmark-gap.md)确定后续对照。

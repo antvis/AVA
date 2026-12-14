@@ -34,3 +34,17 @@ node "$AVA_SKILL/scripts/local.mjs" sales.csv query.sql evidence > recorded.json
 ```
 
 只读 SQL 的结果上限为 10000 行，仍需检查截断。对于远端数据库、会话语义和多表联查，使用原 CLI 路径。
+
+## 可选的模型调用
+
+仅在环境已配置 `OPENAI_API_KEY`、数据允许发往相应服务且需要模型辅助时使用。前三个命令须在创建会话前完成配置。已能直接执行查询或绘图时跳过本节。
+
+| 需要的能力 | 命令与返回 |
+| --- | --- |
+| 根据已有口径寻找备选问题 | `ava suggest "$id" --count 3` |
+| 先审后算 | `ava translate "$id" "问题"` 只返回 DSL。核对口径后再执行 |
+| 用自然语言直接分析 | `ava analyze "$id" "问题" --strategy direct`，多步探索可选 `loop` |
+| 由分析结果推荐图表 | `ava recommend --query "读图目的" --data @rows.json`，只传允许共享的行数组。返回配置可交给 `ava viz`，返回 null 时按[图型索引](visualization.md#问题与视觉表达)选图 |
+| 推荐并生成独立页面 | `ava visualize --query "读图目的" --data @rows.json --output chart.html` |
+
+推荐结果需核对字段、聚合和单位。正式报告仍用[查询证据](evidence.md)绑定事实。

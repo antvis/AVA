@@ -1,7 +1,5 @@
 # 结构效应分析
 
-## 概述
-
 区分总比率变动中各组自身比率的变化与分母权重的迁移。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 按合计计数重算组比率 `r` 和分母权重 `w`。组内项为 `SUM((w0+w1)/2 × (r1-r0))`，结构项为 `SUM((r0+r1)/2 × (w1-w0))`；和等于总体差，乘 100 后是百分点。任何必要组缺少支持时保留总体但省略分解。
+
+## 限制
+
+分组方式会改变分配。限制到共同人群时说明覆盖和对总体结论的影响。
 
 ## SQL 模板
 
@@ -51,13 +53,31 @@ WITH rate_facts AS (
          CASE WHEN unsupported_segments = 0 THEN (r0 + r1) / 2.0 * (w1 - w0) END AS mix_effect
   FROM rates
 )
-SELECT *, SUM(within_effect) OVER () AS total_within_effect,
+SELECT (invalid_rows = 0 AND unsupported_segments = 0
+             AND abs(current_overall_rate - baseline_overall_rate - sum(within_effect + mix_effect) OVER ()) <= 1e-10) IS TRUE AS ok_balance,
+       *, SUM(within_effect) OVER () AS total_within_effect,
        SUM(mix_effect) OVER () AS total_mix_effect,
        current_overall_rate - baseline_overall_rate AS overall_rate_change,
        current_overall_rate - baseline_overall_rate
          - SUM(within_effect + mix_effect) OVER () AS reconciliation_residual
 FROM effects
 ORDER BY segment NULLS LAST;
+```
+
+## 判读与复验
+
+总体与组内方向相反时，找权重迁移最大的组，再按固定权重重算。
+
+独立核对分子、分母、两期权重和及容差内残差。检查组定义是否稳定。总体与组内方向相反时，优先查看各组权重。
+
+## 后续分析
+
+分别找影响组内项和结构项的分组。必要时查[辛普森悖论](../association/simpsons-paradox.md)与[新增、流失和存续](entry-exit-decomposition.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"waterfall","start":"baseline_overall_rate","end":"current_overall_rate","labels":{"baseline_overall_rate":"基期总体率（%）","current_overall_rate":"本期总体率（%）","total_within_effect":"组内变化（个百分点）","total_mix_effect":"结构影响（个百分点）","overall_rate_change":"总体变化（个百分点）","segment":"分组","r0":"基期比率（%）","r1":"本期比率（%）","w0":"基期权重（%）","w1":"本期权重（%）"},"steps":["total_within_effect","total_mix_effect"],"unit":"比率（%），变动以百分点计","scale100":["baseline_overall_rate","current_overall_rate","total_within_effect","total_mix_effect","overall_rate_change","r0","r1","w0","w1"]}
 ```
 
 ## 图表表达
@@ -75,15 +95,3 @@ ORDER BY segment NULLS LAST;
 }
 ```
 瀑布起点 `baseline_overall_rate × 100` 为百分比水平；两步 `total_within_effect`、`total_mix_effect` 乘 100 为百分点，末行总计无 `value`，与 `current_overall_rate` 和残差对账。分层不足时画总体比率和覆盖。
-
-## 解读
-
-独立核对分子、分母、两期权重和及容差内残差。检查组定义是否稳定。总体与组内方向相反时，优先查看各组权重。
-
-## 限制
-
-分组方式会改变分配。限制到共同人群时说明覆盖和对总体结论的影响。
-
-## 后续分析
-
-分别找影响组内项和结构项的分组。必要时查[辛普森悖论](../association/simpsons-paradox.md)与[新增、流失和存续](entry-exit-decomposition.md)。

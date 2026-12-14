@@ -1,7 +1,5 @@
 # 多变量相关分析
 
-## 概述
-
 筛查多个数值特征之间的线性关联，找与目标有关或彼此冗余的候选。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 按实体连接，保留每个无序配对一次，从完整配对计算 Pearson 相关，记录各自支持、排除量与常量状态。
+
+## 限制
+
+异常值、共同时间趋势、非线性和配对缺失会改变结果。方向与独立作用需更强证据。
 
 ## SQL 模板
 
@@ -38,7 +40,8 @@ WITH numeric_features AS (
          CORR(y, x) AS raw_r
   FROM pairs GROUP BY feature_x, feature_y
 )
-SELECT s.feature_x, s.feature_y, s.matched_entities, s.paired_n,
+SELECT ((SELECT count(*) = count(DISTINCT (entity_id, feature)) AND count(*) = count(*) FILTER (WHERE entity_id IS NOT NULL AND feature IS NOT NULL) FROM numeric_features) AND paired_n <= matched_entities) IS TRUE AS ok_pairs,
+       s.feature_x, s.feature_y, s.matched_entities, s.paired_n,
        matched_entities - paired_n AS excluded_pairs,
        p.target_feature IN (feature_x, feature_y) AS involves_target,
        CASE WHEN paired_n >= p.minimum_pairs AND sd_x > 0 AND sd_y > 0 THEN raw_r END AS pearson_r,
@@ -47,6 +50,22 @@ SELECT s.feature_x, s.feature_y, s.matched_entities, s.paired_n,
             ELSE 'descriptive_association' END AS status
 FROM stats s CROSS JOIN params p
 ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, feature_y;
+```
+
+## 判读与复验
+
+先对照每对指标的有效样本。换成共同样本后再比较强弱。
+
+复查每实体每特征唯一且占齐，报告成对支持、离群和非线性，核对候选是否度量同一行为。独立数据复核重要发现。
+
+## 后续分析
+
+用[非线性关联](nonlinear-association.md)看形状，用[分层关联](stratified-association.md)核对群体构成。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["feature_x","feature_y","paired_n","excluded_pairs","pearson_r","status"],"labels":{"feature_x":"指标一","feature_y":"指标二","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态"}}
 ```
 
 ## 图表表达
@@ -203,15 +222,3 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 }
 ```
 矩阵行列用同一排序镜像填充，单元显示 `pearson_r` 与 `paired_n`，使用 `highlight` 按符号着色且强度共用 −1 到 +1。对角、未知和真实零明确区分，侧重目标配对及其排除量。
-
-## 解读
-
-复查每实体每特征唯一且占齐，报告成对支持、离群和非线性，核对候选是否度量同一行为。独立数据复核重要发现。
-
-## 限制
-
-异常值、共同时间趋势、非线性和配对缺失会改变结果。方向与独立作用需更强证据。
-
-## 后续分析
-
-用[非线性关联](nonlinear-association.md)看形状，用[分层关联](stratified-association.md)核对群体构成。

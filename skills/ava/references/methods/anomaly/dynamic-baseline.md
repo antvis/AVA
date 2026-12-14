@@ -1,7 +1,5 @@
 # 动态基线异常检测
 
-## 概述
-
 用同类历史日滚动估计参考区间，分别说明偏离程度、偏离的绝对量和参考质量。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 补全目标日清单，以目标日之前同星期的完整历史样本计算均值和样本标准差，形成均值 ± 倍数 × 标准差的描述性范围。有正方差才标准化；恒定基线的偏离另记，缺目标值或历史不足保留未知。
+
+## 限制
+
+范围用于描述性筛查；误报概率需要模型与独立验证。新水平进入滚动历史后可能被基线吸收。
 
 ## SQL 模板
 
@@ -51,7 +53,8 @@ WITH daily_metric AS (
          (value - baseline) / NULLIF(baseline_sd, 0) AS screening_score
   FROM baselines
 )
-SELECT s.*,
+SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+       s.*,
        baseline - p.screening_threshold * baseline_sd AS lower_bound,
        baseline + p.screening_threshold * baseline_sd AS upper_bound,
        CASE WHEN value IS NULL OR baseline_n <> p.history_weeks THEN NULL
@@ -65,6 +68,22 @@ SELECT s.*,
             ELSE 'within_screening_threshold' END AS screening_status
 FROM scored s CROSS JOIN params p
 ORDER BY day;
+```
+
+## 判读与复验
+
+先看历史支持。超出边界时检查相邻日与同期基数。
+
+逐点验证历史早于目标且预期日期出现。分开看标准化分数与绝对差；恒定基线报差值、分数未定义。排查日历、分母、活动、口径与采集变化。
+
+## 后续分析
+
+[持续异常](persistent-anomaly.md)确定连续区间，[多维异常](multidimensional-anomaly.md)定位重要分组。
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","baseline":"历史基准","upper_bound":"上界","lower_bound":"下界"},"series":["value","baseline","upper_bound","lower_bound"]}
 ```
 
 ## 图表表达
@@ -96,15 +115,3 @@ ORDER BY day;
 }
 ```
 将选定目标日与用于该点基线的同星期历史用不同 `group` 画在同一尺度上。`rangeY` 使用该点的 `lower_bound` 与 `upper_bound`，`thresholdY` 标基线或实际界限，`thresholdX` 和 `point` 锚在真实日期和值。界限超出可见范围时在表或图注列出。逐日带状范围需要每期上下界；缺值与历史不足保留已知覆盖。
-
-## 解读
-
-逐点验证历史早于目标且预期日期出现。分开看标准化分数与绝对差；恒定基线报差值、分数未定义。排查日历、分母、活动、口径与采集变化。
-
-## 限制
-
-范围用于描述性筛查；误报概率需要模型与独立验证。新水平进入滚动历史后可能被基线吸收。
-
-## 后续分析
-
-[持续异常](persistent-anomaly.md)确定连续区间，[多维异常](multidimensional-anomaly.md)定位重要分组。

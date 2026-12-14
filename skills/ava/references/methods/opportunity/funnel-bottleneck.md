@@ -1,7 +1,5 @@
 # 漏斗瓶颈分析
 
-## 概述
-
 定位合格用户在哪个有序环节流失，并比较不同环节在相同假设改善下对最终结果的潜在贡献。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 构建成熟进入人群，逐级求最早合格事件、嵌套人数、损失和转化。单阶段增量限制在该步流失人数中，再乘实际下游完成率；最后一步下游为 1，其他环节假定下游转化固定。
+
+## 限制
+
+分支路径和下游构成变化需要新模型。
 
 ## SQL 模板
 
@@ -83,7 +85,9 @@ WITH funnel_events AS (
                  ELSE final_users * 1.0 / NULLIF(users, 0) END AS downstream_rate
   FROM compared
 )
-SELECT stage_order, stage,
+SELECT (p.cohort_status = 'mature' AND entry_users > 0 AND users BETWEEN 0 AND coalesce(previous_users, entry_users)
+             AND count(DISTINCT stage) OVER () = count(*) OVER ()) IS TRUE AS ok_cohort,
+       stage_order, stage,
        CASE WHEN p.cohort_status = 'mature' THEN users END AS users,
        CASE WHEN p.cohort_status = 'mature' THEN previous_users END AS previous_users,
        CASE WHEN p.cohort_status = 'mature' THEN entry_users END AS entry_users,
@@ -103,6 +107,22 @@ FROM downstream CROSS JOIN cohort p
 ORDER BY stage_order;
 ```
 
+## 判读与复验
+
+最大流失环节与最终增量最大的环节可能不同。用后续完成率复算。
+
+检查访问 ≥ 注册 ≥ 购买、人群唯一、数据完整及观察成熟；比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
+
+## 后续分析
+
+可按进入前的群体做[子群体发现](../segment/subgroup-discovery.md)，再结合[基准差距](benchmark-gap.md)和[机会情景](../scenario/opportunity-impact.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"人数"},"order":"stage_order"}
+```
+
 ## 图表表达
 
 ```gpt-vis
@@ -114,15 +134,3 @@ ORDER BY stage_order;
 }
 ```
 成熟且已核验时按 `stage_order` 用 `stage → category` 与 `users → value`，把 `lost_users` 写在旁边。环节率分母用上一阶段，总转化用 `entry_users`，首阶段或分母为零时环节率未定义。各情景 `scenario_additional_completions` 单列，明确下游假设。不成熟、无有效记录或零进入时用带 `coverage_status` 的表。
-
-## 解读
-
-检查访问 ≥ 注册 ≥ 购买、人群唯一、数据完整及观察成熟；比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
-
-## 限制
-
-分支路径和下游构成变化需要新模型。
-
-## 后续分析
-
-可按进入前的群体做[子群体发现](../segment/subgroup-discovery.md)，再结合[基准差距](benchmark-gap.md)和[机会情景](../scenario/opportunity-impact.md)。

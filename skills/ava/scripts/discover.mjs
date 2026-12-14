@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// Optional descriptive scan. Emit measured contrasts, not a score or a report.
+// Profile a schema or scan the complete, explicitly mapped comparison set.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { rows, requireValue, mix, sum } from './analyze.mjs';
+import { plan } from './plan.mjs';
+import { trajectoryViews } from './trajectories.mjs';
+import { rows, requireValue, mix, sum, seriesFacts } from './analyze.mjs';
 
 function quantile(xs, p) {
   const sorted = [...xs].sort((a, b) => a - b);
@@ -151,7 +153,165 @@ function readGrid(result, input) {
   return { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points };
 }
 
+// Preserve all distinct observations by default. Ordering is not a value judgment.
+function observations(candidates, input, meta) {
+  const { focus, limit } = input;
+  requireValue(!focus || (Array.isArray(focus) && focus.every((k) => typeof k === 'string')), 'focus must be an array');
+  requireValue(limit === undefined || (Number.isInteger(limit) && limit > 0 && limit <= 20), 'limit must be 1–20');
+  const subset = focus?.length ? candidates.filter((c) => focus.includes(c.kind)) : candidates;
+  const output = { ...meta, candidateCount: subset.length, candidates: subset.slice(0, limit) };
+  if (limit && subset.length > limit) output.omittedKinds = subset.slice(limit).map((c) => c.kind);
+  JSON.stringify(output, (_, v) => {
+    requireValue(
+      typeof v !== 'number' || (Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER),
+      'Unsafe result. Aggregate or rescale in SQL.'
+    );
+    return v;
+  });
+  return output;
+}
+
+function trajectoryScan(result, input) {
+  const { metrics, coverage } = trajectoryViews(result, input);
+  const candidates = [];
+  const best = (field, dir = 1) => {
+    if (metrics.some((m) => m[field] === null)) return;
+    const [a, b] = [...metrics].sort((x, y) => dir * (y[field] - x[field]));
+    if (b && a[field] !== b[field]) return a;
+  };
+  const winner = best('totalPct'),
+    recent = best('recentPct');
+  const duration = coverage.first.length === 10 ? 'recoveryDays' : 'recoverySteps';
+  const deepest = best('drawdownPct', -1),
+    longest = best(duration);
+  if (winner && recent && winner !== recent)
+    candidates.push({
+      kind: 'leader-shift',
+      longTerm: winner.entity,
+      recent: recent.entity,
+      previousLeaderRecentPct: winner.recentPct,
+      recentPct: recent.recentPct,
+    });
+  if (deepest && longest && deepest !== longest)
+    candidates.push({
+      kind: 'decline-recovery',
+      deepest: deepest.entity,
+      longest: longest.entity,
+      duration,
+      deepestDuration: deepest[duration],
+      longestDuration: longest[duration],
+    });
+  const missing = metrics.filter((m) => m.trough && !m.recovered).map((m) => m.entity);
+  if (missing.length) candidates.push({ kind: 'unrecovered', entities: missing, asOf: coverage.last });
+  const sorted = [...metrics].sort((a, b) => a.volatilityPct - b.volatilityPct);
+  const pairs = sorted.slice(1).map((b, i) => {
+    const a = sorted[i];
+    return {
+      a: a.entity,
+      b: b.entity,
+      volatilityGapPP: b.volatilityPct - a.volatilityPct,
+      changeGapPP: Math.abs(a.totalPct - b.totalPct),
+    };
+  });
+  const closest = strongest(pairs, (p) => -p.volatilityGapPP);
+  if (closest?.changeGapPP) candidates.push({ kind: 'closest-variation', ...closest });
+  if (winner) candidates.push({ kind: 'leader', group: winner.entity, value: winner.totalPct });
+  return observations(candidates, input, { metric: 'level changes', unit: '%', coverage, metrics });
+}
+
+// A wide count matrix is a projection of the same contingency table as long input.
+function matrixScan(result, input) {
+  const { group, measures } = input;
+  const data = rows(result);
+  requireValue(
+    group &&
+      Array.isArray(measures) &&
+      measures.length >= 2 &&
+      new Set([group, ...measures]).size === measures.length + 1 &&
+      measures.every((k) => typeof k === 'string' && k),
+    'Specify an ID and distinct count columns.'
+  );
+  requireValue(data.length * measures.length <= 1000000, 'Aggregate first.');
+  const cells = data.flatMap((r) => measures.map((key) => ({ id: r[group], kind: key, n: r[key] })));
+  requireValue(
+    cells.every((r) => Number.isSafeInteger(r.n) && r.n >= 0),
+    'Expected non-negative integer counts.'
+  );
+  const grid = readGrid({ data: cells }, { group: 'id', column: 'kind', value: 'n', mode: 'amount' });
+  const { groups, periods, get, expected, observed } = grid;
+  const totals = groups
+    .map((key) => ({ key, total: sum(periods.map((p) => get(p, key))) }))
+    .sort((a, b) => b.total - a.total);
+  const total = sum(totals.map((r) => r.total));
+  const candidates = [];
+  if (total) {
+    const columns = periods
+      .map((p) => ({ key: p, total: sum(groups.map((g) => get(p, g))) }))
+      .sort((a, b) => b.total - a.total);
+    const cutoff = input.top ?? 1;
+    requireValue(Number.isSafeInteger(cutoff) && cutoff > 0 && cutoff <= totals.length, 'Invalid top.');
+    const head = sum(totals.slice(0, cutoff).map((r) => r.total));
+    candidates.push({
+      kind: 'concentration',
+      total,
+      median: quantile(
+        totals.map((r) => r.total),
+        0.5
+      ),
+      head,
+      share: head / total,
+      cutoff,
+      tiedBoundary: totals[cutoff - 1].total === totals[cutoff]?.total,
+      leadingColumns: columns.slice(0, 3),
+    });
+    const extreme = strongest(
+      totals
+        .filter((r) => r.total > 0)
+        .map((r) => {
+          const diffs = columns.map((c) => ({
+            column: c.key,
+            actual: get(c.key, r.key),
+            overall: c.total / total,
+            share: get(c.key, r.key) / r.total,
+          }));
+          const distance = sum(diffs.map((d) => Math.abs(d.share - d.overall))) / 2;
+          return {
+            group: r.key,
+            count: r.total,
+            distance,
+            largest: strongest(diffs, (d) => Math.abs(d.share - d.overall)),
+          };
+        }),
+      (r) => r.distance
+    );
+    if (extreme?.distance > 1e-10) candidates.push({ kind: 'composition-gap', ...extreme });
+    const residual = largestResidual(grid);
+    if (residual) candidates.push({ kind: 'cross-cell', ...residual });
+  }
+  return observations(candidates, input, { metric: input.metric ?? 'count', coverage: { observed, expected } });
+}
+
+function largestResidual({ periods, groups, get, points }) {
+  const totals = groups.map((g) => sum(periods.map((t) => get(t, g))));
+  const all = sum(totals);
+  let item;
+  if (all > 0)
+    for (const { period: t, value: col } of points) {
+      groups.forEach((g, i) => {
+        const expectedCount = (totals[i] * col) / all;
+        if (expectedCount <= 0) return;
+        const actual = get(t, g),
+          residual = (actual - expectedCount) / Math.sqrt(expectedCount);
+        if (!item || Math.abs(residual) > Math.abs(item.residual))
+          item = { group: g, column: t, actual, expectedCount, residual };
+      });
+    }
+  if (item && Math.abs(item.residual) > 1e-10) return item;
+}
+
 export function scan(result, input) {
+  if (input.mode === 'matrix') return matrixScan(result, input);
+  if (input.mode === 'trajectories') return trajectoryScan(result, input);
   const { mode, period, group, numerator, value, column, compare, scenarios } = input;
   const rate = mode === 'rate';
   const { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points } = readGrid(
@@ -185,24 +345,8 @@ export function scan(result, input) {
     }
   } else if (column) {
     if (observed === expected) {
-      const totals = groups.map((g) => sum(periods.map((t) => get(t, g))));
-      const all = sum(totals);
-      const deviations = [];
-      if (all > 0)
-        for (const { period: t, value: col } of points)
-          groups.forEach((g, i) => {
-            const expectedCount = (totals[i] * col) / all;
-            if (expectedCount > 0)
-              deviations.push({
-                group: g,
-                column: t,
-                actual: get(t, g),
-                expectedCount,
-                residual: (get(t, g) - expectedCount) / Math.sqrt(expectedCount),
-              });
-          });
-      const item = strongest(deviations, (r) => Math.abs(r.residual));
-      if (item && Math.abs(item.residual) > 1e-10) add('cross-cell', item);
+      const item = largestResidual({ periods, groups, get, points });
+      if (item) add('cross-cell', item);
     }
   } else {
     if (group && period && first !== last && complete(first) && complete(last)) {
@@ -256,24 +400,75 @@ export function scan(result, input) {
     }
     if (period && periods.length > 1) {
       if (a !== null && b !== null && a !== b) add('level-change', { first, last, start: a, end: b, delta: b - a });
-      const steps = [];
-      for (let i = 1; i < points.length; i++) {
-        const from = points[i - 1],
-          to = points[i];
-        if (from.value !== null && to.value !== null && from.value !== to.value)
-          steps.push({ from: from.period, to: to.period, delta: to.value - from.value });
-      }
-      if (points.length > 2 && steps.length) {
-        const peak = strongest(steps, (r) => Math.abs(r.delta));
-        add('largest-step', { ...peak, ties: steps.filter((r) => Math.abs(r.delta) === Math.abs(peak.delta)).length });
+      const trend = (observations) =>
+        seriesFacts(observations.map(({ period: key, value }, index) => ({ key, index, value })));
+      if (group && mode === 'level') {
+        const moves = groups
+          .filter((g) => get(first, g) !== null && get(last, g) !== null)
+          .map((g) => ({ group: g, start: get(first, g), end: get(last, g), delta: get(last, g) - get(first, g) }));
+        const change = strongest(moves, (r) => Math.abs(r.delta));
+        if (change?.delta) add('group-trend', { first, last, ...change });
+      } else {
+        const { rows: timeline, highRate, highDelta } = trend(points);
+        const steps = timeline.filter((r) => r.delta !== null && r.delta !== 0);
+        if (points.length > 2 && steps.length) {
+          const peak = strongest(steps, (r) => Math.abs(r.delta));
+          add('largest-step', {
+            from: periods[peak.index - 1],
+            to: peak.key,
+            delta: peak.delta,
+            ties: steps.filter((r) => Math.abs(r.delta) === Math.abs(peak.delta)).length,
+          });
+          if (!rate && highRate && highRate.rate > 0)
+            add('growth-peak', {
+              from: periods[highRate.index - 1],
+              to: highRate.key,
+              rate: highRate.rate,
+              base: timeline[highRate.index - 1].value,
+              delta: highRate.delta,
+              highestGain: highDelta.delta,
+              gainPeriod: highDelta.key,
+              differsFromGain: highRate.delta !== highDelta.delta,
+              ties: timeline.filter((r) => r.rate === highRate.rate).length,
+            });
+          const n = input.window ?? Math.floor((periods.length - 1) / 2);
+          requireValue(
+            Number.isSafeInteger(n) && n >= 1 && n * 2 < periods.length,
+            'Need two non-overlapping change windows.'
+          );
+          const end = timeline.at(-1),
+            mid = timeline.at(-1 - n),
+            start = timeline.at(-1 - 2 * n);
+          if (
+            timeline.slice(-1 - 2 * n).every((r) => r.value !== null) &&
+            (end.value - mid.value) * (mid.value - start.value) < 0
+          )
+            add('window-reversal', {
+              from: start.key,
+              via: mid.key,
+              to: end.key,
+              before: mid.value - start.value,
+              after: end.value - mid.value,
+            });
+        }
       }
     }
     if (group && groups.length > 1 && complete(last)) {
       const ranked = sorted(last),
         top = ranked[0],
         bottom = ranked.at(-1);
-      if (top.value > ranked[1].value)
-        add('leader', { period: last, group: top.key, value: top.value, second: ranked[1].value });
+      if (top.value > ranked[1].value) {
+        const second = ranked[1];
+        const lead = { period: last, group: top.key, value: top.value, second: second.value };
+        if (rate) {
+          lead.support = { numerator: top.n, denominator: top.d };
+          lead.runnerUp = { group: second.key, numerator: second.n, denominator: second.d };
+          // One changed outcome in either group would erase this lead. This is not a significance test.
+          lead.sensitive = (top.n - 1) * second.d <= second.n * top.d || top.n * second.d <= (second.n + 1) * top.d;
+          if (lead.sensitive) lead.warning = '一条结果变化即可改变排名。保留分母，另行评估不确定性。';
+        }
+        add('leader', lead);
+      }
       if (top.value > bottom.value)
         add('group-gap', { period: last, high: top.value, low: bottom.value, range: top.value - bottom.value });
       if (mode === 'amount' && bottom.value >= 0 && b > 0 && top.value > b / 2)
@@ -303,35 +498,34 @@ export function scan(result, input) {
       if (info) add(period ? 'temporal-correlation' : 'association', info);
     }
   }
-  const focus = input.focus;
-  requireValue(
-    focus === undefined || (Array.isArray(focus) && focus.every((k) => typeof k === 'string')),
-    'focus must be an array'
-  );
-  const subset = focus?.length ? candidates.filter((c) => focus.includes(c.kind)) : candidates;
-  const output = {
+  return observations(candidates, input, {
     metric: input.metric ?? (rate ? numerator : value),
     unit: rate ? '%' : input.unit ?? '',
     coverage: { observed, expected },
-    candidateCount: subset.length,
-    candidates: subset.slice(0, 5),
-  };
-  JSON.stringify(output, (_, v) => {
-    requireValue(
-      typeof v !== 'number' || (Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER),
-      'Unsafe result. Aggregate or rescale in SQL.'
-    );
-    return v;
   });
-  return output;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [path, map, ...extra] = process.argv.slice(2);
   try {
-    requireValue(path && map && !extra.length, 'Usage: node discover.mjs result.json input.json');
+    const planning = path === 'profile' || path === 'plan';
+    requireValue(
+      path && map && extra.length <= (planning ? 2 : 0),
+      'Usage: discover.mjs profile schema.json [sample.json] | result.json input.json'
+    );
     const read = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
-    console.log(JSON.stringify(scan(await read(path), await read(map))));
+    if (planning) {
+      const schema = await read(map);
+      const samplePath = path === 'profile' ? extra[0] : extra[1];
+      if (path === 'profile') requireValue(extra.length <= 1, 'Expected one optional sample file.');
+      if (samplePath) {
+        requireValue(schema.models?.length === 1, 'Select one table before supplying sample rows.');
+        const sample = await read(samplePath);
+        requireValue(Array.isArray(sample.data) && sample.data.length, 'Expected nonempty sample data.');
+        schema.models[0].sampleRows = sample.data.slice(0, 100);
+      }
+      console.log(JSON.stringify(plan(schema)));
+    } else console.log(JSON.stringify(scan(await read(path), await read(map))));
   } catch (err) {
     console.error(err.message);
     process.exitCode = 1;

@@ -1,7 +1,5 @@
 # 显著变化分析
 
-## 概述
-
 用指标原单位衡量值得解释的变化，同时保留相对变化作参考。
 
 ## 适用场景
@@ -17,6 +15,10 @@
 ## 分析逻辑
 
 按总计和组别汇总两期。两期有效时算本期减基期，正基期才算相对变化。按绝对差排序并保留符号，原单位的阈值决定业务上的实质变化。缺期组保留以核查覆盖和进出。
+
+## 限制
+
+季节、缺期和定义变化会主导比较。此方法筛选业务量级，统计显著性需单独的推断设计。
 
 ## SQL 模板
 
@@ -49,7 +51,8 @@ WITH metric_facts AS (
   SELECT *, current_value - baseline_value AS absolute_change
   FROM paired
 )
-SELECT c.*,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount)) IS NOT TRUE) = 0 FROM scoped) AND baseline_rows + current_rows > 0 AND minimum_amount_change >= 0) IS TRUE AS ok_measure,
+       c.*,
        CASE WHEN baseline_value > 0 THEN absolute_change / baseline_value END AS relative_change,
        ABS(absolute_change) > 0 AND ABS(absolute_change) >= minimum_amount_change AS material_change_flag,
        CASE WHEN baseline_rows = 0 OR current_rows = 0 THEN 'missing_period'
@@ -58,6 +61,24 @@ SELECT c.*,
             ELSE 'comparable_after_coverage_check' END AS comparison_status
 FROM changes c CROSS JOIN params
 ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
+```
+
+## 判读与复验
+
+绝对变化和相对变化排序不同时，检查低基数、新增组和暴露差异。
+
+总计和未知分组分开。即使零或负基期使相对增幅难以解释，仍可报告绝对变化。观测零与覆盖为空需核实；能证实零活动时可继续算贡献或进出。
+
+## 后续分析
+
+- [持续趋势](sustained-trend.md)
+- [变化贡献](../contribution/change-contribution.md)
+- [结构效应](../contribution/structural-effect.md)
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["scope","segment","baseline_value","current_value","absolute_change","comparison_status"],"labels":{"scope":"范围","segment":"分组","baseline_value":"基期","current_value":"本期","absolute_change":"绝对变化","comparison_status":"比较条件"}}
 ```
 
 ## 图表表达
@@ -92,17 +113,3 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 ]
 ```
 摘要引用总体值及两期名称。条形用 `segment → category`、`absolute_change → value`，围绕零轴，以 `thresholdY` 标金额阈值。配套表按同序给百分比、支持量和分类，按确认的符号及阈值着色。示例可展示双阈值，SQL 的 `material_change_flag` 只检查金额；相对阈值需有业务依据，保留零／负基期、缺期和无法计算项。
-
-## 解读
-
-总计和未知分组分开。即使零或负基期使相对增幅难以解释，仍可报告绝对变化。观测零与覆盖为空需核实；能证实零活动时可继续算贡献或进出。
-
-## 限制
-
-季节、缺期和定义变化会主导比较。此方法筛选业务量级，统计显著性需单独的推断设计。
-
-## 后续分析
-
-- [持续趋势](sustained-trend.md)
-- [变化贡献](../contribution/change-contribution.md)
-- [结构效应](../contribution/structural-effect.md)

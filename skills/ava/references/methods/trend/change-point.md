@@ -1,7 +1,5 @@
 # 变化点分析
 
-## 概述
-
 扫描边界附近的平均水平变化，用于回顾性定位诊断窗口。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 对每个候选日比较前窗与从候选日开始的同长后窗均值，只给完整窗口评分，按绝对变化排序。相邻高分和重叠窗口视作候选区域。
+
+## 限制
+
+分数使用候选日之后的数据，适用于回顾判断。渐变、节日和口径变化也会给出同类信号。形式化推断需要额外假设和校准。
 
 ## SQL 模板
 
@@ -42,13 +44,30 @@ WITH daily_metric AS (
                          AND h.day < t.day + p.window_days * INTERVAL '1 day'
   GROUP BY t.day
 )
-SELECT w.*, CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN after_mean - before_mean END AS level_shift,
+SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+       w.*, CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN after_mean - before_mean END AS level_shift,
        CASE WHEN before_n = p.window_days AND after_n = p.window_days AND before_mean > 0
             THEN (after_mean - before_mean) / before_mean END AS relative_shift,
        CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN 'retrospective_candidate'
             ELSE 'incomplete_window' END AS status
 FROM windows w CROSS JOIN params p
 ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
+```
+
+## 判读与复验
+
+换前后窗口并排除单次冲击。若变点漂移，报告候选区间。
+
+检查原始路径，并用另一个合理窗长复核主边界。报告选取规则、适用窗口与前后水平。
+
+## 后续分析
+
+对照采集和业务事件，建立可比窗口，再做[持续趋势](sustained-trend.md)或[变化贡献](../contribution/change-contribution.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差"}}
 ```
 
 ## 图表表达
@@ -99,15 +118,3 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 }
 ```
 按 `candidate_day` 将日值按阶段分组；用 `thresholdX` 标边界、`rangeX` 标可见后窗，用 `path` 分别绘前后窗均值和实际适用范围。用 `point` 标有观测的边界或尖峰。示例的七天窗可在两条线交接处重复边界观测用于连线，SQL 均值按不交叠窗口计算。缺窗时画可用观测并说明覆盖。
-
-## 解读
-
-检查原始路径，并用另一个合理窗长复核主边界。报告选取规则、适用窗口与前后水平。
-
-## 限制
-
-分数使用候选日之后的数据，适用于回顾判断。渐变、节日和口径变化也会给出同类信号。形式化推断需要额外假设和校准。
-
-## 后续分析
-
-对照采集和业务事件，建立可比窗口，再做[持续趋势](sustained-trend.md)或[变化贡献](../contribution/change-contribution.md)。

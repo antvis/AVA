@@ -1,7 +1,5 @@
 # 分层关联分析
 
-## 概述
-
 对照总体与有业务意义分层内的数值关联，检查总体信号是否受群体构成影响。
 
 ## 适用场景
@@ -16,6 +14,10 @@
 ## 分析逻辑
 
 分别求分层和总体的支持数、方差与 Pearson 系数，显式范围字段区分总体和空层。
+
+## 限制
+
+范围变窄、样本稀疏和结果相关分层会影响解释，层内关系只适用于已观测范围。
 
 ## SQL 模板
 
@@ -35,13 +37,30 @@ WITH stratified_pairs AS (
          CORR(y, x) AS raw_r
   FROM stratified_pairs GROUP BY GROUPING SETS ((stratum), ())
 )
-SELECT s.scope, s.stratum, s.source_n, s.paired_n, source_n - paired_n AS excluded_pairs,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM stratified_pairs) AND paired_n <= source_n) IS TRUE AS ok_pairs,
+       s.scope, s.stratum, s.source_n, s.paired_n, source_n - paired_n AS excluded_pairs,
        CASE WHEN paired_n >= p.minimum_pairs AND sd_x > 0 AND sd_y > 0 THEN raw_r END AS pearson_r,
        CASE WHEN paired_n < p.minimum_pairs THEN 'insufficient_pairs'
             WHEN sd_x IS NULL OR sd_y IS NULL OR sd_x = 0 OR sd_y = 0 THEN 'constant_or_undefined'
             ELSE 'descriptive_association' END AS status
 FROM stats s CROSS JOIN params p
 ORDER BY scope, stratum NULLS LAST;
+```
+
+## 判读与复验
+
+整体关系在分层后消失时，核实组间差异及各层样本覆盖。
+
+分层与总体的源行、完整对和排除量对账。检查 x／y 在层间是否重叠，总体系数直接算。保留无配对层，解释前说明选择层的原因。
+
+## 后续分析
+
+涉及二元比较时，先读[辛普森悖论](simpsons-paradox.md)。检查关系形状前，先读[非线性关联](nonlinear-association.md)。
+
+## 报告映射
+
+```ava-view
+{"type":"table","columns":["scope","stratum","paired_n","excluded_pairs","pearson_r","status"],"labels":{"scope":"范围","stratum":"分层","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态"}}
 ```
 
 ## 图表表达
@@ -282,15 +301,3 @@ ORDER BY scope, stratum NULLS LAST;
 ]
 ```
 同范围取完整散点和层键。各分面保留同一总体观测设定共同轴，通过 `highlight` 与 `dimOpacity: 0` 隔离各层。总体按真实层分组。点浅色无描边，各图轴单位和范围相同。系数与样本数来自全量查询，缺支持时省略系数。该配置展示观察点。
-
-## 解读
-
-分层与总体的源行、完整对和排除量对账。检查 x／y 在层间是否重叠，总体系数直接算。保留无配对层，解释前说明选择层的原因。
-
-## 限制
-
-范围变窄、样本稀疏和结果相关分层会影响解释，层内关系只适用于已观测范围。
-
-## 后续分析
-
-涉及二元比较时，先读[辛普森悖论](simpsons-paradox.md)。检查关系形状前，先读[非线性关联](nonlinear-association.md)。

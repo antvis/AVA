@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Small query-result operators. No model, database or session is needed after the query.
+import { evaluate } from './assertions.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,14 +46,31 @@ function bind(template, lookup) {
   });
 }
 
-export function answer(result, template) {
-  const row = one(result);
+export function answer(result, template, { rowIndex, assert, decimals } = {}) {
+  const data = rows(result);
+  if (rowIndex === undefined)
+    requireValue(data.length === 1, 'Expected exactly one row. Choose rowIndex for a comparison set.');
+  const i = rowIndex ?? 0;
+  requireValue(Number.isSafeInteger(i) && i >= 0 && i < data.length, 'Choose a valid rowIndex.');
   requireValue(
-    Object.keys(row).some((key) => key.startsWith('ok_')),
+    data.every((row) => Object.keys(row).some((key) => key.startsWith('ok_'))),
     'Supply a Boolean ok_* check from the source.'
   );
+  const row = evaluate(data, i, template, assert);
   requireValue(/\{\{[a-z]/i.test(template), 'Reference at least one field in the answer.');
-  return bind(template, (key) => (Object.hasOwn(row, key) ? row[key] : undefined));
+  requireValue(
+    decimals === undefined || (Number.isInteger(decimals) && decimals >= 0 && decimals <= 10),
+    'Invalid decimals.'
+  );
+  return bind(template, (key) => {
+    const value = Object.hasOwn(row, key) ? row[key] : undefined;
+    return decimals !== undefined &&
+      Number.isFinite(value) &&
+      !Number.isInteger(value) &&
+      Math.abs(value) <= Number.MAX_SAFE_INTEGER
+      ? value.toFixed(decimals)
+      : value;
+  });
 }
 
 function groups(result) {
