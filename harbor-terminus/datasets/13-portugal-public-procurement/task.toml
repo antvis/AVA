@@ -1,0 +1,13 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/13-portugal-public-procurement"
+description = "葡萄牙公共工程招标竞争与合同价格"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

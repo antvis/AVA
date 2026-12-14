@@ -1,0 +1,13 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/14-us-area-crime"
+description = "匿名地区的犯罪事件分布与构成"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

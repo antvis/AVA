@@ -1,11 +1,11 @@
 schema_version = "1.4"
+artifacts = ["/app/render-check.json"]
 
 [task]
 name = "harbor-terminus-research-cases/06-hiring-callback-disparities"
 description = "招聘回邀差异与复测优先级"
 
 [agent]
-timeout_sec = 720.0
 
 [environment]
 workdir = "/app"

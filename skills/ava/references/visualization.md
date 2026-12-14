@@ -6,18 +6,18 @@
 
 AVA 报告采用浅色主题，白底、深色文字，网格和参考线用中性色。离散类别或比较期间用 ColorBrewer Set2，按图例顺序设置 `style.palette`，同一实体跨图用同色。顺序量和正负值按其含义选色。
 
-以下 HTML 用于报告内嵌。单图交付见[实际预览](#实际预览)。
+HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ container })` 创建实例，把 `type`（如 `column`、`line`、`bar`）和数据传给 `.render(config)`。多系列折线的文字标注用 `{ time, group }` 唯一定位一条数据，标注正文写在 `label`。如需在锚点中加入数值，使用该数据行的原值，展示时再舍入。
 
 ```html
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>每日订单量</title>
+<title>各渠道每日订单量</title>
 <body style="margin:16px; background:#fff; color:#222; font:16px system-ui">
   <figure style="margin:0">
-    <figcaption id="chart-title">每日订单量</figcaption>
-    <p id="chart-note">周二完成 12 单，超过 10 单目标。</p>
+    <figcaption id="chart-title">各渠道每日订单量</figcaption>
+    <p id="chart-note">周二线上渠道达到 12 单，超过 10 单目标。</p>
     <div id="chart" style="height:240px" aria-labelledby="chart-title" aria-describedby="chart-note"></div>
   </figure>
 
@@ -27,8 +27,16 @@ AVA 报告采用浅色主题，白底、深色文字，网格和参考线用中�
       type: "line",
       theme: "light",
       axisYTitle: "订单量（单）",
-      data: [{ time: "周一", value: 8 }, { time: "周二", value: 12 }],
-      annotations: [{ type: "thresholdY", threshold: 10, label: "目标 10 单" }],
+      data: [
+        { time: "周一", group: "线上", value: 8 },
+        { time: "周一", group: "门店", value: 6 },
+        { time: "周二", group: "线上", value: 12 },
+        { time: "周二", group: "门店", value: 9 }
+      ],
+      annotations: [
+        { type: "thresholdY", threshold: 10, label: "目标 10 单" },
+        { type: "text", data: { time: "周二", group: "线上" }, label: "线上 12 单" }
+      ],
       style: {
         palette: ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494", "#B3B3B3"]
       }
@@ -148,4 +156,4 @@ AVA 报告采用浅色主题，白底、深色文字，网格和参考线用中�
 ava viz --spec @chart.json --output chart.html
 ```
 
-输出用新路径。打开 HTML，在桌面和窄屏确认图已渲染，且标题、说明、单位和关键标注可读。
+输出用新路径。用浏览器打开最终 HTML，逐张确认图表实际绘制，检查脚本和资源加载错误。在桌面和窄屏核对标题、说明、单位和关键标注。修正后重新打开成品复核。
