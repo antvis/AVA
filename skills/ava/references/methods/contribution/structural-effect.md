@@ -28,6 +28,8 @@ WITH rate_facts AS (
   FROM {{source_relation}}
 ), grouped AS (
   SELECT segment,
+         COUNT(*) FILTER (WHERE successes IS NULL OR eligible IS NULL
+                          OR successes < 0 OR eligible < successes) AS invalid_rows,
          SUM(CASE WHEN period = 'baseline' THEN successes ELSE 0 END) AS n0,
          SUM(CASE WHEN period = 'baseline' THEN eligible ELSE 0 END) AS d0,
          SUM(CASE WHEN period = 'current' THEN successes ELSE 0 END) AS n1,
@@ -36,12 +38,13 @@ WITH rate_facts AS (
   WHERE period IN ('baseline', 'current')
   GROUP BY segment
 ), rates AS (
-  SELECT *, n0 / NULLIF(d0, 0) AS r0, n1 / NULLIF(d1, 0) AS r1,
+  SELECT *, CASE WHEN invalid_rows = 0 THEN n0 / NULLIF(d0, 0) END AS r0,
+         CASE WHEN invalid_rows = 0 THEN n1 / NULLIF(d1, 0) END AS r1,
          d0 / NULLIF(SUM(d0) OVER (), 0) AS w0,
          d1 / NULLIF(SUM(d1) OVER (), 0) AS w1,
-         SUM(CASE WHEN d0 <= 0 OR d1 <= 0 THEN 1 ELSE 0 END) OVER () AS unsupported_segments,
-         SUM(n0) OVER () / NULLIF(SUM(d0) OVER (), 0) AS baseline_overall_rate,
-         SUM(n1) OVER () / NULLIF(SUM(d1) OVER (), 0) AS current_overall_rate
+         SUM(CASE WHEN invalid_rows > 0 OR d0 <= 0 OR d1 <= 0 THEN 1 ELSE 0 END) OVER () AS unsupported_segments,
+         CASE WHEN SUM(invalid_rows) OVER () = 0 THEN SUM(n0) OVER () / NULLIF(SUM(d0) OVER (), 0) END AS baseline_overall_rate,
+         CASE WHEN SUM(invalid_rows) OVER () = 0 THEN SUM(n1) OVER () / NULLIF(SUM(d1) OVER (), 0) END AS current_overall_rate
   FROM grouped
 ), effects AS (
   SELECT *, CASE WHEN unsupported_segments = 0 THEN (w0 + w1) / 2.0 * (r1 - r0) END AS within_effect,
@@ -79,8 +82,8 @@ ORDER BY segment NULLS LAST;
 
 ## 限制
 
-分组方式会改变分配。限制到共同人群时说明覆盖和对局结论的影响。
+分组方式会改变分配。限制到共同人群时说明覆盖和对总体结论的影响。
 
 ## 后续分析
 
-分别找影响组内项和结构项的分组。必要时查[辛普森悖论](references/methods/association/simpsons-paradox.md)与[新增、流失和存续](references/methods/contribution/entry-exit-decomposition.md)。
+分别找影响组内项和结构项的分组。必要时查[辛普森悖论](../association/simpsons-paradox.md)与[新增、流失和存续](entry-exit-decomposition.md)。

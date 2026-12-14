@@ -15,7 +15,7 @@
 
 ## 分析逻辑
 
-在格子都有两侧数值时计算每事件的带符号净差、正缺口和超出量。两侧覆盖独立检查，双边对照不足时仍可报告有覆盖的一侧。
+在格子都有两侧数值时计算每事件的带符号净差、正缺口和超出量。先用日期与分组生成预期网格，再左联两侧。observed_net_gap 仅统计已配对格，net_gap 要求全覆盖。重复或无标识的格子需先排查。
 
 ## SQL 模板
 
@@ -26,7 +26,7 @@ WITH episode_cells AS (
          {{expected}} AS expected
   FROM {{source_relation}}
 ), grouped AS (
-  SELECT episode_id, COUNT(*) AS cells, COUNT(observed) AS observed_cells, COUNT(expected) AS expected_cells,
+  SELECT episode_id, COUNT(*) AS cells, COUNT(DISTINCT cell_id) AS unique_cells, COUNT(observed) AS observed_cells, COUNT(expected) AS expected_cells,
          COUNT(*) FILTER (WHERE observed IS NULL OR expected IS NULL) AS missing_cells,
          SUM(observed) AS observed_total, SUM(expected) AS expected_total,
          SUM(observed - expected) AS raw_gap,
@@ -35,11 +35,13 @@ WITH episode_cells AS (
   FROM episode_cells GROUP BY episode_id
 )
 SELECT episode_id, cells, observed_cells, expected_cells, missing_cells,
-       CASE WHEN observed_cells = cells THEN observed_total END AS observed_total,
-       CASE WHEN expected_cells = cells THEN expected_total END AS expected_total,
-       CASE WHEN missing_cells = 0 THEN raw_gap END AS net_gap,
-       CASE WHEN missing_cells = 0 THEN raw_shortfall END AS baseline_shortfall,
-       CASE WHEN missing_cells = 0 THEN raw_excess END AS baseline_excess
+       unique_cells = cells AS ok_unique, cells - missing_cells AS matched_cells,
+       CASE WHEN unique_cells = cells THEN raw_gap END AS observed_net_gap,
+       CASE WHEN unique_cells = cells AND observed_cells = cells THEN observed_total END AS observed_total,
+       CASE WHEN unique_cells = cells AND expected_cells = cells THEN expected_total END AS expected_total,
+       CASE WHEN unique_cells = cells AND missing_cells = 0 THEN raw_gap END AS net_gap,
+       CASE WHEN unique_cells = cells AND missing_cells = 0 THEN raw_shortfall END AS baseline_shortfall,
+       CASE WHEN unique_cells = cells AND missing_cells = 0 THEN raw_excess END AS baseline_excess
 FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 ```
 
@@ -69,4 +71,4 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 
 ## 后续分析
 
-用[动态基线](references/methods/anomaly/dynamic-baseline.md)复查历史，或用[基准差距](references/methods/opportunity/benchmark-gap.md)确定后续对照。
+用[动态基线](dynamic-baseline.md)复查历史，或用[基准差距](../opportunity/benchmark-gap.md)确定后续对照。

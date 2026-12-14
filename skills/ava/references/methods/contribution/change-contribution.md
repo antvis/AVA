@@ -36,19 +36,22 @@ WITH metric_facts AS (
      OR (f.event_date >= p.current_start AND f.event_date < p.current_end)
 ), by_segment AS (
   SELECT segment,
-         SUM(CASE WHEN period = 'baseline' THEN amount ELSE 0 END) AS baseline_value,
-         SUM(CASE WHEN period = 'current' THEN amount ELSE 0 END) AS current_value
+         SUM(amount) FILTER (WHERE period = 'baseline') AS baseline_value,
+         SUM(amount) FILTER (WHERE period = 'current') AS current_value,
+         COUNT(amount) = COUNT(*) AND COUNT(DISTINCT period) = 2 AS supported
   FROM scoped
   GROUP BY segment
 ), changes AS (
-  SELECT *, current_value - baseline_value AS delta FROM by_segment
+  SELECT *, CASE WHEN supported THEN current_value - baseline_value END AS delta,
+         BOOL_AND(supported) OVER () AS complete
+  FROM by_segment
 ), totals AS (
-  SELECT *, SUM(baseline_value) OVER () AS baseline_total,
-         SUM(current_value) OVER () AS current_total,
-         SUM(delta) OVER () AS net_change,
-         SUM(ABS(delta)) OVER () AS absolute_movement,
-         SUM(GREATEST(delta, 0)) OVER () AS gross_gains,
-         SUM(GREATEST(-delta, 0)) OVER () AS gross_losses
+  SELECT *, CASE WHEN complete THEN SUM(baseline_value) OVER () END AS baseline_total,
+         CASE WHEN complete THEN SUM(current_value) OVER () END AS current_total,
+         CASE WHEN complete THEN SUM(delta) OVER () END AS net_change,
+         CASE WHEN complete THEN SUM(ABS(delta)) OVER () END AS absolute_movement,
+         CASE WHEN complete THEN SUM(GREATEST(delta, 0)) OVER () END AS gross_gains,
+         CASE WHEN complete THEN SUM(GREATEST(-delta, 0)) OVER () END AS gross_losses
   FROM changes
 )
 SELECT *, delta / NULLIF(net_change, 0) AS net_contribution_share,
@@ -79,7 +82,7 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 ## 解读
 
-截取排名前先验证 `SUM(delta) = current_total - baseline_total`，空结果不足以认定为零。净贡献可以为负或超过 100%；净变化小则展示总增、总减和绝对变动占比。绝对变动占比讲量级、`loss_share` 只讲下降额。不同分区各自与总量对账。
+两期窗口须非空且不重叠。先查 supported 与 complete。缺任何一侧或有空值时停止整体分解，只有确认的业务零才可在上游补齐。单独对原始总体求两期合计，不能仅用分组窗口合计自证。截取排名前先验证 `SUM(delta) = current_total - baseline_total`，空结果不足以认定为零。净贡献可以为负或超过 100%；净变化小则展示总增、总减和绝对变动占比。绝对变动占比讲量级、`loss_share` 只讲下降额。不同分区各自与总量对账。
 
 ## 限制
 
@@ -87,6 +90,6 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 ## 后续分析
 
-- [递归下钻](references/methods/contribution/recursive-drilldown.md)
-- [因素拆解](references/methods/contribution/factor-decomposition.md)
-- [结构效应](references/methods/contribution/structural-effect.md)
+- [递归下钻](recursive-drilldown.md)
+- [因素拆解](factor-decomposition.md)
+- [结构效应](structural-effect.md)

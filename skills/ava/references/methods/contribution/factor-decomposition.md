@@ -90,4 +90,4 @@ FROM effects;
 
 ## 后续分析
 
-[递归下钻](references/methods/contribution/recursive-drilldown.md)查看产品或渠道；分析比率的权重变化前，先读[结构效应](references/methods/contribution/structural-effect.md)。
+[递归下钻](recursive-drilldown.md)查看产品或渠道；分析比率的权重变化前，先读[结构效应](structural-effect.md)。

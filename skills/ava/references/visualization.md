@@ -1,12 +1,12 @@
 # 图表表达
 
-先确定读者需要看清的关系。正式报告中，每张主图对应一条已核实的发现。复杂分析可查[对应方法](references/analysis.md#分析方法)的图表示例。下表以 AVA 使用的 GPT-Vis 1.4.1 为基准，使用已安装的 CLI 生成 HTML 时确认实际挂载版本。
+先确定读者需要看清的关系。正式报告中，每张主图对应一条已核实的发现。复杂分析可查[对应方法](analysis.md#分析方法)的图表示例。下表以 AVA 使用的 GPT-Vis 1.4.1 为基准，使用已安装的 CLI 生成 HTML 时确认实际挂载版本。
 
 ## 默认图表样式
 
 AVA 报告采用浅色主题，白底、深色文字，网格和参考线用中性色。离散类别或比较期间用 ColorBrewer Set2，按图例顺序设置 `style.palette`，同一实体跨图用同色。顺序量和正负值按其含义选色。
 
-HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ container })` 创建实例，把 `type`（如 `column`、`line`、`bar`）和数据传给 `.render(config)`。多系列折线的文字标注用 `{ time, group }` 唯一定位一条数据，标注正文写在 `label`。如需在锚点中加入数值，使用该数据行的原值，展示时再舍入。
+HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ container })` 创建实例，把 `type`（如 `column`、`line`、`bar`）和数据传给 `.render(config)`。多系列折线的文字标注用 `{ time, group }` 唯一定位一条数据，标注正文写在 `label`。如需在锚点中加入数值，使用该数据行的原值，展示时再舍入。锚点无法唯一定位时，将说明放在图旁。
 
 ```html
 <!doctype html>
@@ -48,7 +48,7 @@ HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ c
 
 ## 问题与视觉表达
 
-按要展示的关系查表。AVA 的配置格式为 `{ "chartType": "…", "config": {…} }`，`summary` 的 `config` 为文本。表中字段默认指 `config.data` 每行的字段，度量传数值。柱形图和条形图的 `group: true` 与 `stack: true` 二选一。图内标注按图型能力写入 `config.annotations`，分组或堆叠图的单点标注用 `data: { category, group }` 定位到一条记录。直接或专用渲染见[绘图要求](#绘图要求)。
+按要展示的关系查表。时间序列先按时间排序。AVA 的配置格式为 `{ "chartType": "…", "config": {…} }`，`summary` 的 `config` 为文本。表中字段默认指 `config.data` 每行的字段，度量传数值。柱形图和条形图的 `group: true` 与 `stack: true` 二选一。图内标注按图型能力写入 `config.annotations`，分组或堆叠图的单点标注用 `data: { category, group }` 定位到一条记录。直接或专用渲染见[绘图要求](#绘图要求)。
 
 ### 趋势与时序
 
@@ -98,7 +98,7 @@ HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ c
 | **环形图**。`pie`。`category`、非负原始数值 `value`，设置 `innerRadius: 0.6`。精确比较接近的份额时用条形图。 | 用原生百分比标签或 `highlight` 指出核心份额，总量写入说明。 |
 | **矩形树图**。`treemap`。`name`、非负 `value`、可选嵌套 `children`。核对父子层级和汇总口径。 | 标父层名称，给重点子块标数值或占父层的比例。 |
 | **旭日图**。专用渲染。层级节点、父子关系、非负值 | 突出选定路径，标出父子类别，以及子类占父层或整体的份额。 |
-| **帕累托图**。`dual-axes`。按量降序的柱系列，同序的累计份额线系列。 | 图注注明完整分母和首个达标排名。需要图内阈值线时，可用[帕累托方法示例](references/methods/distribution/pareto.md#图表表达)的 `column` 加累计 `path`。 |
+| **帕累托图**。`dual-axes`。按量降序的柱系列，同序的累计份额线系列。 | 图注注明完整分母和首个达标排名。需要图内阈值线时，可用[帕累托方法示例](methods/distribution/pareto.md#图表表达)的 `column` 加累计 `path`。 |
 
 ### 分布与分群
 
@@ -152,8 +152,14 @@ HTML 报告共用一次 GPT-Vis UMD 脚本。每张图用 `new GPTVis.GPTVis({ c
 
 ## 实际预览
 
+将以下单图配置保存为 `chart.json`，校验后可输出 HTML。
+
+```json
+{"chartType":"line","config":{"axisYTitle":"订单量（单）","data":[{"time":"周一","value":8},{"time":"周二","value":12}],"annotations":[{"type":"thresholdY","threshold":10,"label":"目标 10 单"},{"type":"text","data":{"time":"周二","value":12},"label":"超过目标 2 单"}]}}
+```
+
 ```sh
 ava viz --spec @chart.json --output chart.html
 ```
 
-输出用新路径。用浏览器打开最终 HTML，逐张确认图表实际绘制，检查脚本和资源加载错误。在桌面和窄屏核对标题、说明、单位和关键标注。修正后重新打开成品复核。
+仅校验配置时省略 `--output`。输出用新路径。用浏览器打开最终 HTML，逐张确认图表实际绘制，检查脚本和资源加载错误。在桌面和窄屏核对标题、说明、单位和关键标注。同时检查色标和标注遮挡。修正后重新打开成品复核。

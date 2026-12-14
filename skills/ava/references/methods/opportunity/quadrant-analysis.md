@@ -128,4 +128,4 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 
 ## 后续分析
 
-结合[基准差距](references/methods/opportunity/benchmark-gap.md)、[投入产出](references/methods/opportunity/input-output-efficiency.md)和[机会情景](references/methods/scenario/opportunity-impact.md)。
+结合[基准差距](benchmark-gap.md)、[投入产出](input-output-efficiency.md)和[机会情景](../scenario/opportunity-impact.md)。

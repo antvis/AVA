@@ -11,6 +11,10 @@ ava source @source.json > session.json
 
 `@file` 或标准输入 `-` 读取配置，直接传 `.json` 路径会按数据加载。配置与 `--type` 分开使用。相对路径基于当前目录，同一次调用列出的多个来源可在同一会话分析。
 
+## 查询边界
+
+CLI 查询默认最多返回 200 行或 1 MiB。优先在源端聚合。确需完整序列时查看 `ava query --help` 调整上限，复核截断和覆盖。大表先过滤分区。ClickHouse 查询省略 FORMAT、SETTINGS 和 INTO OUTFILE。Snowflake 按字段列表保留标识符大小写，使用只读 SQL，避开 SYSTEM$ 函数、存储过程与动态 IDENTIFIER。
+
 ## 文件和内联数据
 
 扩展名识别失败时显式用 `--type`。
@@ -59,9 +63,9 @@ Excel 可选择工作表和含端点的 A1 范围，`header` 默认为 `true`：
 
 | `type` | `options` 中的连接项 | 说明 |
 | --- | --- | --- |
-| `mysql` | `host`、`database`、`user`、`password` | 可指定 `port` 与 [SSH](references/sources.md#ssh-转发) |
-| `seekdb` | `host`、`database`、`user`、`password` | MySQL 协议，默认 2881，可选 [SSH](references/sources.md#ssh-转发)。DuckDB 在本地过滤 `ENUM` 标签。 |
-| `postgresql` | `host`、`database`、`user`、`password`、`schema`（默认 `public`） | 可指定 `port` 与 [SSH](references/sources.md#ssh-转发) |
+| `mysql` | `host`、`database`、`user`、`password` | 可指定 `port` 与 [SSH](sources.md#ssh-转发) |
+| `seekdb` | `host`、`database`、`user`、`password` | MySQL 协议，默认 2881，可选 [SSH](sources.md#ssh-转发)。DuckDB 在本地过滤 `ENUM` 标签。 |
+| `postgresql` | `host`、`database`、`user`、`password`、`schema`（默认 `public`） | 可指定 `port` 与 [SSH](sources.md#ssh-转发) |
 | `mongodb` | `connection`、`database` | 与 URI 库名一致，每个集合映成一张表，抽样推断可能漏少见字段。 |
 | `clickhouse` | `url`、`database`、`username`、`password` | HTTP(S)，版本 ≥23.10 |
 | `sqlserver` | `host`、`database`、`user`、`password` | SQL 鉴权和已验证 TLS，需要 `SELECT` 与 `VIEW DEFINITION` |

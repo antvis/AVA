@@ -293,4 +293,4 @@ ORDER BY scope, stratum NULLS LAST;
 
 ## 后续分析
 
-涉及二元比较时，先读[辛普森悖论](references/methods/association/simpsons-paradox.md)。检查关系形状前，先读[非线性关联](references/methods/association/nonlinear-association.md)。
+涉及二元比较时，先读[辛普森悖论](simpsons-paradox.md)。检查关系形状前，先读[非线性关联](nonlinear-association.md)。

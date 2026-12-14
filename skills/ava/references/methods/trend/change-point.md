@@ -110,4 +110,4 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 
 ## 后续分析
 
-对照采集和业务事件，建立可比窗口，再做[持续趋势](references/methods/trend/sustained-trend.md)或[变化贡献](references/methods/contribution/change-contribution.md)。
+对照采集和业务事件，建立可比窗口，再做[持续趋势](sustained-trend.md)或[变化贡献](../contribution/change-contribution.md)。
