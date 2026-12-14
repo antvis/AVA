@@ -9,7 +9,7 @@
 ## 数据要求
 
 - `funnel_events(user_id VARCHAR, event_name VARCHAR, event_at TIMESTAMP)`，选用已确认时间和事件定义。
-- 示范访问 → 注册 → 购买，首次访问在左闭右开进入窗，每人有七天跟踪。`complete_before` 须覆盖所有人的跟踪。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
+- 示范访问 → 注册 → 购买，按左闭右开进入窗内首次访问入组，每人有七天跟踪。`complete_before` 须覆盖所有人的跟踪。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
 - 确认按用户且允许跨会话的定义、等待上限、环节和资格。假定改进的转化绝对量在 0–1 内。
 
 ## 分析逻辑
@@ -86,6 +86,7 @@ WITH funnel_events AS (
   FROM compared
 )
 SELECT (p.cohort_status = 'mature' AND entry_users > 0 AND users BETWEEN 0 AND coalesce(previous_users, entry_users)
+             AND p.step_improvement BETWEEN 0 AND 1
              AND count(DISTINCT stage) OVER () = count(*) OVER ()) IS TRUE AS ok_cohort,
        stage_order, stage,
        CASE WHEN p.cohort_status = 'mature' THEN users END AS users,
@@ -109,7 +110,7 @@ ORDER BY stage_order;
 
 ## 判读与复验
 
-最大流失环节与最终增量最大的环节可能不同。用后续完成率复算。
+采用历史完成率时，检查新增人群能否达到同等水平。将其调低后复算，若最优阶段变化，先通过小规模实验估计下游完成率。
 
 检查访问 ≥ 注册 ≥ 购买、人群唯一、数据完整及观察成熟；比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
 
@@ -120,7 +121,7 @@ ORDER BY stage_order;
 ## 报告映射
 
 ```ava-view
-{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"人数"},"order":"stage_order"}
+{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"人数","step_conversion":"本步转化率（%）","overall_conversion":"累计转化率（%）","downstream_rate":"后续完成率（%）"},"order":"stage_order","scale100":["step_conversion","overall_conversion","downstream_rate"]}
 ```
 
 ## 图表表达

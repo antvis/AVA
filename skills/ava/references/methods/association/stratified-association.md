@@ -37,7 +37,9 @@ WITH stratified_pairs AS (
          CORR(y, x) AS raw_r
   FROM stratified_pairs GROUP BY GROUPING SETS ((stratum), ())
 )
-SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM stratified_pairs) AND paired_n <= source_n) IS TRUE AS ok_pairs,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM stratified_pairs) AND p.minimum_pairs >= 3 AND paired_n <= source_n) IS TRUE AS ok_pairs,
+       CASE WHEN s.scope = 'overall' THEN '总体' WHEN s.stratum IS NULL THEN '未分层'
+            ELSE '分层 ' || CAST(s.stratum AS VARCHAR) END AS member,
        s.scope, s.stratum, s.source_n, s.paired_n, source_n - paired_n AS excluded_pairs,
        CASE WHEN paired_n >= p.minimum_pairs AND sd_x > 0 AND sd_y > 0 THEN raw_r END AS pearson_r,
        CASE WHEN paired_n < p.minimum_pairs THEN 'insufficient_pairs'
@@ -55,7 +57,7 @@ ORDER BY scope, stratum NULLS LAST;
 
 ## 后续分析
 
-涉及二元比较时，先读[辛普森悖论](simpsons-paradox.md)。检查关系形状前，先读[非线性关联](nonlinear-association.md)。
+若层内与总体符号相反，先用 detail-sql 比较各层 x 的重叠范围。层间没有共同支持时不外推。对两组率差做[辛普森悖论](simpsons-paradox.md)检查，层内有明显弯曲时用[非线性关联](nonlinear-association.md)。
 
 ## 报告映射
 
@@ -301,3 +303,28 @@ ORDER BY scope, stratum NULLS LAST;
 ]
 ```
 同范围取完整散点和层键。各分面保留同一总体观测设定共同轴，通过 `highlight` 与 `dimOpacity: 0` 隔离各层。总体按真实层分组。点浅色无描边，各图轴单位和范围相同。系数与样本数来自全量查询，缺支持时省略系数。该配置展示观察点。
+
+## 分层散点视图
+
+与汇总使用相同样本和层键。逐层对照 paired_n，缺失配对留在汇总表。空层标签和实际层名用不同前缀，避免把未知并入已有层。不输出实体标识。同坐标可能重合，样本量以表为准。
+
+```detail-sql
+WITH pairs AS (
+  SELECT {{entity_id}} AS entity_id, {{stratum}} AS stratum, {{x}} AS x, {{y}} AS y
+  FROM {{source_relation}}
+), coverage AS (
+  SELECT count(*) = count(DISTINCT entity_id) AS unique_subjects,
+         count(*) FILTER (WHERE x IS NOT NULL AND y IS NOT NULL) AS paired_n
+  FROM pairs
+)
+SELECT (unique_subjects AND {{minimum_pairs}} >= 3 AND count(*) OVER () = paired_n) IS TRUE AS ok_pairs,
+       CASE WHEN stratum IS NULL THEN '未分层' ELSE '分层 ' || CAST(stratum AS VARCHAR) END AS layer,
+       x, y, count(*) OVER (PARTITION BY stratum) AS layer_n
+FROM pairs CROSS JOIN coverage
+WHERE x IS NOT NULL AND y IS NOT NULL
+ORDER BY layer, x, y;
+```
+
+```detail-view
+{"type":"scatter","x":"x","y":"y","group":"layer","labels":{"x":"解释变量","y":"结果变量","layer":"分层","layer_n":"层内配对数"}}
+```

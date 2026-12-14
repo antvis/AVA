@@ -47,7 +47,9 @@ WITH anomaly_daily AS (
          COUNT(*) AS flagged_days, SUM(value - baseline) AS total_gap, AVG(value - baseline) AS mean_daily_gap
   FROM runs WHERE flagged GROUP BY run_id, direction
 )
-SELECT ((SELECT count(*) = count(DISTINCT day) FROM anomaly_daily) AND flagged_days = date_diff('day', start_day, end_day) + 1) IS TRUE AS ok_continuous_days,
+SELECT ((SELECT count(*) = count(DISTINCT day) FROM anomaly_daily)
+          AND p.minimum_run > 0 AND p.minimum_run = floor(p.minimum_run)
+          AND flagged_days = date_diff('day', start_day, end_day) + 1) IS TRUE AS ok_continuous_days,
        e.* FROM episodes e CROSS JOIN params p
 WHERE flagged_days >= p.minimum_run
 ORDER BY flagged_days DESC, start_day;
@@ -61,7 +63,7 @@ ORDER BY flagged_days DESC, start_day;
 
 ## 后续分析
 
-结合[多维异常](multidimensional-anomaly.md)与[异常影响量](anomaly-impact.md)。
+总偏差集中在短时冲击时，单列该日并重算其余区间。跨日持续时保留 start_day 和 end_day 两端，按[多维异常](multidimensional-anomaly.md)检查分组，再用[异常影响量](anomaly-impact.md)量化缺口。无合格事件时用 detail-sql 查历史与采集支持，不把空结果当作无风险。
 
 ## 报告映射
 
@@ -154,3 +156,29 @@ ORDER BY flagged_days DESC, start_day;
 }
 ```
 用同一范围的 `value` 与 `baseline` 绘曲线。上游提供逐日界限才同时画上下界。用 `rangeX` 标 `start_day` 至 `end_day`，标方向与 `flagged_days`，`point` 标实际可见观测。缺失观测与基线分开断线；即使无达标区间也核对预期日历。报告 `total_gap` 或 `mean_daily_gap` 及单位。
+
+## 逐日视图
+
+沿用事件查询的输入和日历。用起止日、方向、连续天数和差额合计回查事件，核对首尾覆盖。日历仅能补齐已观测边界内的缺日。图中缺值若触发底表，保留空格，不能插值后计算持续期。
+
+```detail-sql
+WITH daily AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value, {{baseline}} AS baseline,
+         CAST({{screening_flag}} AS BOOLEAN) AS screening_flag
+  FROM {{source_relation}}
+), coverage AS (
+  SELECT min(day) AS first_day, max(day) AS last_day, count(*) = count(DISTINCT day) AS unique_days
+  FROM daily
+), calendar AS (
+  SELECT g.day::DATE AS day, unique_days
+  FROM coverage, generate_series(first_day, last_day, INTERVAL '1 day') g(day)
+)
+SELECT (unique_days AND {{minimum_run}} > 0 AND {{minimum_run}} = floor({{minimum_run}})) IS TRUE AS ok_daily,
+       c.day, d.value, d.baseline, d.screening_flag, d.value - d.baseline AS gap
+FROM calendar c LEFT JOIN daily d USING (day)
+ORDER BY c.day;
+```
+
+```detail-view
+{"type":"line","x":"day","y":"value","series":["value","baseline"],"labels":{"day":"日期","value":"实测值","baseline":"历史基准","gap":"偏差","screening_flag":"是否触发"},"changes":[["baseline","value"]]}
+```

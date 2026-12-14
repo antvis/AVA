@@ -21,7 +21,7 @@
 
 ## SQL 模板
 
-DuckDB。
+DuckDB。比较窗口按时间递增，不能重叠。
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{channel}} AS channel,
@@ -55,7 +55,8 @@ WITH metric_facts AS (
   SELECT *, current_value - baseline_value AS delta FROM grouped
 )
 SELECT (baseline_rows > 0 AND current_rows > 0 AND delta IS NOT NULL
-             AND (SELECT count(*) FILTER (WHERE (amount IS NOT NULL) IS NOT TRUE) = 0 FROM scoped)) IS TRUE AS ok_partition,
+             AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
+             AND (SELECT count(*) = count(*) FILTER (WHERE isfinite(amount)) FROM scoped)) IS TRUE AS ok_partition,
        *, SUM(delta) OVER (PARTITION BY partition_name) AS partition_net_change,
        SUM(baseline_value) OVER (PARTITION BY partition_name) AS partition_baseline,
        SUM(current_value) OVER (PARTITION BY partition_name) AS partition_current,
@@ -68,7 +69,7 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 
 主导单元格在边际分组中被抵消时，保留交叉明细。不同分区不得叠加。
 
-各分区的两期合计及净变化都须独立对账。保留两个原始键以区分拼接显示名相似的格子。按有业务影响的交叉项排序，下钻前检查涉及实体数和两期记录。
+各分区的两期合计及净变化都须独立对账。保留两个原始键以区分拼接显示名相似的格子。下钻前检查涉及实体数和两期记录。若边际变化很小，比较交叉项绝对变化之和与边际绝对变化之和，差值量化被抵消的变动。
 
 ## 后续分析
 
@@ -77,7 +78,7 @@ ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["partition_name","key1","key2","baseline_value","current_value","delta"],"labels":{"partition_name":"分区方式","key1":"维度一","key2":"维度二","baseline_value":"基期","current_value":"本期","delta":"带符号贡献"}}
+{"type":"table","columns":["partition_name","key1","key2","baseline_value","current_value","delta"],"labels":{"partition_name":"分区方式","key1":"维度一","key2":"维度二","baseline_value":"基期","current_value":"本期","delta":"带符号贡献","partition_baseline":"分区基期合计","partition_current":"分区本期合计","movement_share":"绝对变动占比（%）"},"changes":[["baseline_value","current_value"],["partition_baseline","partition_current"]],"scale100":["movement_share"]}
 ```
 
 ## 图表表达

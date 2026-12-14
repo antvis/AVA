@@ -51,7 +51,10 @@ WITH metric_facts AS (
   SELECT *, current_value - baseline_value AS absolute_change
   FROM paired
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount)) IS NOT TRUE) = 0 FROM scoped) AND baseline_rows + current_rows > 0 AND minimum_amount_change >= 0) IS TRUE AS ok_measure,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount)) IS NOT TRUE) = 0 FROM scoped)
+         AND baseline_rows + current_rows > 0 AND minimum_amount_change >= 0) IS TRUE AS ok_measure,
+       (baseline_start < baseline_end AND baseline_end <= current_start
+         AND current_start < current_end) IS TRUE AS ok_periods,
        c.*,
        CASE WHEN baseline_value > 0 THEN absolute_change / baseline_value END AS relative_change,
        ABS(absolute_change) > 0 AND ABS(absolute_change) >= minimum_amount_change AS material_change_flag,
@@ -71,14 +74,12 @@ ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 
 ## 后续分析
 
-- [持续趋势](sustained-trend.md)
-- [变化贡献](../contribution/change-contribution.md)
-- [结构效应](../contribution/structural-effect.md)
+若变化只见于某一端点，换相邻窗口做[持续趋势](sustained-trend.md)。持续变化的金额用[变化贡献](../contribution/change-contribution.md)拆分，去掉总体行。率的变化回取分子、分母做[结构效应](../contribution/structural-effect.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["scope","segment","baseline_value","current_value","absolute_change","comparison_status"],"labels":{"scope":"范围","segment":"分组","baseline_value":"基期","current_value":"本期","absolute_change":"绝对变化","comparison_status":"比较条件"}}
+{"type":"table","columns":["scope","segment","baseline_value","current_value","absolute_change","comparison_status"],"labels":{"scope":"范围","segment":"分组","baseline_value":"基期","current_value":"本期","absolute_change":"绝对变化","comparison_status":"比较条件"},"changes":[["baseline_value","current_value"]]}
 ```
 
 ## 图表表达

@@ -48,7 +48,9 @@ WITH entity_outcomes AS (
          (population_successes - successes) * 1.0 / NULLIF(population_n - support_n, 0) AS complement_rate
   FROM grouped g CROSS JOIN totals t
 )
-SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_outcomes) AND support_n + complement_n = population_n AND successes BETWEEN 0 AND support_n) IS TRUE AS ok_population,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) AND count(*) = count(success) FROM entity_outcomes)
+             AND p.minimum_support > 0 AND isfinite(p.minimum_support)
+             AND support_n + complement_n = population_n AND successes BETWEEN 0 AND support_n) IS TRUE AS ok_population,
        r.*, subgroup_rate - complement_rate AS rate_gap,
        successes - complement_rate * support_n AS successes_relative_to_complement,
        support_n * 1.0 / population_n AS population_share,
@@ -60,7 +62,7 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 
 ## 判读与复验
 
-先冻结发现集名单，再左连接留出样本。未命中与覆盖不足都保留。
+冻结发现集的候选条件，再左连接独立留出样本。未命中、方向逆转与覆盖不足都保留。搜索多个条件时，报告尝试范围。若无法留出样本，按多重比较校正或将发现列为待检验线索。
 
 检查每个候选与补集的样本数和成功数对账。报告支持阈值。叠加估计前先确定互斥归属，避免同一实体多算。
 
@@ -71,7 +73,7 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["predicate_type","key1","key2","support_n","complement_n","rate_gap","sufficient_screening_support"],"labels":{"predicate_type":"维度组合","key1":"条件一","key2":"条件二","support_n":"群体人数","complement_n":"对照人数","rate_gap":"比率差","sufficient_screening_support":"样本达标"}}
+{"type":"table","columns":["predicate_type","key1","key2","support_n","complement_n","rate_gap","sufficient_screening_support"],"labels":{"predicate_type":"维度组合","key1":"条件一","key2":"条件二","support_n":"群体人数","complement_n":"对照人数","rate_gap":"相对对照组的差距（个百分点）","sufficient_screening_support":"样本达标","subgroup_rate":"群体成功率（%）","complement_rate":"对照组成功率（%）","population_share":"覆盖比（%）"},"scale100":["rate_gap","subgroup_rate","complement_rate","population_share"]}
 ```
 
 ## 图表表达

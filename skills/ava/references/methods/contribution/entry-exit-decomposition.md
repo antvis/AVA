@@ -60,7 +60,7 @@ WITH entity_facts AS (
          COALESCE(c.contribution, 0) AS contribution
   FROM classes k LEFT JOIN components c USING (population_class)
 )
-SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND amount IS NOT NULL) IS NOT TRUE) = 0 FROM scoped)
+SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND isfinite(amount)) IS NOT TRUE) = 0 FROM scoped)
              AND (SELECT count(DISTINCT period) = 2 FROM scoped)
              AND abs(current_total - baseline_total - sum(contribution) OVER ()) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
        c.*, t.*,
@@ -73,7 +73,7 @@ ORDER BY step_order;
 
 ## 判读与复验
 
-先排查标识迁移或覆盖变化，再解释新增、退出与存续的贡献。
+若新增与退出同时升高，先查标识迁移，再延长回看窗区分首次出现与沉默后回归。仅有两期时用“本期独有”和“基期独有”。
 
 对齐类人数与并集、数值与两期独立总量。退出负贡献实体可能提高总量。要写拉新或流失时复核资格与所需回看期。
 
@@ -84,7 +84,7 @@ ORDER BY step_order;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化"},"x":"population_class","y":"contribution"}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值"},"x":"population_class","y":"contribution","changes":[["baseline_total","current_total"],["baseline_value","current_value"]]}
 ```
 
 ## 图表表达

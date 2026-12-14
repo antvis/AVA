@@ -31,7 +31,15 @@ function numeric(value, decimals = 2) {
 function table(headings, records, decimals = 2, highlight) {
   check(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid precision.');
   const format = (value) =>
-    value === null ? '—' : typeof value === 'number' ? numeric(value, decimals) : escape(value);
+    value === null
+      ? '—'
+      : typeof value === 'boolean'
+      ? value
+        ? '是'
+        : '否'
+      : typeof value === 'number'
+      ? numeric(value, decimals)
+      : escape(value);
   return (
     '<div class="scroll" tabindex="0"><table><thead><tr>' +
     headings.map((h) => '<th scope="col">' + escape(h) + '</th>').join('') +
@@ -69,6 +77,12 @@ function matrix(data, { xTitle, unit, decimals }, point) {
   );
 }
 
+const unitOf = (title) =>
+  title
+    .match(/[（(]([^()（）]+)[）)]$/)?.[1]
+    ?.trim()
+    .replace('％', '%');
+
 function heading(key, title, fields, labels, review) {
   const expected = Object.hasOwn(labels, key) ? labels[key] : key;
   if (title === undefined || title === expected) return expected;
@@ -78,7 +92,7 @@ function heading(key, title, fields, labels, review) {
     (k) => k !== key && [k, labels[k]].filter(label).some((s) => compact(s) === compact(title))
   );
   check(!owner, 'Display label for ' + key + ' belongs to ' + owner);
-  const unit = expected.match(/[（(]([^()（）]+)[）)]$/)?.[1];
+  const unit = unitOf(expected);
   check(
     !unit || title === unit || title.endsWith('（' + unit + '）') || title.endsWith('(' + unit + ')'),
     'Unit conflicts with ' + expected
@@ -127,7 +141,16 @@ function waterfall(spec, rows, name) {
 
 async function visual(request, projection, charts, palette, validate, review) {
   let { data: rows, labels, visual: defaults } = projection;
-  const spec = request.type ? { ...request } : { ...defaults, ...request };
+  const spec = request.type && defaults.type !== request.type ? { ...request } : { ...defaults, ...request };
+  if (spec.type === 'waterfall' && defaults.type === 'waterfall') {
+    for (const key of ['start', 'end', 'x', 'y', 'steps', 'unit']) {
+      if (key === 'unit' && !defaults.unit) continue;
+      check(
+        JSON.stringify(spec[key]) === JSON.stringify(defaults[key]),
+        'Waterfall ' + key + ' conflicts with the method projection.'
+      );
+    }
+  }
   check(
     Array.isArray(rows) && rows.length && rows.every((r) => Object.keys(r).some((k) => k.startsWith('ok_'))),
     'A visual requires checked rows with ok_*.'
@@ -144,8 +167,24 @@ async function visual(request, projection, charts, palette, validate, review) {
     review.push({ selection: spec.select });
   }
   const { type, x, y, columns, decimals } = spec;
+  if (spec.fallbackColumns && rows.some((r) => cell(r, x) === null || cell(r, y) === null)) {
+    check(!spec.mark, 'Cannot anchor a mark on an incomplete projection.');
+    const keys = spec.fallbackColumns;
+    review.push({ source: spec.source, type, display: 'table', reason: '坐标缺失，核实各区间样本量' });
+    return table(
+      keys.map((k) => name(k)),
+      rows.map((r) => keys.map((k) => cell(r, k))),
+      decimals
+    );
+  }
+  if (spec.mark !== undefined)
+    check(['line', 'area', 'bar', 'column', 'scatter'].includes(type), 'This chart cannot anchor a mark.');
+  if (spec.stack !== undefined)
+    check(
+      ['column', 'bar', 'area'].includes(type) && spec.group && ['amount', 'percent'].includes(spec.stack),
+      'Use stack: amount or percent with a grouping field.'
+    );
   if (type === 'table' || (type === 'waterfall' && columns && rows.length > 1)) {
-    check(spec.mark === undefined, 'Use a chart mark only on a plotted series.');
     const keys = Array.isArray(columns) ? columns : Object.keys(columns ?? {});
     const headers = keys.map((k) => name(k, Array.isArray(columns) ? undefined : columns[k]));
     check(keys.length && new Set(headers).size === keys.length, 'Supply distinct table columns.');
@@ -156,7 +195,32 @@ async function visual(request, projection, charts, palette, validate, review) {
     );
   }
   if (type === 'waterfall') {
+    if (!defaults.unit) {
+      const units = [spec.start, spec.end].map((k) => unitOf(name(k)));
+      const steps = spec.steps?.map((k) => k.replace(/^-/, '')) ?? [spec.y];
+      for (const k of steps) {
+        const u = unitOf(name(k));
+        if (u && units[0])
+          check(
+            units[0] === '%' ? ['百分点', '个百分点'].includes(u) : u === units[0],
+            'Waterfall contribution unit conflicts with endpoints.'
+          );
+      }
+      check(units[0] === units[1], 'Waterfall endpoints use different units.');
+      if (units[0]) {
+        check(!spec.unit || spec.unit === units[0], 'Waterfall unit conflicts with endpoints.');
+        spec.unit = units[0];
+      } else review.push({ fields: [spec.start, spec.end], unit: spec.unit, reason: '复核瀑布图贡献与端点的单位。' });
+    }
     const { data, final } = waterfall(spec, rows, name);
+    // Short axis labels come only from method metadata. Keep full units in the fallback.
+    const axisData = defaults.axisLabels
+      ? data.map((d) => ({
+          ...d,
+          category: defaults.axisLabels[d.category] ?? d.category,
+        }))
+      : data;
+    check(new Set(axisData.map((r) => r.category)).size === data.length, 'Duplicate axis labels.');
     const unit = spec.unit || '变化量';
     const fallback = table(
       ['项目', unit],
@@ -164,7 +228,7 @@ async function visual(request, projection, charts, palette, validate, review) {
       decimals
     );
     return plot(
-      { type, data, theme: 'light', axisYTitle: unit, style: { palette: colors } },
+      { type, data: axisData, theme: 'light', axisYTitle: unit, style: { palette: colors } },
       unit,
       fallback,
       charts,
@@ -176,7 +240,21 @@ async function visual(request, projection, charts, palette, validate, review) {
       type === 'line' && !spec.group && Array.isArray(spec.series) && spec.series.length,
       'Use separate columns for a multi-line chart.'
     );
+    check(
+      x !== y &&
+        spec.series.includes(y) &&
+        !spec.series.includes(x) &&
+        new Set(spec.series).size === spec.series.length,
+      'Keep the time dimension and distinct measures separate.'
+    );
     const groups = spec.series.map((k) => name(k));
+    const units = new Set(groups.map(unitOf));
+    check(units.size === 1, 'All line series must use the same unit.');
+    const unit = unitOf(groups[0]);
+    if (unit) {
+      check(spec.unit === undefined || spec.unit === unit, 'Series unit conflicts with labels.');
+      spec.unit = unit;
+    } else review.push({ fields: spec.series, unit: spec.unit, reason: '核实多条曲线的共同单位。' });
     rows = rows.flatMap((r) => spec.series.map((k, i) => ({ [x]: cell(r, x), [y]: cell(r, k), _series: groups[i] })));
     spec.group = '_series';
     spec.unit = spec.unit ?? '指标值';
@@ -262,14 +340,36 @@ async function visual(request, projection, charts, palette, validate, review) {
   );
   const bars = type === 'bar' || type === 'column';
   // A dense grouped column chart paints labels on top of one another at phone widths.
-  if (bars && group && (data.length > 18 || series.size > 6)) return matrix(data, { xTitle, unit, decimals }, point);
-  if (missing || (bars && data.length > 24) || series.size > colors.length) return fallback;
+  if (spec.stack) {
+    const totals = new Map();
+    for (const item of data) {
+      const key = item.category ?? item.time;
+      check(item.value !== null && (spec.stack !== 'percent' || item.value >= 0), 'Invalid stack value.');
+      totals.set(key, (totals.get(key) ?? 0) + item.value);
+    }
+    check(totals.size * series.size === data.length, 'Incomplete stack. Check missing group values.');
+    if (spec.stack === 'percent') {
+      check(unit === '%' || unitOf(unit) === '%', 'Label the stacked measure as a percentage.');
+      check(
+        [...totals.values()].every((v) => Math.abs(v - 100) <= 1e-8),
+        'Percentage stacks must sum to 100 per category.'
+      );
+    }
+  }
+  const asTable = (reason, output = fallback) => {
+    review.push({ source: spec.source, type, display: 'table', reason });
+    return output;
+  };
+  if (bars && group && (data.length > 18 || series.size > 6))
+    return asTable('分组过密', matrix(data, { xTitle, unit, decimals }, point));
+  if (missing || (bars && data.length > 24) || series.size > colors.length)
+    return asTable(missing ? '有缺测值，避免错误连线' : '类别或系列过多');
   if (line && group) {
     const ticks = new Set(data.map((r) => r.time));
-    if (data.length !== series.size * ticks.size) return fallback;
+    if (data.length !== series.size * ticks.size) return asTable('时间网格不完整');
   }
   // Do not recycle a color for a different group when a later panel has a new mix.
-  if (new Set([...palette.keys(), ...series]).size > colors.length) return fallback;
+  if (new Set([...palette.keys(), ...series]).size > colors.length) return asTable('不足以保持跨图同色');
   const style = {
     palette: group
       ? [...series].map((g) => {
@@ -287,7 +387,8 @@ async function visual(request, projection, charts, palette, validate, review) {
     axisXTitle: type === 'bar' ? unit : xTitle,
     axisYTitle: type === 'bar' ? xTitle : unit,
   };
-  if (bars && group) config.group = true;
+  if (spec.stack) config.stack = true;
+  else if (bars && group) config.group = true;
   if (point) {
     const anchor =
       group && !scatter ? { [line ? 'time' : 'category']: String(spec.mark.x), group: point.group } : point;
@@ -407,16 +508,38 @@ export async function renderResolvedReport(
   for (const [i, section] of spec.sections.entries()) {
     const path = 'sections[' + i + ']';
     const heading = prose(section.heading, path + '.heading');
-    const parts = (section.claims ?? []).map((id) => wrap('p', claim(id)));
-    if (section.note) parts.push(wrap('p', prose(section.note, path + '.note')));
+    // The original claims/note/visuals shape remains the default reading order.
     check(!section.visual || !section.visuals, 'Use visual or visuals.');
     const visuals = section.visuals ?? (section.visual ? [section.visual] : []);
     check(Array.isArray(visuals), 'Expected an array of visuals.');
-    for (const [j, v] of visuals.entries()) {
-      const display = await visual(v, await project(v), charts, palette, validate, review);
-      parts.push(
-        '<figure>' + wrap('figcaption', prose(v.caption, path + '.visuals[' + j + '].caption')) + display + '</figure>'
+    if (section.blocks !== undefined) {
+      check(
+        Array.isArray(section.blocks) &&
+          section.blocks.length &&
+          !section.claims &&
+          !section.note &&
+          !section.visuals &&
+          !section.visual,
+        'Use blocks or the default section layout.'
       );
+    }
+    const blocks = section.blocks ?? [
+      ...(section.claims ?? []).map((id) => ({ claim: id })),
+      ...(section.note ? [{ text: section.note }] : []),
+      ...visuals.map((v) => ({ visual: v })),
+    ];
+    const parts = [];
+    for (const [j, block] of blocks.entries()) {
+      const at = path + '.blocks[' + j + ']';
+      check(block && Object.keys(block).length === 1, 'Expected one claim, text or visual per block.');
+      if (block.claim) parts.push(wrap('p', claim(block.claim)));
+      else if (block.text) parts.push(wrap('p', prose(block.text, at + '.text')));
+      else {
+        const v = block.visual;
+        check(v && (label(v.source) || label(v.queryId)), 'Missing visual source at ' + at);
+        const display = await visual(v, await project(v), charts, palette, validate, review);
+        parts.push('<figure>' + wrap('figcaption', prose(v.caption, at + '.visual.caption')) + display + '</figure>');
+      }
     }
     const content = parts.join('');
     if (content || (heading && section.heading.startsWith('@')))

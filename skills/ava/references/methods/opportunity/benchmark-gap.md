@@ -51,7 +51,7 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 
 ## 判读与复验
 
-区分率差和可改善总量。优先级不一致时核实资格分母和目标可达性。
+区分率差和可改善总量。优先级不一致时核实资格分母和目标可达性。将覆盖率与采纳率代入可改善总量，求两个候选的收益排序在哪个采纳率处反转。
 
 规模和混合构成固定、目标达成是情景假设。分数人数也是估算。对账各组规模并排查资格、生命周期、地域和难度差异；小分母的差距可能绝对机会小。缺目标时说明需要的参照。
 
@@ -62,7 +62,7 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数"}}
+{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数","observed_rate":"实际率（%）","target_rate":"目标率（%）","rate_gap":"目标与实际之差（个百分点）"},"scale100":["observed_rate","target_rate","rate_gap"]}
 ```
 
 ## 图表表达

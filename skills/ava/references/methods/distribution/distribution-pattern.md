@@ -37,7 +37,9 @@ WITH entity_metrics AS (
          QUANTILE_CONT(metric_value, 0.99) AS p99
   FROM entity_metrics GROUP BY segment
 )
-SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_metrics) AND observed_n + missing_n = entity_rows) IS TRUE AS ok_population,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_metrics)
+             AND (SELECT count(*) FILTER (WHERE NOT isfinite(metric_value)) = 0 FROM entity_metrics)
+             AND observed_n + missing_n = entity_rows) IS TRUE AS ok_population,
        *, zero_n * 1.0 / NULLIF(observed_n, 0) AS zero_share,
        q75 - q25 AS interquartile_range,
        CASE WHEN median_value > p10 THEN (p90 - median_value) / (median_value - p10) END AS tail_asymmetry
@@ -52,12 +54,12 @@ FROM stats ORDER BY segment NULLS LAST;
 
 ## 后续分析
 
-用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
+如需判断多峰或零聚集，按相同参数取 `detail-sql` 和 `detail-view`，将分箱与本表逐组对账。若峰形由分组混合造成，用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
 
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位"}}
+{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位","zero_share":"零值占比（%）"},"scale100":["zero_share"]}
 ```
 
 ## 图表表达
@@ -106,3 +108,41 @@ FROM stats ORDER BY segment NULLS LAST;
 }
 ```
 从同一来源取有限值再分箱。已计算分箱频数用 `column`，原始观测可传 `histogram`。非负且零值明显聚集时可单列零并用 `zero_n` 标记，符号型指标保留负值。确定数值箱顺序和共同边界，空箱可写零，缺失另报，所有频数与 `observed_n` 对账。
+
+## 同范围分箱
+
+共用边界，按全体有效数平方根向上取整，展示至多 8 箱。左闭右开，末箱含最大值。常量只有一箱。无有效观测或组名缺失时回到汇总表，先说明覆盖。用其他箱宽复核形态，不能从一张图推断分布机制。
+
+```detail-sql
+WITH entity_metrics AS (
+  SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, {{metric_value}} AS metric_value
+  FROM {{source_relation}}
+), bounds AS (
+  SELECT min(metric_value)::DOUBLE AS lo, max(metric_value)::DOUBLE AS hi,
+         CASE WHEN lo = hi THEN 1 ELSE least(8, ceil(sqrt(count(metric_value))))::INTEGER END AS bins,
+         count(*) = count(DISTINCT entity_id) AND count(*) FILTER (WHERE NOT isfinite(metric_value)) = 0 AS valid
+  FROM entity_metrics
+), grid AS (
+  SELECT i + 1 AS bin_order, i + 1 = bins AS last_bin, valid,
+         CASE WHEN i = 0 THEN lo ELSE lo + (hi - lo) * i / bins END AS left_edge,
+         CASE WHEN i + 1 = bins THEN hi ELSE lo + (hi - lo) * (i + 1) / bins END AS right_edge
+  FROM bounds, range(bins) AS ticks(i)
+), counts AS (
+  SELECT segment, bin_order, last_bin, valid, left_edge, right_edge,
+         count(metric_value) AS observed_n, count(*) - count(metric_value) AS missing_n,
+         count(*) FILTER (WHERE metric_value >= left_edge AND
+                           (metric_value < right_edge OR (last_bin AND metric_value = right_edge))) AS bin_count
+  FROM entity_metrics CROSS JOIN grid
+  GROUP BY ALL
+)
+SELECT (valid AND segment IS NOT NULL AND observed_n > 0
+         AND sum(bin_count) OVER (PARTITION BY segment) = observed_n) IS TRUE AS ok_bins,
+       segment, bin_order, left_edge, right_edge,
+       concat('[', left_edge, ', ', right_edge, CASE WHEN last_bin THEN ']' ELSE ')' END) AS interval_label,
+       bin_count, observed_n, missing_n
+FROM counts ORDER BY bin_order, segment;
+```
+
+```detail-view
+{"type":"column","x":"interval_label","y":"bin_count","group":"segment","labels":{"segment":"分组","interval_label":"取值区间","bin_count":"实体数","observed_n":"有效样本","missing_n":"缺失数"}}
+```

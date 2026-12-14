@@ -13,7 +13,7 @@
 
 ## 分析逻辑
 
-对每个候选日比较前窗与从候选日开始的同长后窗均值，只给完整窗口评分，按绝对变化排序。相邻高分和重叠窗口视作候选区域。
+对每个候选日比较前窗与从候选日开始的同长后窗均值，只给完整窗口评分。按绝对变化找峰值，按日期顺序展示。相邻高分和重叠窗口视作候选区域。
 
 ## 限制
 
@@ -44,14 +44,15 @@ WITH daily_metric AS (
                          AND h.day < t.day + p.window_days * INTERVAL '1 day'
   GROUP BY t.day
 )
-SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
+       (p.window_days > 0) IS TRUE AS ok_window,
        w.*, CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN after_mean - before_mean END AS level_shift,
        CASE WHEN before_n = p.window_days AND after_n = p.window_days AND before_mean > 0
             THEN (after_mean - before_mean) / before_mean END AS relative_shift,
        CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN 'retrospective_candidate'
             ELSE 'incomplete_window' END AS status
 FROM windows w CROSS JOIN params p
-ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
+ORDER BY candidate_day;
 ```
 
 ## 判读与复验
@@ -67,7 +68,7 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差"}}
+{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差","before_mean":"前窗均值","after_mean":"后窗均值"},"changes":[["before_mean","after_mean"]]}
 ```
 
 ## 图表表达
@@ -117,4 +118,4 @@ ORDER BY ABS(level_shift) DESC NULLS LAST, candidate_day;
   "style": {"palette": ["#225ba7", "#b82b70"]}
 }
 ```
-按 `candidate_day` 将日值按阶段分组；用 `thresholdX` 标边界、`rangeX` 标可见后窗，用 `path` 分别绘前后窗均值和实际适用范围。用 `point` 标有观测的边界或尖峰。示例的七天窗可在两条线交接处重复边界观测用于连线，SQL 均值按不交叠窗口计算。缺窗时画可用观测并说明覆盖。
+默认曲线仅展示候选日的均值差。若展示原始走势，另取相同 daily_metric 的日值及前后窗口，按 `candidate_day` 将日值按阶段分组；用 `thresholdX` 标边界、`rangeX` 标可见后窗，用 `path` 分别绘前后窗均值和实际适用范围。用 `point` 标有观测的边界或尖峰。示例的七天窗可在两条线交接处重复边界观测用于连线，SQL 均值按不交叠窗口计算。缺窗时画可用观测并说明覆盖。

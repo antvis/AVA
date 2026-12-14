@@ -40,7 +40,11 @@ WITH numeric_features AS (
          CORR(y, x) AS raw_r
   FROM pairs GROUP BY feature_x, feature_y
 )
-SELECT ((SELECT count(*) = count(DISTINCT (entity_id, feature)) AND count(*) = count(*) FILTER (WHERE entity_id IS NOT NULL AND feature IS NOT NULL) FROM numeric_features) AND paired_n <= matched_entities) IS TRUE AS ok_pairs,
+SELECT ((SELECT count(*) = count(DISTINCT (entity_id, feature))
+                 AND count(*) = count(DISTINCT entity_id) * count(DISTINCT feature)
+                 AND count(*) FILTER (WHERE entity_id IS NULL OR feature IS NULL) = 0
+                 AND count(*) FILTER (WHERE feature = p.target_feature) > 0
+          FROM numeric_features) AND p.minimum_pairs >= 3 AND paired_n <= matched_entities) IS TRUE AS ok_pairs,
        s.feature_x, s.feature_y, s.matched_entities, s.paired_n,
        matched_entities - paired_n AS excluded_pairs,
        p.target_feature IN (feature_x, feature_y) AS involves_target,
@@ -60,7 +64,7 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ## 后续分析
 
-用[非线性关联](nonlinear-association.md)看形状，用[分层关联](stratified-association.md)核对群体构成。
+若极端点决定符号，报告剔除前后的差异。总体弱但有转折假设时用[非线性关联](nonlinear-association.md)看形状。总体强且类别间水平不同，用[分层关联](stratified-association.md)核对构成。多次筛出的高相关在留出实体上复算。
 
 ## 报告映射
 

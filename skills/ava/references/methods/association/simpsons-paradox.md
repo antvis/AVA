@@ -52,7 +52,10 @@ WITH stratum_rates AS (
          MAX(stratum_difference) OVER () AS maximum_difference
   FROM differences
 )
-SELECT ((SELECT count(*) FILTER (WHERE (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates) AND unsupported_strata = 0 AND {{exposure_a}} <> {{exposure_b}}) IS TRUE AS ok_support,
+SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
+                     (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates)
+         AND unsupported_strata = 0 AND {{exposure_a}} <> {{exposure_b}}
+         AND abs(sum(pooled_weight) OVER () - 1) <= 1e-10) IS TRUE AS ok_support,
        *, CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
@@ -70,12 +73,12 @@ FROM summary ORDER BY stratum NULLS LAST;
 
 ## 后续分析
 
-结合[结构效应](../contribution/structural-effect.md)和[分层关联](stratified-association.md)。
+标准化后方向反转或效应缩小时，将 exposure 当作两期标签交给[结构效应](../contribution/structural-effect.md)，核实组内与构成项。若各层本身异向，报告异质性，避免用单一调整率替代各层判断。
 
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）"},"scale100":["stratum_difference","overall_difference"]}
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]]}
 ```
 
 ## 图表表达

@@ -39,7 +39,9 @@ WITH segment_outcomes AS (
          population_successes * 1.0 / population_n AS overall_rate
   FROM totals
 )
-SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM segment_outcomes) AND group_n + reference_n = population_n AND group_successes BETWEEN 0 AND group_n) IS TRUE AS ok_population,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) AND count(*) = count(success) FROM segment_outcomes)
+             AND p.minimum_support > 0 AND isfinite(p.minimum_support)
+             AND group_n + reference_n = population_n AND group_successes BETWEEN 0 AND group_n) IS TRUE AS ok_population,
        r.*, group_rate - reference_rate AS rate_difference,
        100.0 * (group_rate - reference_rate) AS difference_percentage_points,
        CASE WHEN reference_rate > 0 THEN group_rate / reference_rate END AS lift,
@@ -50,7 +52,7 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 
 ## 判读与复验
 
-高倍数与小绝对差并存时，同时核查基准率、分母和实际影响人数。
+高倍数与小绝对差并存时，同时核查基准率、分母和实际影响人数。两侧支持未达标时，标出样本量，仅呈现描述性差异，避免从筛选结果直接推断增益。
 
 核对合计与 0–1 范围。写明参照；用总体时说明它包含该群体。相对倍数大时检查绝对差和基数。
 
@@ -61,7 +63,7 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"群体","difference_percentage_points":"相对对照组的差距（个百分点）"}}
+{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"群体","difference_percentage_points":"相对对照组的差距（个百分点）","group_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）","overall_rate":"总体成功率（%）","rate_difference":"群体与对照组率差（个百分点）"},"scale100":["group_rate","reference_rate","overall_rate","rate_difference"]}
 ```
 
 ## 图表表达

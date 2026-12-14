@@ -37,7 +37,10 @@ WITH episode_cells AS (
   FROM episode_cells GROUP BY episode_id
 )
 SELECT episode_id, cells, observed_cells, expected_cells, missing_cells,
-       unique_cells = cells AS ok_unique, cells - missing_cells AS matched_cells,
+       episode_id IS NOT NULL AND unique_cells = cells AS ok_unique,
+       (missing_cells > 0 OR abs(raw_gap - (raw_excess - raw_shortfall))
+         <= 1e-10 * greatest(1, raw_shortfall + raw_excess)) IS TRUE AS ok_balance,
+       cells - missing_cells AS matched_cells,
        CASE WHEN unique_cells = cells THEN raw_gap END AS observed_net_gap,
        CASE WHEN unique_cells = cells AND observed_cells = cells THEN observed_total END AS observed_total,
        CASE WHEN unique_cells = cells AND expected_cells = cells THEN expected_total END AS expected_total,
@@ -49,18 +52,18 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 
 ## 判读与复验
 
-净差接近零时对照缺口和超额。缺格时只解释可配对部分。
+净差接近零时对照缺口和超额。缺格时只解释可配对部分，改用表格列出 matched_cells、cells 与 observed_net_gap，不能用局部差补齐瀑布图。
 
 检查净差等于超出减缺口，跨事件求和限于互斥日期与人群。比率用实际和可比基准，或注明转换所用分母。按替代参照检查敏感性。
 
 ## 后续分析
 
-用[动态基线](dynamic-baseline.md)复查历史，或用[基准差距](../opportunity/benchmark-gap.md)确定后续对照。
+改变参照后差值变号时，先用[动态基线](dynamic-baseline.md)复查历史。仅当有可比对象和可达目标时，再用[基准差距](../opportunity/benchmark-gap.md)讨论可改善空间。
 
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"]}
+{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"],"changes":[["expected_total","observed_total"]]}
 ```
 
 ## 图表表达

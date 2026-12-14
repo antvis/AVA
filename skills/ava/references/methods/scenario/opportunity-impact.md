@@ -14,7 +14,7 @@
 
 ## 分析逻辑
 
-从合法计数求现状率；假设不足时仍保留现状。以当前人群比率为基线，若有目标人群基线则按其重算。触达量 = 合格数 × 覆盖率，新增成功数 = 触达量 × 正向率差，净值 = 新增成功收益 − 触达成本 − 固定成本。无行动的对照设为零增益零成本。
+从合法计数求现状率；假设不足时仍保留现状。用实际触达人群的未干预比率作基线。只有触达者能代表整体时，才能用全组均值和覆盖比例。选择性投放时先把合格量、成功数限定到可触达子集，避免再扣一次已计入的筛选比例。触达量 = 合格数 × 覆盖率，新增成功数 = 触达量 × 正向率差，净值 = 新增成功收益 − 触达成本 − 固定成本。无行动的对照设为零增益零成本。每触达一个对象的边际净值 = 正向率差 × 单位收益 − 单位触达成本。边际净值为正时，盈亏平衡覆盖率 = 固定成本 ÷（合格量 × 边际净值）。
 
 ## 限制
 
@@ -26,7 +26,7 @@ DuckDB。
 ```sql
 WITH opportunity_segments AS (
   SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
-         {{target_rate}} AS target_rate, {{adoption_fraction}} AS adoption_fraction,
+         CAST({{target_rate}} AS DOUBLE) AS target_rate, CAST({{adoption_fraction}} AS DOUBLE) AS adoption_fraction,
          {{unit_benefit}} AS unit_benefit, {{unit_targeting_cost}} AS unit_targeting_cost,
          {{fixed_cost}} AS fixed_cost
   FROM {{source_relation}}
@@ -45,11 +45,14 @@ WITH opportunity_segments AS (
 ), amounts AS (
   SELECT *, CASE WHEN valid_scenario THEN eligible * adoption_fraction END AS targeted_entities,
          CASE WHEN valid_scenario
-              THEN GREATEST(target_rate - observed_rate, 0) * eligible * adoption_fraction END AS additional_successes
+              THEN GREATEST(target_rate - observed_rate, 0) * eligible * adoption_fraction END AS additional_successes,
+         CASE WHEN valid_scenario
+              THEN GREATEST(target_rate - observed_rate, 0) * unit_benefit - unit_targeting_cost END AS unit_margin
   FROM checked
 )
 SELECT ((SELECT count(*) = count(DISTINCT segment) FROM opportunity_segments) AND valid_scenario) IS TRUE AS ok_scenario,
-       *, additional_successes * unit_benefit AS scenario_benefit,
+       *, CASE WHEN unit_margin > 0 THEN fixed_cost / (eligible * unit_margin) END AS break_even_fraction,
+       additional_successes * unit_benefit AS scenario_benefit,
        CASE WHEN valid_scenario THEN targeted_entities * unit_targeting_cost + fixed_cost END AS scenario_cost,
        additional_successes * unit_benefit - targeted_entities * unit_targeting_cost - fixed_cost AS scenario_net_value
 FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
@@ -57,18 +60,18 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 
 ## 判读与复验
 
-试算盈亏平衡覆盖率。只有不重复计入共同成本时才合并情景。
+边际净值非正时，扩大触达无法取得正收益，盈亏平衡覆盖率不适用。所需覆盖超过 100% 或产能上限时，在当前假设下无法回本。只有不重复计入共同成本时才合并情景。
 
 新增数不能超过可纳入的未成功人群。目标不高于现状时增益零，成本仍可能存在。覆盖率指触达比例。互斥后才汇总，公共成本一次计。用授权的替代设定分析敏感性。
 
 ## 后续分析
 
-用[基准差距](../opportunity/benchmark-gap.md)与[投入产出效率](../opportunity/input-output-efficiency.md)校验，必要时用试点或实验验证。
+用[基准差距](../opportunity/benchmark-gap.md)校验目标，在产能允许范围内下调目标率、上调成本复算。若排序翻转，先用试点估计边际[投入产出效率](../opportunity/input-output-efficiency.md)，再决定是否扩量。
 
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"人群"},"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"]}
+{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"人群","unit_margin":"每次触达边际净值","break_even_fraction":"盈亏平衡覆盖率（%）","observed_rate":"现状率（%）","target_rate":"目标率（%）","adoption_fraction":"触达比例（%）"},"scale100":["break_even_fraction","observed_rate","target_rate","adoption_fraction"],"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"],"optional":["unit_margin","break_even_fraction"]}
 ```
 
 ## 图表表达

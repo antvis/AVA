@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { trajectoryViews } from './trajectories.mjs';
 import { auditScope, factText } from './facts.mjs';
-import { projection } from './method.mjs';
+import { methodSQL, projection, transferView } from './method.mjs';
 import { answer, rows, requireValue as check } from './analyze.mjs';
 
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -144,6 +144,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
   check(text(evidence) && object(sources), 'Provide evidence directory and sources.');
   check(object(bindings) && Object.keys(bindings).length, 'Supply one or more named claims.');
   const queries = new Map(),
+    review = [],
     audited = new Map(),
     views = new Map(),
     claims = Object.create(null);
@@ -191,12 +192,66 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
   const projected = new Map();
   async function project(binding) {
     const { source, view } = binding;
+    if (view === 'transfer') {
+      const { decomposition } = await project({ source });
+      const { scope, transfer } = sources[source];
+      check(
+        decomposition &&
+          audited.has(source) &&
+          scope?.view === undefined &&
+          scope.by === 'segment' &&
+          ['n0', 'd0', 'n1', 'd1'].every((k) => scope.totals?.includes(k)),
+        'A transfer scenario requires independently reconciled counts by segment.'
+      );
+      return transferView(decomposition, transfer);
+    }
     const data = await raw(binding);
     if (source === undefined || view !== undefined) {
       check(!sources[source]?.method, 'A method expects its SQL result, not another derived view.');
       return { data, labels: {}, visual: {} };
     }
-    if (!projected.has(source)) projected.set(source, await projection(sources[source], data));
+    if (!projected.has(source)) {
+      const config = sources[source];
+      const { detailOf, params, method } = config;
+      check(!method || config.scope?.view === undefined, 'Method scope must check original rows.');
+      check(config.detail === undefined, 'Use detailOf to link a detail query to its summary.');
+      if (detailOf !== undefined) {
+        const parent = sources[detailOf];
+        check(
+          text(detailOf) &&
+            Object.hasOwn(sources, detailOf) &&
+            parent.method &&
+            parent.params &&
+            parent.detailOf === undefined &&
+            !method &&
+            !params,
+          'Detail requires a summary with method and params.'
+        );
+        await project({ source: detailOf });
+        const record = queries.get(config.queryId);
+        check(
+          record.datasetId === queries.get(parent.queryId).datasetId,
+          'Detail and summary must use the same dataset.'
+        );
+        check(
+          record.sql.trim() === (await methodSQL(parent.method, parent.params, true)),
+          'Detail SQL does not match the summary parameters.'
+        );
+        projected.set(source, await projection({ ...config, method: parent.method, detail: true }, data));
+      } else {
+        if (params !== undefined) {
+          check(
+            method && queries.get(config.queryId).sql.trim() === (await methodSQL(method, params)),
+            'Recorded SQL does not match method parameters.'
+          );
+        }
+        const counts = config.scope?.totals;
+        const reference = ['n0', 'd0', 'n1', 'd1'].every((k) => counts?.includes(k))
+          ? queries.get(config.scope.queryId)?.result.data
+          : undefined;
+        projected.set(source, await projection(config, data, reference));
+      }
+    }
     return projected.get(source);
   }
   for (const [id, binding] of Object.entries(bindings)) {
@@ -207,7 +262,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
       ),
       'Unknown claim field: ' + id
     );
-    const { data, labels } = await project(binding);
+    const { data, labels, changes } = await project(binding);
     try {
       if (Object.hasOwn(binding, 'fact')) {
         check(
@@ -217,7 +272,9 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
           'A structured fact cannot include a hand-written sentence, assertion or row index.'
         );
         const scope = sources[binding.source].scope;
-        if (!['value', 'change'].includes(binding.fact.op) || scope) {
+        if (binding.view === 'transfer') {
+          check(binding.fact.op === 'value' && binding.fact.by === undefined, 'Transfer exposes scenario values only.');
+        } else if (!['value', 'change'].includes(binding.fact.op) || scope) {
           check(
             scope &&
               scope.view === binding.view &&
@@ -227,7 +284,13 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
           );
         }
         const metrics = binding.view === 'metrics' ? views.get(binding.source).definitions : undefined;
-        claims[id] = factText(data, binding.fact, metrics, labels);
+        claims[id] = factText(data, binding.fact, metrics, labels, changes);
+        if (binding.fact.op === 'change' && !changes)
+          review.push({
+            claim: id,
+            fields: [binding.fact.before, binding.fact.field],
+            reason: '核实指标身份和时期顺序，来源未声明 changes。',
+          });
       } else {
         claims[id] = answer({ data }, binding.text, binding);
       }
@@ -237,6 +300,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
   }
   return {
     claims,
+    review,
     project,
     audited,
     get queryCount() {
@@ -279,7 +343,7 @@ export async function checkEvidence({ evidence, spec, html, runtime }) {
     'Full verification requires structured facts. Legacy sentences are drafts only.'
   );
   const checks = { records: 'matched', factCalculations: 'passed', artifact: 'not-checked' };
-  const review = [];
+  const review = resolved.review;
   const audit = {
     status: 'needs-review',
     checks,

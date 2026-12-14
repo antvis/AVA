@@ -66,7 +66,8 @@ WITH daily_metric AS (
          CASE WHEN direction <> 0 THEN MIN(day) OVER (PARTITION BY run_id) END AS run_start
   FROM runs
 )
-SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
+       (window_days > 0 AND minimum_gap > 0 AND minimum_run > 0 AND minimum_run = floor(minimum_run)) IS TRUE AS ok_window,
        day, value, recent_days, prior_days,
        CASE WHEN recent_days = window_days THEN recent_mean END AS recent_mean,
        CASE WHEN prior_days = window_days THEN prior_mean END AS prior_mean,
@@ -85,14 +86,12 @@ ORDER BY day;
 
 ## 后续分析
 
-- [趋势分化](trend-divergence.md)
-- [变点](change-point.md)
-- [动态基线](../anomaly/dynamic-baseline.md)
+连续达标后用[趋势分化](trend-divergence.md)检查哪些组逆向。怀疑一次水平切换时，用[变点](change-point.md)回溯。预警只使用当时可见信息，改用[动态基线](../anomaly/dynamic-baseline.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值"},"series":["value","recent_mean","prior_mean"]}
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值"},"series":["value","recent_mean","prior_mean"],"changes":[["prior_mean","recent_mean"]]}
 ```
 
 ## 图表表达

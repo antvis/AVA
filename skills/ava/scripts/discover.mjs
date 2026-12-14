@@ -359,15 +359,29 @@ export function scan(result, input) {
       if (mode === 'amount') {
         const gains = sum(changes.map((r) => Math.max(0, r.delta))),
           losses = sum(changes.map((r) => Math.max(0, -r.delta)));
-        if (gains || losses)
+        if (gains || losses) {
+          const largest = strongest(changes, (r) => Math.abs(r.delta));
+          const worst = strongest(changes, (r) => -r.delta);
           add('contribution', {
             first,
             last,
             net: b - a,
             gains,
             losses,
-            largest: strongest(changes, (r) => Math.abs(r.delta)),
+            largest,
+            tiedLargest: changes.filter((r) => Math.abs(r.delta) === Math.abs(largest.delta)).length,
+            netWithoutLargest: b - a - largest.delta,
+            offset: Math.min(gains, losses),
+            largestLoss: losses
+              ? {
+                  segment: worst.segment,
+                  loss: -worst.delta,
+                  share: -worst.delta / losses,
+                  ties: changes.filter((r) => r.delta === worst.delta).length,
+                }
+              : null,
           });
+        }
       }
       if (rate) {
         const parts = groups.map((segment) => ({
@@ -379,8 +393,18 @@ export function scan(result, input) {
         }));
         // The scan describes only the submitted panel. Independently reconcile before reporting.
         const totals = Object.fromEntries(['n0', 'd0', 'n1', 'd1'].map((k) => [k, sum(parts.map((x) => x[k]))]));
-        const { deltaPP, withinPP, mixPP } = mix({ data: parts }, { data: [totals] });
+        const { deltaPP, withinPP, mixPP, fixedWeightRate } = mix({ data: parts }, { data: [totals] });
         add('rate-mix', { first, last, deltaPP, withinPP, mixPP });
+        const expected = sum(parts.map((r) => r.d1 * (r.n0 / r.d0)));
+        add('rate-standardization', {
+          first,
+          last,
+          currentRatesAtBaselineWeightsPct: fixedWeightRate * 100,
+          baselineRatesAtCurrentWeightsPct: (expected / totals.d1) * 100,
+          expectedAtBaselineRates: expected,
+          exposureEffect: expected - totals.n0,
+          performanceEffect: totals.n1 - expected,
+        });
       }
       const uniqueLeader = (t) => {
         const [top, next] = sorted(t);

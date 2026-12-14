@@ -53,7 +53,8 @@ WITH daily_metric AS (
          (value - baseline) / NULLIF(baseline_sd, 0) AS screening_score
   FROM baselines
 )
-SELECT ((SELECT count(*) = count(DISTINCT day) FROM daily_metric)) IS TRUE AS ok_daily_grain,
+SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
+       (p.history_weeks >= 2 AND p.screening_threshold > 0 AND isfinite(p.screening_threshold)) IS TRUE AS ok_reference,
        s.*,
        baseline - p.screening_threshold * baseline_sd AS lower_bound,
        baseline + p.screening_threshold * baseline_sd AS upper_bound,
@@ -78,12 +79,12 @@ ORDER BY day;
 
 ## 后续分析
 
-[持续异常](persistent-anomaly.md)确定连续区间，[多维异常](multidimensional-anomaly.md)定位重要分组。
+偏离超过业务门槛时，将 day、value、baseline、screening_flag 连同未触发和缺测日交给[持续异常](persistent-anomaly.md)。只保留异常日会夸大连续性。换历史长度后仍存在的偏离再做[多维异常](multidimensional-anomaly.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","baseline":"历史基准","upper_bound":"上界","lower_bound":"下界"},"series":["value","baseline","upper_bound","lower_bound"]}
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","baseline":"历史基准","upper_bound":"上界","lower_bound":"下界"},"series":["value","baseline","upper_bound","lower_bound"],"changes":[["baseline","value"]]}
 ```
 
 ## 图表表达

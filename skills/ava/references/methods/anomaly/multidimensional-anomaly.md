@@ -38,7 +38,11 @@ WITH cell_baselines AS (
   SELECT *, COUNT(*) FILTER (WHERE gap IS NULL) OVER (PARTITION BY day) AS missing_cells
   FROM scored
 )
-SELECT ((SELECT count(*) = count(DISTINCT (day, region, channel)) AND count(*) = count(*) FILTER (WHERE day IS NOT NULL AND region IS NOT NULL AND channel IS NOT NULL) FROM cell_baselines) AND baseline_n >= 0 AND baseline_sd >= 0) IS TRUE AS ok_cell,
+SELECT (SELECT count(*) = count(DISTINCT (day, region, channel))
+                 AND count(*) = count(*) FILTER (WHERE day IS NOT NULL AND region IS NOT NULL AND channel IS NOT NULL)
+          FROM cell_baselines) AS ok_cell,
+       (minimum_history >= 2 AND score_threshold > 0 AND baseline_n >= 0
+         AND (baseline_sd >= 0 OR (baseline_sd IS NULL AND baseline_n < minimum_history))) IS TRUE AS ok_reference,
        c.*, CASE WHEN gap IS NULL THEN NULL
                  WHEN baseline_sd = 0 THEN gap <> 0
                  ELSE ABS(screening_score) >= p.score_threshold END AS screening_flag,
@@ -58,12 +62,12 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 
 ## 后续分析
 
-用[异常影响量](anomaly-impact.md)合计互斥区间，并在父条件内[下钻](../contribution/recursive-drilldown.md)。
+若某格贡献集中，在保留父条件和同一基线后[下钻](../contribution/recursive-drilldown.md)。若正负相抵，用[异常影响量](anomaly-impact.md)分别汇总缺口与超出，不能再加地区小计。
 
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share"],"labels":{"day":"日期","region":"地区","channel":"渠道","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额"}}
+{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share"],"labels":{"day":"日期","region":"地区","channel":"渠道","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额"},"changes":[["baseline","value"]]}
 ```
 
 ## 图表表达

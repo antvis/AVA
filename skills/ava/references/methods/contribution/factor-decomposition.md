@@ -21,7 +21,7 @@
 
 ## SQL 模板
 
-DuckDB。
+DuckDB。比较窗口按时间递增，不能重叠。
 ```sql
 WITH sales_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{units}} AS units, {{revenue}} AS revenue
@@ -62,6 +62,8 @@ WITH sales_facts AS (
   FROM paired
 )
 SELECT (q0 > 0 AND q1 > 0
+             AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
+             AND (SELECT count(*) = count(*) FILTER (WHERE isfinite(units) AND isfinite(revenue)) FROM scoped)
              AND abs(total_change - quantity_effect - unit_value_effect) <= 1e-10 * greatest(1, abs(revenue0), abs(revenue1))) IS TRUE AS ok_balance,
        *, total_change - quantity_effect - unit_value_effect AS reconciliation_residual,
        CASE WHEN q0 > 0 AND q1 > 0 THEN 'defined' ELSE 'undefined_quantity' END AS status
@@ -70,7 +72,7 @@ FROM effects;
 
 ## 判读与复验
 
-两项相抵时并列贡献。单位价值变化继续按产品构成核查。
+两项相抵时并列贡献。单位价值上升时，固定各产品基期销量份额重算本期单位价值。若升幅消失，优先解释组合变化，暂缓提价判断。
 
 按精度选择对账容差。多个因素需单独推导，逐步替换法需披露顺序和交互分配。结论表述为已观测变化在恒等式上的分配。
 
@@ -81,7 +83,7 @@ FROM effects;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期销售额","revenue1":"本期销售额","quantity_effect":"销量影响","unit_value_effect":"单位价值影响","total_change":"净变化"},"steps":["quantity_effect","unit_value_effect"]}
+{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期销售额","revenue1":"本期销售额","quantity_effect":"销量影响","unit_value_effect":"单位价值影响","total_change":"净变化","q0":"基期数量","q1":"本期数量","p0":"基期单位价值","p1":"本期单位价值"},"steps":["quantity_effect","unit_value_effect"],"changes":[["q0","q1"],["p0","p1"],["revenue0","revenue1"]]}
 ```
 
 ## 图表表达

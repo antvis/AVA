@@ -40,7 +40,7 @@ WITH segment_period_rates AS (
   SELECT DISTINCT segment FROM scoped
 ), aligned AS (
   SELECT c.period_start, s.segment, r.eligible, r.successes,
-         r.successes BETWEEN 0 AND r.eligible AS valid_counts
+         isfinite(r.successes) AND isfinite(r.eligible) AND r.successes BETWEEN 0 AND r.eligible AS valid_counts
   FROM calendar c CROSS JOIN segments s
   LEFT JOIN scoped r ON r.period_start = c.period_start AND r.segment IS NOT DISTINCT FROM s.segment
 ), totals AS (
@@ -62,12 +62,15 @@ WITH segment_period_rates AS (
 ), repetitions AS (
   SELECT g.*, COUNT(*) OVER per_segment AS expected_periods,
          COUNT(rate_gap) OVER per_segment AS valid_periods,
-         COUNT(*) FILTER (WHERE rate_gap >= p.minimum_gap) OVER per_segment AS above_periods,
-         COUNT(*) FILTER (WHERE rate_gap <= -p.minimum_gap) OVER per_segment AS below_periods
+         COUNT(*) FILTER (WHERE rate_gap > 0 AND rate_gap >= p.minimum_gap) OVER per_segment AS above_periods,
+         COUNT(*) FILTER (WHERE rate_gap < 0 AND rate_gap <= -p.minimum_gap) OVER per_segment AS below_periods
   FROM gaps g CROSS JOIN params p
   WINDOW per_segment AS (PARTITION BY segment)
 )
-SELECT ((SELECT count(*) = count(DISTINCT (period_start, segment)) AND count(*) = count(*) FILTER (WHERE period_start IS NOT NULL AND segment IS NOT NULL) FROM scoped) AND (eligible IS NULL OR valid_counts)) IS TRUE AS ok_period_grain,
+SELECT ((SELECT count(*) = count(DISTINCT (period_start, segment)) AND count(*) = count(segment) FROM scoped)
+             AND day(p.start_month) = 1 AND day(p.end_month) = 1 AND p.minimum_support > 0
+             AND p.minimum_periods >= 2 AND p.minimum_gap BETWEEN 0 AND 1
+             AND ((eligible IS NULL AND successes IS NULL) OR valid_counts)) IS TRUE AS ok_period_grain,
        r.*, CASE WHEN valid_periods < expected_periods OR valid_periods < p.minimum_periods
                  THEN 'insufficient_support'
                  WHEN above_periods = expected_periods THEN 'consistently_above'
@@ -79,7 +82,7 @@ ORDER BY segment NULLS LAST, period_start;
 
 ## 判读与复验
 
-变化来自成员更替还是同批成员表现改变，用固定样本复验。
+检查差异是否超过实质阈值并具有一致方向，零差不算胜出。再固定同一批合格主体复验，若方向改变，先解释进入和退出造成的构成变化。
 
 按月对账组人数、成功数与全集，另查从未出现的应有组。组状态只用一次。补集未知时该期无法比较，组自身率仍可呈现。
 
@@ -90,7 +93,7 @@ ORDER BY segment NULLS LAST, period_start;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"period_start","y":"rate_gap","labels":{"period_start":"月份","rate_gap":"相对对照组的差距（个百分点）","segment":"群体"},"group":"segment","scale100":["rate_gap"]}
+{"type":"line","x":"period_start","y":"rate_gap","labels":{"period_start":"月份","rate_gap":"相对对照组的差距（个百分点）","segment":"群体","segment_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）"},"group":"segment","scale100":["rate_gap","segment_rate","reference_rate"]}
 ```
 
 ## 图表表达

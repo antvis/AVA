@@ -59,7 +59,9 @@ WITH metric_facts AS (
 ), changes AS (
   SELECT *, current_value - baseline_value AS delta FROM children
 )
-SELECT (baseline_rows > 0 AND current_rows > 0
+SELECT (baseline_rows > 0 AND current_rows > 0 AND p.min_parent_net_for_share > 0
+             AND p.baseline_start < p.baseline_end AND p.baseline_end <= p.current_start AND p.current_start < p.current_end
+             AND (SELECT count(*) = count(*) FILTER (WHERE isfinite(amount)) FROM scoped)
              AND abs(parent_delta - sum(delta) OVER ()) <= 1e-10 * greatest(1, abs(parent_delta), sum(abs(delta)) OVER ())) IS TRUE AS ok_parent,
        c.*, a.parent_delta,
        CASE WHEN ABS(a.parent_delta) >= p.min_parent_net_for_share
@@ -79,12 +81,12 @@ ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 
 ## 后续分析
 
-固定条件后进入[多维贡献](multidimensional-contribution.md)或检验[指标因素拆解](factor-decomposition.md)。
+若同一产品在不同渠道方向相反，固定父条件进入[多维贡献](multidimensional-contribution.md)。若单个产品已主导变化，检查其量价[因素拆解](factor-decomposition.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量"}}
+{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量","baseline_value":"基期值","current_value":"本期值","parent_net_share":"父组净变动占比（%）","parent_movement_share":"父组绝对变动占比（%）"},"changes":[["baseline_value","current_value"]],"scale100":["parent_net_share","parent_movement_share"]}
 ```
 
 ## 图表表达

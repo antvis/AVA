@@ -29,7 +29,7 @@ WITH segment_costs AS (
   FROM {{source_relation}}
 ), costs AS (
   SELECT *, spend + other_cost AS total_cost,
-         spend IS NOT NULL AND other_cost IS NOT NULL AND attributed_revenue IS NOT NULL
+         isfinite(spend) IS TRUE AND isfinite(other_cost) IS TRUE AND isfinite(attributed_revenue) IS TRUE
            AND spend >= 0 AND other_cost >= 0 AS complete_costs
   FROM segment_costs
 )
@@ -45,7 +45,7 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 
 ## 判读与复验
 
-回报倍数高但净收益低时，补查其他成本和可扩张规模。
+回报倍数高但净收益低时，补查其他成本和可扩张规模。保持收入和其他成本不变，以当前纳入成本后利润估计支出可增加多少才会触及盈亏平衡。利润已为负时给出需弥补的缺口。
 
 金额与独立总计对账；总体 ROAS／ROI 用合计重算。比率旁给绝对金额、范围、归因窗口、时间滞后和成本。新增投入的边际效果需要独立证据。
 
@@ -56,7 +56,7 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"segment","y":"roas","labels":{"segment":"分组","roas":"广告支出回报倍数"}}
+{"type":"bar","x":"segment","y":"roas","labels":{"segment":"分组","roas":"广告支出回报倍数","included_cost_roi":"纳入成本的投资回报率（%）"},"scale100":["included_cost_roi"]}
 ```
 
 ## 图表表达

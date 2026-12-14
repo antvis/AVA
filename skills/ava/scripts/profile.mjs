@@ -17,7 +17,7 @@ export function profile(columns, sampleRows = [], checks = []) {
   const fields = columns.filter((c) => !c.name.startsWith('ok_'));
   const names = fields.map((c) => c.name);
   const nested = fields.filter((c) => /^(STRUCT|MAP|JSON|LIST)|\[\]$/i.test(c.type));
-  const values = (k) => sample.map((row) => row[k]).filter((v) => v != null && v !== '');
+  const values = (k) => sample.map((row) => row[k]).filter((v) => v != null && (typeof v !== 'string' || v.trim()));
   const dates = [],
     clocks = [],
     parts = [],
@@ -83,9 +83,13 @@ export function profile(columns, sampleRows = [], checks = []) {
     ? {
         rows: sample.length,
         keys,
+        distinctKeys: seen.size,
         missingKeys,
         repeatedKeys,
         missing: Object.fromEntries(names.map((k) => [k, sample.length - values(k).length]).filter(([, n]) => n)),
+        distinct: Object.fromEntries(
+          names.filter((k) => !nested.some((c) => c.name === k)).map((k) => [k, new Set(values(k)).size])
+        ),
         nonpositive: measures.filter((k) => values(k).some((v) => Number.isFinite(v) && v <= 0)),
       }
     : undefined;

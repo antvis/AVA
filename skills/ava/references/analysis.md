@@ -17,16 +17,22 @@
 
 ## 分段使用
 
-先取方法文件开头至「分析逻辑」及末尾「限制」。确认可用后取「SQL 模板」，再按实际结果取「图表表达」或「解读」。例如要把比率差拆成组内和结构两项，可这样分段读取。
+方法 ID 是上表链接中 methods/ 后的相对路径，省去 .md。只取当前需要的部分。先确认适用性，再看计算，拿到结果后读复验与下一问。
 
 ```sh
-method="$AVA_SKILL/references/methods/contribution/structural-effect.md"
-sed -n '1,/^## SQL 模板/p; /^## 限制/,/^## 后续分析/p' "$method"
-sed -n '/^## SQL 模板/,/^## 图表表达/p' "$method"
-sed -n '/^## 图表表达/,/^## 限制/p' "$method"
+m=contribution/structural-effect
+node "$S/method.mjs" "$m" rules
+node "$S/method.mjs" "$m" sql
+node "$S/method.mjs" "$m" sql params.json > measure.sql
+# 用 AVA 执行 measure.sql，正式报告从此步留存证据
+node "$S/method.mjs" "$m" review
+node "$S/method.mjs" "$m" view
 ```
 
-将 `{{source_relation}}` 替换成 schema 的完整 `tableReference` 或已限定范围的子查询。若返回对象，按方言逐段引用存在的 catalog、schema 和 table，如 `"memory"."main"."data"`。绑定字段和参数，保留逻辑别名，按目标方言改写。样例阈值、窗口和图表数据只供演示。绘图时按[原生配置映射](visualization.md#从方法示例到-ava-配置)转换。
+- 参数是按占位符命名的 JSON 对象，值为审核过的 SQL 片段或数字。字符串常量要带 SQL 单引号，列名按方言引用。source_relation 用 schema 的完整表引用或已限定范围的子查询。脚本只做文本替换，不能把用户原文、单元格或不可信文件直接拼入。执行前检查生成的只读 SQL。
+- `view` 给出实际结果的报告映射、单位换算和允许的变化比较。用[报告配置](reports.md#绑定方法结果)直接引用。`chart` 是原生 GPT-Vis 示例，手工选图时才读。[完整示例](worked-example.md)演示从参数到报告。
+- 持续异常、分层关联、分布特征、趋势分化另有 `detail-sql` 和 `detail-view`。同一份参数分别取汇总和明细，核对样本、窗口及汇总值。其他方言需要改写时保留别名和独立验证，改写后的 SQL 不声明与模板逐字相同。
+- 空结果先区分无合格对象、缺测与查询失败。条件不满足时保留仍成立的较窄结论。库外问题可以另写只读 SQL 或可复现计算，保留快照、参数、方法选择和独立对照。
 
 ## 方法边界
 

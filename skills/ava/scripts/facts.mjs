@@ -54,7 +54,7 @@ export function sharedValue(rows, field) {
   return first;
 }
 
-export function factText(data, fact, definitions = {}, labels = {}) {
+export function factText(data, fact, definitions = {}, labels = {}, changes) {
   check(fact && typeof fact === 'object' && !Array.isArray(fact), 'Expected a structured fact.');
   const { op, by, field, key, before, decimals = 2, n } = fact;
   const comparison = ['test', 'against'];
@@ -70,7 +70,7 @@ export function factText(data, fact, definitions = {}, labels = {}) {
     rank: ['key'],
     topn: ['n'],
     value: ['key'],
-    change: ['before', 'key'],
+    change: ['before', 'key', 'reverse'],
   };
   check(Object.hasOwn(fields, op), 'Unknown fact operation.');
   check(
@@ -90,8 +90,10 @@ export function factText(data, fact, definitions = {}, labels = {}) {
     if (Object.hasOwn(definitions, column)) return definitions[column];
     // Only infer a unit from an explicit label. A ratio stored in [0,1] needs conversion upstream.
     if (Object.hasOwn(labels, column)) column = labels[column];
-    const parts = /^(.+?)（([%％]|元|万元|件|单|笔|人|次|天|秒|小时|分钟|个百分点)）$/u.exec(column);
-    return parts ? [parts[1], /[%％]/.test(parts[2]) ? '%' : ' ' + parts[2]] : [column, ''];
+    const parts = /^(.+?)（([^（）]+)）$/u.exec(column);
+    if (!parts) return [column, ''];
+    const unit = parts[2].trim();
+    return [parts[1], /^[%％]$/.test(unit) ? '%' : unit === '百分点' ? ' 个百分点' : ' ' + unit];
   };
   const [name, unit] = describe(field);
   const format = (x) => show(x) + unit;
@@ -155,6 +157,18 @@ export function factText(data, fact, definitions = {}, labels = {}) {
     const current = common ? sharedValue(data, field) : value(row, field);
     if (op === 'value') return subject + name + '为 ' + format(current) + '。';
     check(before !== by && before !== field, 'Specify two distinct measures.');
+    check(fact.reverse === undefined || fact.reverse === true, 'Use reverse:true for an explicit reverse comparison.');
+    if (changes) {
+      const [from, to] = fact.reverse ? [field, before] : [before, field];
+      check(
+        changes.some(([a, b]) => a === from && b === to),
+        'Incompatible metric or period order: ' +
+          from +
+          ' → ' +
+          to +
+          '. Use a declared pair, compare, or explicit reverse:true.'
+      );
+    }
     const base = common ? sharedValue(data, before) : value(row, before),
       delta = current - base;
     check(delta === 0 || show(base) !== show(current), 'Increase display precision to preserve the change.');
@@ -166,7 +180,10 @@ export function factText(data, fact, definitions = {}, labels = {}) {
         ? '（' + show(Math.abs(delta / base) * 100) + '%）'
         : '';
     const amount = delta ? ' ' + show(Math.abs(delta)) + (unit === '%' ? ' 个百分点' : unit) : '';
-    return `${subject}${past}为 ${format(base)}，${name}为 ${format(current)}，${direction}${amount}${relative}。`;
+    return (
+      (fact.reverse ? '反向比较，' : '') +
+      `${subject}${past}为 ${format(base)}，${name}为 ${format(current)}，${direction}${amount}${relative}。`
+    );
   }
   check(items.size >= 2, 'Need at least two comparable members.');
   const order = [...items].map(([id, row]) => ({ id, x: value(row, field) }));

@@ -27,7 +27,7 @@ WITH segment_facts AS (
   SELECT {{segment}} AS segment, {{amount}} AS amount
   FROM {{source_relation}}
 ), params AS (
-  SELECT CAST({{top_n}} AS INTEGER) AS top_n
+  SELECT {{top_n}} AS top_n
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), shares AS (
@@ -41,7 +41,9 @@ WITH segment_facts AS (
          SUM(CASE WHEN position <= p.top_n THEN share END) OVER () AS top_n_share
   FROM shares s CROSS JOIN params p
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
+             AND sum(amount) OVER () > 0 AND top_n > 0 AND isfinite(top_n) AND top_n = floor(top_n)
+             AND abs(sum(share) OVER () - 1) <= 1e-10) IS TRUE AS ok_positive_total,
        *, 1.0 / NULLIF(hhi, 0) AS effective_segments,
        CASE WHEN segment_count > 1 THEN (hhi - 1.0 / segment_count) / (1.0 - 1.0 / segment_count) END
          AS normalized_hhi
@@ -50,7 +52,7 @@ FROM metrics ORDER BY position;
 
 ## 判读与复验
 
-头部份额与 HHI 方向不一致时，复核头部内部结构和成员进出。
+头部份额与 HHI 方向不一致时，复核头部内部结构和成员进出。剔除最大成员后按剩余总量重算，判断集中是否由单一对象造成。若剔除后总量为零，直接报告完全依赖该成员。
 
 检查总量、份额之和、0–1 尺度和同一实体定义。只有一组时规范化 HHI 未定义。
 
@@ -61,7 +63,7 @@ FROM metrics ORDER BY position;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）"},"scale100":["share"]}
+{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）","top1_share":"最大组份额（%）","top_n_share":"头部份额（%）"},"scale100":["share","top1_share","top_n_share"]}
 ```
 
 ## 图表表达

@@ -77,9 +77,13 @@ function groups(result) {
   const data = rows(result);
   const keys = new Set();
   for (const { segment } of data) {
-    requireValue(typeof segment === 'string' && segment.trim(), 'Provide a nonempty segment label.');
-    requireValue(!keys.has(segment.trim()), 'Duplicate segment: ' + segment);
-    keys.add(segment.trim());
+    requireValue(
+      Number.isSafeInteger(segment) || (typeof segment === 'string' && segment.trim()),
+      'Provide a nonempty segment label.'
+    );
+    const key = String(segment).trim();
+    requireValue(!keys.has(key), 'Duplicate segment: ' + segment);
+    keys.add(key);
   }
   return data;
 }
@@ -170,7 +174,37 @@ export function mix(result, totals) {
   const withinPP = sum(parts.map((r) => r.withinPP)),
     mixPP = sum(parts.map((r) => r.mixPP));
   requireValue(Math.abs(withinPP + mixPP - deltaPP) < 1e-8, 'Effects do not reconcile.');
-  return { baseline, current, deltaPP, withinPP, mixPP, parts };
+  const fixedWeightRate = sum(parts.map((p) => p.w0 * p.r1));
+  return { baseline, current, deltaPP, withinPP, mixPP, fixedWeightRate, parts };
+}
+
+// Move a share of today's total exposure between two groups, holding the other shares and all rates fixed.
+export function transfer({ current, parts }, options) {
+  requireValue(
+    parts && options && Object.keys(options).every((k) => ['from', 'to', 'target', 'capacity'].includes(k)),
+    'Expected comparable segments and from, to, target, optional capacity.'
+  );
+  const { from, to, target, capacity = 1 } = options;
+  const a = parts.find((p) => p.segment === from),
+    b = parts.find((p) => p.segment === to);
+  requireValue(a && b && a !== b, 'Choose two distinct supported segments.');
+  requireValue(
+    number(target, 'target') >= 0 && target <= 1 && number(capacity, 'capacity') >= b.w1 && capacity <= 1,
+    'Use rates in [0,1] and capacity at least as large as the receiving share.'
+  );
+  const slope = b.r1 - a.r1;
+  const limit = Math.min(a.w1, capacity - b.w1);
+  const upper = current + limit * Math.max(0, slope);
+  const attainable = target <= upper + 1e-12;
+  const shift = !attainable ? null : target <= current + 1e-12 ? 0 : Math.min(limit, (target - current) / slope);
+  return {
+    slopePP: slope,
+    targetPct: 100 * target,
+    maxRatePct: 100 * upper,
+    attainable,
+    shiftPP: shift === null ? null : shift * 100,
+    requiredSharePct: shift === null ? null : (b.w1 + shift) * 100,
+  };
 }
 
 // An explicit grid size prevents silently dropping dates absent from both sides.

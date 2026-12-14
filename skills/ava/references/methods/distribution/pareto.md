@@ -36,7 +36,8 @@ WITH segment_facts AS (
          ) AS cumulative_amount
   FROM grouped
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
+             AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount + 1e-10 * abs(total_amount)) IS TRUE AS ok_positive_total,
        *, amount / NULLIF(total_amount, 0) AS amount_share,
        cumulative_amount / NULLIF(total_amount, 0) AS cumulative_share,
        position * 1.0 / segment_count AS cumulative_segment_share
@@ -46,7 +47,7 @@ ORDER BY position;
 
 ## 判读与复验
 
-检查首次达标及前一位的累计份额。截点并列时披露选择规则。
+检查首次达标及前一位的累计份额。若资源只够覆盖部分头部，按实际可服务组数重算可覆盖份额。数量足够时再核实下期名单是否稳定。
 
 截取前独立对账，总量零时份额未定义。并列按标签排序，阈值边界有业务影响时说明。集中度解读为规模或依赖，贡献存量与贡献变化分别计算。
 
@@ -57,7 +58,7 @@ ORDER BY position;
 ## 报告映射
 
 ```ava-view
-{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模"}}
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"组内金额占总金额（%）"},"scale100":["cumulative_share","cumulative_segment_share","amount_share"]}
 ```
 
 ## 图表表达

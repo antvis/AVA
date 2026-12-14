@@ -58,7 +58,10 @@ WITH series_daily AS (
          MAX(daily_slope) FILTER (WHERE is_overall) OVER () AS overall_daily_slope
   FROM scored s CROSS JOIN params p
 )
-SELECT ((SELECT count(*) = count(DISTINCT (series, day)) AND count(*) = count(*) FILTER (WHERE series IS NOT NULL AND day IS NOT NULL) FROM series_daily) AND overall_rows = 1) IS TRUE AS ok_series,
+SELECT ((SELECT count(*) = count(DISTINCT (series, day))
+                  AND count(*) FILTER (WHERE series IS NULL OR day IS NULL OR is_overall IS NULL) = 0 FROM series_daily)
+         AND count(*) OVER (PARTITION BY series) = 1 AND overall_rows = 1
+         AND minimum_days >= 2 AND minimum_slope > 0) IS TRUE AS ok_series,
        d.*,
        CASE WHEN complete_calendar AND first_value > 0 THEN 100.0 * last_value / first_value END AS endpoint_index,
        CASE WHEN is_overall THEN 'overall'
@@ -80,13 +83,12 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 
 ## 后续分析
 
-- [变化贡献](../contribution/change-contribution.md)
-- [结构效应](../contribution/structural-effect.md)
+先用 detail-sql 看共同基期路径，换窗后仍反向才解释。可加量用[变化贡献](../contribution/change-contribution.md)核算抵消规模，比率回到同窗原始计数做[结构效应](../contribution/structural-effect.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"table","columns":["series","observed_days","first_value","last_value","daily_slope","comparison_status"],"labels":{"series":"序列","observed_days":"观测天数","first_value":"期初值","last_value":"期末值","daily_slope":"日斜率","comparison_status":"趋势判断"}}
+{"type":"table","columns":["series","observed_days","first_value","last_value","daily_slope","comparison_status"],"labels":{"series":"序列","observed_days":"观测天数","first_value":"期初值","last_value":"期末值","daily_slope":"日斜率","comparison_status":"趋势判断"},"changes":[["first_value","last_value"]]}
 ```
 
 ## 图表表达
@@ -163,3 +165,35 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 }
 ```
 用与斜率相同范围的日值；`time` 为日期，`group` 为系列，按共同起点指数化到 100；用 `thresholdY` 和 `last` 标基期与选中系列的 `endpoint_index`。图旁给实际量级和单位。按 `comparison_status`、斜率和业务影响筛选，缺失系列另画有效原始段并保留缺期。
+
+## 共同基期视图
+
+在同一窗口把第一天定为 100。对照每个系列的 observed_days 和 endpoint_index。缺日、起点不为正或样本不足时，放弃该视图，改看原始日值及覆盖，不能把各自首次出现日当作共同起点。
+
+```detail-sql
+WITH raw AS (
+  SELECT CAST({{day}} AS DATE) AS day, {{series}} AS series,
+         CAST({{is_overall}} AS BOOLEAN) AS is_overall, {{value}} AS value
+  FROM {{source_relation}}
+), params AS (
+  SELECT CAST({{start_date}} AS DATE) AS start_date, CAST({{end_date}} AS DATE) AS end_date
+), scoped AS (
+  SELECT * FROM raw CROSS JOIN params WHERE day >= start_date AND day < end_date
+), checked AS (
+  SELECT *, count(DISTINCT day) FILTER (WHERE value IS NOT NULL) OVER w AS observed_days,
+         count(*) OVER w AS scoped_rows, max(value) FILTER (WHERE day = start_date) OVER w AS base,
+         count(DISTINCT is_overall) OVER w AS roles,
+         count(DISTINCT series) FILTER (WHERE is_overall) OVER () AS overall_series
+  FROM scoped WINDOW w AS (PARTITION BY series)
+)
+SELECT (series IS NOT NULL AND is_overall IS NOT NULL AND roles = 1 AND overall_series = 1
+        AND scoped_rows = observed_days AND observed_days = date_diff('day', start_date, end_date)
+        AND observed_days >= {{minimum_days}} AND {{minimum_days}} >= 2
+        AND {{minimum_slope}} > 0 AND base > 0) IS TRUE AS ok_index,
+       day, series, value, CASE WHEN base > 0 THEN 100.0 * value / base END AS level_index
+FROM checked ORDER BY day, is_overall DESC, series;
+```
+
+```detail-view
+{"type":"line","x":"day","y":"level_index","group":"series","labels":{"day":"日期","series":"序列","value":"实测值","level_index":"共同基期指数（首日为 100）"}}
+```

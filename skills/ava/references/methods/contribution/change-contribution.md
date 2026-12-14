@@ -21,7 +21,7 @@
 
 ## SQL 模板
 
-DuckDB。
+DuckDB。比较窗口按时间递增，不能重叠。
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS amount
@@ -40,7 +40,7 @@ WITH metric_facts AS (
   SELECT segment,
          SUM(amount) FILTER (WHERE period = 'baseline') AS baseline_value,
          SUM(amount) FILTER (WHERE period = 'current') AS current_value,
-         COUNT(amount) = COUNT(*) AND COUNT(DISTINCT period) = 2 AS supported
+         COUNT(*) FILTER (WHERE isfinite(amount)) = COUNT(*) AND COUNT(DISTINCT period) = 2 AS supported
   FROM scoped
   GROUP BY segment
 ), changes AS (
@@ -56,7 +56,7 @@ WITH metric_facts AS (
          CASE WHEN complete THEN SUM(GREATEST(-delta, 0)) OVER () END AS gross_losses
   FROM changes
 )
-SELECT (complete
+SELECT (complete AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
              AND abs(current_total - baseline_total - net_change) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
        *, delta / NULLIF(net_change, 0) AS net_contribution_share,
        ABS(delta) / NULLIF(absolute_movement, 0) AS absolute_movement_share,
@@ -74,14 +74,13 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 
 ## 后续分析
 
-- [递归下钻](recursive-drilldown.md)
-- [因素拆解](factor-decomposition.md)
-- [结构效应](structural-effect.md)
+- 贡献集中在少数组时，用[递归下钻](recursive-drilldown.md)锁定父范围，剔除头部成员复算剩余净变动。若方向翻转，分别报告头部与其余群体。
+- 持续对象变化明显且有乘法恒等式时做[因素拆解](factor-decomposition.md)。若比较的是加权比率，回到原始分子、分母做[结构效应](structural-effect.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化"},"x":"segment","y":"delta"}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","net_contribution_share":"净贡献占比（%）","absolute_movement_share":"绝对变动占比（%）","relative_change":"相对增幅（%）","loss_share":"减量占比（%）"},"x":"segment","y":"delta","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"scale100":["net_contribution_share","absolute_movement_share","relative_change","loss_share"]}
 ```
 
 ## 图表表达

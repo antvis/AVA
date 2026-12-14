@@ -43,7 +43,8 @@ WITH segment_facts AS (
                  WHEN preceding_amount / total_amount < p.head_share THEN 'head' ELSE 'tail' END AS bucket
   FROM ordered CROSS JOIN params p
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts) AND sum(amount) OVER () > 0) IS TRUE AS ok_positive_total,
+SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
+             AND sum(amount) OVER () > 0 AND head_share > 0 AND head_share < 1) IS TRUE AS ok_positive_total,
        segment, position, amount, bucket,
        position * 1.0 / total_segments AS cumulative_segment_share,
        (preceding_amount + amount) / NULLIF(total_amount, 0) AS cumulative_amount_share,
@@ -57,7 +58,7 @@ ORDER BY position;
 
 ## 判读与复验
 
-换头部切点，检查尾部价值是否集中在刚过界的少量成员。
+换头部切点，检查尾部价值是否集中在刚过界的少量成员。再把边界同额对象整批划入头部，若尾部规模判断随之改变，只报告区间。
 
 头尾金额和组数与总体对账。成员行上的分桶合计按桶只取一次。说明达到的真实比例、并列方式；尾部可能为空，总量为零时无法分界。
 
@@ -68,7 +69,7 @@ ORDER BY position;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"position","y":"cumulative_amount_share","labels":{"position":"累计分组数","cumulative_amount_share":"累计贡献（%）"},"scale100":["cumulative_amount_share"]}
+{"type":"line","x":"position","y":"cumulative_amount_share","labels":{"position":"累计分组数","cumulative_amount_share":"累计贡献（%）","bucket_amount_share":"分桶份额（%）","cumulative_segment_share":"累计组数占比（%）"},"scale100":["cumulative_amount_share","bucket_amount_share","cumulative_segment_share"]}
 ```
 
 ## 图表表达

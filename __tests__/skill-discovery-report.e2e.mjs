@@ -299,3 +299,81 @@ test('recheck reader-facing HTML against stored records including units and dupl
     await assert.rejects(check(wrong), /missing or changed/);
   }
 });
+
+test('profiles report support, candidate scans preserve losses and counterfactual units without intent routing', async () => {
+  const { plan } = await import('../skills/ava/scripts/plan.mjs');
+  const schema = {
+    models: [
+      {
+        name: 'events',
+        columns: ['period', 'segment', 'successes', 'eligible'].map((name, i) => ({
+          name,
+          type: i < 2 ? 'VARCHAR' : 'INTEGER',
+        })),
+        sampleRows: [
+          { period: '2026-01', segment: 'A', successes: 1, eligible: 0 },
+          { period: '2026-01', segment: 'B', successes: 1, eligible: 5 },
+        ],
+      },
+    ],
+  };
+  const [profile] = plan(schema);
+  assert.equal(profile.sample.unsupportedRates, 1);
+  assert.equal(profile.sample.distinct.segment, 2);
+  assert.equal(profile.mapping, undefined);
+  assert.equal(profile.playbook, undefined);
+  const counterfactual = find(scan(result(rows), measure), 'rate-standardization');
+  assert.equal(counterfactual.expectedAtBaselineRates, 580);
+  assert.equal(counterfactual.exposureEffect, -240);
+  assert.equal(counterfactual.performanceEffect, 20);
+  assert.ok(Math.abs(counterfactual.baselineRatesAtCurrentWeightsPct - 58) < 1e-9);
+  assert.ok(Math.abs(counterfactual.currentRatesAtBaselineWeightsPct - 84) < 1e-9);
+
+  const input = [
+    ['A', 100, 200],
+    ['B', 100, 20],
+    ['C', 100, 80],
+  ].flatMap(([g, a, b]) => [
+    { g, t: '2026-01', v: a },
+    { g, t: '2026-02', v: b },
+  ]);
+  const effects = find(scan(result(input.reverse()), { ...panel, mode: 'amount' }), 'contribution');
+  assert.equal(effects.net, 0);
+  assert.equal(effects.offset, 100);
+  assert.equal(effects.netWithoutLargest, -100);
+  assert.deepEqual(effects.largestLoss, { segment: 'B', loss: 80, share: 0.8, ties: 1 });
+});
+
+test('Equal rates and constrained transfers retain actual limits instead of fabricated thresholds', async () => {
+  const { mix, transfer } = await import('../skills/ava/scripts/analyze.mjs');
+  const data = [
+    { segment: 1, n0: 1, d0: 4, n1: 2, d1: 4 },
+    { segment: 2, n0: 2, d0: 4, n1: 2, d1: 4 },
+  ];
+  const rates = mix(result(data), result([{ n0: 3, d0: 8, n1: 4, d1: 8 }]));
+  const at = (target) => transfer(rates, { from: 1, to: 2, target });
+  assert.equal(at(0.5).shiftPP, 0);
+  assert.equal(at(0.6).requiredSharePct, null);
+  assert.equal(at(0.6).maxRatePct, 50);
+  assert.throws(() => at(95), /rates/);
+  assert.throws(() => transfer(rates, { from: 1, to: 1, target: 0.8 }), /distinct/);
+});
+
+test('custom measure labels retain compound units and chart failures keep accessible fallback data', async () => {
+  const { factText } = await import('../skills/ava/scripts/facts.mjs');
+  const { mount } = await import('../skills/ava/scripts/report.mjs');
+  assert.throws(
+    () =>
+      factText(
+        [{ a: 3, b: 5, ok_valid: true }],
+        { op: 'change', before: 'a', field: 'b' },
+        {},
+        { a: '投入（小时/人）', b: '产出（米）' }
+      ),
+    /units/
+  );
+  const box = { id: 'chart-0', replaceChildren() {}, dataset: {}, nextElementSibling: { open: false } };
+  await mount([{}], { getElementById: () => box }, null);
+  assert.equal(box.hidden, true);
+  assert.equal(box.nextElementSibling.open, true);
+});

@@ -31,6 +31,21 @@ export function plan(schema) {
       if (scene === 'matrix') mapping = { mode: scene, group, measures };
       if (group && value) mapping = { mode: 'level', group, value };
     }
+    if (scene === 'rate') {
+      checks.push('核对分子属于合格分母，分别汇总后求率。分母为零时不参与率差分解。');
+      if (sample) {
+        const rows = (sampleRows ?? samples).slice(0, 100).filter((r) => r && typeof r === 'object');
+        sample.unsupportedRates = rows.filter(
+          (r) =>
+            !Number.isFinite(r[numerator]) ||
+            !Number.isFinite(r[denominator]) ||
+            r[numerator] < 0 ||
+            r[denominator] <= 0 ||
+            r[numerator] > r[denominator]
+        ).length;
+        if (sample.unsupportedRates) mapping = undefined;
+      }
+    }
     if (ambiguous) mapping = undefined;
     if (scene === 'matrix') checks.push('用数据字典确认每列是同单位、互斥、可相加的计数。编码或混合度量应分别计算。');
     if (schema.models.length > 1 || nested.length)

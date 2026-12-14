@@ -1,10 +1,21 @@
 # 变化归因
 
-先从原始总体独立求两期结果。分组数据齐全时，可用[计算脚本](../operators.md)中的 change 核对两期与带符号贡献，用 mix 拆解比率变动。区分增量与增速峰值时用 series，比较两段增量变化时用 increments。已知公式时直接算，无须走完以下各步。
+先核实变化是否存在。用原始总体重算两端，检查日历、资格、单位、退款和报告延迟。客群重叠、存量快照和多套分区分别核对。总量对不上时先定位差额，不能用一个“其他”吸收未知误差。
 
-1. 按[显著变化](../methods/trend/significant-change.md)对齐两期。如果选窗会改变结论，查[持续趋势](../methods/trend/sustained-trend.md)或[变点](../methods/trend/change-point.md)，保留业务上有意义的长期与近期比较。
-2. 可加指标先做[变化贡献](../methods/contribution/change-contribution.md)，保留差值方向、绝对大小和实际规模。人口、库存等存量比较单个端点，不能汇总所有年份的快照。来源有重叠分区时分别对账和解释。在特定地区 × 渠道有合理线索时做[多维贡献](../methods/contribution/multidimensional-contribution.md)，选中父组后用[递归下钻](../methods/contribution/recursive-drilldown.md)，传入已有条件并逐层对账。
-3. 有明确恒等式如数量 × 实际单位价值时用[因素拆解](../methods/contribution/factor-decomposition.md)；比率保留分子、分母，按[结构效应](../methods/contribution/structural-effect.md)分开组内变化与权重迁移；以稳定实体识别进出时用[进出分解](../methods/contribution/entry-exit-decomposition.md)。
-4. 将各分区与独立算出的总变化核对，给出残差、主要增减和重要抵消，尾项可按可复算的「其他」合并。净变化过小时优先解释真实金额与绝对变动。不同分区是独立对照，正文以一条有依据的主线为先。
+## 用结果选择下一问
 
-交付范围、总体变化、头部带符号贡献、抵消及残差。选瀑布图或带符号条形，旁边保留两期值、分母和下钻路径。归因涉及数据外原因时，给出验证所需的证据，措辞与现在能证明的范围一致。
+| 观察或疑点 | 有区分力的检验 | 如何取舍 |
+| --- | --- | --- |
+| 增速很高，绝对增量很小 | 对齐[比较期](../methods/trend/significant-change.md)，用 [series 或 increments](../operators.md) 区分基数、增量与加速度 | 换窗后方向反转就查[变点](../methods/trend/change-point.md)，分别回答全期与近期 |
+| 可加总量变动，或净变化接近零 | 用[变化贡献](../methods/contribution/change-contribution.md)分别核对增加额、减少额和净额 | 止损看减少额份额，解释净增保留带符号贡献。单一父组主导才[下钻](../methods/contribution/recursive-drilldown.md)，交叉集中再查[多维贡献](../methods/contribution/multidimensional-contribution.md) |
+| 头部集中，怀疑一次性采购 | 两期同时剔除同一组高影响客户，检查剩余订单数与实际单价 | 结论翻转就报告依赖程度。仍有广泛变化时，按业务恒等式做[因素拆解](../methods/contribution/factor-decomposition.md) |
+| 实体名单改变 | 用稳定 ID 区分[新增、流失与存续](../methods/contribution/entry-exit-decomposition.md)，比较存续人群 | 新增组没有旧转化率时不能擅填零。单列共同支持范围及覆盖 |
+| 总体率与组内走势矛盾 | 用合计分子除以合计分母，按[结构效应](../methods/contribution/structural-effect.md)区分权重与组率 | 固定权重再算。组内效应仍大时追查对应组，结构主导时查分母流向。追查调流是否可行才转[机会评估](opportunity-discovery.md) |
+
+## 区分三个容易混淆的问题
+
+- **总率为何改变**。用对称分解分配交互项，检查两项之和与净变动的残差。
+- **如果构成不变会怎样**。用指定人群的权重乘另一期组率。固定旧权重与固定新权重得到的影响可能不同，必要时并列。两者均依赖组定义稳定。
+- **如果业务量变了，事件数会怎样**。固定参考期组率，乘目标期各组合格量再求和。将预期数与参考期实际数、目标期实际数分别比较，分开暴露变化与表现变化。事件数和发生率可能反向。
+
+当独立总体、分区贡献和抵消已经解释净变动，且替代窗口不改变判断，就交付量级、主要机制、残差和局限。业务动因仍未知时明确缺少的证据。展示可用瀑布图配两期分母表。

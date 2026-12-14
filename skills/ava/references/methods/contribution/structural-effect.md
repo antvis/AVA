@@ -31,6 +31,7 @@ WITH rate_facts AS (
 ), grouped AS (
   SELECT segment,
          COUNT(*) FILTER (WHERE successes IS NULL OR eligible IS NULL
+                          OR NOT isfinite(successes) OR NOT isfinite(eligible)
                           OR successes < 0 OR eligible < successes) AS invalid_rows,
          SUM(CASE WHEN period = 'baseline' THEN successes ELSE 0 END) AS n0,
          SUM(CASE WHEN period = 'baseline' THEN eligible ELSE 0 END) AS d0,
@@ -50,10 +51,13 @@ WITH rate_facts AS (
   FROM grouped
 ), effects AS (
   SELECT *, CASE WHEN unsupported_segments = 0 THEN (w0 + w1) / 2.0 * (r1 - r0) END AS within_effect,
-         CASE WHEN unsupported_segments = 0 THEN (r0 + r1) / 2.0 * (w1 - w0) END AS mix_effect
+         CASE WHEN unsupported_segments = 0 THEN (r0 + r1) / 2.0 * (w1 - w0) END AS mix_effect,
+         CASE WHEN unsupported_segments = 0 THEN SUM(w0 * r1) OVER () END AS fixed_weight_rate
   FROM rates
 )
 SELECT (invalid_rows = 0 AND unsupported_segments = 0
+             AND abs(sum(w0) OVER () - 1) <= 1e-10 AND abs(sum(w1) OVER () - 1) <= 1e-10
+             AND fixed_weight_rate BETWEEN -1e-10 AND 1 + 1e-10
              AND abs(current_overall_rate - baseline_overall_rate - sum(within_effect + mix_effect) OVER ()) <= 1e-10) IS TRUE AS ok_balance,
        *, SUM(within_effect) OVER () AS total_within_effect,
        SUM(mix_effect) OVER () AS total_mix_effect,
@@ -66,9 +70,9 @@ ORDER BY segment NULLS LAST;
 
 ## 判读与复验
 
-总体与组内方向相反时，找权重迁移最大的组，再按固定权重重算。
+独立汇总原始分子、分母，核实组定义、权重和与残差。总体与组内方向相反时，检查人群转向哪些组。用基期权重搭配本期组率计算 `fixed_weight_rate = Σ w0 × r1`，回答“若构成不变，总体率会是多少”。其与基期的差是按旧权重算的组内变化，通常不同于对称分解的组内项，不能混用两套贡献。
 
-独立核对分子、分母、两期权重和及容差内残差。检查组定义是否稳定。总体与组内方向相反时，优先查看各组权重。
+若两种分配下主导项不同，披露对权重选择的敏感性。调流会改变人群构成或承载压力时，固定组率只是一种情景。
 
 ## 后续分析
 
@@ -77,7 +81,7 @@ ORDER BY segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_overall_rate","end":"current_overall_rate","labels":{"baseline_overall_rate":"基期总体率（%）","current_overall_rate":"本期总体率（%）","total_within_effect":"组内变化（个百分点）","total_mix_effect":"结构影响（个百分点）","overall_rate_change":"总体变化（个百分点）","segment":"分组","r0":"基期比率（%）","r1":"本期比率（%）","w0":"基期权重（%）","w1":"本期权重（%）"},"steps":["total_within_effect","total_mix_effect"],"unit":"比率（%），变动以百分点计","scale100":["baseline_overall_rate","current_overall_rate","total_within_effect","total_mix_effect","overall_rate_change","r0","r1","w0","w1"]}
+{"type":"waterfall","start":"baseline_overall_rate","end":"current_overall_rate","labels":{"baseline_overall_rate":"基期总体率（%）","current_overall_rate":"本期总体率（%）","total_within_effect":"组内变化（个百分点）","total_mix_effect":"结构影响（个百分点）","overall_rate_change":"总体变化（个百分点）","segment":"分组","r0":"基期比率（%）","r1":"本期比率（%）","w0":"基期权重（%）","w1":"本期权重（%）","fixed_weight_rate":"基期权重下的本期总体率（%）","n0":"基期成功数","n1":"本期成功数","d0":"基期合格数","d1":"本期合格数","within_effect":"该组组内贡献（个百分点）","mix_effect":"该组结构贡献（个百分点）"},"steps":["total_within_effect","total_mix_effect"],"axisLabels":{"基期总体率（%）":"基期","组内变化（个百分点）":"组内","结构影响（个百分点）":"结构","本期总体率（%）":"本期"},"unit":"比率（%），变动以百分点计","scale100":["baseline_overall_rate","current_overall_rate","total_within_effect","total_mix_effect","overall_rate_change","r0","r1","w0","w1","fixed_weight_rate","within_effect","mix_effect"],"optional":["fixed_weight_rate"],"changes":[["baseline_overall_rate","current_overall_rate"],["w0","w1"],["r0","r1"],["n0","n1"],["d0","d1"]]}
 ```
 
 ## 图表表达

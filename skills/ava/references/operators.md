@@ -10,7 +10,7 @@ node "$calc" change groups.json totals.json
 | 命令与参数 | 每行字段 | 结果和限制 |
 | --- | --- | --- |
 | `change groups.json totals.json` | segment, baseline, current | 互斥可加分组的两期对账、净变化、增减额、各组贡献。净变化为零时净贡献率为空。 |
-| `mix groups.json totals.json` | segment, n0, d0, n1, d1 | 两期成功数与合格数。总体率以小数表示，组内和结构影响以百分点表示。任一组缺少正分母就不分解。 |
+| `mix groups.json totals.json` | segment, n0, d0, n1, d1 | 两期成功数与合格数。总体率以小数表示，组内和结构影响以百分点表示。fixedWeightRate 为固定旧权重后的新总体率。任一组缺少正分母就不分解。 |
 | `impact pairs.json 12` | segment, baseline, current | 最后一个参数是预期格数。先生成完整日期 × 分组网格，segment 用唯一格名。缺一侧填 null，保留可配对净差 observedNet，总体 fullNet 留空。 |
 | `series periods.json 24` | key, index, value | 期名、连续整数序号、数值。传预期总期数，缺期填 null。返回相邻增量、增速的极值及并列期。上期非正时不算增速。可比对数不足时仅限已观测区间。 |
 | `increments groups.json totals.json` | segment, start, middle, end | 按三个端点核对总体，计算两段增量之差及分组贡献。比较速度时确保两个窗口等长。 |
@@ -40,11 +40,11 @@ node "$calc" answer result.json '已配对 {{matched}} 格，净差 {{delta}} �
 先看表结构，只在字段角色或粒度有疑问时追加单表查询结果 `sample.json`（最多取前 100 行）。样本能否定候选键，唯一性、可加性与完整性仍要用全量验证。
 
 ```sh
-node "$S/discover.mjs" plan schema.json "分析目标" > plan.json
-# 单表有样本时，在目标后追加 sample.json
+node "$S/discover.mjs" profile schema.json > profile.json
+# 单表有样本时可在 schema.json 后加 sample.json
 ```
 
-按每张表返回的 `checks` 核实假设。`playbook` 指向分析策略。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
+`scene` 只描述可能的数据结构。按每张表的 `checks` 核实假设，检查样本中缺失、重复和多义字段。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
 
 ```sh
 node "$S/discover.mjs" result.json mapping.json
@@ -62,7 +62,9 @@ node "$S/discover.mjs" result.json mapping.json
 
 比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。
 
-默认保留五条线索。focus 可选类型，limit 可调至 20。优先核实会推翻原判断的对照，排序只用于安排排查顺序。按 next 回查原始总体和子群，不把线索当作已验证结论。
+可加量的 `contribution` 同时报抵消量 offset、最大减量占全部减量的份额及剔除最大绝对变动组后的净额。遇到并列只举一个对象，回查并列名单。比率的 `rate-standardization` 分别给出固定旧权重和固定旧组率的总体率（%）。expectedAtBaselineRates 是按本期各组分母与基期组率估计的事件数。exposureEffect 与 performanceEffect 以事件数计，前者包含规模与构成变化，不能与 `rate-mix` 的百分点相加。
+
+默认返回所有生成的候选，不按业务价值排序。`focus` 是类型数组。主动设置 `limit` 时取 1–20，检查 `candidateCount` 和 `omittedKinds`。回到原始总体与子群验证有决策价值的线索，不能从候选缺席推断现象不存在。
 
 ## 多序列
 

@@ -45,7 +45,9 @@ WITH paired_metrics AS (
          MEDIAN(y) AS median_y, STDDEV_SAMP(y) AS sd_y
   FROM binned GROUP BY bin_id
 )
-SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM paired_metrics) AND sum(paired_n) OVER () + excluded_rows = source_rows) IS TRUE AS ok_pairs,
+SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM paired_metrics)
+          AND bin_count > 0 AND minimum_pairs_per_bin > 0
+          AND sum(paired_n) OVER () + excluded_rows = source_rows) IS TRUE AS ok_pairs,
        b.bin_id,
        min_x + (max_x - min_x) * b.bin_id / bin_count AS lower_x,
        min_x + (max_x - min_x) * (b.bin_id + 1) / bin_count AS upper_x,
@@ -71,12 +73,12 @@ ORDER BY b.bin_id;
 
 ## 后续分析
 
-用[分层关联](stratified-association.md)看构成，[相关矩阵](correlation-matrix.md)检查其他变量。
+同一区间在不同箱宽下仍出现拐点时，用[分层关联](stratified-association.md)检查是否混入新客群。若只在稀疏箱出现，不给行动阈值，改列 bin_id、paired_n 与 status。
 
 ## 报告映射
 
 ```ava-view
-{"type":"scatter","x":"mean_x","y":"profile_value","labels":{"mean_x":"分箱自变量均值","profile_value":"分箱结果均值"}}
+{"type":"scatter","x":"mean_x","y":"profile_value","fallbackColumns":["bin_id","lower_x","upper_x","paired_n","mean_x","profile_value","status"],"labels":{"bin_id":"分箱","lower_x":"下界","upper_x":"上界","paired_n":"有效配对","status":"支持情况","mean_x":"分箱自变量均值","profile_value":"分箱结果均值"}}
 ```
 
 ## 图表表达
