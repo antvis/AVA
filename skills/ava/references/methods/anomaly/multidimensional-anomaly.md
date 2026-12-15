@@ -9,7 +9,7 @@
 ## 数据要求
 
 - `cell_baselines(day DATE, region VARCHAR, channel VARCHAR, value DOUBLE, baseline DOUBLE, baseline_sd DOUBLE, baseline_n INTEGER)` 每个预期的可加单元一条；必要时先建完整网格，未知为 NULL。
-- 格子和总体的参考用同一时间定义和历史口径，均值按同一组合法历史期可加时才汇总。给正的异常阈值和至少两个历史观测。
+- `region`、`channel` 分别绑定维度一、维度二。交付时在图注说明各自含义。格子和总体的参考用同一时间定义和历史口径，均值按同一组合法历史期可加时才汇总。给正的异常阈值和至少两个历史观测。
 
 ## 分析逻辑
 
@@ -66,8 +66,10 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 
 ## 报告映射
 
+默认按日期和两个维度的组合比较偏差。保留各格基准、历史样本和筛查标志。有格子无法计算时只给表，缺口不能填零。
+
 ```ava-view
-{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share"],"labels":{"day":"日期","region":"地区","channel":"渠道","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额"},"changes":[["baseline","value"]]}
+{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share","baseline_n","screening_flag","missing_cells"],"labels":{"day":"日期","region":"维度一","channel":"维度二","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额","baseline_n":"历史样本量","screening_flag":"触发筛查","missing_cells":"当日缺失格数"},"changes":[["baseline","value"]],"companions":[{"type":"bar","keys":["day","region","channel"],"y":"gap","caption":"各日交叉单元的偏差，按实测减基准计算"}]}
 ```
 
 ## 图表表达
@@ -75,14 +77,14 @@ ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 ```gpt-vis
 {
   "type": "table",
-  "title": "每格：绝对变化（单） / z 值；颜色编码 z（−5 至 +5）",
+  "title": "华东线上商城少了 112 单，华北合作渠道偏离基准最远",
   "data": [
     {"地区": "华东", "线上商城": "−112 / −3.5", "合作渠道": "−53 / −1.9", "直营门店": "−9 / −0.5"},
     {"地区": "华南", "线上商城": "+37 / +1.8", "合作渠道": "−9 / −0.6", "直营门店": "+1 / +0.1"},
     {"地区": "华北", "线上商城": "−9 / −0.8", "合作渠道": "−55 / −4.6", "直营门店": "+10 / +0.8"},
     {"地区": "西部", "线上商城": "−4 / −0.2", "合作渠道": "+10 / +0.6", "直营门店": "+20 / +1.3"}
   ],
-  "subtitle": "蓝色为正，粉色为负，颜色越深代表绝对值越大",
+  "subtitle": "每格为变化量（单）和 z 值。色域 −5 至 +5，蓝正粉负，颜色越深表示 z 的绝对值越大",
   "annotations": [
     {
       "type": "highlight",

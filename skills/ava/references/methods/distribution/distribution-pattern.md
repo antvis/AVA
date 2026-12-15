@@ -58,8 +58,10 @@ FROM stats ORDER BY segment NULLS LAST;
 
 ## 报告映射
 
+用分组柱形图对比第十百分位、中位数和第九十百分位。分位数由有效样本计算，保留样本数、缺失数及零值占比。需要判断多峰时追加同范围分箱。
+
 ```ava-view
-{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位","zero_share":"零值占比（%）"},"scale100":["zero_share"]}
+{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90","zero_share"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位","zero_share":"零值占比（%）"},"scale100":["zero_share"],"companions":[{"type":"column","x":"segment","y":"p10","series":["p10","median_value","p90"],"caption":"各组的第十百分位、中位数和第九十百分位"}]}
 ```
 
 ## 图表表达
@@ -144,5 +146,5 @@ FROM counts ORDER BY bin_order, segment;
 ```
 
 ```detail-view
-{"type":"column","x":"interval_label","y":"bin_count","group":"segment","labels":{"segment":"分组","interval_label":"取值区间","bin_count":"实体数","observed_n":"有效样本","missing_n":"缺失数"}}
+{"type":"column","x":"interval_label","y":"bin_count","group":"segment","labels":{"segment":"分组","interval_label":"取值区间","bin_count":"实体数","observed_n":"有效样本","missing_n":"缺失数"},"evidenceColumns":["observed_n","missing_n"]}
 ```

@@ -78,7 +78,7 @@ ORDER BY b.bin_id;
 ## 报告映射
 
 ```ava-view
-{"type":"scatter","x":"mean_x","y":"profile_value","fallbackColumns":["bin_id","lower_x","upper_x","paired_n","mean_x","profile_value","status"],"labels":{"bin_id":"分箱","lower_x":"下界","upper_x":"上界","paired_n":"有效配对","status":"支持情况","mean_x":"分箱自变量均值","profile_value":"分箱结果均值"}}
+{"type":"scatter","x":"mean_x","y":"profile_value","fallbackColumns":["bin_id","lower_x","upper_x","paired_n","mean_x","profile_value","status"],"labels":{"bin_id":"分箱","lower_x":"下界","upper_x":"上界","paired_n":"有效配对","status":"支持情况","mean_x":"分箱自变量均值","profile_value":"分箱结果均值"},"evidenceColumns":["bin_id","paired_n","status"]}
 ```
 
 ## 图表表达

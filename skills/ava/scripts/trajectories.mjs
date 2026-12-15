@@ -1,10 +1,12 @@
 // Positive level series on a common calendar. No inferred frequency or benchmark.
-import { rows, requireValue as check, sum } from './analyze.mjs';
+import { rows, requireValue as check, sum, rateGapPP } from './analyze.mjs';
 
-const pct = (end, start) => (end / start - 1) * 100;
+const pct = (end, start) => rateGapPP(1, 1, end, start);
 function centered(values) {
-  const avg = sum(values) / values.length;
-  return values.map((v) => v - avg);
+  // Center relative to one observation so constant changes have exactly zero variance.
+  const offsets = values.map((v) => v - values[0]);
+  const avg = sum(offsets) / offsets.length;
+  return offsets.map((v) => v - avg);
 }
 const dot = (a, b) => sum(a.map((v, i) => v * b[i]));
 function decline(values) {
@@ -90,7 +92,7 @@ export function trajectoryViews(result, { period, measures, benchmark, window, p
     dates.forEach((day, i) => {
       const next = dates[i + 1];
       if (!i || day.slice(0, 7) !== next?.slice(0, 7))
-        monthly.push({ entity, date: day, index: (100 * values[i]) / values[0] });
+        monthly.push({ entity, date: day, index: rateGapPP(0, 1, values[i], values[0]) });
       if (day.slice(0, 4) !== next?.slice(0, 4)) {
         const year = day.slice(0, 4);
         const boundary = year === dates[0].slice(0, 4) || i === last;

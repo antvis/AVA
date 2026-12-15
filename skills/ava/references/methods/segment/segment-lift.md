@@ -62,8 +62,10 @@ ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST
 
 ## 报告映射
 
+默认图以其余合格对象为对照。任一侧样本不足时，图前列出相关群体和两侧样本量，底表保留全部群体及达标状态。
+
 ```ava-view
-{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"群体","difference_percentage_points":"相对对照组的差距（个百分点）","group_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）","overall_rate":"总体成功率（%）","rate_difference":"群体与对照组率差（个百分点）"},"scale100":["group_rate","reference_rate","overall_rate","rate_difference"]}
+{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"群体","difference_percentage_points":"相对对照组的差距（个百分点）","group_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）","overall_rate":"总体成功率（%）","rate_difference":"群体与对照组率差（个百分点）","group_n":"群体样本量","reference_n":"对照样本量","sufficient_screening_support":"样本量达标","lift":"相对倍数"},"scale100":["group_rate","reference_rate","overall_rate","rate_difference"],"evidenceColumns":["group_n","reference_n","sufficient_screening_support","group_rate","reference_rate","lift"],"caption":"相对对照的率差","companions":[{"caption":"各群体的样本量","type":"column","x":"segment","y":"group_n"}]}
 ```
 
 ## 图表表达

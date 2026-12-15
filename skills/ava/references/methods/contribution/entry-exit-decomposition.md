@@ -26,10 +26,10 @@ DuckDB。
 WITH entity_facts AS (
   SELECT CASE {{period}} WHEN {{baseline_period}} THEN 'baseline'
                     WHEN {{current_period}} THEN 'current' END AS period,
-         {{entity_id}} AS entity_id, {{amount}} AS amount
+         {{entity_id}} AS entity_id, {{amount}} AS raw_amount
   FROM {{source_relation}}
 ), scoped AS (
-  SELECT entity_id, period, amount
+  SELECT entity_id, period, raw_amount, TRY_CAST(raw_amount::VARCHAR AS DECIMAL(38,18)) AS amount
   FROM entity_facts
   WHERE period IN ('baseline', 'current')
 ), totals AS (
@@ -60,9 +60,9 @@ WITH entity_facts AS (
          COALESCE(c.contribution, 0) AS contribution
   FROM classes k LEFT JOIN components c USING (population_class)
 )
-SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND isfinite(amount)) IS NOT TRUE) = 0 FROM scoped)
+SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND amount = raw_amount) IS NOT TRUE) = 0 FROM scoped)
              AND (SELECT count(DISTINCT period) = 2 FROM scoped)
-             AND abs(current_total - baseline_total - sum(contribution) OVER ()) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
+             AND current_total - baseline_total = sum(contribution) OVER ()) IS TRUE AS ok_balance,
        c.*, t.*,
        current_total - baseline_total AS net_change,
        current_total - baseline_total - SUM(contribution) OVER () AS reconciliation_residual
@@ -84,7 +84,7 @@ ORDER BY step_order;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值"},"x":"population_class","y":"contribution","changes":[["baseline_total","current_total"],["baseline_value","current_value"]]}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","entities":"成员数"},"x":"population_class","y":"contribution","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"evidenceColumns":["population_class","entities","baseline_value","current_value"],"caption":"各类成员的净贡献","companions":[{"caption":"各类成员的数量","type":"column","x":"population_class","y":"entities"}]}
 ```
 
 ## 图表表达

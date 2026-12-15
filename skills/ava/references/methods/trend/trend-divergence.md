@@ -10,7 +10,7 @@
 
 - `series_daily(day DATE, series VARCHAR, is_overall BOOLEAN, value DOUBLE)` 每日每系列唯一，键稳定非空，单位相同。恰有一个总体系列，另查预期系列集合。
 - 总体取合格全集；日比率从总成功数和总分母重算。用共同左闭右开区间，设观测数下限和每天原单位的斜率阈值。
-- 区间日值必须齐全。基期指数比较需共同起点且各组起点为正。
+- 斜率与基期指数要求区间日值齐全，基期指数还要求各组共同起点为正。只比较期初和期末时，必须有指定首日和末日的实测值。中间缺日时只能描述两端，不能声称连续变化。
 
 ## 分析逻辑
 
@@ -32,22 +32,24 @@ WITH series_daily AS (
   SELECT CAST({{start_date}} AS DATE) AS start_date, CAST({{end_date}} AS DATE) AS end_date,
          {{minimum_days}} AS minimum_days, {{minimum_slope}} AS minimum_slope
 ), scoped AS (
-  SELECT d.*, DATE_DIFF('day', p.start_date, d.day) AS day_index
+  SELECT d.*, p.start_date AS first_day, p.end_date - 1 AS last_day,
+         DATE_DIFF('day', p.start_date, d.day) AS day_index
   FROM series_daily d CROSS JOIN params p
   WHERE d.day >= p.start_date AND d.day < p.end_date
 ), stats AS (
   SELECT series, is_overall, COUNT(*) AS scoped_rows,
          COUNT(DISTINCT day) FILTER (WHERE value IS NOT NULL) AS observed_days,
-         MIN(day) AS first_day, MAX(day) AS last_day,
-         ARG_MIN(value, day) AS first_value, ARG_MAX(value, day) AS last_value,
-         REGR_SLOPE(value, day_index) AS raw_slope
-  FROM scoped GROUP BY series, is_overall
+         first_day, last_day,
+         MAX(value) FILTER (WHERE day = first_day) AS first_value,
+         MAX(value) FILTER (WHERE day = last_day) AS last_value,
+         REGR_SLOPE(value, day_index) FILTER (WHERE isfinite(value)) AS raw_slope
+  FROM scoped GROUP BY series, is_overall, first_day, last_day
 ), coverage AS (
   SELECT s.*, observed_days = DATE_DIFF('day', p.start_date, p.end_date)
                  AND scoped_rows = observed_days AS complete_calendar
   FROM stats s CROSS JOIN params p
 ), scored AS (
-  SELECT c.*, CASE WHEN complete_calendar AND observed_days >= GREATEST(p.minimum_days, 2)
+  SELECT c.* EXCLUDE (raw_slope), CASE WHEN complete_calendar AND observed_days >= GREATEST(p.minimum_days, 2)
                    THEN raw_slope END AS daily_slope
   FROM coverage c CROSS JOIN params p
 ), directions AS (
@@ -59,12 +61,14 @@ WITH series_daily AS (
   FROM scored s CROSS JOIN params p
 )
 SELECT ((SELECT count(*) = count(DISTINCT (series, day))
-                  AND count(*) FILTER (WHERE series IS NULL OR day IS NULL OR is_overall IS NULL) = 0 FROM series_daily)
+                  AND count(*) FILTER (WHERE series IS NULL OR day IS NULL OR is_overall IS NULL
+                                       OR NOT isfinite(value)) = 0 FROM series_daily)
          AND count(*) OVER (PARTITION BY series) = 1 AND overall_rows = 1
-         AND minimum_days >= 2 AND minimum_slope > 0) IS TRUE AS ok_series,
+         AND minimum_days >= 2 AND minimum_days = floor(minimum_days)
+         AND minimum_slope > 0 AND isfinite(minimum_slope)) IS TRUE AS ok_series,
        d.*,
        CASE WHEN complete_calendar AND first_value > 0 THEN 100.0 * last_value / first_value END AS endpoint_index,
-       CASE WHEN is_overall THEN 'overall'
+       CASE WHEN is_overall AND direction IS NOT NULL THEN 'overall'
             WHEN overall_rows <> 1 OR overall_daily_slope IS NULL OR direction IS NULL THEN 'insufficient_support'
             WHEN direction = 1 AND overall_daily_slope <= -p.minimum_slope
               OR direction = -1 AND overall_daily_slope >= p.minimum_slope THEN 'opposite_direction'
@@ -77,7 +81,7 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 
 ## 判读与复验
 
-分组和总体反向时检查成员覆盖和权重，再看共同区间的斜率。
+分组和总体反向时检查成员覆盖和权重，再看共同区间的斜率。窗口为左闭右开，末日是 `end_date` 的前一天。缺失端点保留空值。若改用首次和末次有效观测，另查并标明实际日期。
 
 比较斜率方向和大小后，回到原路径核对急转、离群与初始水平。同窗口与总体人群须一致；加总指标中反向分组的影响可能被其他分组抵消。
 
@@ -87,8 +91,10 @@ ORDER BY is_overall DESC, daily_slope DESC NULLS LAST, series;
 
 ## 报告映射
 
+斜率都可计算且量纲一致时，用条形图对照总体与各序列的方向和速度。表中保留实际端点、观测天数和支持状态。比较相对轨迹时追加共同基期视图。
+
 ```ava-view
-{"type":"table","columns":["series","observed_days","first_value","last_value","daily_slope","comparison_status"],"labels":{"series":"序列","observed_days":"观测天数","first_value":"期初值","last_value":"期末值","daily_slope":"日斜率","comparison_status":"趋势判断"},"changes":[["first_value","last_value"]]}
+{"type":"table","columns":["series","observed_days","first_value","last_value","daily_slope","comparison_status","is_overall","complete_calendar"],"labels":{"series":"序列","observed_days":"观测天数","first_value":"期初值","last_value":"期末值","daily_slope":"日斜率","comparison_status":"趋势判断","is_overall":"总体序列","complete_calendar":"日期完整"},"changes":[["first_value","last_value"]],"companions":[{"type":"bar","x":"series","y":"daily_slope","caption":"同一窗口内各序列的日趋势斜率"}]}
 ```
 
 ## 图表表达
@@ -195,5 +201,5 @@ FROM checked ORDER BY day, is_overall DESC, series;
 ```
 
 ```detail-view
-{"type":"line","x":"day","y":"level_index","group":"series","labels":{"day":"日期","series":"序列","value":"实测值","level_index":"共同基期指数（首日为 100）"}}
+{"type":"line","x":"day","y":"level_index","group":"series","labels":{"day":"日期","series":"序列","value":"实测值","level_index":"共同基期指数（首日为 100）"},"evidenceColumns":["value"]}
 ```

@@ -4,11 +4,14 @@ import test from 'node:test';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+
 import { DuckDBInstance } from '@duckdb/node-api';
+
 import { vizInputSchema } from '../lib/contracts/visualize.js';
 import { methodSQL, methodPart } from '../skills/ava/scripts/method.mjs';
 import { recordQuery, resolveEvidence } from '../skills/ava/scripts/evidence.mjs';
 import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+
 import groupA from './helpers/ava-methods-a.mjs';
 import groupB from './helpers/ava-methods-b.mjs';
 
@@ -81,8 +84,17 @@ for (const f of fixtures)
     };
     const html = await renderResolvedReport(spec, await resolveEvidence(evidence, claims, sources), { validate });
     assert.ok(html.includes('<table>'));
+    assert.doesNotMatch(html, /<details\b|<summary\b|查看图表数据/);
+    assert.equal((html.match(/class="fallback"/g) ?? []).length, plotted.length);
+    assert.equal(
+      (html.match(/class="plot"[^>]+hidden aria-describedby="chart-\d+-values"/g) ?? []).length,
+      plotted.length
+    );
     const view = JSON.parse(await methodPart(f.name, 'view'));
     const types = [view.type];
+    // These two fixtures have only one event or one pair. A comparison requires more.
+    if (!['anomaly/persistent-anomaly', 'association/correlation-matrix'].includes(f.name))
+      types.push(...(view.companions ?? []).map((c) => c.type));
     if (f.detail) types.push(JSON.parse(await methodPart(f.name, 'detail-view')).type);
     assert.deepEqual(
       plotted,
@@ -180,10 +192,64 @@ test('checked counts, periods, units and capacity stay consistent across facts a
   assert.match(await change({ before: field, field: before, reverse: true }), /反向比较.*上升 46/);
   const original = await resolved.project({ source: 'mix', view: 'transfer' });
   assert.ok(Math.abs(original.data[0].slopePP - 0.7) < 1e-9);
+  const scenarioPlot = async (resolved, override = {}) => {
+    const charts = [];
+    const visual = { source: 'mix', view: 'transfer', caption: '调整方案', ...override };
+    const html = await renderResolvedReport(
+      { title: '容量', claims: {}, sections: [{ heading: '临界值', visual }], sourceNote: '样本' },
+      { claims: {}, project: resolved.project, audited: resolved.audited },
+      {
+        validate: (cfg) => {
+          charts.push(cfg.config);
+          return vizInputSchema.parse(cfg);
+        },
+      }
+    );
+    assert.match(html, /目标总体率/);
+    return charts;
+  };
+  const [curve] = await scenarioPlot(resolved);
+  assert.equal(curve.type, 'line');
+  assert.deepEqual(
+    curve.data.filter((d) => d.group === '情景总体率（%）').map((d) => d.time),
+    ['0', '14', '28', '42', '56', '70']
+  );
+  assert.deepEqual(
+    curve.data.slice(-2).map((d) => d.value),
+    [86, 83]
+  );
+  assert.deepEqual(await scenarioPlot(resolved, { type: 'table' }), []);
+  const discrete = await resolveEvidence(
+    evidence,
+    { units: { source: 'mix', view: 'transfer', fact: { op: 'value', field: 'requiredUnits' } } },
+    { mix: { ...sources.mix, transfer: { ...transfer, discrete: true } } }
+  );
+  const [atLimit] = (await discrete.project({ source: 'mix', view: 'transfer' })).data;
+  assert.deepEqual(
+    [atLimit.requiredUnits, atLimit.availableUnits, atLimit.rateBeforeRequiredPct, atLimit.rateAtRequiredPct],
+    [66, 70, 82.5, 83.2]
+  );
+  assert.match(discrete.claims.units, /66/);
+  const [gaps] = await scenarioPlot(discrete);
+  assert.equal(gaps.type, 'bar');
+  assert.deepEqual(
+    gaps.data.map((d) => [d.category, d.value]),
+    [
+      ['0', -46],
+      ['65', -0.5],
+      ['66', 0.2],
+      ['70', 3],
+    ]
+  );
   const limited = { mix: { ...sources.mix, transfer: { ...transfer, capacity: 0.7 } } };
   const alt = await resolveEvidence(evidence, { delta: claims.delta }, limited);
   const [row] = (await alt.project({ source: 'mix', view: 'transfer' })).data;
   assert.deepEqual([row.attainable, row.requiredSharePct, row.maxRatePct], [false, null, 79]);
+  const [constrained] = await scenarioPlot(alt);
+  assert.deepEqual(
+    constrained.data.slice(-2).map((d) => d.value),
+    [79, 83]
+  );
   await assert.rejects(
     resolveEvidence(evidence, claims, { mix: { ...sources.mix, scope: { ...scope, view: 'metrics' } } }),
     /scope/

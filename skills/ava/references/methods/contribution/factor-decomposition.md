@@ -1,6 +1,6 @@
 # 指标因素拆解
 
-拆解已确认的指标恒等式。以销售额 = 数量 × 实际单位价值为例，两个因素的交互项对称分配。
+对总量 = 数量 × 单位产出做对称分解。两个因素平分交互项。
 
 ## 适用场景
 
@@ -8,8 +8,8 @@
 
 ## 数据要求
 
-- `sales_facts(event_date DATE, units DOUBLE, revenue DOUBLE)`，统一粒度、币种、数量单位和两期。退款、折让和取消按已确认规则处理。
-- 两期总数量需正且可比。`P = SUM(revenue) / SUM(units)` 同时受单价、折扣和构成影响；成功数拆分可映射为合格量 × 成功率，使用相应标签。
+- `units` 绑定可加的数量，`revenue` 绑定同粒度的可加总量。图注写明各自的业务含义和单位。以销售额为例，统一币种并确认退款、折让和取消的口径。
+- 两期总数量需正且可比。`P = SUM(revenue) / SUM(units)` 同时受单价、折扣和构成影响；拆解成功数时以合格量为数量，单位产出为成功率的小数值。
 
 ## 分析逻辑
 
@@ -24,7 +24,7 @@
 DuckDB。比较窗口按时间递增，不能重叠。
 ```sql
 WITH sales_facts AS (
-  SELECT CAST({{event_date}} AS DATE) AS event_date, {{units}} AS units, {{revenue}} AS revenue
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{units}} AS raw_units, {{revenue}} AS raw_revenue
   FROM {{source_relation}}
 ), params AS (
   SELECT CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
@@ -32,7 +32,9 @@ WITH sales_facts AS (
 ), periods AS (
   SELECT 'baseline' AS period UNION ALL SELECT 'current'
 ), scoped AS (
-  SELECT f.units, f.revenue,
+  SELECT f.raw_units, f.raw_revenue,
+         TRY_CAST(f.raw_units::VARCHAR AS DECIMAL(38,18)) AS units,
+         TRY_CAST(f.raw_revenue::VARCHAR AS DECIMAL(38,18)) AS revenue,
          CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
               THEN 'baseline' ELSE 'current' END AS period
   FROM sales_facts f CROSS JOIN params p
@@ -63,7 +65,7 @@ WITH sales_facts AS (
 )
 SELECT (q0 > 0 AND q1 > 0
              AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
-             AND (SELECT count(*) = count(*) FILTER (WHERE isfinite(units) AND isfinite(revenue)) FROM scoped)
+             AND (SELECT count(*) = count(*) FILTER (WHERE units = raw_units AND revenue = raw_revenue) FROM scoped)
              AND abs(total_change - quantity_effect - unit_value_effect) <= 1e-10 * greatest(1, abs(revenue0), abs(revenue1))) IS TRUE AS ok_balance,
        *, total_change - quantity_effect - unit_value_effect AS reconciliation_residual,
        CASE WHEN q0 > 0 AND q1 > 0 THEN 'defined' ELSE 'undefined_quantity' END AS status
@@ -83,7 +85,7 @@ FROM effects;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期销售额","revenue1":"本期销售额","quantity_effect":"销量影响","unit_value_effect":"单位价值影响","total_change":"净变化","q0":"基期数量","q1":"本期数量","p0":"基期单位价值","p1":"本期单位价值"},"steps":["quantity_effect","unit_value_effect"],"changes":[["q0","q1"],["p0","p1"],["revenue0","revenue1"]]}
+{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期总量","revenue1":"本期总量","quantity_effect":"数量影响","unit_value_effect":"单位产出影响","total_change":"净变化","q0":"基期数量","q1":"本期数量","p0":"基期单位产出","p1":"本期单位产出"},"steps":["quantity_effect","unit_value_effect"],"changes":[["q0","q1"],["p0","p1"],["revenue0","revenue1"]],"evidenceColumns":["q0","q1","p0","p1"]}
 ```
 
 ## 图表表达

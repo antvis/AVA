@@ -14,7 +14,9 @@
 
 ## 分析逻辑
 
-比较最新窗口与紧邻的同长前窗，要求日值齐全。差值达到阈值后按方向分类，同向连续形成区间；小于阈值、缺期或反向会断开。检查原序列是否由少数极端点驱动。
+比较最新窗口与紧邻的同长前窗，要求日值齐全。将两窗的总和之差与「阈值 × 窗长」比较，等于阈值也达标。连续同向形成区间，低于阈值、缺期或反向会断开。检查原序列是否由少数极端点驱动。
+
+日值和门槛使用同一单位，按输入的十进制表示转为 `DECIMAL(38,18)`。转换失真或窗口总和、门槛乘积溢出时，换单位复算。金额从来源取整数最小单位或定点小数，避免先做浮点运算。
 
 ## 限制
 
@@ -25,12 +27,15 @@
 DuckDB。设置展示范围、`window_days`、`minimum_gap`、`minimum_run`，日历包括两窗及判定持续期所需预热。
 ```sql
 WITH daily_metric AS (
-  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
+  SELECT CAST({{day}} AS DATE) AS day, {{value}} AS raw_value
   FROM {{source_relation}}
 ), params AS (
   SELECT CAST({{display_start}} AS DATE) AS display_start, CAST({{display_end}} AS DATE) AS display_end,
-         CAST({{window_days}} AS INTEGER) AS window_days,
-         {{minimum_gap}} AS minimum_gap, {{minimum_run}} AS minimum_run
+         {{window_days}} AS raw_days, CAST(raw_days AS INTEGER) AS window_days,
+         {{minimum_gap}} AS raw_gap, TRY_CAST(raw_gap::VARCHAR AS DECIMAL(38,18)) AS minimum_gap,
+         {{minimum_run}} AS minimum_run
+), measured AS (
+  SELECT *, TRY_CAST(raw_value::VARCHAR AS DECIMAL(38,18)) AS value FROM daily_metric
 ), calendar AS (
   SELECT CAST(g.day AS DATE) AS day
   FROM params,
@@ -40,19 +45,19 @@ WITH daily_metric AS (
   SELECT c.day, d.value,
          COUNT(d.value) OVER recent AS recent_days,
          COUNT(d.value) OVER prior AS prior_days,
-         AVG(d.value) OVER recent AS recent_mean,
-         AVG(d.value) OVER prior AS prior_mean
-  FROM calendar c LEFT JOIN daily_metric d ON c.day = d.day
+         SUM(d.value) OVER recent AS recent_sum,
+         SUM(d.value) OVER prior AS prior_sum
+  FROM calendar c LEFT JOIN measured d ON c.day = d.day
   CROSS JOIN params p
   WINDOW recent AS (ORDER BY c.day ROWS BETWEEN (p.window_days - 1) PRECEDING AND CURRENT ROW),
          prior AS (ORDER BY c.day ROWS BETWEEN (2 * p.window_days - 1) PRECEDING AND p.window_days PRECEDING)
 ), compared AS (
   SELECT r.*, CASE WHEN recent_days = p.window_days AND prior_days = p.window_days
-                   THEN recent_mean - prior_mean END AS window_gap
+                   THEN recent_sum - prior_sum END AS sum_gap
   FROM rolling r CROSS JOIN params p
 ), directions AS (
-  SELECT c.*, CASE WHEN window_gap >= minimum_gap THEN 1
-                   WHEN window_gap <= -minimum_gap THEN -1 ELSE 0 END AS direction
+  SELECT c.*, CASE WHEN sum_gap >= minimum_gap * window_days THEN 1
+                   WHEN sum_gap <= -minimum_gap * window_days THEN -1 ELSE 0 END AS direction
   FROM compared c CROSS JOIN params
 ), boundaries AS (
   SELECT *, CASE WHEN direction = LAG(direction) OVER (ORDER BY day) THEN 0 ELSE 1 END AS new_run
@@ -66,13 +71,15 @@ WITH daily_metric AS (
          CASE WHEN direction <> 0 THEN MIN(day) OVER (PARTITION BY run_id) END AS run_start
   FROM runs
 )
-SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
-       (window_days > 0 AND minimum_gap > 0 AND minimum_run > 0 AND minimum_run = floor(minimum_run)) IS TRUE AS ok_window,
+SELECT (SELECT count(*) = count(DISTINCT day)
+          AND count(*) FILTER (WHERE raw_value IS NOT NULL AND (raw_value = value) IS NOT TRUE) = 0 FROM measured) AS ok_daily_grain,
+       (window_days > 0 AND raw_days = window_days AND minimum_gap > 0 AND minimum_gap = raw_gap
+          AND minimum_run > 0 AND minimum_run = floor(minimum_run)) IS TRUE AS ok_window,
        day, value, recent_days, prior_days,
-       CASE WHEN recent_days = window_days THEN recent_mean END AS recent_mean,
-       CASE WHEN prior_days = window_days THEN prior_mean END AS prior_mean,
-       window_gap, direction, run_id, run_days, run_start,
-       CASE WHEN window_gap IS NOT NULL THEN run_days >= minimum_run END AS sustained_flag
+       CASE WHEN recent_days = window_days THEN recent_sum / window_days END AS recent_mean,
+       CASE WHEN prior_days = window_days THEN prior_sum / window_days END AS prior_mean,
+       sum_gap / window_days AS window_gap, direction, run_id, run_days, run_start,
+       CASE WHEN sum_gap IS NOT NULL THEN run_days >= minimum_run END AS sustained_flag
 FROM persistence CROSS JOIN params
 WHERE day >= display_start AND day < display_end
 ORDER BY day;
@@ -91,7 +98,7 @@ ORDER BY day;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值"},"series":["value","recent_mean","prior_mean"],"changes":[["prior_mean","recent_mean"]]}
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值","recent_days":"近期天数","prior_days":"前期天数","run_days":"同向天数","sustained_flag":"达到持续门槛"},"series":["value","recent_mean","prior_mean"],"changes":[["prior_mean","recent_mean"]],"evidenceColumns":["recent_days","prior_days","run_days","sustained_flag"]}
 ```
 
 ## 图表表达

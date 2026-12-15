@@ -71,7 +71,7 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"人群","unit_margin":"每次触达边际净值","break_even_fraction":"盈亏平衡覆盖率（%）","observed_rate":"现状率（%）","target_rate":"目标率（%）","adoption_fraction":"触达比例（%）"},"scale100":["break_even_fraction","observed_rate","target_rate","adoption_fraction"],"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"],"optional":["unit_margin","break_even_fraction"]}
+{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"分组","unit_margin":"每次触达边际净值","break_even_fraction":"盈亏平衡覆盖率（%）","observed_rate":"现状率（%）","target_rate":"目标率（%）","adoption_fraction":"触达比例（%）","eligible":"合格数"},"scale100":["break_even_fraction","observed_rate","target_rate","adoption_fraction"],"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"],"optional":["unit_margin","break_even_fraction"],"evidenceColumns":["segment","eligible","adoption_fraction","target_rate","break_even_fraction"]}
 ```
 
 ## 图表表达

@@ -21,23 +21,30 @@
 
 ## SQL 模板
 
-DuckDB。
+DuckDB。金额转成同精度的 `DECIMAL(38,18)` 再加减，避免把浮点尾差当作亏损。倍数用同尺度的整数金额相除。超出精度或合计溢出时，调整单位后复算。
 ```sql
-WITH segment_costs AS (
-  SELECT {{segment}} AS segment, {{spend}} AS spend, {{attributed_revenue}} AS attributed_revenue,
-         {{other_cost}} AS other_cost
+WITH inputs AS (
+  SELECT {{segment}} AS segment, {{spend}} AS raw_spend, {{attributed_revenue}} AS raw_revenue,
+         {{other_cost}} AS raw_other
   FROM {{source_relation}}
+), segment_costs AS (
+  SELECT *, TRY_CAST(raw_spend::VARCHAR AS DECIMAL(38,18)) AS spend,
+         TRY_CAST(raw_revenue::VARCHAR AS DECIMAL(38,18)) AS attributed_revenue,
+         TRY_CAST(raw_other::VARCHAR AS DECIMAL(38,18)) AS other_cost
+  FROM inputs
 ), costs AS (
-  SELECT *, spend + other_cost AS total_cost,
-         isfinite(spend) IS TRUE AND isfinite(other_cost) IS TRUE AND isfinite(attributed_revenue) IS TRUE
-           AND spend >= 0 AND other_cost >= 0 AS complete_costs
+  SELECT segment, spend, attributed_revenue, other_cost, spend + other_cost AS total_cost,
+         (spend = raw_spend AND attributed_revenue = raw_revenue AND other_cost = raw_other
+          AND spend >= 0 AND other_cost >= 0) IS TRUE AS complete_costs
   FROM segment_costs
 )
 SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_costs) AND complete_costs) IS TRUE AS ok_costs,
-       *, CASE WHEN spend > 0 AND attributed_revenue IS NOT NULL THEN attributed_revenue / spend END AS roas,
+       *, CASE WHEN complete_costs AND spend > 0
+               THEN REPLACE(attributed_revenue::VARCHAR, '.', '')::HUGEINT / REPLACE(spend::VARCHAR, '.', '')::HUGEINT END AS roas,
        CASE WHEN complete_costs THEN attributed_revenue - total_cost END AS included_cost_profit,
        CASE WHEN complete_costs AND total_cost > 0
-            THEN (attributed_revenue - total_cost) / total_cost END AS included_cost_roi,
+            THEN REPLACE((attributed_revenue - total_cost)::VARCHAR, '.', '')::HUGEINT
+                 / REPLACE(total_cost::VARCHAR, '.', '')::HUGEINT END AS included_cost_roi,
        CASE WHEN NOT COALESCE(complete_costs, FALSE) THEN 'incomplete_or_invalid_costs'
             WHEN total_cost = 0 THEN 'zero_cost_denominator' ELSE 'defined_under_supplied_cost_scope' END AS status
 FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
@@ -55,8 +62,10 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 
 ## 报告映射
 
+默认图比较营收回报倍数，若有分组亏损，在图前列出其利润。底表用同一货币单位列收入、投放额、其他成本和利润。交付时注明币种及成本范围。
+
 ```ava-view
-{"type":"bar","x":"segment","y":"roas","labels":{"segment":"分组","roas":"广告支出回报倍数","included_cost_roi":"纳入成本的投资回报率（%）"},"scale100":["included_cost_roi"]}
+{"type":"bar","x":"segment","y":"roas","labels":{"segment":"分组","roas":"广告支出回报倍数","included_cost_roi":"纳入成本的投资回报率（%）","included_cost_profit":"纳入成本后的利润","spend":"投放额","attributed_revenue":"归因收入","other_cost":"其他成本"},"scale100":["included_cost_roi"],"evidenceColumns":["included_cost_profit","included_cost_roi","spend","attributed_revenue","other_cost"],"caption":"每单位投入带来的收入","companions":[{"caption":"计入相关成本后的利润","type":"column","x":"segment","y":"included_cost_profit"}]}
 ```
 
 ## 图表表达
@@ -90,7 +99,7 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
   },
   {
     "type": "table",
-    "title": "渠道规模",
+    "title": "短视频花费最多，品牌搜索收入最高",
     "data": [
       {"渠道": "站内推荐", "花费（万元）": 4.2, "收入（万元）": 19.4},
       {"渠道": "品牌搜索", "花费（万元）": 5.8, "收入（万元）": 23.2},

@@ -63,7 +63,7 @@ FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"],"changes":[["expected_total","observed_total"]]}
+{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件","matched_cells":"可配对格数","cells":"应核对格数","observed_net_gap":"已配对部分净差","missing_cells":"未配对格数"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"],"changes":[["expected_total","observed_total"]],"evidenceColumns":["episode_id","matched_cells","cells"],"fallbackColumns":["episode_id","matched_cells","cells","missing_cells","observed_net_gap"]}
 ```
 
 ## 图表表达

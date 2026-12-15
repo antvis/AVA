@@ -21,14 +21,14 @@
 
 ## SQL 模板
 
-DuckDB。设候选范围与两侧正数 `window_days` 并提供前后覆盖。
+DuckDB。设候选范围与两侧正整数 `window_days` 并提供前后覆盖。
 ```sql
 WITH daily_metric AS (
   SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
   FROM {{source_relation}}
 ), params AS (
   SELECT CAST({{candidate_start}} AS DATE) AS candidate_start, CAST({{candidate_end}} AS DATE) AS candidate_end,
-         CAST({{window_days}} AS INTEGER) AS window_days
+         {{window_days}} AS raw_days, TRY_CAST(raw_days AS INTEGER) AS window_days
 ), candidates AS (
   SELECT CAST(g.day AS DATE) AS day
   FROM params,
@@ -45,7 +45,7 @@ WITH daily_metric AS (
   GROUP BY t.day
 )
 SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
-       (p.window_days > 0) IS TRUE AS ok_window,
+       (p.window_days > 0 AND p.window_days = p.raw_days) IS TRUE AS ok_window,
        w.*, CASE WHEN before_n = p.window_days AND after_n = p.window_days THEN after_mean - before_mean END AS level_shift,
        CASE WHEN before_n = p.window_days AND after_n = p.window_days AND before_mean > 0
             THEN (after_mean - before_mean) / before_mean END AS relative_shift,
@@ -68,7 +68,7 @@ ORDER BY candidate_day;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差","before_mean":"前窗均值","after_mean":"后窗均值"},"changes":[["before_mean","after_mean"]]}
+{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差","before_mean":"前窗均值","after_mean":"后窗均值","before_n":"前窗观测数","after_n":"后窗观测数","status":"窗口状态"},"changes":[["before_mean","after_mean"]],"evidenceColumns":["before_n","after_n","before_mean","after_mean","status"],"caption":"候选日期前后的均值差","companions":[{"caption":"变化前后各自的水平","type":"line","x":"candidate_day","y":"before_mean","series":["before_mean","after_mean"]}]}
 ```
 
 ## 图表表达

@@ -7,18 +7,29 @@ export function plan(schema) {
   check(Array.isArray(schema?.models) && schema.models.length, 'Expected ava schema JSON with models.');
   return schema.models.map(({ name, columns, sampleRows, samples }) => {
     const checks = [];
-    const { fields, names, period, dates, nested, measures, dims, group, ambiguous, positive, counts, sample } =
-      profile(columns, sampleRows ?? samples, checks);
-    const find = (pattern) => names.find((f) => pattern.test(f));
+    const { roles, period, dates, nested, measures, dims, group, ambiguous, positive, counts, sample } = profile(
+      columns,
+      sampleRows ?? samples,
+      checks
+    );
     const value = measures.length === 1 ? measures[0] : undefined;
-    const numerator = find(/^(success(es)?|conversions?|numerator|成功数|分子)$/i);
-    const denominator = find(/^(eligible|trials|denominator|exposure|合格数|分母)$/i);
+    const marked = [...roles.values()].some((role) => role === 'numerator' || role === 'denominator');
+    const candidates = (role, alias) =>
+      measures.filter((k) => (marked ? roles.get(k) === role : !roles.get(k) && alias.test(k)));
+    const numerators = candidates('numerator', /^(success(es)?|conversions?|numerator|成功数|分子)$/i);
+    const denominators = candidates('denominator', /^(eligible|trials|denominator|exposure|合格数|分母)$/i);
+    const numerator = numerators[0],
+      denominator = denominators[0];
+    const rate = numerators.length === 1 && denominators.length === 1;
+    const unresolved = !rate && (marked || (numerators.length > 0 && denominators.length > 0));
+    if (unresolved) checks.push('分子与分母未能唯一配对，先核对字段角色和度量类型。');
     let scene, mapping;
-    if (find(/cohort|treatment|experiment|^pair(ed)?$|入组|配对|留存|实验组/i)) scene = 'cohort';
-    else if (dates.length > 1) scene = 'lifecycle';
-    else if (numerator && denominator) {
+    if (dates.length > 1) scene = 'lifecycle';
+    else if (rate) {
       scene = 'rate';
       if (period || group) mapping = { mode: 'rate', period, group, numerator, denominator };
+    } else if ([...roles.values()].includes('cohort')) {
+      scene = 'cohort';
     } else if (period && measures.length >= 2 && !dims.length && !ambiguous) {
       scene = 'trajectories';
       if (positive) mapping = { mode: scene, period, measures };
@@ -46,19 +57,13 @@ export function plan(schema) {
         if (sample.unsupportedRates) mapping = undefined;
       }
     }
-    if (ambiguous) mapping = undefined;
+    if (ambiguous || unresolved) mapping = undefined;
     if (scene === 'matrix') checks.push('用数据字典确认每列是同单位、互斥、可相加的计数。编码或混合度量应分别计算。');
     if (schema.models.length > 1 || nested.length)
       checks.push('查主键和嵌套基数，展开或连接前后对账。空列表和未匹配保留未知。');
     if (period) checks.push('核实时区、周期和首尾截断。');
     if (scene === 'panel') checks.push('核对编码与名称的对应关系、分组可加性和独立总体，排除重叠分区。');
     if (scene === 'trajectories' && positive) checks.push('先核实各列是同频正水平值。不同量纲或不能做比值时分别查询。');
-    if (
-      fields.some(
-        (c) => /varchar|string|text/i.test(c.type) && /price|value|amount|cost|total|金额|价格|费用/i.test(c.name)
-      )
-    )
-      checks.push('先核实文本金额的币种、小数点、千位符和量纲。报告解析覆盖、异常规模和阈值敏感性。');
     return {
       table: name,
       scene,

@@ -1,6 +1,6 @@
 # 漏斗瓶颈分析
 
-定位合格用户在哪个有序环节流失，并比较不同环节在相同假设改善下对最终结果的潜在贡献。
+定位合格对象在哪个有序环节流失，并比较相同改善幅度下各环节对最终结果的潜在贡献。
 
 ## 适用场景
 
@@ -8,13 +8,13 @@
 
 ## 数据要求
 
-- `funnel_events(user_id VARCHAR, event_name VARCHAR, event_at TIMESTAMP)`，选用已确认时间和事件定义。
-- 示范访问 → 注册 → 购买，按左闭右开进入窗内首次访问入组，每人有七天跟踪。`complete_before` 须覆盖所有人的跟踪。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
-- 确认按用户且允许跨会话的定义、等待上限、环节和资格。假定改进的转化绝对量在 0–1 内。
+- `user_id` 绑定贯穿各阶段的唯一对象键，如用户、工单或设备。用 `event_name` 和 `event_at` 绑定事件名和时刻，明确观察单位。
+- 模板针对三个有序阶段。按左闭右开进入窗内首次合格事件入组，跟踪 `followup_days` 个自然日（正整数）。`complete_before` 须覆盖全组跟踪期。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
+- 确认是否允许跨会话、等待上限、环节和资格。假定改进的转化绝对量在 0–1 内。
 
 ## 分析逻辑
 
-构建成熟进入人群，逐级求最早合格事件、嵌套人数、损失和转化。单阶段增量限制在该步流失人数中，再乘实际下游完成率；最后一步下游为 1，其他环节假定下游转化固定。
+构建成熟队列，逐级求最早合格事件、嵌套数量、损失和转化。单阶段增量限制在该步流失数中，再乘实际下游完成率。最后一步下游为 1，其他环节假定下游转化固定。
 
 ## 限制
 
@@ -32,14 +32,16 @@ WITH funnel_events AS (
   SELECT CAST({{entry_start}} AS TIMESTAMP) AS entry_start,
          CAST({{entry_end}} AS TIMESTAMP) AS entry_end,
          CAST({{complete_before}} AS TIMESTAMP) AS complete_before,
-         CAST({{followup_days}} AS INTEGER) * INTERVAL '1 day' AS followup,
+         {{followup_days}} AS followup_days,
+         TRY_CAST(followup_days AS INTEGER) * INTERVAL '1 day' AS followup,
          CAST({{entry_event}} AS VARCHAR) AS entry_event,
          CAST({{second_event}} AS VARCHAR) AS second_event,
          CAST({{final_event}} AS VARCHAR) AS final_event,
          {{step_improvement}} AS step_improvement
 ), cohort AS (
   SELECT *, CASE WHEN entry_start IS NULL OR entry_end IS NULL OR complete_before IS NULL
-                      OR followup IS NULL OR entry_start >= entry_end OR followup <= INTERVAL '0 days'
+                      OR followup IS NULL OR followup_days <> floor(followup_days)
+                      OR entry_start >= entry_end OR followup <= INTERVAL '0 days'
                       OR entry_event IS NULL OR second_event IS NULL OR final_event IS NULL
                  THEN 'invalid_cohort_settings'
                  WHEN entry_end + followup > complete_before THEN 'incomplete_followup'
@@ -112,7 +114,7 @@ ORDER BY stage_order;
 
 采用历史完成率时，检查新增人群能否达到同等水平。将其调低后复算，若最优阶段变化，先通过小规模实验估计下游完成率。
 
-检查访问 ≥ 注册 ≥ 购买、人群唯一、数据完整及观察成熟；比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
+检查各阶段数量非增、对象唯一、数据完整及观察成熟。比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
 
 ## 后续分析
 
@@ -121,7 +123,7 @@ ORDER BY stage_order;
 ## 报告映射
 
 ```ava-view
-{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"人数","step_conversion":"本步转化率（%）","overall_conversion":"累计转化率（%）","downstream_rate":"后续完成率（%）"},"order":"stage_order","scale100":["step_conversion","overall_conversion","downstream_rate"]}
+{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"到达对象数","step_conversion":"本步转化率（%）","overall_conversion":"累计转化率（%）","downstream_rate":"后续完成率（%）","lost_users":"本步流失数","scenario_additional_completions":"情景新增完成数"},"order":"stage_order","scale100":["step_conversion","overall_conversion","downstream_rate"],"evidenceColumns":["lost_users","step_conversion","overall_conversion","scenario_additional_completions"],"caption":"各阶段到达对象数","companions":[{"caption":"各步流失的对象数","type":"column","x":"stage","y":"lost_users","exclude":{"stage_order":1}}]}
 ```
 
 ## 图表表达
@@ -129,8 +131,8 @@ ORDER BY stage_order;
 ```gpt-vis
 {
   "type": "funnel",
-  "title": "阶段流失人数",
-  "subtitle": "访问 → 注册：380 人 · 注册 → 购买：320 人",
+  "title": "访问到注册这一步流失人数最多",
+  "subtitle": "访问到注册流失 380 人，注册到购买流失 320 人",
   "data": [{"category": "访问", "value": 1000}, {"category": "注册", "value": 620}, {"category": "购买", "value": 300}]
 }
 ```

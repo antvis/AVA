@@ -23,12 +23,15 @@
 
 DuckDB。设左闭右开的展示期、`history_weeks` 与 `screening_threshold`。
 ```sql
-WITH daily_metric AS (
+WITH inputs AS (
   SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
   FROM {{source_relation}}
+), daily_metric AS (
+  SELECT day, CASE WHEN isfinite(value) THEN value END AS value
+  FROM inputs
 ), params AS (
   SELECT CAST({{display_start}} AS DATE) AS display_start, CAST({{display_end}} AS DATE) AS display_end,
-         CAST({{history_weeks}} AS INTEGER) AS history_weeks,
+         {{history_weeks}} AS raw_weeks, TRY_CAST(raw_weeks AS INTEGER) AS history_weeks,
          {{screening_threshold}} AS screening_threshold
 ), calendar AS (
   SELECT CAST(g.day AS DATE) AS day
@@ -36,7 +39,9 @@ WITH daily_metric AS (
        generate_series(display_start, display_end - INTERVAL '1 day', INTERVAL '1 day') AS g(day)
 ), historical AS (
   SELECT c.day, t.value, COUNT(h.value) AS baseline_n,
-         AVG(h.value) AS history_mean, STDDEV_SAMP(h.value) AS history_sd
+         CASE WHEN MIN(h.value) = MAX(h.value) THEN MIN(h.value)
+              ELSE AVG(h.value) END AS history_mean,
+         STDDEV_SAMP(h.value) AS history_sd
   FROM calendar c CROSS JOIN params p
   LEFT JOIN daily_metric t ON t.day = c.day
   LEFT JOIN daily_metric h
@@ -53,8 +58,10 @@ WITH daily_metric AS (
          (value - baseline) / NULLIF(baseline_sd, 0) AS screening_score
   FROM baselines
 )
-SELECT (SELECT count(*) = count(DISTINCT day) FROM daily_metric) AS ok_daily_grain,
-       (p.history_weeks >= 2 AND p.screening_threshold > 0 AND isfinite(p.screening_threshold)) IS TRUE AS ok_reference,
+SELECT (SELECT count(*) = count(DISTINCT day)
+                AND count(*) FILTER (WHERE NOT isfinite(value)) = 0 FROM inputs) AS ok_daily_grain,
+       (p.history_weeks >= 2 AND p.history_weeks = p.raw_weeks
+             AND p.screening_threshold > 0 AND isfinite(p.screening_threshold)) IS TRUE AS ok_reference,
        s.*,
        baseline - p.screening_threshold * baseline_sd AS lower_bound,
        baseline + p.screening_threshold * baseline_sd AS upper_bound,
@@ -73,9 +80,9 @@ ORDER BY day;
 
 ## 判读与复验
 
-先看历史支持。超出边界时检查相邻日与同期基数。
+先看历史支持。超出边界时检查相邻日与同期基数。报告筛查结果时，在趋势图旁按日期列出 screening_status 和 baseline_n，区分缺测、历史不足和真实偏离。
 
-逐点验证历史早于目标且预期日期出现。分开看标准化分数与绝对差；恒定基线报差值、分数未定义。排查日历、分母、活动、口径与采集变化。
+逐点验证历史早于目标且预期日期出现。分开看标准化分数与绝对差；恒定历史直接用原值作基线，报告差值，分数未定义。排查日历、分母、活动、口径与采集变化。
 
 ## 后续分析
 
@@ -84,7 +91,7 @@ ORDER BY day;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","baseline":"历史基准","upper_bound":"上界","lower_bound":"下界"},"series":["value","baseline","upper_bound","lower_bound"],"changes":[["baseline","value"]]}
+{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","baseline":"历史基准","upper_bound":"上界","lower_bound":"下界","screening_status":"筛查状态","baseline_n":"历史样本数","screening_flag":"是否触发筛查"},"evidenceColumns":["baseline_n","screening_flag","screening_status"],"series":["value","baseline","upper_bound","lower_bound"],"changes":[["baseline","value"]]}
 ```
 
 ## 图表表达
@@ -111,8 +118,8 @@ ORDER BY day;
     {"type": "thresholdX", "threshold": "09/28", "label": ""},
     {"type": "point", "data": {"time": "09/28", "value": 811}, "label": "目标周一 811 单"}
   ],
-  "title": "同星期基线",
-  "subtitle": "历史上限 1,068 单（超出当前绘图区）"
+  "title": "9 月 28 日订单量比历史周一下限少 65 单",
+  "subtitle": "同星期基线的上限为 1,068 单，超出当前绘图区"
 }
 ```
 将选定目标日与用于该点基线的同星期历史用不同 `group` 画在同一尺度上。`rangeY` 使用该点的 `lower_bound` 与 `upper_bound`，`thresholdY` 标基线或实际界限，`thresholdX` 和 `point` 锚在真实日期和值。界限超出可见范围时在表或图注列出。逐日带状范围需要每期上下界；缺值与历史不足保留已知覆盖。

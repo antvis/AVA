@@ -68,8 +68,10 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ## 报告映射
 
+至少有两对涉及目标的指标，且这些指标对均有有效系数时，用条形图比较方向与大小。表中保留全部指标对的配对数量和计算状态。只比较同一批实体上的强弱时，先限定共同样本。
+
 ```ava-view
-{"type":"table","columns":["feature_x","feature_y","paired_n","excluded_pairs","pearson_r","status"],"labels":{"feature_x":"指标一","feature_y":"指标二","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态"}}
+{"type":"table","columns":["feature_x","feature_y","paired_n","excluded_pairs","pearson_r","status","involves_target"],"labels":{"feature_x":"指标一","feature_y":"指标二","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态","involves_target":"含目标指标"},"companions":[{"type":"bar","where":{"involves_target":true},"keys":["feature_x","feature_y"],"y":"pearson_r","caption":"与目标指标的成对相关系数，配对样本可能不同"}]}
 ```
 
 ## 图表表达
@@ -77,7 +79,7 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 ```gpt-vis
 {
   "type": "table",
-  "title": "每格：Pearson r / 有效样本数；色域 −1 至 +1",
+  "title": "商品件数与浏览页数的相关性最强，r 为 0.79",
   "data": [
     {
       "变量": "客单价",
@@ -120,7 +122,7 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
       "浏览页数": "—"
     }
   ],
-  "subtitle": "蓝色为正，粉色为负，颜色越深代表绝对值越大",
+  "subtitle": "每格为 Pearson r 和有效样本数。色域 −1 至 +1，蓝正粉负，颜色越深表示相关性越强",
   "annotations": [
     {
       "type": "highlight",

@@ -67,8 +67,10 @@ ORDER BY flagged_days DESC, start_day;
 
 ## 报告映射
 
+多段事件用条形图比较带符号的累计偏差，表中同时给持续天数、结束日与日均偏差。单段事件直接读表，查看过程时取逐日视图。
+
 ```ava-view
-{"type":"table","columns":["start_day","end_day","flagged_days","total_gap","mean_daily_gap"],"labels":{"start_day":"开始日","end_day":"结束日","flagged_days":"持续天数","total_gap":"累计偏差","mean_daily_gap":"日均偏差"}}
+{"type":"table","columns":["start_day","end_day","flagged_days","total_gap","mean_daily_gap"],"labels":{"start_day":"开始日","end_day":"结束日","flagged_days":"持续天数","total_gap":"累计偏差","mean_daily_gap":"日均偏差"},"companions":[{"type":"bar","x":"start_day","y":"total_gap","caption":"按开始日区分事件，比较各段累计偏差"}]}
 ```
 
 ## 图表表达
@@ -180,5 +182,5 @@ ORDER BY c.day;
 ```
 
 ```detail-view
-{"type":"line","x":"day","y":"value","series":["value","baseline"],"labels":{"day":"日期","value":"实测值","baseline":"历史基准","gap":"偏差","screening_flag":"是否触发"},"changes":[["baseline","value"]]}
+{"type":"line","x":"day","y":"value","series":["value","baseline"],"labels":{"day":"日期","value":"实测值","baseline":"历史基准","gap":"偏差","screening_flag":"是否触发"},"changes":[["baseline","value"]],"evidenceColumns":["gap","screening_flag"]}
 ```

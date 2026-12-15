@@ -21,7 +21,7 @@
 
 ## SQL 模板
 
-DuckDB。指定不同的 A、B；差值按 B 减 A。
+DuckDB。用 exposure_a、exposure_b 绑定两个不同的实际组键。结果保留原键，差值按 B 减 A。
 ```sql
 WITH stratum_rates AS (
   SELECT {{stratum}} AS stratum, {{exposure}} AS exposure, {{successes}} AS successes,
@@ -54,15 +54,16 @@ WITH stratum_rates AS (
 )
 SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
                      (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates)
-         AND unsupported_strata = 0 AND {{exposure_a}} <> {{exposure_b}}
+         AND unsupported_strata = 0 AND p.exposure_a <> p.exposure_b
          AND abs(sum(pooled_weight) OVER () - 1) <= 1e-10) IS TRUE AS ok_support,
-       *, CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
+       s.*, p.exposure_a, p.exposure_b,
+       CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
                WHEN minimum_difference > 0 AND overall_difference < 0 THEN 'strict_reversal'
                WHEN maximum_difference < 0 AND overall_difference > 0 THEN 'strict_reversal'
                ELSE 'no_strict_reversal' END AS reversal_status
-FROM summary ORDER BY stratum NULLS LAST;
+FROM summary s CROSS JOIN params p ORDER BY stratum NULLS LAST;
 ```
 
 ## 判读与复验
@@ -77,8 +78,10 @@ FROM summary ORDER BY stratum NULLS LAST;
 
 ## 报告映射
 
+默认条形图将总体差和各层差放在同一坐标轴上。图前另列统一权重后的两率，底表保留观测率、分母和权重。自选单层时另交代总体，避免把层内差异当作总体差异。
+
 ```ava-view
-{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]]}
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）","d_a":"A 组分母","d_b":"B 组分母","n_a":"A 组成功数","n_b":"B 组成功数"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]],"evidenceColumns":["rate_a","rate_b","d_a","d_b","weight_a","weight_b"],"companions":[{"caption":"各层在两组中的权重（%）","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"A 组","weight_b":"B 组"},"series":["weight_a","weight_b"]},{"caption":"同一层内的比率（%）","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"A 组","rate_b":"B 组"},"series":["rate_a","rate_b"]}]}
 ```
 
 ## 图表表达
@@ -127,11 +130,12 @@ FROM summary ORDER BY stratum NULLS LAST;
         "style": {"fill": "#b82b70", "stroke": "#b82b70"}
       }
     ],
-    "title": "蓝：方案 A / 粉：方案 B"
+    "title": "方案 B 在两层的转化率都更高，总体却更低",
+    "subtitle": "蓝色代表方案 A，粉色代表方案 B"
   },
   {
     "type": "table",
-    "title": "各意向层的转化率及样本数",
+    "title": "方案 B 的低意向样本占九成，方案 A 仅占一成",
     "data": [
       {"意向层": "整体", "A：转化率 / n": "74% / 1000", "B：转化率 / n": "33.8% / 1000"},
       {"意向层": "低意向", "A：转化率 / n": "20% / 100", "B：转化率 / n": "28% / 900"},

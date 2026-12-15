@@ -1,6 +1,6 @@
 # 从 AVA 查询结果计算
 
-在 SQL 中先限定总体、对齐粒度、给字段起下表中的别名。保留 AVA 的完整 JSON 输出，包含 `data` 数组。结果需完整、分组唯一且 `ok_*` 均为真。数值用 JSON number，精确金额优先转安全范围内的整数分。大整数、高精度小数直接用数据库计算并格式化为文本。
+在 SQL 中先限定总体、对齐粒度、给字段起下表中的别名。保留 AVA 的完整 JSON 输出，包含 `data` 数组。结果需完整、分组唯一且 `ok_*` 均为真。金额在源端用整数分或约定精度的 DECIMAL 聚合。脚本按传入 JSON 数值的十进制表示累加和求差，无法恢复上游浮点计算已经丢失的精度。大整数、高精度小数直接用数据库计算并格式化为文本。
 
 ```sh
 calc="$S/analyze.mjs"
@@ -17,6 +17,8 @@ node "$calc" change groups.json totals.json
 | `answer result.json '净增 {{delta}} 元'` | 单行，含布尔 ok_* | 所有核对列须为 true，数字从结果绑定。允许在 SQL 里先格式化单位。输出纯文本。 |
 
 totals.json 必须由原始总体独立聚合成一行，字段与分组相同，省去 segment。避免从已筛选的分组合计反推总体。确认未发生的业务零后才补零。不要让对账掩盖错误的分组定义或分母。组名缺失时保留不与其他值混淆的标签。
+
+重新分配固定总量时沿用已对账的真实计数。不可拆分的单位用[整数分配情景](reports.md#流量情景)的 `discrete:true`。容量向下取整，最少迁移量向上取整，另验少迁移一单位的结果。预期成功数允许为小数，不能先取整再判断是否达标。
 
 ## 直接生成核对后的句子
 
@@ -35,6 +37,10 @@ node "$calc" answer result.json '已配对 {{matched}} 格，净差 {{delta}} �
 
 校验写真实业务条件，避免常量、同式比较。脚本负责绑定数字和执行结果检查，方向、单位、样本定义和原因需另核。只要任一校验为 false 或 null 就先排查，不能删掉失败检查重新交付。
 
+## 统计复验
+
+从整数计数计算独立二项率、率差区间和多重比较，见[使用条件和示例](statistics.md)。已有群体提升查询时，可用 `node "$S/statistics.mjs" lift result.json 3 5` 检查三个预定比较和 5 个百分点的业务门槛。比较数应与完整计划一致。
+
 ## 开放探索
 
 先看表结构，只在字段角色或粒度有疑问时追加单表查询结果 `sample.json`（最多取前 100 行）。样本能否定候选键，唯一性、可加性与完整性仍要用全量验证。
@@ -44,7 +50,9 @@ node "$S/discover.mjs" profile schema.json > profile.json
 # 单表有样本时可在 schema.json 后加 sample.json
 ```
 
-`scene` 只描述可能的数据结构。按每张表的 `checks` 核实假设，检查样本中缺失、重复和多义字段。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
+`scene` 只描述可能的数据结构。画像不读取问题，也不选择分析策略。按每张表的 `checks` 核实假设，检查样本中缺失、重复和多义字段。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
+
+若已有可靠的字段定义，可在输入画像的 schema 副本中给列标注 `role`，也可使用已有的 `semanticType`。期间、标识、维度、度量分别用 period、identifier、dimension、measure。比率需成对标注 numerator 和 denominator，且两者都须为数值列。例如同一日期可能表示观察期，也可能表示分组标签，按实际用途选择 period 或 dimension。列角色优先于名称猜测。缺少角色时，列名只能提供待确认的线索。存在多对候选、类型不符或样本违背资格时，先明确口径再扫描。
 
 ```sh
 node "$S/discover.mjs" result.json mapping.json
@@ -58,9 +66,15 @@ node "$S/discover.mjs" result.json mapping.json
 | 频数矩阵 | `{"mode":"matrix","group":"unit","measures":["a","b","c"],"top":3}` | 每个实体一行，非负整数，确认可加。检查头部份额、构成偏离和期望频数。长表用 amount 配 group、column 和 value |
 | 多序列 | `{"mode":"trajectories","period":"day","measures":["a","b","ref"],"benchmark":"ref","window":12}` | 每期一行，同频、正值、可作相对变化。基准与窗口按实际问题指定 |
 
+完整面板的 contribution 与 rate-standardization 可查 withoutOneGroup。每次在首尾两期同时移除一个相同的组。minimum 和 maximum 给出剩余总体变化范围，金额用原单位，比率用百分点。reversals 列出会使方向严格翻转的被移除组。成员不足两组时不计算。该观察检验结论对个别组的依赖，不能证明实际移除会带来这种变化。
+
+率的事件数变化可按旧组率依次替换总量、结构和组内率。volumeEffect 与 mixEffect 之和为 exposureEffect，再加 performanceEffect 得净事件数变化。报告时区分该顺序分解与 rate-mix 的对称百分点分解。
+
 前三种至少提供 period 或 group。时间用 ISO 年、月、日，非自然日历用 periodOrder 显式列出应有顺序，缺期不填零。compare 可对单序列或截面追加数值列，scenarios 可指定两个组做成对敏感性比较。指定 window 时普通序列比较末尾两段等长区间。
 
-比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。
+compare 只使用两列都有值的配对。少于三对或配对后任一列恒定时，相关系数无法估计，扫描不生成相关候选。需要区分常量、配对不足和相关接近零时查看[相关矩阵](methods/association/correlation-matrix.md)的状态和有效样本量。
+
+比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。分子或分母含小数时，单条记录的意义不明确，该项为空。
 
 可加量的 `contribution` 同时报抵消量 offset、最大减量占全部减量的份额及剔除最大绝对变动组后的净额。遇到并列只举一个对象，回查并列名单。比率的 `rate-standardization` 分别给出固定旧权重和固定旧组率的总体率（%）。expectedAtBaselineRates 是按本期各组分母与基期组率估计的事件数。exposureEffect 与 performanceEffect 以事件数计，前者包含规模与构成变化，不能与 `rate-mix` 的百分点相加。
 

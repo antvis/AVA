@@ -54,7 +54,7 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"表现","volume":"规模","segment":"对象","quadrant":"象限"},"group":"quadrant","name":"segment"}
+{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"表现","volume":"规模","segment":"对象","quadrant":"象限","performance_cutoff":"表现分界","volume_cutoff":"规模分界"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
 ```
 
 ## 图表表达

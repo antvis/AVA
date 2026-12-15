@@ -21,17 +21,21 @@
 
 ## SQL 模板
 
-DuckDB，`top_n` 是所需前 N 组数，须为正。
+DuckDB，`top_n` 是所需前 N 组数，须为正。按输入的十进制表示转为 `DECIMAL(38,18)` 再汇总，转换失真或合计溢出时调整单位后复算。同额按分组键升序排列。
 ```sql
-WITH segment_facts AS (
-  SELECT {{segment}} AS segment, {{amount}} AS amount
+WITH inputs AS (
+  SELECT {{segment}} AS segment, {{amount}} AS raw_amount
   FROM {{source_relation}}
+), segment_facts AS (
+  SELECT *, TRY_CAST(raw_amount::VARCHAR AS DECIMAL(38,18)) AS amount
+  FROM inputs
 ), params AS (
   SELECT {{top_n}} AS top_n
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), shares AS (
-  SELECT *, amount / NULLIF(SUM(amount) OVER (), 0) AS share,
+  SELECT *, REPLACE(amount::VARCHAR, '.', '')::HUGEINT
+           / NULLIF(REPLACE((SUM(amount) OVER ())::VARCHAR, '.', '')::HUGEINT, 0) AS share,
          ROW_NUMBER() OVER (ORDER BY amount DESC, segment NULLS LAST) AS position,
          COUNT(*) OVER () AS segment_count
   FROM grouped
@@ -41,7 +45,7 @@ WITH segment_facts AS (
          SUM(CASE WHEN position <= p.top_n THEN share END) OVER () AS top_n_share
   FROM shares s CROSS JOIN params p
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
+SELECT ((SELECT count(*) FILTER (WHERE (amount = raw_amount AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
              AND sum(amount) OVER () > 0 AND top_n > 0 AND isfinite(top_n) AND top_n = floor(top_n)
              AND abs(sum(share) OVER () - 1) <= 1e-10) IS TRUE AS ok_positive_total,
        *, 1.0 / NULLIF(hhi, 0) AS effective_segments,
@@ -63,7 +67,7 @@ FROM metrics ORDER BY position;
 ## 报告映射
 
 ```ava-view
-{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）","top1_share":"最大组份额（%）","top_n_share":"头部份额（%）"},"scale100":["share","top1_share","top_n_share"]}
+{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）","top1_share":"最大组份额（%）","top_n_share":"头部份额（%）","segment":"分组","amount":"分组总量"},"scale100":["share","top1_share","top_n_share"],"evidenceColumns":["segment","amount"],"caption":"从头部到尾部的份额变化","companions":[{"caption":"各组在总量中的占比","type":"pie","x":"segment","y":"share","innerRadius":0.6}]}
 ```
 
 ## 图表表达

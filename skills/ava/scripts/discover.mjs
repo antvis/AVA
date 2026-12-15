@@ -3,9 +3,10 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+
 import { plan } from './plan.mjs';
 import { trajectoryViews } from './trajectories.mjs';
-import { rows, requireValue, mix, sum, seriesFacts } from './analyze.mjs';
+import { rows, requireValue, mix, sum, seriesFacts, rateGapPP, atRate, asPercent } from './analyze.mjs';
 
 function quantile(xs, p) {
   const sorted = [...xs].sort((a, b) => a - b);
@@ -81,14 +82,22 @@ function strongest(items, metric) {
 function association(pairs) {
   const count = pairs.length;
   if (count < 3) return null;
-  const x = sum(pairs.map((r) => r.value)) / count,
-    y = sum(pairs.map((r) => r.other)) / count;
-  const moment = (fn) => pairs.reduce((v, row) => v + fn(row), 0);
-  const xx = moment((r) => (r.value - x) ** 2),
-    yy = moment((r) => (r.other - y) ** 2);
-  const xy = moment((r) => (r.value - x) * (r.other - y));
-  const r = xy / Math.sqrt(xx * yy);
-  return Number.isFinite(r) ? { r, count } : null;
+  // Check variation on the paired support before averaging. Rescaling each
+  // axis keeps genuine small variation without squaring the original units.
+  const center = (field) => {
+    const lo = pairs.reduce((a, p) => Math.min(a, p[field]), Infinity);
+    const hi = pairs.reduce((a, p) => Math.max(a, p[field]), -Infinity);
+    if (lo === hi) return null;
+    const scaled = pairs.map((p) => (p[field] - lo) / (hi - lo));
+    const mean = sum(scaled) / count;
+    return scaled.map((v) => v - mean);
+  };
+  const x = center('value'),
+    y = center('other');
+  if (!x || !y) return null;
+  const dot = (a, b) => sum(a.map((v, i) => v * b[i]));
+  const r = dot(x, y) / Math.sqrt(dot(x, x) * dot(y, y));
+  return { r: Math.min(1, Math.max(-1, r)), count };
 }
 
 // Preserve the full grid. A missing combination is not a zero.
@@ -126,7 +135,7 @@ function readGrid(result, input) {
         'Invalid rate counts.'
       );
     if (column) requireValue(n === null || (Number.isSafeInteger(n) && n >= 0), 'Expected nonnegative counts.');
-    const measured = rate ? (n !== null && d > 0 ? (100 * n) / d : null) : n;
+    const measured = rate ? (n !== null && d > 0 ? rateGapPP(0, 1, n, d) : null) : n;
     cells.set(g, { key: g, value: measured, n, d, other: compare ? number(row[compare], compare) : null });
     names.add(g);
     if (measured !== null) observed++;
@@ -147,7 +156,7 @@ function readGrid(result, input) {
     const entries = valid(t);
     if (entries.length !== groups.length) return null;
     const n = sum(entries.map((r) => r.n));
-    return rate ? (100 * n) / sum(entries.map((r) => r.d)) : n;
+    return rate ? rateGapPP(0, 1, n, sum(entries.map((r) => r.d))) : n;
   };
   const points = periods.map((t) => ({ period: t, value: total(t) }));
   return { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points };
@@ -219,6 +228,29 @@ function trajectoryScan(result, input) {
   return observations(candidates, input, { metric: 'level changes', unit: '%', coverage, metrics });
 }
 
+function largestResidual({ periods, groups, get, points }) {
+  const totals = groups.map((g) => sum(periods.map((t) => get(t, g))));
+  const all = sum(totals);
+  let item;
+  if (all > 0)
+    for (const { period: t, value: col } of points) {
+      groups.forEach((g, i) => {
+        if (!totals[i] || !col) return;
+        const actual = get(t, g);
+        // Count cells have integer margins. Subtract their products before dividing,
+        // even when the rounded expected count appears equal to the observation.
+        const product = BigInt(totals[i]) * BigInt(col);
+        const gap = BigInt(actual) * BigInt(all) - product;
+        if (!gap) return;
+        const expectedCount = Number(product) / all;
+        const residual = Number(gap) / all / Math.sqrt(expectedCount);
+        if (!item || Math.abs(residual) > Math.abs(item.residual))
+          item = { group: g, column: t, actual, expectedCount, residual };
+      });
+    }
+  return item;
+}
+
 // A wide count matrix is a projection of the same contingency table as long input.
 function matrixScan(result, input) {
   const { group, measures } = input;
@@ -273,40 +305,38 @@ function matrixScan(result, input) {
             actual: get(c.key, r.key),
             overall: c.total / total,
             share: get(c.key, r.key) / r.total,
+            gap: rateGapPP(c.total, total, get(c.key, r.key), r.total) / 100,
           }));
-          const distance = sum(diffs.map((d) => Math.abs(d.share - d.overall))) / 2;
+          const distance = sum(diffs.map((d) => Math.abs(d.gap))) / 2;
           return {
             group: r.key,
             count: r.total,
             distance,
-            largest: strongest(diffs, (d) => Math.abs(d.share - d.overall)),
+            largest: strongest(diffs, (d) => Math.abs(d.gap)),
           };
         }),
       (r) => r.distance
     );
-    if (extreme?.distance > 1e-10) candidates.push({ kind: 'composition-gap', ...extreme });
+    if (extreme?.distance > 0) candidates.push({ kind: 'composition-gap', ...extreme });
     const residual = largestResidual(grid);
     if (residual) candidates.push({ kind: 'cross-cell', ...residual });
   }
   return observations(candidates, input, { metric: input.metric ?? 'count', coverage: { observed, expected } });
 }
 
-function largestResidual({ periods, groups, get, points }) {
-  const totals = groups.map((g) => sum(periods.map((t) => get(t, g))));
-  const all = sum(totals);
-  let item;
-  if (all > 0)
-    for (const { period: t, value: col } of points) {
-      groups.forEach((g, i) => {
-        const expectedCount = (totals[i] * col) / all;
-        if (expectedCount <= 0) return;
-        const actual = get(t, g),
-          residual = (actual - expectedCount) / Math.sqrt(expectedCount);
-        if (!item || Math.abs(residual) > Math.abs(item.residual))
-          item = { group: g, column: t, actual, expectedCount, residual };
-      });
-    }
-  if (item && Math.abs(item.residual) > 1e-10) return item;
+// Drop the same member at both endpoints. Do not re-rank or filter the survivors.
+function withoutOneGroup(parts, delta, difference) {
+  if (parts.length < 2) return;
+  let minimum = Infinity,
+    maximum = -Infinity;
+  const reversals = [];
+  for (const part of parts) {
+    const x = difference(part);
+    minimum = Math.min(minimum, x);
+    maximum = Math.max(maximum, x);
+    if (Math.sign(x) * Math.sign(delta) < 0) reversals.push(part.segment);
+  }
+  return { compared: parts.length, minimum, maximum, reversals };
 }
 
 export function scan(result, input) {
@@ -339,9 +369,14 @@ export function scan(result, input) {
         group: g,
         start: get(first, g),
         end: get(last, g),
-        delta: get(last, g) - get(first, g),
+        delta: sum([get(last, g), -get(first, g)]),
       }));
-      add('sensitivity', { first, last, changes, opposite: changes[0].delta * changes[1].delta < 0 });
+      add('sensitivity', {
+        first,
+        last,
+        changes,
+        opposite: Math.sign(changes[0].delta) * Math.sign(changes[1].delta) < 0,
+      });
     }
   } else if (column) {
     if (observed === expected) {
@@ -350,13 +385,14 @@ export function scan(result, input) {
     }
   } else {
     if (group && period && first !== last && complete(first) && complete(last)) {
-      const changes = groups.map((g) => ({
-        segment: g,
-        baseline: get(first, g),
-        current: get(last, g),
-        delta: get(last, g) - get(first, g),
-      }));
       if (mode === 'amount') {
+        const changes = groups.map((g) => ({
+          segment: g,
+          baseline: get(first, g),
+          current: get(last, g),
+          delta: sum([get(last, g), -get(first, g)]),
+        }));
+        const net = sum([b, -a]);
         const gains = sum(changes.map((r) => Math.max(0, r.delta))),
           losses = sum(changes.map((r) => Math.max(0, -r.delta)));
         if (gains || losses) {
@@ -365,12 +401,13 @@ export function scan(result, input) {
           add('contribution', {
             first,
             last,
-            net: b - a,
+            net,
             gains,
             losses,
             largest,
             tiedLargest: changes.filter((r) => Math.abs(r.delta) === Math.abs(largest.delta)).length,
-            netWithoutLargest: b - a - largest.delta,
+            netWithoutLargest: sum([net, -largest.delta]),
+            withoutOneGroup: withoutOneGroup(changes, net, (r) => sum([net, -r.delta])),
             offset: Math.min(gains, losses),
             largestLoss: losses
               ? {
@@ -395,15 +432,27 @@ export function scan(result, input) {
         const totals = Object.fromEntries(['n0', 'd0', 'n1', 'd1'].map((k) => [k, sum(parts.map((x) => x[k]))]));
         const { deltaPP, withinPP, mixPP, fixedWeightRate } = mix({ data: parts }, { data: [totals] });
         add('rate-mix', { first, last, deltaPP, withinPP, mixPP });
-        const expected = sum(parts.map((r) => r.d1 * (r.n0 / r.d0)));
+        const projected = ({ n0, d0, d1 }) => atRate(d1, n0, d0);
+        const expected = sum(parts.map(projected));
+        const atOldMix = projected(totals);
         add('rate-standardization', {
           first,
           last,
-          currentRatesAtBaselineWeightsPct: fixedWeightRate * 100,
-          baselineRatesAtCurrentWeightsPct: (expected / totals.d1) * 100,
+          currentRatesAtBaselineWeightsPct: asPercent(fixedWeightRate),
+          baselineRatesAtCurrentWeightsPct: rateGapPP(0, 1, expected, totals.d1),
           expectedAtBaselineRates: expected,
-          exposureEffect: expected - totals.n0,
-          performanceEffect: totals.n1 - expected,
+          volumeEffect: sum([atOldMix, -totals.n0]),
+          mixEffect: sum([expected, -atOldMix]),
+          withoutOneGroup: withoutOneGroup(parts, deltaPP, (r) =>
+            rateGapPP(
+              sum([totals.n0, -r.n0]),
+              sum([totals.d0, -r.d0]),
+              sum([totals.n1, -r.n1]),
+              sum([totals.d1, -r.d1])
+            )
+          ),
+          exposureEffect: sum([expected, -totals.n0]),
+          performanceEffect: sum([totals.n1, -expected]),
         });
       }
       const uniqueLeader = (t) => {
@@ -423,13 +472,19 @@ export function scan(result, input) {
       }
     }
     if (period && periods.length > 1) {
-      if (a !== null && b !== null && a !== b) add('level-change', { first, last, start: a, end: b, delta: b - a });
+      if (a !== null && b !== null && a !== b)
+        add('level-change', { first, last, start: a, end: b, delta: sum([b, -a]) });
       const trend = (observations) =>
         seriesFacts(observations.map(({ period: key, value }, index) => ({ key, index, value })));
       if (group && mode === 'level') {
         const moves = groups
           .filter((g) => get(first, g) !== null && get(last, g) !== null)
-          .map((g) => ({ group: g, start: get(first, g), end: get(last, g), delta: get(last, g) - get(first, g) }));
+          .map((g) => ({
+            group: g,
+            start: get(first, g),
+            end: get(last, g),
+            delta: sum([get(last, g), -get(first, g)]),
+          }));
         const change = strongest(moves, (r) => Math.abs(r.delta));
         if (change?.delta) add('group-trend', { first, last, ...change });
       } else {
@@ -465,14 +520,14 @@ export function scan(result, input) {
             start = timeline.at(-1 - 2 * n);
           if (
             timeline.slice(-1 - 2 * n).every((r) => r.value !== null) &&
-            (end.value - mid.value) * (mid.value - start.value) < 0
+            Math.sign(end.value - mid.value) * Math.sign(mid.value - start.value) < 0
           )
             add('window-reversal', {
               from: start.key,
               via: mid.key,
               to: end.key,
-              before: mid.value - start.value,
-              after: end.value - mid.value,
+              before: sum([mid.value, -start.value]),
+              after: sum([end.value, -mid.value]),
             });
         }
       }
@@ -488,13 +543,16 @@ export function scan(result, input) {
           lead.support = { numerator: top.n, denominator: top.d };
           lead.runnerUp = { group: second.key, numerator: second.n, denominator: second.d };
           // One changed outcome in either group would erase this lead. This is not a significance test.
-          lead.sensitive = (top.n - 1) * second.d <= second.n * top.d || top.n * second.d <= (second.n + 1) * top.d;
+          lead.sensitive = [top.n, top.d, second.n, second.d].every(Number.isSafeInteger)
+            ? rateGapPP(second.n, second.d, top.n - 1, top.d) <= 0 ||
+              rateGapPP(second.n + 1, second.d, top.n, top.d) <= 0
+            : null;
           if (lead.sensitive) lead.warning = '一条结果变化即可改变排名。保留分母，另行评估不确定性。';
         }
         add('leader', lead);
       }
       if (top.value > bottom.value)
-        add('group-gap', { period: last, high: top.value, low: bottom.value, range: top.value - bottom.value });
+        add('group-gap', { period: last, high: top.value, low: bottom.value, range: sum([top.value, -bottom.value]) });
       if (mode === 'amount' && bottom.value >= 0 && b > 0 && top.value > b / 2)
         add('dominance', { period: last, group: top.key, share: top.value / b });
       if (groups.length >= 8) {
@@ -546,12 +604,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         requireValue(schema.models?.length === 1, 'Select one table before supplying sample rows.');
         const sample = await read(samplePath);
         requireValue(Array.isArray(sample.data) && sample.data.length, 'Expected nonempty sample data.');
-        schema.models[0].sampleRows = sample.data.slice(0, 100);
+        schema.models[0].sampleRows = sample.data;
       }
-      console.log(JSON.stringify(plan(schema)));
-    } else console.log(JSON.stringify(scan(await read(path), await read(map))));
+      process.stdout.write(JSON.stringify(plan(schema)) + '\n');
+    } else process.stdout.write(JSON.stringify(scan(await read(path), await read(map))) + '\n');
   } catch (err) {
-    console.error(err.message);
+    process.stderr.write(err.message + '\n');
     process.exitCode = 1;
   }
 }

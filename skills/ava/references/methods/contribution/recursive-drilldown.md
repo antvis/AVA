@@ -9,7 +9,7 @@
 ## 数据要求
 
 - `metric_facts(event_date DATE, region VARCHAR, product VARCHAR, amount DOUBLE)`，两期完整可比，左闭右开，指标非空可加。
-- 示例分析华东的产品差异。用证据选出的父组替换，并保留下钻链中全部父条件。
+- `region` 和 `selected_region` 绑定父维度及选中的父组，`product` 绑定待拆解的子维度。保留下钻链中全部父条件。
 - 验证覆盖及零活动语义后再给缺席子组填零；未知分类单列。对账前保留小组及下降组。
 
 ## 分析逻辑
@@ -26,15 +26,16 @@ DuckDB，`min_parent_net_for_share` 为原单位的正数量级阈值。
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{product}} AS product,
-         {{amount}} AS amount
+         {{amount}} AS raw_amount
   FROM {{source_relation}}
 ), params AS (
   SELECT CAST({{selected_region}} AS VARCHAR) AS selected_region,
          CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
          CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end,
-         {{min_parent_net_for_share}} AS min_parent_net_for_share
+         {{min_parent_net_for_share}} AS raw_threshold,
+         TRY_CAST(raw_threshold::VARCHAR AS DECIMAL(38,18)) AS min_parent_net_for_share
 ), scoped AS (
-  SELECT f.product, f.amount,
+  SELECT f.product, f.raw_amount, TRY_CAST(f.raw_amount::VARCHAR AS DECIMAL(38,18)) AS amount,
          CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
               THEN 'baseline' ELSE 'current' END AS period
   FROM metric_facts f CROSS JOIN params p
@@ -61,8 +62,9 @@ WITH metric_facts AS (
 )
 SELECT (baseline_rows > 0 AND current_rows > 0 AND p.min_parent_net_for_share > 0
              AND p.baseline_start < p.baseline_end AND p.baseline_end <= p.current_start AND p.current_start < p.current_end
-             AND (SELECT count(*) = count(*) FILTER (WHERE isfinite(amount)) FROM scoped)
-             AND abs(parent_delta - sum(delta) OVER ()) <= 1e-10 * greatest(1, abs(parent_delta), sum(abs(delta)) OVER ())) IS TRUE AS ok_parent,
+             AND p.raw_threshold = p.min_parent_net_for_share
+             AND (SELECT count(*) = count(*) FILTER (WHERE amount = raw_amount) FROM scoped)
+             AND parent_delta = sum(delta) OVER ()) IS TRUE AS ok_parent,
        c.*, a.parent_delta,
        CASE WHEN ABS(a.parent_delta) >= p.min_parent_net_for_share
             THEN c.delta / NULLIF(a.parent_delta, 0) END AS parent_net_share,
@@ -86,7 +88,7 @@ ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量","baseline_value":"基期值","current_value":"本期值","parent_net_share":"父组净变动占比（%）","parent_movement_share":"父组绝对变动占比（%）"},"changes":[["baseline_value","current_value"]],"scale100":["parent_net_share","parent_movement_share"]}
+{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量","baseline_value":"基期值","current_value":"本期值","parent_net_share":"父组净变动占比（%）","parent_movement_share":"父组绝对变动占比（%）"},"changes":[["baseline_value","current_value"]],"scale100":["parent_net_share","parent_movement_share"],"evidenceColumns":["baseline_value","current_value","parent_movement_share","parent_net_share"],"caption":"各子组的增减量","companions":[{"caption":"两期规模对比","type":"column","x":"product","y":"baseline_value","legend":{"baseline_value":"基期","current_value":"本期"},"series":["baseline_value","current_value"]}]}
 ```
 
 ## 图表表达

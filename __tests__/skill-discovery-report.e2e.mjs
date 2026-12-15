@@ -6,6 +6,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { scan } from '../skills/ava/scripts/discover.mjs';
 import { recordQuery, queryIndex, checkEvidence } from '../skills/ava/scripts/evidence.mjs';
 import { increments, seriesFacts } from '../skills/ava/scripts/analyze.mjs';
@@ -372,8 +373,41 @@ test('custom measure labels retain compound units and chart failures keep access
       ),
     /units/
   );
-  const box = { id: 'chart-0', replaceChildren() {}, dataset: {}, nextElementSibling: { open: false } };
+  const box = { id: 'chart-0', replaceChildren() {}, dataset: {}, nextElementSibling: { hidden: true } };
   await mount([{}], { getElementById: () => box }, null);
   assert.equal(box.hidden, true);
-  assert.equal(box.nextElementSibling.open, true);
+  assert.equal(box.nextElementSibling.hidden, false);
+});
+
+test('each plot replaces only its own fallback when the renderer produces a visible surface', async () => {
+  const { mount } = await import('../skills/ava/scripts/report.mjs');
+  const boxes = [300, 0, null, 300].map((width, i) => ({
+    id: 'chart-' + i,
+    dataset: {},
+    hidden: true,
+    nextElementSibling: { hidden: false },
+    querySelector: () => (width === null ? null : { clientWidth: width, clientHeight: 200 }),
+    replaceChildren() {
+      this.cleared = true;
+    },
+  }));
+  class GPTVis {
+    async render(config) {
+      if (config.error) throw new Error('failed draw');
+    }
+  }
+  await mount([{}, {}, {}, { error: true }], { getElementById: (id) => boxes.find((b) => b.id === id) }, { GPTVis });
+  assert.deepEqual(
+    boxes.map((b) => b.hidden),
+    [false, true, true, true]
+  );
+  assert.deepEqual(
+    boxes.map((b) => b.nextElementSibling.hidden),
+    [true, false, false, false]
+  );
+  assert.deepEqual(
+    boxes.map((b) => b.dataset.rendered),
+    ['true', 'false', 'false', 'false']
+  );
+  assert.ok(boxes.slice(1).every((b) => b.cleared));
 });

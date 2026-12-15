@@ -1,12 +1,34 @@
 #!/usr/bin/env node
 // Small query-result operators. No model, database or session is needed after the query.
-import { evaluate } from './assertions.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { evaluate } from './assertions.mjs';
+
 export function requireValue(ok, message) {
   if (!ok) throw new Error(message);
+}
+
+// One decimal tie rule across claims, annotations, tables and direct answers.
+// Keep the unrounded value for comparisons and never display a small nonzero as zero.
+const formats = new Map();
+export function displayNumber(value, decimals = 2, grouped = false, fixed = false) {
+  requireValue(Number.isFinite(value), 'Expected a finite value.');
+  requireValue(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid decimals.');
+  const key = [decimals, grouped, fixed].join('/');
+  if (!formats.has(key)) {
+    formats.set(
+      key,
+      new Intl.NumberFormat('en-US', {
+        useGrouping: grouped,
+        minimumFractionDigits: fixed ? decimals : 0,
+        maximumFractionDigits: decimals,
+      })
+    );
+  }
+  const shown = formats.get(key).format(value === 0 ? 0 : value);
+  return value !== 0 && Number(shown) === 0 ? String(value) : shown;
 }
 
 export function rows(result) {
@@ -68,7 +90,7 @@ export function answer(result, template, { rowIndex, assert, decimals } = {}) {
       Number.isFinite(value) &&
       !Number.isInteger(value) &&
       Math.abs(value) <= Number.MAX_SAFE_INTEGER
-      ? value.toFixed(decimals)
+      ? displayNumber(value, decimals, false, true)
       : value;
   });
 }
@@ -96,17 +118,43 @@ function number(value, label) {
   return value;
 }
 
+// Canonical decimal representation of a checked JS number, including exponent notation.
+export function decimal(value) {
+  const [mantissa, exponent = 0] = String(value).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  return [BigInt(whole + fraction), fraction.length - Number(exponent)];
+}
+
+export function asPercent(rate) {
+  const [coefficient, scale] = decimal(number(rate, 'rate'));
+  return Number(coefficient + 'e' + (2 - scale));
+}
+
 export function sum(values) {
-  return values.reduce((a, b) => number(a + b, 'sum'), 0);
+  // Offsetting integers can temporarily exceed the safe range in some row orders.
+  if (values.every(Number.isSafeInteger)) return number(Number(values.reduce((a, b) => a + BigInt(b), 0n)), 'sum');
+  // Add the decimals actually supplied in JSON. Align exponents before adding,
+  // then convert back once. No fixed rounding scale or near-zero cutoff.
+  let total = 0n,
+    scale = 0;
+  for (const value of values) {
+    const [coefficient, digits] = decimal(number(value, 'sum'));
+    if (digits > scale) {
+      total *= 10n ** BigInt(digits - scale);
+      scale = digits;
+    }
+    total += coefficient * 10n ** BigInt(scale - digits);
+  }
+  return number(Number(total + 'e-' + scale), 'sum');
 }
 
 function reconcile(actual, expected, field) {
   const tolerance =
     Number.isSafeInteger(actual) && Number.isSafeInteger(expected)
       ? 0
-      : 32 * Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected));
+      : 32 * Number.EPSILON * Math.max(Math.abs(actual), Math.abs(expected));
   requireValue(
-    Math.abs(actual - expected) <= tolerance,
+    Math.sign(actual) === Math.sign(expected) && Math.abs(actual - expected) <= tolerance,
     'Cannot reconcile ' + field + ': ' + actual + ' vs ' + expected
   );
 }
@@ -126,18 +174,18 @@ export function change(result, totals) {
     data,
     total: { baseline, current },
   } = partition(result, totals, ['baseline', 'current']);
-  const net = number(current - baseline, 'net');
+  const net = sum([current, -baseline]);
   const parts = data.map(({ segment, baseline, current }) => ({
     segment,
     baseline,
     current,
-    delta: number(current - baseline, segment),
+    delta: sum([current, -baseline]),
   }));
   parts.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   const movement = sum(parts.map((row) => Math.abs(row.delta)));
   const gains = sum(parts.map((row) => Math.max(0, row.delta)));
   const losses = sum(parts.map((row) => Math.max(0, -row.delta)));
-  reconcile(gains - losses, net, 'net');
+  reconcile(sum([gains, -losses]), net, 'net');
   return {
     baseline,
     current,
@@ -153,38 +201,163 @@ export function change(result, totals) {
   };
 }
 
+// Express both terms of a ratio in the same units before subtracting rates.
+function fraction(n, d) {
+  if (Number.isSafeInteger(n) && Number.isSafeInteger(d)) return [BigInt(n), BigInt(d)];
+  const [a, p] = decimal(n),
+    [b, q] = decimal(d);
+  return p >= q ? [a, b * 10n ** BigInt(p - q)] : [a * 10n ** BigInt(q - p), b];
+}
+
+// Keep intermediate cross-products exact, even if their size exceeds Number's exponent range.
+function quotient(n, d) {
+  if (n === 0n) return 0;
+  if (Number.isSafeInteger(Number(n)) && Number.isSafeInteger(Number(d))) return Number(n) / Number(d);
+  const scale = Math.max(0, d.toString().length - n.toString().length + 22);
+  return Number((n * 10n ** BigInt(scale)) / d + 'e-' + scale);
+}
+
+function ratioGap(n0, d0, n1, d1, factor) {
+  const [a, b] = fraction(n0, d0),
+    [c, d] = fraction(n1, d1);
+  return quotient(factor * (c * b - a * d), b * d);
+}
+
+// Apply a rate to another exposure without overflowing or underflowing the intermediate product.
+export function atRate(exposure, n, d) {
+  if (exposure === d) return n;
+  const [a, b] = fraction(n, d),
+    [amount, scale] = decimal(exposure);
+  return quotient(amount * a, b * 10n ** BigInt(scale));
+}
+
+// Difference in percentage points, retaining the sign even for nearly equal count ratios.
+export function rateGapPP(n0, d0, n1, d1) {
+  return !d0 || !d1 ? null : ratioGap(n0, d0, n1, d1, 100n);
+}
+
 // Symmetric decomposition of a ratio of sums, with effects in percentage points.
 export function mix(result, totals) {
   const { data, total } = partition(result, totals, ['n0', 'd0', 'n1', 'd1']);
   for (const { segment, n0, d0, n1, d1 } of data) {
     requireValue(d0 >= 0 && d1 >= 0 && n0 >= 0 && n0 <= d0 && n1 >= 0 && n1 <= d1, 'Invalid counts for ' + segment);
   }
-  const baseline = total.d0 ? total.n0 / total.d0 : null;
-  const current = total.d1 ? total.n1 / total.d1 : null;
-  const deltaPP = baseline === null || current === null ? null : (current - baseline) * 100;
+  const ratio = (n, d) => quotient(...fraction(n, d));
+  const baseline = total.d0 ? ratio(total.n0, total.d0) : null;
+  const current = total.d1 ? ratio(total.n1, total.d1) : null;
+  const deltaPP = rateGapPP(total.n0, total.d0, total.n1, total.d1);
   const unsupported = data.filter((r) => !r.d0 || !r.d1).map((r) => r.segment);
   if (unsupported.length) return { baseline, current, deltaPP, unsupported, withinPP: null, mixPP: null };
   const parts = data.map(({ segment, n0, d0, n1, d1 }) => {
-    const r0 = n0 / d0,
-      r1 = n1 / d1,
-      w0 = d0 / total.d0,
-      w1 = d1 / total.d1;
-    return { segment, r0, r1, w0, w1, withinPP: 50 * (w0 + w1) * (r1 - r0), mixPP: 50 * (r0 + r1) * (w1 - w0) };
+    const r0 = ratio(n0, d0),
+      r1 = ratio(n1, d1),
+      w0 = ratio(d0, total.d0),
+      w1 = ratio(d1, total.d1);
+    return {
+      segment,
+      r0,
+      r1,
+      w0,
+      w1,
+      withinPP: ((w0 + w1) / 2) * rateGapPP(n0, d0, n1, d1),
+      mixPP: ((r0 + r1) / 2) * rateGapPP(d0, total.d0, d1, total.d1),
+    };
   });
   const withinPP = sum(parts.map((r) => r.withinPP)),
     mixPP = sum(parts.map((r) => r.mixPP));
   requireValue(Math.abs(withinPP + mixPP - deltaPP) < 1e-8, 'Effects do not reconcile.');
-  const fixedWeightRate = sum(parts.map((p) => p.w0 * p.r1));
+  const fixedWeightRate = ratio(sum(data.map(({ d0, n1, d1 }) => atRate(d0, n1, d1))), total.d0);
   return { baseline, current, deltaPP, withinPP, mixPP, fixedWeightRate, parts };
 }
 
-// Move a share of today's total exposure between two groups, holding the other shares and all rates fixed.
-export function transfer({ current, parts }, options) {
+// In whole units, capacity is rounded down and the required movement rounded up.
+// Compare expected successes as fractions; never round an expected outcome to a person.
+function transferCounts(parts, counts, from, to, target, capacity, discrete) {
+  requireValue(Array.isArray(counts) && counts.length === parts.length, 'Supply complete current counts.');
+  // Transfer comparisons are invariant to the unit used for continuous exposure.
+  // Align original decimal counts before doing any capacity or threshold arithmetic.
+  const precision = counts.reduce((p, { n1, d1 }) => {
+    requireValue(d1 > 0 && n1 >= 0 && n1 <= d1, 'Invalid transfer counts.');
+    if (discrete)
+      requireValue(Number.isSafeInteger(n1) && Number.isSafeInteger(d1), 'Discrete transfers require integer counts.');
+    return Math.max(p, decimal(number(n1, 'n1'))[1], decimal(number(d1, 'd1'))[1]);
+  }, 0);
+  const scaled = (v) => {
+    const [digits, p] = decimal(v);
+    return digits * 10n ** BigInt(precision - p);
+  };
+  const byGroup = new Map(counts.map(({ segment, n1, d1 }) => [segment, { n1: scaled(n1), d1: scaled(d1) }]));
+  let total = 0n,
+    successes = 0n;
+  for (const row of byGroup.values()) {
+    total += row.d1;
+    successes += row.n1;
+  }
   requireValue(
-    parts && options && Object.keys(options).every((k) => ['from', 'to', 'target', 'capacity'].includes(k)),
-    'Expected comparable segments and from, to, target, optional capacity.'
+    byGroup.size === parts.length && (!discrete || total <= BigInt(Number.MAX_SAFE_INTEGER)),
+    'Duplicate segments or unsafe transfer counts.'
   );
-  const { from, to, target, capacity = 1 } = options;
+  for (const { segment, r1, w1 } of parts) {
+    const row = byGroup.get(segment);
+    requireValue(row, 'Reconcile counts for each segment before transferring.');
+    reconcile(quotient(row.n1, row.d1), r1, 'current rate');
+    reconcile(quotient(row.d1, total), w1, 'current share');
+  }
+  const a = byGroup.get(from),
+    b = byGroup.get(to);
+  const [cap, capScale] = decimal(capacity);
+  // Retain fractional capacity until the caller requires whole units.
+  const capDenominator = 10n ** BigInt(capScale);
+  const unit = discrete ? 1n : capDenominator;
+  const room = (total * cap * unit) / capDenominator - b.d1 * unit;
+  requireValue(room >= 0n, 'Existing volume exceeds capacity.');
+  const supply = a.d1 * unit;
+  const available = supply < room ? supply : room;
+  // One transfer adds gain / denominator expected successes.
+  const denominator = a.d1 * b.d1;
+  const gain = b.n1 * a.d1 - a.n1 * b.d1;
+  const base = successes * denominator;
+  const exposure = total * denominator;
+  const [goal, targetScale] = decimal(target);
+  const scale = 10n ** BigInt(targetScale);
+  const deficit = goal * exposure - base * scale;
+  const step = gain * scale;
+  const best = gain > 0n ? available : 0n;
+  const attainable = deficit * unit <= step * best;
+  const rate = (k) => quotient(100n * (base * unit + BigInt(k) * gain), exposure * unit);
+  const outcome = {
+    slopePP: quotient(gain, denominator),
+    targetPct: asPercent(target),
+    maxRatePct: rate(best),
+    attainable,
+  };
+  // For divisible quantities keep the movement as a fraction until display.
+  const movement = !attainable || deficit <= 0n ? 0n : discrete ? (deficit + step - 1n) / step : deficit;
+  const divisor = discrete || !movement ? 1n : step;
+  const shares = {
+    ...outcome,
+    shiftPP: attainable ? quotient(100n * movement, total * divisor) : null,
+    requiredSharePct: attainable ? quotient(100n * (b.d1 * divisor + movement), total * divisor) : null,
+  };
+  if (!discrete) return shares;
+  const requiredUnits = attainable ? Number(movement) : null;
+  return {
+    ...shares,
+    availableUnits: Number(available),
+    requiredUnits,
+    rateAtRequiredPct: attainable ? rate(requiredUnits) : null,
+    rateBeforeRequiredPct: requiredUnits > 0 ? rate(requiredUnits - 1) : null,
+  };
+}
+
+// Move a share of today's total exposure between two groups, holding the other shares and all rates fixed.
+export function transfer({ current, parts }, options, counts) {
+  requireValue(
+    parts && options && Object.keys(options).every((k) => ['from', 'to', 'target', 'capacity', 'discrete'].includes(k)),
+    'Expected comparable segments and from, to, target, optional capacity and discrete.'
+  );
+  const { from, to, target, capacity = 1, discrete = false } = options;
+  requireValue(typeof discrete === 'boolean', 'Use a Boolean discrete option.');
   const a = parts.find((p) => p.segment === from),
     b = parts.find((p) => p.segment === to);
   requireValue(a && b && a !== b, 'Choose two distinct supported segments.');
@@ -192,15 +365,16 @@ export function transfer({ current, parts }, options) {
     number(target, 'target') >= 0 && target <= 1 && number(capacity, 'capacity') >= b.w1 && capacity <= 1,
     'Use rates in [0,1] and capacity at least as large as the receiving share.'
   );
-  const slope = b.r1 - a.r1;
-  const limit = Math.min(a.w1, capacity - b.w1);
-  const upper = current + limit * Math.max(0, slope);
-  const attainable = target <= upper + 1e-12;
-  const shift = !attainable ? null : target <= current + 1e-12 ? 0 : Math.min(limit, (target - current) / slope);
+  if (discrete || counts !== undefined) return transferCounts(parts, counts, from, to, target, capacity, discrete);
+  const slope = sum([b.r1, -a.r1]);
+  const limit = Math.min(a.w1, sum([capacity, -b.w1]));
+  const upper = sum([current, limit * Math.max(0, slope)]);
+  const attainable = target <= upper;
+  const shift = !attainable ? null : target <= current ? 0 : Math.min(limit, (target - current) / slope);
   return {
     slopePP: slope,
-    targetPct: 100 * target,
-    maxRatePct: 100 * upper,
+    targetPct: asPercent(target),
+    maxRatePct: asPercent(upper),
     attainable,
     shiftPP: shift === null ? null : shift * 100,
     requiredSharePct: shift === null ? null : (b.w1 + shift) * 100,
@@ -220,7 +394,7 @@ export function impact(result, expectedCells) {
     if (baseline !== null) number(baseline, segment + ' baseline');
     if (current !== null) number(current, segment + ' current');
     if (baseline === null || current === null) missing.push(segment);
-    else parts.push({ segment, baseline, current, delta: current - baseline });
+    else parts.push({ segment, baseline, current, delta: sum([current, -baseline]) });
   }
   const gains = sum(parts.map((r) => Math.max(r.delta, 0))),
     losses = sum(parts.map((r) => Math.max(-r.delta, 0)));
@@ -256,8 +430,8 @@ export function seriesFacts(observations) {
       throw new Error(`Invalid period index or value at ${key}.`);
     }
     const contiguous = previous?.index === index - 1 && Number.isFinite(previous.value) && value !== null;
-    const delta = contiguous ? value - previous.value : null;
-    const rate = contiguous && previous.value > 0 ? delta / previous.value : null;
+    const delta = contiguous ? sum([value, -previous.value]) : null;
+    const rate = contiguous && previous.value > 0 ? ratioGap(1, 1, value, previous.value, 1n) : null;
     return { key, index, value, delta, rate };
   });
   const highRate = extreme(rows, 'rate', (a, b) => a > b);
@@ -300,9 +474,9 @@ export function series(result, expectedPeriods) {
 export function increments(result, totals) {
   const { data, total } = partition(result, totals, ['start', 'middle', 'end']);
   function compute({ start, middle, end }) {
-    const before = number(middle - start, 'before');
-    const after = number(end - middle, 'after');
-    return { before, after, difference: number(after - before, 'difference') };
+    const before = sum([middle, -start]);
+    const after = sum([end, -middle]);
+    return { before, after, difference: sum([after, -before]) };
   }
   const overall = compute(total);
   const contributions = data
@@ -328,18 +502,18 @@ const usage = `node analyze.mjs <operation> result.json <argument>
   answer  'text {{field}}'   one row with Boolean ok_* checks; outputs plain text`;
 
 async function main([op, path, arg, ...rest]) {
-  if (!op || op === '--help') return console.log(usage);
+  if (!op || op === '--help') return process.stdout.write(usage + '\n');
   const operations = { change, mix, impact, series, increments, answer };
   requireValue(Object.hasOwn(operations, op) && path && arg && !rest.length, usage);
   const read = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
   const param = op === 'answer' ? arg : op === 'impact' || op === 'series' ? Number(arg) : await read(arg);
   const output = operations[op](await read(path), param);
-  console.log(op === 'answer' ? output : JSON.stringify(output));
+  process.stdout.write((op === 'answer' ? output : JSON.stringify(output)) + '\n');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch((error) => {
-    console.error(error.message);
+    process.stderr.write(error.message + '\n');
     process.exitCode = 1;
   });
 }

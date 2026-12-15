@@ -8,8 +8,10 @@
 
 ## 数据要求
 
-- `segment_facts(segment VARCHAR, amount DOUBLE)`，在互斥完整分组内取非空非负金额。
-- 合格零额和未知分类保留。若需计入无事实实体，连接权威实体全集。负净额使用带符号变化。
+- `segment_facts(segment VARCHAR, amount DOUBLE)`，在互斥完整分组内取非空非负可加量。
+- 合格零值和未知分类保留。若需计入无事实实体，连接权威实体全集。负净额使用带符号变化。
+
+金额在分组前以十进制定点数计算。模板支持小数点后 8 位，转换失真时检查失败。更高精度时从原始数据换用整数最小单位。
 
 ## 分析逻辑
 
@@ -23,9 +25,12 @@
 
 DuckDB。
 ```sql
-WITH segment_facts AS (
-  SELECT {{segment}} AS segment, {{amount}} AS amount
+WITH inputs AS (
+  SELECT {{segment}} AS segment, {{amount}} AS raw_amount
   FROM {{source_relation}}
+), segment_facts AS (
+  SELECT *, TRY_CAST(raw_amount::VARCHAR AS DECIMAL(38,8)) AS amount
+  FROM inputs
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), ranked AS (
@@ -35,19 +40,22 @@ WITH segment_facts AS (
            ORDER BY amount DESC, segment NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
          ) AS cumulative_amount
   FROM grouped
+), units AS (
+  SELECT *, NULLIF((total_amount * 100000000)::HUGEINT, 0) AS total_units
+  FROM ranked
 )
-SELECT ((SELECT count(*) FILTER (WHERE (isfinite(amount) AND amount >= 0) IS NOT TRUE) = 0 FROM segment_facts)
-             AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount + 1e-10 * abs(total_amount)) IS TRUE AS ok_positive_total,
-       *, amount / NULLIF(total_amount, 0) AS amount_share,
-       cumulative_amount / NULLIF(total_amount, 0) AS cumulative_share,
+SELECT ((SELECT count(*) FILTER (WHERE (amount >= 0 AND amount = raw_amount) IS NOT TRUE) = 0 FROM segment_facts)
+             AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount) IS TRUE AS ok_positive_total,
+       * EXCLUDE (total_units), (amount * 100000000)::HUGEINT / total_units AS amount_share,
+       (cumulative_amount * 100000000)::HUGEINT / total_units AS cumulative_share,
        position * 1.0 / segment_count AS cumulative_segment_share
-FROM ranked
+FROM units
 ORDER BY position;
 ```
 
 ## 判读与复验
 
-检查首次达标及前一位的累计份额。若资源只够覆盖部分头部，按实际可服务组数重算可覆盖份额。数量足够时再核实下期名单是否稳定。
+检查首次达标及前一位的累计金额。按指定阈值判断时，用定点金额比较 `cumulative_amount >= total_amount * 0.8`（以 80% 为例），不要对显示份额取整后筛选。若资源只够覆盖部分头部，按实际可服务组数重算可覆盖份额。数量足够时再核实下期名单是否稳定。
 
 截取前独立对账，总量零时份额未定义。并列按标签排序，阈值边界有业务影响时说明。集中度解读为规模或依赖，贡献存量与贡献变化分别计算。
 
@@ -58,7 +66,7 @@ ORDER BY position;
 ## 报告映射
 
 ```ava-view
-{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"组内金额占总金额（%）"},"scale100":["cumulative_share","cumulative_segment_share","amount_share"]}
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"分组份额（%）"},"scale100":["cumulative_share","cumulative_segment_share","amount_share"],"evidenceColumns":["cumulative_share"],"caption":"各组规模，按降序排列","companions":[{"caption":"按相同顺序累计的贡献（%）","type":"line","x":"segment","y":"cumulative_share"}]}
 ```
 
 ## 图表表达

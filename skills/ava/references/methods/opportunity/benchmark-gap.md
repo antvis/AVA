@@ -62,7 +62,7 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数","observed_rate":"实际率（%）","target_rate":"目标率（%）","rate_gap":"目标与实际之差（个百分点）"},"scale100":["observed_rate","target_rate","rate_gap"]}
+{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数","observed_rate":"实际率（%）","target_rate":"目标率（%）","rate_gap":"目标与实际之差（个百分点）","eligible":"合格分母"},"scale100":["observed_rate","target_rate","rate_gap"],"evidenceColumns":["eligible","observed_rate","target_rate","rate_gap"],"caption":"达标时预计新增的成功数","companions":[{"caption":"各组实际率与目标率（%）","type":"column","x":"segment","y":"observed_rate","series":["observed_rate","target_rate"]}]}
 ```
 
 ## 图表表达
@@ -96,7 +96,7 @@ ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
   },
   {
     "type": "table",
-    "title": "距目标及条件增量",
+    "title": "若补齐目标差距，成都和杭州预计各增加约 110 人",
     "data": [
       {"城市": "成都", "目标（%）": 36, "差距（百分点）": 8, "预计增量（人）": 112},
       {"城市": "杭州", "目标（%）": 34, "差距（百分点）": 5, "预计增量（人）": 110},

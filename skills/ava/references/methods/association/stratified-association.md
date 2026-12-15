@@ -61,8 +61,10 @@ ORDER BY scope, stratum NULLS LAST;
 
 ## 报告映射
 
+用 SQL 的 `member` 区分总体、分层和未分层样本。各项均可计算时画相关系数并列条形图。表中逐层给有效配对和排除数，需要核对共同支持时追加分层散点。
+
 ```ava-view
-{"type":"table","columns":["scope","stratum","paired_n","excluded_pairs","pearson_r","status"],"labels":{"scope":"范围","stratum":"分层","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态"}}
+{"type":"table","columns":["scope","stratum","paired_n","excluded_pairs","pearson_r","status"],"labels":{"scope":"范围","stratum":"分层","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态","member":"比较对象"},"companions":[{"type":"bar","x":"member","y":"pearson_r","caption":"总体与各层的相关方向及强度"}]}
 ```
 
 ## 图表表达
@@ -125,7 +127,8 @@ ORDER BY scope, stratum NULLS LAST;
     "axisYTitle": "销量（件/日）",
     "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
     "annotations": [{"type": "highlight", "data": {"region": "华东"}, "style": {"dimOpacity": 0}}],
-    "title": "华东 · r +0.89"
+    "title": "华东的折扣率与销量呈正相关",
+    "subtitle": "16 个样本的 Pearson r 为 0.875"
   },
   {
     "type": "scatter",
@@ -183,7 +186,8 @@ ORDER BY scope, stratum NULLS LAST;
     "axisYTitle": "销量（件/日）",
     "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
     "annotations": [{"type": "highlight", "data": {"region": "华南"}, "style": {"dimOpacity": 0}}],
-    "title": "华南 · r +0.84"
+    "title": "华南的折扣率与销量呈正相关",
+    "subtitle": "16 个样本的 Pearson r 为 0.809"
   },
   {
     "type": "scatter",
@@ -241,10 +245,12 @@ ORDER BY scope, stratum NULLS LAST;
     "axisYTitle": "销量（件/日）",
     "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
     "annotations": [{"type": "highlight", "data": {"region": "华北"}, "style": {"dimOpacity": 0}}],
-    "title": "华北 · r +0.84"
+    "title": "华北的折扣率与销量呈正相关",
+    "subtitle": "16 个样本的 Pearson r 为 0.858"
   },
   {
-    "title": "总体 · r −0.81",
+    "title": "合并三个地区后，折扣率与销量呈负相关",
+    "subtitle": "48 个样本的 Pearson r 为 −0.825",
     "type": "scatter",
     "data": [
       {"x": 7.73, "y": 118.9, "group": "华东"},
@@ -326,5 +332,5 @@ ORDER BY layer, x, y;
 ```
 
 ```detail-view
-{"type":"scatter","x":"x","y":"y","group":"layer","labels":{"x":"解释变量","y":"结果变量","layer":"分层","layer_n":"层内配对数"}}
+{"type":"scatter","x":"x","y":"y","group":"layer","labels":{"x":"解释变量","y":"结果变量","layer":"分层","layer_n":"层内配对数"},"evidenceColumns":["layer_n"]}
 ```

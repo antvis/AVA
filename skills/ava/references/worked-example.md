@@ -1,6 +1,6 @@
 # 从计数到报告
 
-场景为两个渠道的总体转化率下降。先核算两期总体，再区分组内改善和流量转移。只有读者关心可行性时才加调流情景。此例使用合成数据、Node.js ≥22.13 和可解析 @antv/ava 的[进程内模式](setup.md#本地文件的进程内查询)。在空任务目录执行，先设好 AVA_SKILL。
+读者想知道总体转化率为何下降，接着追问调整流量能否恢复原有水平。若只问原因，讲清分解和证据边界就可以结束，删掉示例中的 transfer、情景事实和最后一节。此例使用合成数据、Node.js ≥22.13 和可解析 @antv/ava 的[进程内模式](setup.md#本地文件的进程内查询)。在空任务目录执行，先设好 AVA_SKILL。
 
 ## 取数
 
@@ -36,6 +36,8 @@ node "$S/local.mjs" channels.csv measure.sql proof > result.json
 
 ## 交付与复核
 
+先说最反常的现象，再解释为什么看每个渠道会得出不同的印象。这里特意把组率图和权重图分开，中间交代为什么要换分母。等原因讲清楚，再转到行动条件。读者已熟悉这个机制时，可以把前三张图合成一个默认方法视图，配一段共同说明。
+
 ```sh
 node > report.json <<'JS'
 const source = 'mix';
@@ -47,8 +49,8 @@ const mix = {
   transfer:{from:'B',to:'A',target:0.83,capacity:0.8}
 };
 console.log(JSON.stringify({
-  title:'流量转向 B 渠道，拉低了总体转化率',
-  subtitle:'基期 p0 与本期 p1，各渠道按合格流量加权',
+  title:'两个渠道都在改善，流量转向 B 却拉低了总体转化率',
+  subtitle:'基期和本期各有 100 次合格访问，总体转化率按转化次数除以合格访问次数计算。',
   sources:{mix},claims:{
     change:{source,fact:{op:'change',before:'baseline_overall_rate',field:'current_overall_rate'}},
     within:value('total_within_effect'), structure:value('total_mix_effect'),
@@ -56,23 +58,30 @@ console.log(JSON.stringify({
     slope:value('slopePP','transfer')
   },summary:['change'],
   sections:[
-    {heading:'流量结构变化抵消了渠道自身的改善',blocks:[
-      {visual:{source,caption:'两个渠道的转化率均有提高，但本期更多流量流向转化率较低的 B 渠道。'}},
-      {claim:'within'},{claim:'structure'},
-      {visual:{source,type:'table',columns:['segment','r0','r1','w0','w1'],caption:'两个渠道的转化率与流量占比'}},
-      {claim:'fixed'}
+    {heading:'B 的转化率仍然较低，流量占比却从一成升至九成',blocks:[
+      {text:'A 和 B 的转化率都提高了 10 个百分点。即便如此，本期 A 的 10 次访问全部转化，B 的 90 次访问中却只有 27 次转化。'},
+      {visual:{source,type:'column',x:'segment',y:'r0',series:['r0','r1'],caption:'各渠道的转化率。每个渠道只用自己的合格访问次数作分母。'}},
+      {text:'两个渠道的表现差距这么大，访问集中在哪个渠道就会左右总体结果。基期大部分访问来自 A，本期大部分来自 B，所以总体转化率更接近 B 的水平。'},
+      {visual:{source,type:'bar',x:'segment',y:'w0',series:['w0','w1'],caption:'各渠道的流量占比。这里的分母换成了当期全部合格访问次数。'}},
+      {text:['固定原来的流量比例，只替换各渠道的转化率，结果就会反过来。','@fixed','这比实际的 37% 高得多。']}
     ]},
-    {heading:'恢复基期水平需要多少流量',blocks:[
-      {text:'假设总流量和渠道转化率不变，仅将流量从 B 调往 A。'},
-      {claim:'slope'},{claim:'threshold'},
-      {visual:{source,view:'transfer',caption:'假设 A 最多承接八成流量，目标为基期总体转化率。'}},
-      {text:'临界值按四舍五入展示，实际配置应向上取整到可用精度。若扩量后客群或转化率改变，需要重新估计，不能据此承诺调流收益。'}
+    {heading:'渠道改善拉高了 10 个百分点，流量转移却拉低了 56 个百分点',blocks:[
+      {text:['按两期平均流量占比计算各渠道自身的改善。','@within','再按两期平均转化率计算流量重新分配的影响。','@structure','两者相抵，整体转化率比基期低了 46 个百分点。']},
+      {visual:{source,type:'waterfall',caption:'从基期到本期，中间两步分别表示渠道自身改善和流量占比变化的影响。'}},
+      {text:'这解释了总体转化率为何下降。要查清访问为什么转向 B，还需要核对两期的流量来源和分配规则。'}
+    ]},
+    {heading:'按本期转化率估算，A 需承接约 76% 的流量才能恢复原水平',blocks:[
+      {text:'先估算一个理想情况。总访问量不变，新增访问也能保持 A 本期的转化率，只把部分流量从 B 调往 A。'},
+      {text:['@slope','据此可以倒推出恢复到基期水平所需的流量比例。']},
+      {claim:'threshold'},
+      {visual:{source,view:'transfer',caption:'假设 A 最多承接八成流量。横轴表示从 B 转给 A 的份额，目标线对应基期的总体转化率。'}},
+      {text:'这个比例在假设的容量内，但 A 本期只有 10 次访问。先小范围验证新增访问的转化率，再决定是否扩大分配。若实际表现回落，需要重新计算可达到的水平。'}
     ]}
-  ],sourceNote:'合成示例。按渠道独立核对两期成功数与合格数，数据无法解释流量为何转移。'
+  ],sourceNote:'合成示例。按渠道独立核对两期转化次数和合格访问次数。情景测算允许连续调整份额，执行时需按可用精度向上取整。'
 },null,2));
 JS
 node "$S/report.mjs" report.json proof report.html
 node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.html
 ```
 
-核对 83% 到 37%、组内 +10 与结构 −56 个百分点。每从 B 向 A 调整一个百分点流量，总体率在假设下提高 0.7 个百分点。恢复基期水平需要 A 的流量份额达到约 75.71%。若配置精度为 0.01 个百分点，应向上取整到 75.72%。若仍只有 100 次流量，至少要给 A 分配 76 次。若上限只有 70%，总体率最高为 79%，应撤回“可达”的判断，并将 threshold 改为引用 maxRatePct。不要继续展示不可达的临界值。不同可行假设应重新检查图注和解释。
+核对 83% 到 37%、组内 +10 与结构 −56 个百分点。每从 B 向 A 调整一个百分点流量，总体率在假设下提高 0.7 个百分点。恢复基期水平需要 A 的流量份额达到约 75.71%。若配置精度为 0.01 个百分点，应向上取整到 75.72%。若仍只有 100 次流量，可在 transfer 中加 `"discrete":true,"unit":"次"`，将 threshold 的字段改为 requiredUnits。至少要转移 66 次，A 获得 76 次。少转一次时总体率为 82.5%，刚达标方案为 83.2%。若上限只有 70%，总体率最高为 79%，应撤回“可达”的判断，并将 threshold 改为引用 maxRatePct。不要继续展示不可达的临界值。不同可行假设应重新检查图注和解释。

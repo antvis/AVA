@@ -10,6 +10,7 @@
 
 - `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)`，模板用 `params` 提供两期完整可比的左闭右开窗口。
 - 金额非空且可加，未知分类独立保留。两期覆盖和零活动语义均确认后，某组缺席才可以按零计算。交叠的去重人数、比率需用其他方法。人口、库存等存量按两期对齐的单个端点计算，各窗口只含所比较的快照。
+- 贡献类模板按十进制表示转为 `DECIMAL(38,18)` 后再汇总金额。转换失真或合计溢出时，回到来源调整单位，优先用整数最小单位。净变动为零时，净贡献占比未定义。非零但很小的净额仍需保留。
 
 ## 分析逻辑
 
@@ -24,13 +25,13 @@
 DuckDB。比较窗口按时间递增，不能重叠。
 ```sql
 WITH metric_facts AS (
-  SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS amount
+  SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS raw_amount
   FROM {{source_relation}}
 ), params AS (
   SELECT CAST({{baseline_start}} AS DATE) AS baseline_start, CAST({{baseline_end}} AS DATE) AS baseline_end,
          CAST({{current_start}} AS DATE) AS current_start, CAST({{current_end}} AS DATE) AS current_end
 ), scoped AS (
-  SELECT f.segment, f.amount,
+  SELECT f.segment, f.raw_amount, TRY_CAST(f.raw_amount::VARCHAR AS DECIMAL(38,18)) AS amount,
          CASE WHEN f.event_date >= p.baseline_start AND f.event_date < p.baseline_end
               THEN 'baseline' ELSE 'current' END AS period
   FROM metric_facts f CROSS JOIN params p
@@ -40,7 +41,7 @@ WITH metric_facts AS (
   SELECT segment,
          SUM(amount) FILTER (WHERE period = 'baseline') AS baseline_value,
          SUM(amount) FILTER (WHERE period = 'current') AS current_value,
-         COUNT(*) FILTER (WHERE isfinite(amount)) = COUNT(*) AND COUNT(DISTINCT period) = 2 AS supported
+         COUNT(*) FILTER (WHERE amount = raw_amount) = COUNT(*) AND COUNT(DISTINCT period) = 2 AS supported
   FROM scoped
   GROUP BY segment
 ), changes AS (
@@ -57,7 +58,7 @@ WITH metric_facts AS (
   FROM changes
 )
 SELECT (complete AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
-             AND abs(current_total - baseline_total - net_change) <= 1e-10 * greatest(1, abs(current_total), abs(baseline_total))) IS TRUE AS ok_balance,
+             AND current_total - baseline_total = net_change AND net_change = gross_gains - gross_losses) IS TRUE AS ok_balance,
        *, delta / NULLIF(net_change, 0) AS net_contribution_share,
        ABS(delta) / NULLIF(absolute_movement, 0) AS absolute_movement_share,
        GREATEST(-delta, 0) / NULLIF(gross_losses, 0) AS loss_share,
@@ -80,7 +81,7 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","net_contribution_share":"净贡献占比（%）","absolute_movement_share":"绝对变动占比（%）","relative_change":"相对增幅（%）","loss_share":"减量占比（%）"},"x":"segment","y":"delta","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"scale100":["net_contribution_share","absolute_movement_share","relative_change","loss_share"]}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","net_contribution_share":"净贡献占比（%）","absolute_movement_share":"绝对变动占比（%）","relative_change":"相对增幅（%）","loss_share":"减量占比（%）"},"x":"segment","y":"delta","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"scale100":["net_contribution_share","absolute_movement_share","relative_change","loss_share"],"evidenceColumns":["segment","baseline_value","current_value","absolute_movement_share","loss_share"],"caption":"各组对净变化的贡献","companions":[{"caption":"两期规模对比","type":"column","x":"segment","y":"baseline_value","legend":{"baseline_value":"基期","current_value":"本期"},"series":["baseline_value","current_value"]}]}
 ```
 
 ## 图表表达
