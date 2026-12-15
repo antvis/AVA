@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderAgentDemo } from './agent-benchmark/build-demo.mjs';
 import { canonicalDoi, prepareDataset, readTable, toCsv } from './prepare.mjs';
-import { renderEvidence, renderReview } from './render-review.mjs';
+import { renderReview } from './render-review.mjs';
 
 const { values } = parseArgs({
   options: { 'ava-cli': { type: 'string' }, 'benchmark-full': { type: 'string' } },
@@ -19,9 +19,9 @@ const coverageQuery = '01-doi-coverage';
 const noticeQuery = '02-review-timeline';
 const gapsQuery = '03-missing-identifiers';
 const benchmarkQuery = '04-retraction-chronology';
-const evidenceQuery = '05-evidence-shortlist';
-const agentSourceQuery = '07-agent-baseline-source';
-const agentComparisonQuery = '08-agent-baseline-comparison';
+const agentSourceQuery = '05-agent-baseline-source';
+const agentComparisonQuery = '06-agent-baseline-comparison';
+const aggregationQuery = '07-task-aggregation';
 const priority = ['retracted', 'check_conflicting_notices', 'check_concern', 'check_reinstatement',
   'check_correction', 'check_notice_citation', emptyStatus];
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -99,7 +99,7 @@ function independentResults(rows) {
     if (!ref.doi) {
       gaps.push({
         list_id: ref.list_id, reference_id: ref.record_id, raw_doi: ref.raw_doi || null,
-        body_locations: ref.body_locations || null,
+        body_xref_count: ref.body_xref_count ?? null, body_locations: ref.body_locations || null,
         reason: ref.raw_doi ? 'invalid_doi' : 'missing_doi',
       });
     }
@@ -150,7 +150,8 @@ function independentResults(rows) {
   const timeline = flags.map((flag) => ({ ...flag, affected_lists: affected.get(flag.doi) })).sort((a, b) =>
     priority.indexOf(a.after_status) - priority.indexOf(b.after_status) ||
     b.affected_lists - a.affected_lists || compare(a.doi, b.doi) || compare(a.list_id, b.list_id));
-  gaps.sort((a, b) => compare(a.list_id, b.list_id) || compare(a.reference_id, b.reference_id));
+  gaps.sort((a, b) => (b.body_xref_count ?? -1) - (a.body_xref_count ?? -1)
+    || compare(a.list_id, b.list_id) || compare(a.reference_id, b.reference_id));
   return { [coverageQuery]: allCoverage, [noticeQuery]: timeline, [gapsQuery]: gaps };
 }
 
@@ -172,77 +173,35 @@ const reality = prepareDataset(lists, notices, { after: asOf });
 const expected = JSON.parse(read('expected-results.json'));
 assert.deepEqual(independentResults(reality), expected.published_lists);
 
+// PLOS reference 8 was matched manually against the publisher and Crossref.
+// Rebuild the dataset from a copy so notice selection also sees the added DOI.
+const bibliography = readTable(lists);
+const records = [...bibliography.records()];
+const [firstGap, ...remaining] = expected.published_lists[gapsQuery];
+assert.deepEqual([firstGap.list_id, firstGap.reference_id, firstGap.body_xref_count],
+  ['serving-dishes-2023', 'pone.0288956.ref008', 8]);
+const match = records.find((r) => r.list_id === firstGap.list_id && r.reference_id === firstGap.reference_id);
+assert.equal(match.doi, '');
+match.doi = '10.1186/2044-7248-2-21';
+const supplemented = prepareDataset(toCsv(records, bibliography.fields), notices, { after: asOf });
+const updated = independentResults(supplemented);
+assert.deepEqual(updated[gapsQuery], remaining);
+assert.deepEqual(updated[noticeQuery], expected.published_lists[noticeQuery]);
+function reviewCounts(result) {
+  const [total] = result[coverageQuery];
+  const gaps = result[gapsQuery];
+  return [total.reference_rows, total.usable_doi_rows, total.unique_dois, gaps.length,
+    gaps.filter((r) => r.body_xref_count > 0).length, gaps.reduce((n, r) => n + r.body_xref_count, 0)];
+}
+assert.deepEqual(reviewCounts(expected.published_lists), [134, 76, 74, 58, 51, 81]);
+assert.deepEqual(reviewCounts(updated), [134, 77, 75, 57, 50, 73]);
+
 const replay = prepareDataset(lists, notices, { before: '2018-05-01', after: asOf });
 const replayResult = independentResults(replay);
 assert.deepEqual(replayResult[noticeQuery], expected.notice_replay);
 const links = JSON.parse(read('data/reading-links.json'));
 const walkthrough = renderReview({ data: replayResult[noticeQuery] }, links);
 assert.equal(walkthrough, read('WALKTHROUGH.md').replaceAll('\r\n', '\n'));
-
-const shortlist = JSON.parse(read('evidence/expected-shortlist.json'));
-const react = shortlist.filter((row) => row.case_id === 'agent-react-alfworld');
-assert.equal(react[0].citation_binding, 'manual');
-assert.equal(react[0].citation_url, 'https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3');
-assert.equal(react[0].anchor_kind, 'table');
-assert.equal(react[0].match_reason, 'same_table_percentage');
-assert.equal(react[0].table_row, 'Method ReAct (best of 6)');
-assert.equal(react[0].table_value, '71');
-assert.equal(react[0].table_match_url, 'https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.4.8');
-assert.equal(react[1].passage_url, 'https://arxiv.org/html/2210.03629v3#S4.SS0.SSS0.Px3.p1.1');
-assert.match(renderEvidence({ data: react }), /\[打开原文表格\]/);
-const reactAverage = shortlist.filter((row) => row.case_id === 'agent-react-average');
-const [averageTable] = reactAverage;
-assert.equal(averageTable.passage_url, react[0].passage_url);
-assert.equal(averageTable.baseline_evidence_rank, 4);
-assert.equal(averageTable.evidence_rank, 1);
-assert.equal(averageTable.table_row, 'Method ReAct (avg)');
-assert.equal(averageTable.table_column, 'All');
-assert.equal(averageTable.table_value, '57');
-assert.equal(averageTable.table_match_url, 'https://arxiv.org/html/2210.03629v3#S4.T4.fig1.1.1.3.8');
-assert.match(renderEvidence({ data: reactAverage }), /初排第 4，根据表内百分数及行列词语前移/);
-const tableEvidence = renderEvidence({ data: [{ ...averageTable, text: 'Table 3\nMethod\tAll\nReAct (avg)\t57' }] });
-assert.match(tableEvidence, /打开原表对应位置/);
-assert.match(tableEvidence, /<summary>展开整张表<\/summary>/);
-assert.match(tableEvidence, /\| Method \| All \|\n\| --- \| --- \|/);
-assert.ok(tableEvidence.includes('| ReAct \\(avg\\) | 57 |'));
-const repeatedHeaders = renderEvidence({ data: [{
-  ...averageTable, text: 'Results\nModel\tShopping\nAgent\t8 (40%)\n\nModel\tGoogle / Search\nAgent\t8 (40%)',
-}] });
-assert.match(repeatedHeaders, /\| Model \| Shopping \|\n\| --- \| --- \|/);
-assert.match(repeatedHeaders, /\| Model \| Google \/ Search \|\n\| --- \| --- \|/);
-const tableware = shortlist.filter((row) => row.case_id === 'tableware-effect');
-assert.equal(tableware[0].passage_id, 'CD011045-sec-0138');
-assert.equal(tableware[0].citation_binding, 'jats');
-assert.equal(tableware[0].evidence_rank, 1);
-assert.equal(tableware[0].stemmed_bm25_rank, 3);
-assert.equal(tableware[0].estimate_matches, '0.29');
-assert.equal(tableware[1].interval_only_matches, '0.29');
-assert.equal(shortlist.find((row) => row.case_id === 'packaging-rating').section, 'Results');
-const withoutFullText = shortlist.find((row) => row.case_id === 'article-without-full-text');
-assert.equal(withoutFullText.status, 'full_text_missing');
-assert.equal(withoutFullText.passage_url, null);
-assert.match(renderEvidence({ data: shortlist }), /CD011045-sec-0138/);
-assert.match(renderEvidence({ data: shortlist }), /全文尚未提供/);
-assert.ok([...readTable(read('evidence/sample.csv')).records()].every((row) => !row.claim && !row.text && !row.excerpt));
-const pastedExcerpt = 'The tableware effect was 0.29.';
-const pastedEvidence = renderEvidence({ data: [{
-  ...tableware[0], citation_binding: 'manual', excerpt: pastedExcerpt, text: 'Overview. ' + pastedExcerpt,
-}] });
-assert.match(pastedEvidence, /引文和书目 DOI 由你从稿件中选定/);
-assert.match(pastedEvidence, /> The tableware effect was 0\.29\./);
-assert.match(pastedEvidence, /<summary>查看所在段落<\/summary>/);
-const withMoreEvidence = renderEvidence({ data: [
-  tableware[0],
-  { ...tableware[1], evidence_rank: 8 },
-  { ...tableware[0], evidence_rank: 4, baseline_evidence_rank: 9, match_reason: 'local_reranking',
-    estimate_matches: null, passage_url: 'https://example.org/review#candidate-four' },
-] });
-const [initialEvidence, foldedEvidence] = withMoreEvidence.split('<summary>查看更多候选（1 条）</summary>');
-assert.match(initialEvidence, /### 候选 8/);
-assert.doesNotMatch(initialEvidence, /candidate-four/);
-assert.match(foldedEvidence, /### 候选 4/);
-assert.match(foldedEvidence, /初排第 9，根据本地语义排序前移/);
-assert.match(foldedEvidence, /https:\/\/example\.org\/review#candidate-four/);
 
 const agentExpected = JSON.parse(read('agent-benchmark/expected.json'));
 const agentSample = read('agent-benchmark/sample.csv');
@@ -300,10 +259,30 @@ assert.deepEqual(agentComparison.filter((row) => row.tuning_best_gap_pp === 0).m
   ['Clean', 'Heat', 'Pick']);
 assert.equal(agentComparison.find((row) => row.task === 'Pick 2').tuning_best_gap_pp, 52);
 
+// Average the six differences directly from the CSV. Round only the final value.
+const tasks = ['Pick', 'Clean', 'Heat', 'Cool', 'Look', 'Pick 2'];
+const mean = (total) => Number((total / tasks.length).toFixed(2));
+const taskTotals = (label) => tasks.reduce((sum, task) => sum + scoreInWang(label, task), 0);
+const aggregation = ['avg', 'best'].map((stat) => {
+  const suffix = stat === 'avg' ? '(avg)' : '(best of 3)';
+  const ltc = 'LTC ' + suffix;
+  const baseline = 'ReAct-Tuning ' + suffix;
+  const gap = (task) => scoreInWang(ltc, task) - scoreInWang(baseline, task);
+  return {
+    stat, reported_ltc: scoreInWang(ltc, 'All'), reported_tuning: scoreInWang(baseline, 'All'),
+    reported_gap_pp: gap('All'), tasks: tasks.length,
+    equal_ltc: mean(taskTotals(ltc)), equal_tuning: mean(taskTotals(baseline)),
+    equal_gap_pp: mean(tasks.reduce((sum, task) => sum + gap(task), 0)),
+  };
+});
+assert.deepEqual(aggregation, agentExpected[aggregationQuery]);
+
 // A changed quotation must stop publication even if a stale comparison still says "complete".
 const stale = structuredClone(agentExpected);
 stale[agentSourceQuery][0].status = 'changed';
 assert.throws(() => renderAgentDemo(demo, agentSample, stale), /Unverified quotation/);
+const incomplete = { ...agentExpected, [aggregationQuery]: aggregation.slice(1) };
+assert.throws(() => renderAgentDemo(demo, agentSample, incomplete), /aggregation/);
 const wrongColumn = agentSample.replace('S4.T1.fig1.2.1.9.8', 'S4.T1.fig1.2.1.9.7');
 assert.throws(() => renderAgentDemo(demo, wrongColumn, agentExpected), /Check Table 1/);
 
@@ -360,6 +339,7 @@ assert.equal(citedNotice.notice_target_dois, '10.1159/000443123');
 assert.deepEqual(citedNotice.after_notice_dois, ['10.33594/000000268']);
 assert.ok(fixtureResult[noticeQuery].every((row) => row.doi !== '10.3390/app10175872'));
 assert.equal(fixtureResult[coverageQuery][0].duplicate_rows, 3);
+assert.deepEqual(fixtureResult[gapsQuery].map((r) => r.body_xref_count), [null, null]);
 
 if (values['ava-cli']) {
   const cli = resolve(values['ava-cli']);
@@ -392,6 +372,7 @@ if (values['ava-cli']) {
 
   try {
     verifyInAva('published reading lists', reality, expected.published_lists);
+    verifyInAva('DOI recovery: missing references 58 -> 57, citation markers 81 -> 73', supplemented, updated);
     verifyInAva('notice replay', replay, { [noticeQuery]: expected.notice_replay });
     verifyInAva('copied DOI link without body context', pasted, pastedResult);
     verifyInAva('same-day baseline and revised notice metadata', drift, driftResult);
@@ -400,9 +381,7 @@ if (values['ava-cli']) {
     const benchmark = JSON.parse(read('benchmark/expected.json'));
     verifyCsvInAva('chronology benchmark sample', fileURLToPath(new URL('benchmark/sample.csv', import.meta.url)),
       { [benchmarkQuery]: benchmark.sample });
-    verifyCsvInAva('open-paper evidence shortlist', fileURLToPath(new URL('evidence/sample.csv', import.meta.url)),
-      { [evidenceQuery]: shortlist });
-    verifyCsvInAva('Agent benchmark scores and provenance',
+    verifyCsvInAva('Agent scores, provenance and task weights: All 13 pp, equal tasks 16.33 pp (avg) / 13.17 pp (best)',
       fileURLToPath(new URL('agent-benchmark/sample.csv', import.meta.url)), agentExpected);
     // Change one quotation, drop both copies of a cell, duplicate a source, and invalidate a tuned score.
     const damaged = agentSample
@@ -412,7 +391,8 @@ if (values['ava-cli']) {
       .replace('wang,ReAct-Tuning (avg),Look,72,', 'wang,ReAct-Tuning (avg),Look,101,')
       .replace('wang,ReAct-Tuning (avg),Pick 2,8,', 'wang,ReAct-Tuning (avg),Pick 2,0,');
     writeFileSync(file, damaged);
-    const checked = queryCsv(file, [agentSourceQuery, agentComparisonQuery]);
+    const checked = queryCsv(file, [agentSourceQuery, agentComparisonQuery, aggregationQuery]);
+    assert.deepEqual(checked[aggregationQuery], aggregation.filter((r) => r.stat === 'best'));
     assert.equal(checked[agentSourceQuery].length, 14);
     assert.deepEqual(checked[agentSourceQuery].filter((r) => r.status !== 'match').map((r) => [r.task, r.status]),
       [['All', 'changed'], ['Clean', 'missing_both'], ['Pick', 'duplicate_cell']]);
@@ -436,4 +416,7 @@ if (values['ava-cli']) {
   }
 }
 
-console.log('Independently verified coverage, review priorities, missing identifiers, and DOI link handling.');
+console.log('Independent checks passed.');
+if (!values['ava-cli']) {
+  console.log('AVA skipped. Run node verify.mjs --ava-cli .ava-runtime/node_modules/@antv/ava/lib/cli/index.js to execute SQL.');
+}

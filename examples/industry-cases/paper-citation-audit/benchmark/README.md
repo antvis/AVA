@@ -23,12 +23,12 @@
 
 ## 在 AVA 中复跑
 
-从案例根目录运行。随包样本按每种实测结果取最多三对引用关系，用于验证分支覆盖。全量数字取自原始文件。
+按[快速验收](../README.md#快速验收)安装 AVA，从案例根目录运行。随包样本按每种实测结果取最多三对引用关系，用于核对不同时间条件。全量数字取自原始文件。
 
 ```sh
-npm exec --yes --package=@antv/ava@4.0.2 -- ava source benchmark/sample.csv --engine duckdb
-npm exec --yes --package=@antv/ava@4.0.2 -- ava query DATASET_ID --dsl '@queries/04-retraction-chronology.sql'
-npm exec --yes --package=@antv/ava@4.0.2 -- ava dispose DATASET_ID
+node .ava-runtime/node_modules/@antv/ava/lib/cli/index.js source benchmark/sample.csv --engine duckdb
+node .ava-runtime/node_modules/@antv/ava/lib/cli/index.js query DATASET_ID --dsl "@queries/04-retraction-chronology.sql"
+node .ava-runtime/node_modules/@antv/ava/lib/cli/index.js dispose DATASET_ID
 ```
 
 将 `DATASET_ID` 换成 `source` 返回的 `datasetId`。查询的 `data` 应等于 [expected.json](expected.json) 的 `sample`，无数值误差。全量复算需要 Python 3 标准库与约 180 MiB 的生成文件空间。两个压缩引用文件可直接从 Dataverse 下载。Retraction Watch CSV 可通过 Git 获取固定提交。
@@ -40,7 +40,7 @@ git init rw-snapshot
 git -C rw-snapshot fetch --depth=1 https://gitlab.com/crossref/retraction-watch-data.git 326ad34c57a04e78b4c7afcc0ebf1220b9e45bd1
 git -C rw-snapshot -c core.autocrlf=false checkout --detach FETCH_HEAD
 python3 benchmark/build.py --citations post_retraction_citations.csv.gz --controls unfiltered_list_citations.csv.gz --watch rw-snapshot/retraction_watch.csv --out benchmark-run
-node verify.mjs --ava-cli /path/to/ava/lib/cli/index.js --benchmark-full benchmark-run/full.csv
+node verify.mjs --ava-cli .ava-runtime/node_modules/@antv/ava/lib/cli/index.js --benchmark-full benchmark-run/full.csv
 ```
 
 [构建脚本](build.py)校验三份数据的 SHA-256，然后生成未分类的日期上下界和公告证据，独立计算预期结果。AVA 查询从输出 CSV 重新分类，不读取预期标签。可先对账原数据的 999,842 条撤稿引用及 330,834 条在撤稿日期之后的记录，再与 `expected.json` 的 `full` 逐组对账。两个全量文件下载完成后，复算全程在本地运行。

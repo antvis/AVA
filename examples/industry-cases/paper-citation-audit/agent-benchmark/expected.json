@@ -1,5 +1,5 @@
 {
-  "07-agent-baseline-source": [
+  "05-agent-baseline-source": [
     {
       "task": "All",
       "row_label": "ReAct (avg)",
@@ -127,7 +127,7 @@
       "quoted_url": "https://arxiv.org/html/2310.01444v3#S4.T1.fig1.2.1.3.7"
     }
   ],
-  "08-agent-baseline-comparison": [
+  "06-agent-baseline-comparison": [
     {
       "task": "All",
       "react_avg": 57,
@@ -246,6 +246,28 @@
       "tuning_average_relative_pct": 737.5,
       "tuning_best_relative_pct": 216.67,
       "status": "complete"
+    }
+  ],
+  "07-task-aggregation": [
+    {
+      "stat": "avg",
+      "reported_ltc": 90,
+      "reported_tuning": 77,
+      "reported_gap_pp": 13,
+      "tasks": 6,
+      "equal_ltc": 88.83,
+      "equal_tuning": 72.5,
+      "equal_gap_pp": 16.33
+    },
+    {
+      "stat": "best",
+      "reported_ltc": 91,
+      "reported_tuning": 78,
+      "reported_gap_pp": 13,
+      "tasks": 6,
+      "equal_ltc": 93.5,
+      "equal_tuning": 80.33,
+      "equal_gap_pp": 13.17
     }
   ]
 }

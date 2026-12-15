@@ -5,8 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { readTable } from '../prepare.mjs';
 
-const sourceQuery = '07-agent-baseline-source';
-const comparisonQuery = '08-agent-baseline-comparison';
+const sourceQuery = '05-agent-baseline-source';
+const comparisonQuery = '06-agent-baseline-comparison';
+const aggregationQuery = '07-task-aggregation';
 const dataBlock = /(<script id="agent-demo-data" type="application\/json">)[\s\S]*?(<\/script>)/;
 const templatePath = new URL('demo.html', import.meta.url);
 const samplePath = new URL('sample.csv', import.meta.url);
@@ -64,10 +65,20 @@ export function renderAgentDemo(template, scores, reports) {
     }
     tasks[name] = { ...values, links };
   }
-  const data = { tasks, cellCount: provenance.length };
+  const equalGap = {};
+  for (const stat of ['best', 'avg']) {
+    const summary = reports[aggregationQuery]?.find((row) => row.stat === stat);
+    if (summary?.tasks !== columns.length - 1 || !Number.isFinite(summary.equal_gap_pp) ||
+        summary.reported_ltc !== tasks.All['ltc_' + stat] || summary.reported_tuning !== tasks.All['tuning_' + stat]) {
+      throw new Error(`Incomplete or inconsistent aggregation for ${stat}`);
+    }
+    equalGap['tuning_' + stat] = summary.equal_gap_pp;
+  }
+  const data = { tasks, cellCount: provenance.length, equalGap };
   if (!dataBlock.test(template)) throw new Error('The demo data block is missing');
   const embedded = JSON.stringify(data).replaceAll('<', '\\u003c');
-  return template.replace(dataBlock, (_match, open, close) => `${open}\n${embedded}\n  ${close}`);
+  const eol = template.includes('\r\n') ? '\r\n' : '\n';
+  return template.replace(dataBlock, (_match, open, close) => [open, embedded, '  ' + close].join(eol));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -81,7 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const { datasetId } = run('source', fileURLToPath(samplePath), '--engine', 'duckdb');
   if (!datasetId) throw new Error('AVA did not return a dataset ID');
   try {
-    const reports = Object.fromEntries([sourceQuery, comparisonQuery].map((name) => {
+    const reports = Object.fromEntries([sourceQuery, comparisonQuery, aggregationQuery].map((name) => {
       const sql = fileURLToPath(new URL(`../queries/${name}.sql`, import.meta.url));
       return [name, run('query', datasetId, '--dsl', '@' + sql).data];
     }));

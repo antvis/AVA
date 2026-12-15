@@ -177,10 +177,10 @@ function csvCell(value) {
   return /[,"\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
 }
 
-export function toCsv(rows) {
+export function toCsv(rows, fields = outputFields) {
   return [
-    outputFields.join(','),
-    ...rows.map((row) => outputFields.map((name) => csvCell(row[name])).join(',')),
+    fields.map(csvCell).join(','),
+    ...rows.map((row) => fields.map((name) => csvCell(row[name])).join(',')),
   ].join('\n') + '\n';
 }
 
