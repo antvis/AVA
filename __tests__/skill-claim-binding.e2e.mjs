@@ -64,6 +64,50 @@ const shops = [
   { code: 'A', store: '东店', sales: 1000, ok_keys: true },
 ];
 
+test('a point caption and a mark must identify the same observation, group and measure', async (t) => {
+  const { visual, run } = await setup(t, [
+    { id: 'a', day: '周四', shift: '早班', minutes: 6, other: 18, ok_grid: true },
+    { id: 'b', day: '周四', shift: '晚班', minutes: 18, other: 18, ok_grid: true },
+    { id: 'c', day: '周五', shift: '早班', minutes: 6, other: 8, ok_grid: true },
+    { id: 'd', day: '周五', shift: '晚班', minutes: 8, other: 8, ok_grid: true },
+  ]);
+  const fact = { op: 'value', by: 'id', key: 'b', field: 'minutes' };
+  delete visual.columns;
+  Object.assign(visual, { type: 'line', x: 'day', y: 'minutes', group: 'shift' });
+  for (const mark of [{ x: '周五', group: '晚班' }, { x: '周四', group: '早班' }]) {
+    visual.mark = mark;
+    await assert.rejects(run(fact), /caption and mark/i);
+  }
+  visual.mark = { x: '周四', group: '晚班' };
+  visual.y = 'other';
+  await assert.rejects(run(fact), /caption and mark/i);
+  visual.y = 'minutes';
+  const manual = await run(fact);
+  visual.mark = true;
+  const auto = await run(fact);
+  assert.equal(auto.html, manual.html);
+  assert.equal(auto.checks.artifact, 'matched');
+  assert.match(auto.html, /晚班 · 周四 · 18/);
+  assert.match(auto.html, /"time":"周五","value":8,"group":"晚班"/);
+  assert.match((await run({ ...fact, key: 'd' })).html, /晚班 · 周五 · 8/);
+});
+
+test('a caption can follow a ranked subject across wide series, without inventing a winner for a tie', async (t) => {
+  const { visual, run } = await setup(t, shops.map((s) => ({ ...s, prior: 200 })), 'store');
+  delete visual.columns;
+  Object.assign(visual, { type: 'column', x: 'code', y: 'prior', series: ['prior', 'sales'], mark: true });
+  const fact = { op: 'argmax', by: 'store', field: 'sales' };
+  const { html } = await run(fact);
+  assert.match(html, /sales · A · 1000/);
+  assert.match(html, /<mark>1000<\/mark>/);
+  await assert.rejects(run({ ...fact, field: 'prior' }), /single observation/i);
+  visual.mark = { x: 'A', group: 'prior' };
+  await assert.rejects(run(fact), /caption and mark/i);
+  visual.mark = true;
+  visual.caption = '合成示例';
+  await assert.rejects(run(fact), /single observation/i);
+});
+
 test('a caption and selection resolve to the same row even with different keys or an inferred winner', async (t) => {
   const { visual, run } = await setup(t, shops, 'store');
   for (const fact of [

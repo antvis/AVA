@@ -554,9 +554,10 @@ async function visualSet(request, projected, charts, palette, validate, review) 
   const { visual: defaults } = projected;
   const start = charts.length;
   const main = await visual(request, projected, charts, palette, validate, review);
-  // An annotation targets the main chart only. Its key may not exist in a companion.
+  // Neither the marked key nor the calendar necessarily applies to a companion.
   const comparisonRequest = { ...request };
   delete comparisonRequest.mark;
+  delete comparisonRequest.calendar;
   if (Object.keys(comparisonRequest).some((k) => !['source', 'view', 'caption', 'decimals'].includes(k))) return main;
   if (defaults.type !== 'table' && charts.length === start) return main;
   const comparisons = projected.scenarioChart
@@ -565,11 +566,14 @@ async function visualSet(request, projected, charts, palette, validate, review) 
   const panels = [];
   for (const comparison of comparisons) {
     if (!comparison) continue;
-    const { caption, projection } = comparison;
+    const { caption, projection, fallback } = comparison;
     const count = charts.length;
-    const output = await visual(comparisonRequest, projection, charts, palette, validate, review, true);
-    // Never repeat a dense or incomplete comparison as a second table.
-    if (charts.length > count)
+    const notes = fallback ? [{ source: request.source, ...fallback }] : [];
+    const output = await visual(comparisonRequest, projection, charts, palette, validate, notes, true);
+    for (const note of notes) review.push({ ...note, comparison: caption });
+    // A plotted main view hides its fallback on success. Keep comparison matrices
+    // visible in that case, but do not repeat a table that is already on the page.
+    if (charts.length > count || defaults.type !== 'table')
       panels.push('<aside><p class="measure">' + escape(caption) + '</p>' + output + '</aside>');
   }
   if (!panels.length) return main;

@@ -33,11 +33,13 @@ async function measure(t, method, overrides = {}) {
 
 async function render(checked, options = {}) {
   const charts = [];
+  const review = [];
   const visual = { source: 'checked', caption: '范围', ...options };
   const html = await renderResolvedReport(
     { title: '对照', claims: {}, sections: [{ heading: '结果', visual }], sourceNote: '样本' },
     { claims: {}, audited: new Map(), project: () => checked },
     {
+      review,
       validate: (chart) => {
         const result = vizInputSchema.parse(chart);
         charts.push(result.config);
@@ -45,7 +47,7 @@ async function render(checked, options = {}) {
       },
     }
   );
-  return { html, charts };
+  return { html, charts, review };
 }
 
 test('a single event or target pair stays tabular, multiple comparisons keep signed values and exact support', async (t) => {
@@ -129,7 +131,7 @@ test('two-period comparisons exclude totals and preserve missing periods instead
   assert.deepEqual(missing.charts, []);
 });
 
-test('quantile comparisons keep negative values and stop when a grouped chart becomes too dense', async (t) => {
+test('dense quantiles reuse the complete visible table instead of duplicating it', async (t) => {
   const checked = await measure(t, 'distribution/distribution-pattern');
   const { charts } = await render(checked);
   assert.equal(charts[0].group, true);
@@ -140,7 +142,62 @@ test('quantile comparisons keep negative values and stop when a grouped chart be
   const dense = await measure(t, 'distribution/distribution-pattern', {
     source_relation: '(SELECT i AS id, i%20 AS g, i AS v FROM range(120) t(i)) src',
   });
-  assert.equal(summaryChart(dense), null);
+  const table = await render(dense);
+  assert.deepEqual(table.charts, []);
+  assert.equal(table.html.match(/<table>/g).length, 1);
+  assert.equal(table.html.match(/<tr>/g).length, 21);
+  assert.ok(table.review.some((r) => r.display === 'table' && r.comparison === dense.visual.companions[0].caption));
+});
+
+test('crossing the grouped bar limit keeps all weights and rates in readable matrices', async (t) => {
+  const strata = (n) =>
+    measure(t, 'association/simpsons-paradox', {
+      source_relation: `(SELECT 'S'||i AS s, g,
+        CASE WHEN i%2=1 THEN visits_high ELSE visits_low END AS d,
+        CASE WHEN i%2=1 THEN won_high ELSE won_low END AS n
+        FROM range(1, ${n + 1}) t(i)
+        CROSS JOIN (VALUES ('a',90,10,81,2), ('b',10,90,10,27)) v(g,visits_high,visits_low,won_high,won_low))`,
+    });
+  const small = await render(await strata(9));
+  assert.deepEqual(small.charts.map((c) => c.type), ['bar', 'bar', 'column']);
+  const checked = await strata(10);
+  const { charts, html, review } = await render(checked, { mark: { x: '总体' } });
+  assert.equal(charts.length, 1);
+  assert.equal(charts[0].data.length, 11);
+  const matrices = [...html.matchAll(/<aside>(.*?)<\/aside>/gs)].map(([, body]) => {
+    assert.match(body, /分层 · %/);
+    assert.match(body, /A 组<\/th><th scope="col">B 组/);
+    return [...body.matchAll(/<tr><td>(.*?)<\/td><\/tr>/g)].map(([, row]) => row.split('</td><td>'));
+  });
+  assert.deepEqual(matrices, [
+    checked.data.map(({ stratum, weight_a, weight_b }) => [stratum, String(weight_a), String(weight_b)]),
+    checked.data.map(({ stratum, rate_a, rate_b }) => [stratum, String(rate_a), String(rate_b)]),
+  ]);
+  assert.deepEqual(
+    review.filter((r) => r.display === 'table' && r.reason.includes('过密')).map((r) => r.comparison),
+    checked.visual.companions.map((c) => c.caption)
+  );
+  const selected = await render(checked, { select: { by: 'stratum', key: 'S1' } });
+  assert.doesNotMatch(selected.html, /<aside>|S10/);
+  const large = await render(await strata(24));
+  assert.deepEqual(large.charts, []);
+  assert.equal(large.html.match(/<table>/g).length, 1);
+  assert.match(large.html, /A 组内权重（%）/);
+});
+
+test('dense and long sector labels preserve the full composition without introducing extra slices', async (t) => {
+  const checked = await measure(t, 'distribution/concentration', {
+    source_relation: "(SELECT 'G'||i AS g, i AS v FROM range(1,8) t(i))",
+  });
+  const { charts, html, review } = await render(checked);
+  assert.deepEqual(charts.map((c) => c.type), ['line']);
+  const panel = html.match(/<aside>(.*?)<\/aside>/s)?.[1];
+  assert.match(panel, /份额（%）/);
+  assert.equal(panel.match(/<tr>/g).length, 8);
+  assert.match(panel, /<td>G7<\/td><td>25<\/td>/);
+  assert.ok(review.some((r) => r.type === 'pie' && r.display === 'table'));
+  checked.data[0].share = 0;
+  assert.equal(summaryChart(checked), null);
 });
 
 test('aggregate and group coefficients retain scope, slopes are compared only when fully supported', async (t) => {
