@@ -120,7 +120,8 @@ export function intervalChart(spec, rows, { name, cell, escape, numeric }) {
     const [v, a, b, extra] = values.map(position);
     const c = dense ? percent((i + 0.5) / data.length) : 26 + 36 * i;
     const xy = (p) => (dense ? [c, p] : [p, c]);
-    const detail = id + '，' + labels.map((l, j) => l.name + ' ' + shown[j] + (common ?? '')).join('，');
+    const suffix = common && common !== '%' ? ' ' + common : common ?? '';
+    const detail = id + ', ' + labels.map((l, j) => l.name + ' ' + shown[j] + suffix).join(', ');
     let body = span(xy(a), xy(b), '#64a89f', dense ? 1.8 : 3);
     if (adjusted) {
       const [ax, ay] = xy(extra);
@@ -146,19 +147,20 @@ export function intervalChart(spec, rows, { name, cell, escape, numeric }) {
     }
     return `<g role="img" aria-label="${escape(detail)}"><title>${escape(detail)}</title>${body}</g>`;
   });
-  const heading = name(x) + ' · ' + data.length + ' 项' + (common ? ' · ' + common : '');
+  const heading =
+    name(x) + ' · ' + data.length + (data.length === 1 ? ' estimate' : ' estimates') + (common ? ' · ' + common : '');
   const legend =
     '<span style="color:#076d68">●</span> ' +
     escape(labels[0].name) +
-    '&emsp;<span style="color:#418f83">━</span> 区间 ' +
+    '&emsp;<span style="color:#418f83">━</span> Interval from ' +
     escape(labels[1].name) +
-    ' 至 ' +
+    ' to ' +
     escape(labels[2].name) +
     (adjusted ? '&emsp;<span style="color:#ac4b09">◇</span> ' + escape(labels[3].name) : '');
   return (
     `<div class="interval" data-renderer="svg"><p>${escape(heading)}&emsp;${legend}</p>` +
     `<div class="scroll ${dense ? 'iv-dense' : 'iv-rows'}" style="--inset:${inset}px;--n:${data.length}">` +
-    `<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="区间图 ${escape(heading)}"` +
+    `<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Interval plot ${escape(heading)}"` +
     ` width="100%" height="${bottom + 34}" fill="#334d68" font-size="13">` +
     axis.join('') +
     marks.join('') +

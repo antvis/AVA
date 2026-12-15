@@ -1,44 +1,44 @@
-# 主动洞察
+# Insight discovery
 
-把读者按现有信息最可能得出的判断当作起点。若只看总体、平均数或榜首会选谁？什么证据会让人改选？用户没有指定目标时，优先解释能改变对规模、方向、普遍性或风险认识的发现。先选有业务含义的参照，避免反复换切法挑最大的差距。
+Start with the decision a reader would probably make from the available evidence. Which option would they pick from the total, mean, or top rank alone? What evidence would change that choice? If the user has no specific objective, prioritize findings that change the interpretation of magnitude, direction, prevalence, or risk. Choose a meaningful business benchmark before examining multiple breakdowns to reduce selection bias.
 
-如果要从结果中挑出对象再推广，先按[群体发现](segment-discovery.md)隔离留出样本。对可探索的范围，先用原始记录核对总体，再保留能分辨差异的粒度，如对象 × 时段。查询时同时看**量级、覆盖和反向变化**。总量持平、排名没变，也可能隐藏重要变化。
+If you intend to select entities based on outcomes and generalize the result, reserve a holdout first as described in [segment discovery](segment-discovery.md). In the exploratory sample, reconcile totals to the raw records and retain enough granularity to distinguish competing explanations, such as one row per entity and period. Examine **magnitude, coverage, and offsetting changes** together. Stable totals and rankings can mask substantial changes.
 
-## 由结果决定下一步查什么
+## Choose the next query
 
-优先查会改变决定、且现有数据能区分的解释。先算出不同解释各自预期的量级或方向，再核对实际观测。若某种解释即使取可行上限也无法解释主要差异，就把剩余差额作为下一步的调查对象。
+Prioritize competing explanations that could change the decision and that the available data can distinguish. Derive the expected magnitude or direction under each explanation, then compare those predictions with observations. If even a plausible upper bound leaves most of the difference unexplained, investigate the residual.
 
-| 初步判断 | 会动摇它的证据 | 查到后如何推进 |
+| Initial interpretation | Evidence that could challenge it | Follow-up |
 | --- | --- | --- |
-| 总体平稳，所以各部分也平稳 | 看各期内部的增加、减少和抵消，再看交叉分组。单个维度的净额也可能互相抵消 | 沿发生抵消的窗口查两侧对象，前后延伸至恢复或观察截止。没有逐笔去向证据就不能断言发生了转移 |
-| 变化最大者应优先处理 | 对比两端附近的常态和整个过程。把一次冲击、已恢复、持续偏离分别量化 | 在业务周期一致的窗口上按同一规则重算全部对象。若换窗改选，解释哪项更符合当前任务及另一项何时更重要 |
-| 结果反映普遍改善 | 比较改善对象数、覆盖的分母、实际影响量和典型对象。检查样本进入、退出及未完成者 | 固定可比成员或构成，再看方向和量级。若只在筛选后成立，量化未覆盖部分，限定适用范围 |
-| 关系强，可能存在驱动因素 | 两者是否只是一起随时间增长？去掉单个观测、改看同步变化或在相同条件下比较，关系还在吗 | 查最能推翻原解释的观测是否真实。保留全样本与敏感性结果，用[驱动因素](driver-analysis.md)判断还能支持哪种说法 |
-| 候选方案整体占优 | 与最强可行替代方案同条件比较，找收益集中在哪些独立单元。关键假设变化后，优势能否保住 | 复算临界值两侧。若依赖少数情形，算出需要它们多常出现或多大规模才值得采用，区分历史结果与未来条件 |
+| A stable total implies stable components | Measure gross gains, gross losses, and offsets in each period. Examine cross-classified segments because changes can cancel within each individual dimension. | Track entities on both sides of an offset before and after the interval, through recovery or the end of observation. Claims of a transfer require record-level evidence linking origins and destinations. |
+| The largest change deserves priority | Compare typical levels near each endpoint with the full trajectory. Quantify isolated shocks, resolved deviations, and persistent gaps separately. | Recompute for all entities under the same rules using windows aligned to business cycles. If the preferred entity changes, explain which window best fits the decision and when the alternative matters more. |
+| Improvement is widespread | Compare the count of improving entities, their share of the eligible population, the total impact, and the typical entity. Examine entrants, exits, and incomplete follow-up. | Hold membership or composition fixed and recheck the direction and magnitude. If the finding depends on selection, quantify the excluded population and limit the claim accordingly. |
+| A strong association suggests a potential driver | Check for a shared time trend. Test whether the association survives leave-one-out analysis, first differencing, or comparison under matched conditions. | Verify influential observations that most challenge the initial interpretation. Retain the full-sample and sensitivity estimates. Use [driver analysis](driver-analysis.md) to assess what the evidence supports. |
+| One option is best overall | Compare it with the strongest feasible alternative under identical conditions. Identify the independent units that account for the gains and vary key assumptions. | Recompute on both sides of the decision threshold. If the advantage depends on a few situations, estimate the frequency or scale required to justify adoption. Distinguish historical outcomes from future requirements. |
 
-**沿新发现继续验证。** 例如总量增加而多数对象下降，先判断增加是否依赖少数组，再检验这些组是持续增加还是短暂反弹。若反弹已经结束，当前建议应依据最近的缺口。若两种解释都符合观测，换一个能区分它们的比较。
+**Follow each new finding.** If the total rises while most entities decline, check whether a few segments account for the increase. Then test whether their gains persisted or reflected a brief rebound. If the rebound has ended, base the current recommendation on the latest shortfall. When two explanations both fit, choose a comparison on which their predictions differ.
 
-**收束时看还有什么能改变答案。** 仍有可算的竞争解释、未对上的差额或可能改选的边界，就继续查。剩余解释在现有数据中无法区分时，给出共同成立的部分、最小补证及它会怎样改变选择。关键结论写出比较基准、量级、改变理解的证据与边界。其余探索保留可复算依据，无需逐一写入报告。
+**Stop when further analysis cannot change the answer.** Continue while you can test an alternative explanation, reconcile a residual, or locate a threshold that could reverse the decision. If the data cannot distinguish the remaining explanations, state what they agree on, the minimum additional evidence needed, and how it could change the choice. For each central finding, report the benchmark, magnitude, decisive evidence, and limitations. Keep other analyses reproducible without documenting every step in the report.
 
-## 按数据条件选择比较
+## Match comparisons to the data structure
 
-| 已确认的数据结构 | 首轮比较 | 追查与反证 |
+| Verified data structure | Initial comparison | Follow-up and robustness checks |
 | --- | --- | --- |
-| 时间序列 | 当前与长期是否同向。关心增长时再比较[增量和增速](../methods/trend/significant-change.md) | 看[持续趋势](../methods/trend/sustained-trend.md)、[转折](../methods/trend/change-point.md)和基数。核实首尾完整性及缺期 |
-| 实体 × 时间 | [逐期比较](../operators.md#逐期比较)各组变化，核对方向与持续时间 | [拆解](change-attribution.md)全期与近期贡献。排名或交叉在完整观测上计算，核对并列、反复交叉、成员进出与覆盖 |
-| 同频正水平序列 | 统一基期比较相对变化，区分各自峰谷和共同窗口 | 换起点与近期窗口。下降深度与恢复时间分开排名。联动使用逐期变化，检查量纲、调整口径和未恢复对象 |
-| 多阶段或嵌套记录 | 按各日期角色分别查范围、缺失和分期覆盖，确认样本由什么事件选入 | 比较成熟批次或等长观察窗。分开各阶段金额、匹配比例和异常贡献，换阈值复算。空列表保留未知，展开前后核对唯一键与总额 |
-| 实体 × 类别频数 | [规模与集中度](../methods/distribution/concentration.md)、构成和相对期望的偏离 | 复算行内份额与加权总体。按规模分层，去除高影响点后再看[关联](driver-analysis.md)。缺少暴露量时仅陈述记录量和构成，ID 不推导时空关系 |
-| 事件或成功率 | 明确资格分母、重复计数、删失、样本和观察窗 | 对照总量与等权、组内与结构效应。复验名单先看[群体发现](segment-discovery.md) |
-| 其他截面 | [分布特征](../methods/distribution/distribution-pattern.md)、[帕累托](../methods/distribution/pareto.md)与[长尾](../methods/distribution/long-tail.md) | 比较典型值和极端值，检查分母与选择偏差 |
+| Time series | Compare recent and long-term direction. For growth, examine both [absolute and relative changes](../methods/trend/significant-change.md). | Check [persistence](../methods/trend/sustained-trend.md), [change points](../methods/trend/change-point.md), and base effects. Verify both endpoints and check for missing periods. |
+| Panel data | Compare the direction and duration of changes [period by period](../operators.md#period-comparisons) for each segment. | [Decompose](change-attribution.md) contributions over the full and recent periods. Compute rankings and crossovers on complete observations. Check ties, repeated crossovers, entry, exit, and coverage. |
+| Positive-valued series at the same frequency | Rebase to a common date to compare relative changes. Distinguish each series’ own peak-to-trough interval from a common window. | Vary the start date and recent window. Rank drawdown depth and recovery time separately. Use period-to-period changes for co-movement. Check units, adjustments, and series that have yet to recover. |
+| Multistage or nested records | Check range, missingness, and period coverage separately for each date field. Identify the event that determines sample inclusion. | Compare mature cohorts or equal follow-up windows. Separate stage amounts, match rates, and contributions to anomalies. Vary thresholds and recompute. Treat empty lists as unknown and reconcile unique keys and totals before and after unnesting. |
+| Entity-by-category frequency table | Assess [scale and concentration](../methods/distribution/concentration.md), composition, and deviations from expected counts. | Recompute within-row proportions and the weighted aggregate. Stratify by size and recheck [associations](driver-analysis.md) after excluding influential observations. Without exposure data, report only recorded counts and composition. Identifiers alone cannot establish spatial or temporal relationships. |
+| Events or success rates | Define the eligible denominator, duplicate-counting rules, censoring, sample, and observation window. | Compare pooled and equally weighted estimates and separate within-segment effects from composition effects. For shortlist validation, see [segment discovery](segment-discovery.md). |
+| Other cross-sectional data | Examine [distributional patterns](../methods/distribution/distribution-pattern.md), [Pareto concentration](../methods/distribution/pareto.md), and the [long tail](../methods/distribution/long-tail.md). | Compare typical and extreme observations. Check denominators and selection bias. |
 
-大幅偏离先查[基线与异常](anomaly-diagnosis.md)。比较多个窗口或人群后才发现亮点时，保留尝试范围，做[独立复验或多重校正](../statistics.md)。无明显差异时，说明已排查的范围和剩余不确定性。
+For large deviations, first check the [baseline and possible anomalies](anomaly-diagnosis.md). If a finding emerged after comparing multiple windows or populations, record the full search scope and use [independent validation or a multiple-comparison correction](../statistics.md). If no clear difference emerges, describe what you examined and the remaining uncertainty.
 
-## 从图里追查可能改变决定的线索
+## Follow up on visual patterns
 
-例如一条曲线偶尔冲高，另一条在多数时期更高。先按决策目标选比较，再回到未截取、未舍入的结果验证。
+One series may have occasional peaks while another leads in most periods. Choose the comparison that fits the decision, then verify it on complete, unrounded results.
 
-- **排查峰值**。核对峰值前后、同期基线和恢复情况。判断是否常见时，数出领先或超标的期数和可比期数，检查各组覆盖。
-- **判断总体影响**。对可加总且不重叠的观测，各期均值乘对应分母再求和得到累计量，除以总分母得到总体均值。缺少分母时可比较频率，暂不按累计影响排优先级。
+- **Investigate peaks.** Inspect the periods before and after each peak, the corresponding seasonal baseline, and recovery. To assess frequency, count periods in the lead or above the threshold and report the number of comparable periods. Check coverage by segment.
+- **Measure aggregate impact.** For additive, nonoverlapping observations, multiply each period mean by its denominator and sum the products to recover the cumulative total. Divide by the sum of denominators for the pooled mean. If denominators are missing, compare frequencies and defer prioritization by cumulative impact.
 
-若换窗口、剔除单个对象或换用合理权重会改变建议，说明条件与差距。核实后不影响读者判断的细节留在图中。
+If a different window, exclusion of one entity, or a plausible alternative weighting changes the recommendation, state the conditions and quantify the gap. Leave verified details that do not affect the decision in the chart.

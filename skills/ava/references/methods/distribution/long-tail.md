@@ -1,29 +1,29 @@
-# 长尾价值分析
+# Long-tail analysis
 
-计算头部分界以外的分组数量与累计价值。
+Measure the number and aggregate value of segments beyond a cumulative share threshold.
 
-## 适用场景
+## When to use
 
-判断单个规模小的组加起来是否值得关注。
+Determine whether individually small segments warrant attention as a group.
 
-## 数据要求
+## Data requirements
 
-- `segment_facts(segment VARCHAR, amount DOUBLE)`，互斥、覆盖完整、非空非负可加。
-- `head_share` 在 0 和 1 之间。头部包括达到阈值的首个组，余下为长尾。按金额降序、组名升序打破并列。
+- Use `segment_facts(segment VARCHAR, amount DOUBLE)` with mutually exclusive, exhaustive segments and nonnegative, non-null, additive amounts.
+- Set `head_share` strictly between 0 and 1. Include the first segment that reaches the threshold in the head. The remaining segments form the tail. Sort by descending amount and break ties by ascending segment name.
 
-金额在分组前以十进制定点数计算。模板支持小数点后 8 位，转换失真时检查失败。更高精度时从原始数据换用整数最小单位。
+Use fixed-point decimals before grouping. The template supports eight decimal places and fails validation if conversion loses precision. For greater precision, convert the original amounts to integer minor units.
 
-## 分析逻辑
+## Method
 
-将当前组之前的累计金额与总额乘阈值直接比较，不用显示份额划界。阈值支持 14 位小数，超过精度或乘积溢出时需调整单位后复算。
+Compare the cumulative amount before the current segment directly with the total multiplied by the threshold. Rounded display shares can misclassify boundary cases. The threshold supports 14 decimal places. If precision is insufficient or the product overflows, revise the scale and recompute.
 
-## 限制
+## Limitations
 
-阈值和粒度会影响成员。成本、收益与增长潜力需额外证据。
+The threshold and level of aggregation affect membership. Costs, benefits, and growth potential require separate evidence.
 
-## SQL 模板
+## SQL template
 
-DuckDB，在 `params` 设置 `head_share`。
+In DuckDB, set `head_share` in `params`.
 ```sql
 WITH inputs AS (
   SELECT {{segment}} AS segment, {{amount}} AS raw_amount
@@ -67,62 +67,62 @@ WINDOW by_bucket AS (PARTITION BY bucket)
 ORDER BY position;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-换头部切点，检查尾部价值是否集中在刚过界的少量成员。再把边界同额对象整批划入头部，若尾部规模判断随之改变，只报告区间。
+Vary the cutoff to check whether a few segments just below it account for most of the tail. Then include all boundary ties in the head. If that changes the assessment of tail size, report a range.
 
-头尾金额和组数与总体对账。成员行上的分桶份额按桶只取一次，head 为头部，tail 为尾部。说明达到的真实比例、并列方式；尾部可能为空，总量为零时无法分界。
+Reconcile the amounts and counts in the head and tail to population totals. Count the repeated bucket share only once per `head` or `tail` bucket. State the share actually attained and how ties were resolved. The tail can be empty. A zero total makes the cutoff undefined.
 
-## 后续分析
+## Further analysis
 
-用[帕累托](pareto.md)定位长尾，再按[投入产出效率](../opportunity/input-output-efficiency.md)核实服务成本。
+Use [Pareto analysis](pareto.md) to locate the tail and [input–output efficiency](../opportunity/input-output-efficiency.md) to assess the cost of serving it.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"line","x":"position","y":"cumulative_amount_share","labels":{"position":"累计分组数","cumulative_amount_share":"累计贡献（%）","bucket_amount_share":"分桶份额（%）","cumulative_segment_share":"累计组数占比（%）","segment":"分组","bucket":"头尾归属"},"scale100":["cumulative_amount_share","bucket_amount_share","cumulative_segment_share"],"evidenceColumns":["segment","bucket","bucket_amount_share"]}
+{"type":"line","x":"position","y":"cumulative_amount_share","labels":{"position":"Cumulative segment count","cumulative_amount_share":"Cumulative contribution (%)","bucket_amount_share":"Bucket share (%)","cumulative_segment_share":"Cumulative share of segments (%)","segment":"Segment","bucket":"Head or tail"},"scale100":["cumulative_amount_share","bucket_amount_share","cumulative_segment_share"],"evidenceColumns":["segment","bucket","bucket_amount_share"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": 0, "value": 0, "group": "头部"},
-    {"time": 4.17, "value": 29.33, "group": "头部"},
-    {"time": 8.33, "value": 43.16, "group": "头部"},
-    {"time": 12.5, "value": 52.13, "group": "头部"},
-    {"time": 16.67, "value": 58.63, "group": "头部"},
-    {"time": 20.83, "value": 63.77, "group": "头部"},
-    {"time": 25, "value": 68.03, "group": "头部"},
-    {"time": 29.17, "value": 71.57, "group": "头部"},
-    {"time": 33.33, "value": 74.66, "group": "头部"},
-    {"time": 37.5, "value": 77.44, "group": "头部"},
-    {"time": 41.67, "value": 79.83, "group": "头部"},
-    {"time": 45.83, "value": 82.03, "group": "头部"},
-    {"time": 45.83, "value": 82.03, "group": "尾部"},
-    {"time": 50, "value": 84.07, "group": "尾部"},
-    {"time": 54.17, "value": 85.85, "group": "尾部"},
-    {"time": 58.33, "value": 87.54, "group": "尾部"},
-    {"time": 62.5, "value": 89.15, "group": "尾部"},
-    {"time": 66.67, "value": 90.7, "group": "尾部"},
-    {"time": 70.83, "value": 92.06, "group": "尾部"},
-    {"time": 75, "value": 93.39, "group": "尾部"},
-    {"time": 79.17, "value": 94.69, "group": "尾部"},
-    {"time": 83.33, "value": 95.82, "group": "尾部"},
-    {"time": 87.5, "value": 96.95, "group": "尾部"},
-    {"time": 91.67, "value": 98.06, "group": "尾部"},
-    {"time": 95.83, "value": 99.03, "group": "尾部"},
-    {"time": 100, "value": 100, "group": "尾部"}
+    {"time": 0, "value": 0, "group": "Head"},
+    {"time": 4.17, "value": 29.33, "group": "Head"},
+    {"time": 8.33, "value": 43.16, "group": "Head"},
+    {"time": 12.5, "value": 52.13, "group": "Head"},
+    {"time": 16.67, "value": 58.63, "group": "Head"},
+    {"time": 20.83, "value": 63.77, "group": "Head"},
+    {"time": 25, "value": 68.03, "group": "Head"},
+    {"time": 29.17, "value": 71.57, "group": "Head"},
+    {"time": 33.33, "value": 74.66, "group": "Head"},
+    {"time": 37.5, "value": 77.44, "group": "Head"},
+    {"time": 41.67, "value": 79.83, "group": "Head"},
+    {"time": 45.83, "value": 82.03, "group": "Head"},
+    {"time": 45.83, "value": 82.03, "group": "Tail"},
+    {"time": 50, "value": 84.07, "group": "Tail"},
+    {"time": 54.17, "value": 85.85, "group": "Tail"},
+    {"time": 58.33, "value": 87.54, "group": "Tail"},
+    {"time": 62.5, "value": 89.15, "group": "Tail"},
+    {"time": 66.67, "value": 90.7, "group": "Tail"},
+    {"time": 70.83, "value": 92.06, "group": "Tail"},
+    {"time": 75, "value": 93.39, "group": "Tail"},
+    {"time": 79.17, "value": 94.69, "group": "Tail"},
+    {"time": 83.33, "value": 95.82, "group": "Tail"},
+    {"time": 87.5, "value": 96.95, "group": "Tail"},
+    {"time": 91.67, "value": 98.06, "group": "Tail"},
+    {"time": 95.83, "value": 99.03, "group": "Tail"},
+    {"time": 100, "value": 100, "group": "Tail"}
   ],
-  "axisYTitle": "累计销售额占比（%）",
+  "axisYTitle": "Cumulative share of sales (%)",
   "annotations": [
-    {"type": "rangeX", "range": [45.83, 100], "label": "尾部 · 18.0%"},
+    {"type": "rangeX", "range": [45.83, 100], "label": "Tail · 18.0%"},
     {
       "type": "path",
       "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}],
-      "label": "等份参考",
+      "label": "Line of equality",
       "style": {"lineDash": [4, 3]}
     },
     {
@@ -137,9 +137,9 @@ ORDER BY position;
       "label": "",
       "style": {"lineDash": [4, 3]}
     },
-    {"type": "point", "data": {"time": 45.83, "value": 82.03}, "label": "头部 11 款 · 82.0%"}
+    {"type": "point", "data": {"time": 45.83, "value": 82.03}, "label": "Top 11 products · 82.0%"}
   ],
-  "axisXTitle": "累计商品数量占比（%）"
+  "axisXTitle": "Cumulative share of products (%)"
 }
 ```
-按 `position` 用实体累计百分比作 `time`，金额累计百分比作 `value`，以 `bucket` 着色。从 (0, 0) 起，绘制衔接时把头部末点作为尾部画线起点，计算仅使用一次。用 `path` 画等份对角线，按真实头部阈值点加 `rangeX`、参考线和份额标注。份额未定义时改报数量和金额。
+In `position` order, map the cumulative percentage of entities to `time` and the cumulative percentage of amount to `value`. Color by `bucket` and start at (0, 0). Repeat the last point of the head at the start of the tail to connect the lines, counting it only once in calculations. Use `path` for the line of equality. Place `rangeX`, reference lines, and share annotations at the observed cutoff. When shares are undefined, report counts and amounts.

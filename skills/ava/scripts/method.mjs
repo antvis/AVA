@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { asPercent, displayNumber, mix, sum, transfer, requireValue as check } from './analyze.mjs';
-import { sharedValue } from './facts.mjs';
+import { sharedValue, isPercentagePoint } from './facts.mjs';
 
 export async function methodPart(name, part = 'rules') {
   check(
@@ -21,17 +21,17 @@ export async function methodPart(name, part = 'rules') {
   };
   switch (part) {
     case 'rules':
-      return doc.split('## SQL 模板')[0].trim();
+      return doc.split('## SQL template')[0].trim();
     case 'sql':
     case 'detail-sql':
     case 'detail-view':
       return block(part);
     case 'review':
-      return doc.split('## 判读与复验')[1].split('## 报告映射')[0].trim();
+      return doc.split('## Interpretation and validation')[1].split('## Report mapping')[0].trim();
     case 'view':
       return block('ava-view');
     case 'chart':
-      return doc.split('## 图表表达')[1].split('\n## ')[0].trim();
+      return doc.split('## Chart design')[1].split('\n## ')[0].trim();
     default:
       throw new Error('Choose rules, sql, review, view, chart, detail-sql or detail-view.');
   }
@@ -109,10 +109,10 @@ function transferComparison({ current, parts }, { from, to, capacity = 1, discre
     // A rounded coordinate may tie the target even though exact counts differ.
     if (data.some((r) => !r.ok_target)) return null;
     return {
-      caption: '各方案距目标的差额，正值表示超出目标',
+      caption: 'Distance from target by scenario. Positive values exceed the target.',
       projection: {
         visual: { type: 'bar', x: 'moved', y: 'gap', decimals: 4 },
-        labels: { moved: '迁移量（' + unit + '）', gap: '总体率减目标（个百分点）' },
+        labels: { moved: 'Reallocation (' + unit + ')', gap: 'Overall rate minus target (pp)' },
         data,
       },
     };
@@ -128,40 +128,44 @@ function transferComparison({ current, parts }, { from, to, capacity = 1, discre
   });
   if (new Set(data.map((r) => r.moved)).size !== data.length || data.some((r) => !r.ok_target)) return null;
   return {
-    caption: '固定各组比率时，迁移份额与总体率的关系',
+    caption: 'Overall rate by share reallocated at fixed group rates',
     projection: {
       visual: { type: 'line', x: 'moved', y: 'rate', series: ['rate', 'targetPct'] },
-      labels: { moved: '迁移份额（个百分点）', rate: '情景总体率（%）', targetPct: '目标总体率（%）' },
+      labels: {
+        moved: 'Share reallocated (pp)',
+        rate: 'Projected overall rate (%)',
+        targetPct: 'Target overall rate (%)',
+      },
       data,
     },
   };
 }
 
 export function transferView(result, options, counts) {
-  const { unit = '个单位', ...scenario } = options ?? {};
+  const { unit = 'units', ...scenario } = options ?? {};
   check(
     typeof unit === 'string' &&
       unit &&
       unit.trim() === unit &&
       !/[()（）%％\r\n]/u.test(unit) &&
-      !['百分点', '个百分点'].includes(unit),
+      !isPercentagePoint(unit),
     'Use a count unit for discrete transfers.'
   );
   check(options?.unit === undefined || scenario.discrete === true, 'A count unit requires discrete transfers.');
   const values = transfer(result, scenario, counts);
-  const route = options.from + ' 转向 ' + options.to;
+  const route = options.from + ' to ' + options.to;
   const labels = {
-    slopePP: '分配份额转移一个百分点时的总体率变化（个百分点）',
-    targetPct: '目标总体率（%）',
-    maxRatePct: '约束内最高总体率（%）',
-    attainable: '能否达到目标',
-    shiftPP: '最少需转移的份额（个百分点）',
-    requiredSharePct: options.to + ' 所需份额的估计值（%）',
-    route: '分配调整情景',
-    requiredUnits: '最少需迁移量（' + unit + '）',
-    availableUnits: '最多可迁移量（' + unit + '）',
-    rateAtRequiredPct: '最小可行方案总体率（%）',
-    rateBeforeRequiredPct: '少迁移一个单位时的总体率（%）',
+    slopePP: 'Change in overall rate per percentage point reallocated (pp)',
+    targetPct: 'Target overall rate (%)',
+    maxRatePct: 'Maximum feasible overall rate (%)',
+    attainable: 'Target attainable',
+    shiftPP: 'Minimum share to reallocate (pp)',
+    requiredSharePct: 'Estimated required share for ' + options.to + ' (%)',
+    route: 'Reallocation scenario',
+    requiredUnits: 'Minimum required transfer (' + unit + ')',
+    availableUnits: 'Maximum feasible transfer (' + unit + ')',
+    rateAtRequiredPct: 'Overall rate at minimum transfer (%)',
+    rateBeforeRequiredPct: 'Overall rate with one fewer unit transferred (%)',
   };
   const adjusted = result.current + (values.slopePP * (values.shiftPP ?? 0)) / 100;
   const reconciled = values.attainable ? adjusted >= options.target - 1e-12 : values.maxRatePct < values.targetPct;
@@ -276,8 +280,8 @@ export function chartContext({ method, data }, decimals) {
       'Overall gap does not reconcile with stratified counts.'
     );
     const names = new Set(data.map((r) => r.stratum));
-    let stratum = '总体';
-    for (let i = 1; names.has(stratum); i++) stratum = '总体（汇总 ' + i + '）';
+    let stratum = 'Overall';
+    for (let i = 1; names.has(stratum); i++) stratum = 'Overall (aggregate ' + i + ')';
     const overall = { stratum, stratum_difference, rate_a, rate_b, d_a, d_b, weight_a: 100, weight_b: 100 };
     const a = show(sharedValue(data, 'standardized_rate_a'));
     const b = show(sharedValue(data, 'standardized_rate_b'));
@@ -297,47 +301,38 @@ export function chartContext({ method, data }, decimals) {
       first !== second && Object.hasOwn(data[0], 'exposure_a') === Object.hasOwn(data[0], 'exposure_b'),
       'Comparison roles must be distinct and paired.'
     );
-    const describe = (symbol, key) => (symbol === key ? symbol + ' 组' : symbol + ' 组（' + key + '）');
+    const describe = (symbol, key) => (symbol === key ? 'Group ' + symbol : `Group ${symbol} (${key})`);
     const groupA = describe('A', first),
       groupB = describe('B', second);
-    const note =
-      '按' + groupB + '减' + groupA + '计算。两组的实际比率分别为 ' + show(rate_b) + '% 和 ' + show(rate_a) + '%。';
+    const note = `Differences use ${groupB} minus ${groupA}. The observed rates were ${show(rate_b)}% and ${show(
+      rate_a
+    )}%, respectively.`;
     const counts = data.map((r) => r.d_a + r.d_b);
     const equal = counts.every((n) => n === counts[0]);
-    const weights = equal && data.length === 2 ? '两层各占一半' : '各层占比取自两组合并后的样本';
+    const weights =
+      equal && data.length === 2 ? 'equal weights for both strata' : 'stratum weights from the pooled sample';
     const bases =
       data.length <= 3
         ? data
             .map(
               (r) =>
-                r.stratum +
-                ' 层的成功数与分母为 ' +
-                groupA +
-                ' ' +
-                show(r.n_a) +
-                '/' +
-                show(r.d_a) +
-                '、' +
-                groupB +
-                ' ' +
-                show(r.n_b) +
-                '/' +
-                show(r.d_b) +
-                '。'
+                `In ${r.stratum}, successes were ${show(r.n_a)}/${show(r.d_a)} for ${groupA} and ${show(r.n_b)}/${show(
+                  r.d_b
+                )} for ${groupB}. `
             )
             .join('')
         : '';
     const after =
-      bases + '若两组按相同构成标准化（' + weights + '），' + groupA + '为 ' + a + '%，' + groupB + '为 ' + b + '%。';
+      bases + `After standardization using ${weights}, the rates were ${a}% for ${groupA} and ${b}% for ${groupB}.`;
     return { data: [overall, ...data], note, after };
   }
   const list = (rows, describe) =>
-    rows.slice(0, 3).map(describe).join('、') + (rows.length > 3 ? '等 ' + rows.length + ' 组' : '');
+    rows.slice(0, 3).map(describe).join(', ') + (rows.length > 3 ? ' and ' + (rows.length - 3) + ' more' : '');
   if (method === 'opportunity/input-output-efficiency') {
     const losses = data.filter((r) => r.included_cost_profit < 0);
     if (losses.length) {
-      const groups = list(losses, (r) => r.segment + '（利润 ' + show(r.included_cost_profit) + '）');
-      return { data, note: '按已纳入的成本计算，出现亏损的分组有 ' + groups + '。' };
+      const groups = list(losses, (r) => r.segment + ' (profit ' + show(r.included_cost_profit) + ')');
+      return { data, note: 'Under the costs included here, these groups recorded losses — ' + groups + '.' };
     }
   }
   return { data };

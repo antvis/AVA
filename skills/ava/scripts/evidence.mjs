@@ -179,7 +179,7 @@ function snapshotGuard(review) {
         review.push({
           source: record.source,
           snapshots: [otherLabel, label],
-          reason: '确认跨版本比较的口径与截止时间。',
+          reason: 'Confirm metric definitions and cutoffs across versions.',
         });
       } else {
         check(!label || !otherLabel || label === otherLabel, 'One snapshot has conflicting labels.');
@@ -206,25 +206,25 @@ function inferenceView(result, options, review, source) {
   const output = statistics(mode, result, familySize, minimumPP);
   const single = mode === 'rate';
   const labels = {
-    segment: '群体',
-    successes: '成功数',
-    eligible: '合格数',
-    ratePct: '成功率（%）',
-    lowPct: '逐项 95% 下限（%）',
-    highPct: '逐项 95% 上限（%）',
-    referenceSuccesses: '参照成功数',
-    referenceEligible: '参照合格数',
-    referenceRatePct: '参照率（%）',
-    differencePP: '率差（个百分点）',
-    lowPP: '逐项 95% 下限（个百分点）',
-    highPP: '逐项 95% 上限（个百分点）',
-    fisherP: 'Fisher 双侧 p',
-    holmP: 'Holm 校正 p',
-    status: '复验状态',
-    intervalVsMinimum: '区间与 ' + minimumPP + ' 个百分点门槛',
+    segment: 'Segment',
+    successes: 'Successes',
+    eligible: 'Eligible units',
+    ratePct: 'Success rate (%)',
+    lowPct: 'Pointwise 95% lower bound (%)',
+    highPct: 'Pointwise 95% upper bound (%)',
+    referenceSuccesses: 'Reference successes',
+    referenceEligible: 'Reference eligible units',
+    referenceRatePct: 'Reference rate (%)',
+    differencePP: 'Rate difference (pp)',
+    lowPP: 'Pointwise 95% lower bound (pp)',
+    highPP: 'Pointwise 95% upper bound (pp)',
+    fisherP: 'Two-sided Fisher exact p-value',
+    holmP: 'Holm-adjusted p-value',
+    status: 'Validation status',
+    intervalVsMinimum: 'Interval relative to the ' + minimumPP + ' pp threshold',
   };
   if (mode === 'bounds') {
-    const status = { guaranteed: '必达', impossible: '不可达', unresolved: '待定' };
+    const status = { guaranteed: 'guaranteed', impossible: 'impossible', unresolved: 'unresolved' };
     const data = output.data.map((r) => ({
       ...r,
       ok_bounds: r.lowerPP >= -100 && r.lowerPP <= r.upperPP && r.upperPP <= 100,
@@ -235,13 +235,13 @@ function inferenceView(result, options, review, source) {
       'Invalid outcome bounds.'
     );
     Object.assign(labels, {
-      pending: '待定数',
-      referencePending: '参照待定数',
-      lowerPP: '最终差值下界（个百分点）',
-      upperPP: '最终差值上界（个百分点）',
-      requiredIfNone: '参照待定全失败时所需新增成功数',
-      requiredIfAll: '参照待定全成功时所需新增成功数',
-      status: '至少 ' + minimumPP + ' 个百分点',
+      pending: 'Pending outcomes',
+      referencePending: 'Reference pending outcomes',
+      lowerPP: 'Lower bound on final difference (pp)',
+      upperPP: 'Upper bound on final difference (pp)',
+      requiredIfNone: 'Additional successes needed if all pending controls fail',
+      requiredIfAll: 'Additional successes needed if all pending controls succeed',
+      status: 'Improvement of at least ' + minimumPP + ' pp',
     });
     const columns = [
       'segment',
@@ -257,8 +257,13 @@ function inferenceView(result, options, review, source) {
       'requiredIfNone',
       'requiredIfAll',
     ];
-    const notice = '按原始分母枚举待定结果的两个极端。所需新增成功数为横线时，剩余名额不足。';
-    review.push({ source, reason: '核实分母已锁定、待定人数包含在内、两侧结果可分别取到上下界。' });
+    const notice =
+      'Bounds use fixed denominators and both extremes for pending outcomes. A dash in a required count means too few outcomes remain.';
+    review.push({
+      source,
+      reason:
+        'Check that fixed denominators include pending outcomes and that each group can independently attain both extremes.',
+    });
     return { data, labels, notice, changes: [], visual: { type: 'table', layout: 'fields', columns, decimals: 4 } };
   }
   const columns = single
@@ -275,12 +280,12 @@ function inferenceView(result, options, review, source) {
         'status',
       ];
   const status = {
-    estimated: '已估计',
-    insufficient_support: '样本不足，仅描述',
-    no_denominator: '无有效分母',
-    test_unavailable: '检验不可用',
+    estimated: 'Estimated',
+    insufficient_support: 'Insufficient sample size for inference',
+    no_denominator: 'No valid denominator',
+    test_unavailable: 'Test unavailable',
   };
-  const comparison = { above: '高于', below: '低于', overlaps: '接触或跨越' };
+  const comparison = { above: 'above', below: 'below', overlaps: 'at or across' };
   const data = output.data.map((r) => {
     const observed = single ? r.ratePct : r.differencePP;
     const lo = single ? r.lowPct : r.lowPP,
@@ -302,18 +307,21 @@ function inferenceView(result, options, review, source) {
     source,
     interval: output.interval,
     test: output.test,
-    reason: '核实独立抽样、对照、选组与计划比较范围。区间是逐项估计，不能证明干预收益。',
+    reason:
+      'Check independence, comparator, selection and planned comparisons. Pointwise intervals cannot establish intervention effects.',
   });
   const uncertain = output.data.filter((r) => r.intervalVsMinimum === 'overlaps').length;
   const notice = uncertain
-    ? '全部比较中有 ' + uncertain + ' 组的逐项 95% 区间接触或跨过 ' + minimumPP + ' 个百分点，尚不能确认超过门槛。'
+    ? `The pointwise 95% confidence interval touches or crosses the ${minimumPP} pp threshold in ${uncertain} of ${output.data.length} comparisons. These results do not establish that the threshold was exceeded.`
     : '';
   const visual = { type: 'table', layout: 'fields', columns, decimals: 4 };
   const [y, low, high] = single ? ['ratePct', 'lowPct', 'highPct'] : ['differencePP', 'lowPP', 'highPP'];
   if (data.length > 1 && data.every((r) => Number.isFinite(r[low]) && Number.isFinite(r[high]))) {
     visual.companions = [
       {
-        caption: single ? '各组成功率与逐项 95% 置信区间' : '各组率差与逐项 95% 置信区间',
+        caption: single
+          ? 'Success rates with pointwise 95% confidence intervals'
+          : 'Rate differences with pointwise 95% confidence intervals',
         type: 'interval',
         x: 'segment',
         y,
@@ -327,7 +335,8 @@ function inferenceView(result, options, review, source) {
 
 // Named sources let a report reuse a single checked query in prose and visuals.
 // Views are recomputed from the stored result, never accepted as supplied chart arrays.
-export async function resolveEvidence(evidence, bindings, sources = {}) {
+export async function resolveEvidence(evidence, bindings, sources = {}, lang = 'en') {
+  const zh = /^zh(?:-|$)/i.test(lang);
   check(text(evidence) && object(sources), 'Provide evidence directory and sources.');
   check(object(bindings) && Object.keys(bindings).length, 'Supply one or more named claims.');
   const queries = new Map(),
@@ -371,7 +380,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
       check(a.snapshot === b.snapshot, 'Population and measurements must use the same snapshot.');
       check(a.sql.trim() !== b.sql.trim(), 'Independently obtain the population.');
       auditScope(data, expected, scope);
-      const from = scope.view === 'metrics' ? '条序列' : '个对象';
+      const from = scope.view === 'metrics' ? 'series' : data.length === 1 ? 'member' : 'members';
       audited.set(source, { by: scope.by, count: data.length, unit: from });
       return data;
     };
@@ -380,7 +389,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
       source && sources[source].trajectories && ['metrics', 'annual', 'monthly'].includes(view),
       'Unknown evidence view.'
     );
-    if (!views.has(source)) views.set(source, trajectoryViews(result, sources[source].trajectories));
+    if (!views.has(source)) views.set(source, trajectoryViews(result, sources[source].trajectories, zh));
     return validated(views.get(source)[view]);
   }
   // Reconcile original units first. Convert for text and graphics together, once.
@@ -502,9 +511,9 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
         }
         const metrics = binding.view === 'metrics' ? views.get(binding.source).definitions : undefined;
         const version = sources[binding.source].snapshotLabel;
-        const resolved = resolveFact(data, binding.fact, metrics, labels, changes);
+        const resolved = resolveFact(data, binding.fact, metrics, labels, changes, zh);
         claimRows.set(id, resolved.rowIndex);
-        const prefix = version ? '【' + version + '】' : '';
+        const prefix = version ? '[' + version + '] ' : '';
         claims[id] = prefix + resolved.text;
         if (resolved.emphasis)
           emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
@@ -512,25 +521,24 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
           const r = data[resolved.rowIndex];
           const { mode, minimumPP } = sources[binding.source].statistics;
           if (mode === 'bounds')
-            claims[id] +=
-              '按至少 ' + minimumPP + ' 个百分点的门槛，本批结果' + (r.status === '待定' ? '仍待定' : r.status) + '。';
+            claims[id] += ` An improvement of at least ${minimumPP} pp is ${r.status} for this cohort.`;
           else if (binding.fact.field === 'differencePP' && r.lowPP !== null) {
             const precision = Math.max(2, binding.fact.decimals ?? 2);
             claims[id] +=
-              '逐项 95% 区间为 ' +
+              ' The pointwise 95% confidence interval runs from ' +
               displayNumber(r.lowPP, precision) +
-              ' 至 ' +
+              ' to ' +
               displayNumber(r.highPP, precision) +
-              ' 个百分点。';
+              ' pp.';
             if (minimumPP !== undefined)
-              claims[id] += '区间' + r.intervalVsMinimum + ' ' + minimumPP + ' 个百分点的门槛。';
+              claims[id] += ` The interval lies ${r.intervalVsMinimum} the ${minimumPP} pp threshold.`;
           }
         }
         if (binding.fact.op === 'change' && !changes)
           review.push({
             claim: id,
             fields: [binding.fact.before, binding.fact.field],
-            reason: '核实指标身份和时期顺序，来源未声明 changes。',
+            reason: 'Verify metric identity and period order. The source does not declare changes.',
           });
       } else {
         claims[id] = answer({ data }, binding.text, binding);
@@ -541,6 +549,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
   }
   return {
     claims,
+    zh,
     emphasis,
     claimRows,
     review,
@@ -611,7 +620,7 @@ async function revision(previous, next, evidence, claims) {
       : Array.isArray(v)
       ? v.some(affected)
       : object(v) && (impacted(v) || changedClaims.includes(v.claim) || Object.values(v).some(affected));
-  const header = ({ title, subtitle, highlights, summary }) => [title, subtitle, highlights, summary];
+  const header = ({ lang, title, subtitle, highlights, summary }) => [lang, title, subtitle, highlights, summary];
   const changedHeader =
     !equal(header(previous), header(next)) ||
     affected(header(next)) ||
@@ -630,7 +639,7 @@ async function revision(previous, next, evidence, claims) {
   let supersededClaims = [];
   if (changedClaims.some((id) => Object.hasOwn(previous.claims, id))) {
     try {
-      const old = await resolveEvidence(evidence, previous.claims, previous.sources);
+      const old = await resolveEvidence(evidence, previous.claims, previous.sources, previous.lang);
       supersededClaims = changedClaims
         .filter((id) => Object.hasOwn(old.claims, id) && old.claims[id] !== claims[id])
         .map((id) => ({ id, previous: old.claims[id], current: claims[id] ?? null }));
@@ -658,7 +667,12 @@ export async function checkEvidence({ evidence, spec, html, custom, runtime, pre
   }
   const specData = await readJSON(spec);
   const full = object(specData?.claims) && object(specData?.sources);
-  const resolved = await resolveEvidence(evidence, full ? specData.claims : specData, full ? specData.sources : {});
+  const resolved = await resolveEvidence(
+    evidence,
+    full ? specData.claims : specData,
+    full ? specData.sources : {},
+    full ? specData.lang : undefined
+  );
   const { claims } = resolved;
   const info = {
     ...(previous && { revision: await revision(await readJSON(previous), specData, evidence, claims) }),

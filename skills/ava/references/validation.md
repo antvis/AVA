@@ -1,52 +1,52 @@
-# 成品复核
+# Reviewing the final deliverable
 
-用查询与来源反查影响决策的主张。优先找能改变结论的反例。对正式报告，检查 [coverage](evidence.md#核验范围) 后只补做尚未覆盖的核验。
+Trace decision-critical claims back to queries and source records. Prioritize counterexamples that could change the conclusion. For formal reports, inspect [verification coverage](evidence.md#verification-coverage) and concentrate additional checks on what remains unverified.
 
-## 交付前自动核验
+## Automated checks
 
-对实际交付的文件执行适用命令。每次修改后重新检查。标准报告在写出前已运行静态检查。
+Run the applicable commands on the actual deliverable. Repeat after every revision. Standard reports already undergo static checks before the renderer writes the file.
 
 ```sh
-# 标准报告，用留存的查询和配置重建整页
+# Rebuild the entire standard report from recorded queries and its specification.
 node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.html
 
-# 自写 HTML，先做静态检查
+# Run static checks first for custom HTML.
 node "$S/preflight.mjs" report.html
-# 有结构化证据时，再检查事实和引用原文
+# With structured evidence, also check facts and verbatim quotations.
 node "$S/evidence.mjs" check --evidence proof --spec report.json --custom report.html
 ```
 
-静态检查只读 HTML，不执行页面脚本。退出码 1 表示 `blocked`，修复明确的算式、单位换算、简单表格列数或引用错误等问题后重跑。退出码 2 表示命令或文件读取失败。退出码 0 仍为 `needs-review`，逐项核对 `issues` 中的疑点。分项是否完整、分母是否一致、标题所称“过半”或“首次”是否成立，需要回查原始计数或完整时序。未发现疑点也要核对数据、口径及实际渲染。
+Static checks read HTML without executing page scripts. Exit code 1 means `blocked`. Fix confirmed errors in arithmetic, unit conversions, column counts in simple tables, or claim references, then rerun. Exit code 2 means the command or file read failed. Exit code 0 still means `needs-review`. Investigate each item in `issues`. Use raw counts or the full time series to verify component coverage, denominator consistency, and claims such as “more than half” or “first.” Even a clean check requires a review of the data, definitions, and rendered output.
 
-## 按判断复核
+## Verifying individual claims
 
-| 读者会采信的判断 | 独立复核 | 失败时如何处理 |
+| Claim | Independent check | If the check fails |
 | --- | --- | --- |
-| 总量、贡献、占比 | 从原始基表重算。对照关联前后的键、未匹配量与金额，率用合计分子除以合计分母。核实 `scope` 是否复用了相同的错误筛选 | 报告未覆盖部分和残差。净变化近零时改用带符号的增减量 |
-| 最高、唯一、前 N | 在合格全集按原始精度检查并列和临界值，核对名单而非只比条数 | 截点有并列则明示规则并列全名单。显示精度掩盖差距时增加位数 |
-| 首次、持续、恢复 | 用真实日历核对相邻期、窗口两端、缺测和反复交叉。检查事件前一期及标注锚点 | 无前值时只说首次观测到。无后续观测时单列未恢复对象 |
-| 异常与影响 | 对照同单位的实测、基线和边界，换窗口或季节基准检验。分别核实单次偏离、出现频率和按实际暴露量计算的累计影响 | 仅报告可配对范围。基线不稳时给观察差异及不确定性。缺少暴露量时避免从峰值推断总损失 |
-| 关联、筛选与收益 | 查重复主体、未来信息、入组规则和共同趋势。分层后重算，用未参与筛选的样本复验 | 标明选择偏差，分开算术贡献、观察关联、因果证据和假设收益 |
-| 图表支撑结论 | 从合格全集核对图中对象、时期和系列，检查单位、精度、方向和标注。执行[成品预览](visualization.md#实际预览)，遮住标题和标注，还能看见参照和反例吗？ | 补回遗漏或隐形的对照，修正裁切、刻度和误标。只能展示局部时注明范围，收窄结论 |
+| Totals, contributions, and shares | Recompute from base tables. Compare keys, unmatched counts, and amounts before and after joins. Divide the sum of numerators by the sum of denominators for the overall rate. Check whether `scope` repeats an incorrect filter. | Report uncovered observations and residuals. Use signed gains and losses when net change is near zero. |
+| Highest, unique, or top N | Check ties and cutoffs at full precision across the eligible population. Compare membership as well as counts. | State the tie rule and list everyone tied at the cutoff. Increase display precision if rounding conceals a difference. |
+| First occurrence, persistence, or recovery | Verify adjacent periods, window boundaries, missing observations, and repeat crossovers against the actual calendar. Check the preceding observation and the annotation anchor. | Without a preceding observation, say “first observed.” List entities without an observed recovery separately when follow-up is missing. |
+| Anomalies and impact | Compare actuals, baseline, and bounds in common units. Vary the window or seasonal reference. Check the magnitude of individual deviations, frequency, and cumulative impact weighted by actual exposure separately. | Restrict the claim to matched observations. With an unstable baseline, give the observed difference and uncertainty. Without exposure, a peak cannot establish the total loss. |
+| Associations, selection, and benefits | Check for repeated subjects, look-ahead bias, eligibility rules, and common trends. Recompute within strata and validate on a holdout sample. | Flag selection bias. Distinguish arithmetic contributions, observed associations, causal evidence, and hypothetical benefits. |
+| Charts supporting a finding | Check entities, periods, and series against the eligible population. Verify units, precision, direction, and annotations. [Preview the output](visualization.md#previewing-the-output). With titles and annotations hidden, are the benchmark and counterexamples still visible? | Restore missing or obscured comparisons. Correct clipping, scales, and misplaced annotations. If only a subset fits, disclose its scope and narrow the claim. |
 
-复核他人报告时按影响列出问题、证据与修正办法，给出「可分享」「说明局限后可分享」或「需要修改」的判断。
+When reviewing someone else’s report, prioritize issues by impact. Provide evidence, a correction for each issue, and an overall verdict of “Ready to share,” “Share with caveats,” or “Needs revision.”
 
-## 五层核验
+## Five levels of verification
 
-1. **数据**。确认快照、样本形成、连接基数、缺失和返回边界。缺少完整比较集时撤回全局排名或全覆盖表述。
-2. **计算**。回到原始表独立复算，查恒等式、残差和边界。两个查询若共用同一错误筛选，仍然可能完全一致。
-3. **事实**。用[证据检查](evidence.md#核验范围)核对对象、指标、单位、时期、范围与方向。查看返回的 review 和 excluded。即使页面与配置完全一致，也要确认配置回答的是原问题。
-4. **解释**。把最重要的解释与一个可信替代解释对照。哪项实际观测能推翻它？核查后明确保留、限定或撤回。尤其检查“如果维持旧结构”和“实际调整后会怎样”之间的假设差距。部分覆盖时核实被选对象的干预前风险能否由组均值代表。对照事实逐句复核自由文字，不靠词表判断正误。
-5. **成品**。实际打开桌面和窄屏版本，检查图文、交互和失败时的底表。分别说明已核验部分、发现的矛盾和仍未知的部分。
+1. **Data.** Confirm the snapshot, sampling process, join cardinality, missingness, and result limits. Withdraw global rankings and claims of exhaustive coverage when the comparison set is incomplete.
+2. **Calculations.** Recompute independently from base tables. Check identities, residuals, and boundary conditions. Two queries can agree perfectly if both apply the same incorrect filter.
+3. **Facts.** Use [evidence checks](evidence.md#verification-coverage) to verify entities, measures, units, periods, scope, and direction. Inspect `review` and `excluded`. Even if the page matches the specification exactly, confirm that the specification answers the original question.
+4. **Interpretation.** Compare the leading explanation with a plausible alternative. Identify a falsifying observation and check for it. Retain, qualify, or withdraw the explanation accordingly. Scrutinize the assumptions connecting a fixed-mix counterfactual to an actual reallocation. When only part of a group receives an intervention, check whether its average baseline risk represents the selected members. Verify each sentence against the facts. Keyword matching cannot establish correctness.
+5. **Delivery.** Open the report on desktop and at a narrow viewport. Check text, visuals, interactions, and fallback tables when charts fail. Distinguish what you verified, contradictions you found, and remaining unknowns.
 
-## 从头读一遍
+## Read the full report
 
-- 对探索性结论，找出最有可能改变决定的一项反证。检查它是否真的算过、覆盖了哪些对象、结果是否改变了建议。如果删掉全部额外分析仍会给出同样答案，保留能排除关键疑虑的检验，省去重复佐证。
-- 单独列出主标题、章节标题和图标题，按阅读顺序连起来读。它们应当直接给出答案和依据。把问句、话题名和方法名改成有证据的陈述。只去掉问号仍然可能在提问。逐一核对对象、量级、方向和条件，尤其检查情景变化后旧标题是否仍成立。
-- 暂时遮住图表，通读正文。每段能否接上前一段，解释证据为何支持判断？若只剩数字或方法名，补上推理。把缺失的对照查清后再下结论。
-- 逐图对照正文。移走这张图会损失哪项比较？没有损失就合并或删除。若改为表格，确认关键对照仍在，图注和正文仍读得通。单独分享的图离开上下文也应看得懂比较范围和前提。
-- 从读者可能采取的行动倒推，最容易误读哪一句？把决定成败的条件写在那句话附近。修订后重读前后段，删掉仍依赖旧结论的转折和建议。
+- For exploratory findings, identify the counterexample most likely to change the decision. Check whether the analysis actually tested it, which entities it covered, and whether it changed the recommendation. If the conclusion survives without the supplementary analysis, keep the tests that resolve substantive concerns and remove redundant evidence.
+- Read the report title, section headings, and chart titles in sequence. Together they should state the answer and its supporting evidence. Rewrite questions, topic labels, and method names as substantiated claims. Deleting a question mark alone may leave a question. Verify the entity, magnitude, direction, and conditions in each heading, especially after changing scenario assumptions.
+- Cover the charts and read the narrative. Does each paragraph follow from the previous one and explain why the evidence supports the conclusion? If only numbers and method names remain, supply the missing reasoning. Resolve missing comparisons before drawing conclusions.
+- Compare every chart with the narrative. Which comparison would disappear if you removed the chart? If none, merge or remove it. When substituting a table, keep the key comparison and adjust the caption and prose. A standalone chart should communicate its comparison set and assumptions without the surrounding report.
+- Consider what the reader might do next. Identify the sentence most likely to be misread and place the decisive condition next to it. After revising, reread adjacent paragraphs and remove transitions or advice that depend on a superseded finding.
 
-## 统计与行动
+## Statistical inference and action
 
-观察性数据先查时间顺序和共同支持。抽样推断随独立单位选择区间估计或重采样，重复客户按客户、相邻时段按合适的时间块处理。全量历史描述与未来泛化分开。报告效应量及其不确定性，区分统计可辨认的差异与足以改变行动的差异。条件变化后推荐翻转时，交代阈值，并在阈值两侧各验证一次。
+For observational data, check temporal ordering and common support. Match interval estimation or resampling to the independent sampling unit. Cluster repeated observations by customer and use appropriate time blocks for serial dependence. Distinguish a census of historical observations from generalization to future outcomes. Report effect sizes and uncertainty. A statistically detectable difference may be too small to change a decision. If a recommendation changes when an assumption crosses a threshold, state the threshold and verify the recommendation on both sides.

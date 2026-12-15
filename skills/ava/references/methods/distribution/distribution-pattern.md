@@ -1,26 +1,26 @@
-# 特殊分布分析
+# Distribution diagnostics
 
-展示均值可能掩盖的零值堆积、偏态、长尾和离散。
+Identify excess zeros, skewness, long tails, and dispersion that the mean can conceal.
 
-## 适用场景
+## When to use
 
-查看分布是否值得用中位数、分位点、尾部或潜在峰形进一步解释。
+Assess whether medians, quantiles, tail behavior, or multiple modes warrant closer examination.
 
-## 数据要求
+## Data requirements
 
-`entity_metrics(entity_id VARCHAR, segment VARCHAR, metric_value DOUBLE)`，每个独立合格实体一行，分组稳定，有限观测同单位。校验实体唯一性和缺失，交易先按分析单位汇总。
+Use `entity_metrics(entity_id VARCHAR, segment VARCHAR, metric_value DOUBLE)` with one row per independent eligible entity, stable segment assignments, and finite observations in common units. Verify entity uniqueness and check for missing data. Aggregate transactions to the unit of analysis first.
 
-## 分析逻辑
+## Method
 
-计算有效样本、零值占比、均值、中位数和分位数。比较中位数到 10%／90% 分位的距离，检查原始分布后再定形态。
+Compute the observed sample size, proportion of zeros, mean, median, and quantiles. Compare the distances from the median to the 10th and 90th percentiles. Examine the empirical distribution before characterizing its shape.
 
-## 限制
+## Limitations
 
-箱宽、抽样和混合人群会影响形态。复核时采用共同坐标及独立或可比切片。
+Bin width, sampling, and population mixtures affect the apparent shape. Validate it using common axis scales and independent or comparable subsets.
 
-## SQL 模板
+## SQL template
 
-DuckDB。
+Use DuckDB.
 ```sql
 WITH entity_metrics AS (
   SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, {{metric_value}} AS metric_value
@@ -46,34 +46,34 @@ SELECT ((SELECT count(*) = count(DISTINCT entity_id) FROM entity_metrics)
 FROM stats ORDER BY segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-均值变化而中位数稳定时，检查尾部分位、零值和样本构成。
+If the mean changes while the median stays stable, examine tail quantiles, the proportion of zeros, and sample composition.
 
-核对有效和缺失数量。小样本分位数不稳定；零值堆积可能使尾部指标失效。均值与中位数相差较大时排查高影响观测，潜在峰用几套合理箱宽复查。
+Reconcile observed and missing counts. Quantiles can be unstable in small samples, and a large point mass at zero can make tail measures uninformative. Inspect influential observations when the mean and median diverge. Recheck apparent modes at several plausible bin widths.
 
-## 后续分析
+## Further analysis
 
-如需判断多峰或零聚集，按相同参数取 `detail-sql` 和 `detail-view`，将分箱与本表逐组对账。若峰形由分组混合造成，用[子群体发现](../segment/subgroup-discovery.md)追查差异，[群体稳定性](../segment/segment-stability.md)检查复现。
+To assess multimodality or a point mass at zero, use `detail-sql` and `detail-view` with the same parameters and reconcile bin counts to the summary for each segment. If mixed populations explain the peaks, use [subgroup discovery](../segment/subgroup-discovery.md) to identify differences and [segment stability](../segment/segment-stability.md) to check reproducibility.
 
-## 报告映射
+## Report mapping
 
-用分组柱形图对比第十百分位、中位数和第九十百分位。分位数由有效样本计算，保留样本数、缺失数及零值占比。需要判断多峰时追加同范围分箱。
+Use grouped columns to compare the 10th, 50th, and 90th percentiles. Calculate quantiles from observed values and retain observed and missing counts and the proportion of zeros. Add bins over a common range to investigate multimodality.
 
 ```ava-view
-{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90","zero_share"],"labels":{"segment":"分组","observed_n":"有效样本","missing_n":"缺失数","p10":"第十百分位","median_value":"中位数","p90":"第九十百分位","zero_share":"零值占比（%）"},"scale100":["zero_share"],"companions":[{"type":"column","x":"segment","y":"p10","series":["p10","median_value","p90"],"caption":"各组的第十百分位、中位数和第九十百分位"}]}
+{"type":"table","columns":["segment","observed_n","missing_n","p10","median_value","p90","zero_share"],"labels":{"segment":"Segment","observed_n":"Observed count","missing_n":"Missing count","p10":"10th percentile","median_value":"Median","p90":"90th percentile","zero_share":"Zero share (%)"},"scale100":["zero_share"],"companions":[{"type":"column","x":"segment","y":"p10","series":["p10","median_value","p90"],"caption":"10th percentile, median, and 90th percentile by segment"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "column",
-  "axisXTitle": "耗时（毫秒；正值标各箱上界）",
-  "axisYTitle": "请求数",
+  "axisXTitle": "Duration (ms, positive bins labeled by upper bound)",
+  "axisYTitle": "Requests",
   "label": false,
   "data": [
-    {"category": "零值", "value": 96},
+    {"category": "Zero", "value": 96},
     {"category": "20", "value": 11},
     {"category": "40", "value": 74},
     {"category": "60", "value": 184},
@@ -106,14 +106,14 @@ FROM stats ORDER BY segment NULLS LAST;
     {"category": "600", "value": 1},
     {"category": "620", "value": 0}
   ],
-  "annotations": [{"type": "highlight", "data": {"category": "零值"}, "label": "96 次零值"}]
+  "annotations": [{"type": "highlight", "data": {"category": "Zero"}, "label": "96 zero values"}]
 }
 ```
-从同一来源取有限值再分箱。已计算分箱频数用 `column`，原始观测可传 `histogram`。非负且零值明显聚集时可单列零并用 `zero_n` 标记，符号型指标保留负值。确定数值箱顺序和共同边界，空箱可写零，缺失另报，所有频数与 `observed_n` 对账。
+Bin finite values from the same source. Use `column` for precomputed frequencies or `histogram` for raw observations. For nonnegative metrics with many zeros, show zero separately and annotate `zero_n`. Retain negative values for signed metrics. Use numeric bin order and common boundaries. Empty bins may have zero counts. Report missing values separately and reconcile all frequencies to `observed_n`.
 
-## 同范围分箱
+## Common bin boundaries
 
-共用边界，按全体有效数平方根向上取整，展示至多 8 箱。左闭右开，末箱含最大值。常量只有一箱。无有效观测或组名缺失时回到汇总表，先说明覆盖。用其他箱宽复核形态，不能从一张图推断分布机制。
+Use common boundaries across segments. Round the square root of the pooled observed count up to the next integer and cap the bin count at eight. Use left-closed, right-open intervals and include the maximum in the last bin. Constant data require one bin. If no valid observations exist or segment names are missing, return to the summary and explain coverage first. Check other bin widths before interpreting the shape. A single chart cannot establish the data-generating process.
 
 ```detail-sql
 WITH entity_metrics AS (
@@ -146,5 +146,5 @@ FROM counts ORDER BY bin_order, segment;
 ```
 
 ```detail-view
-{"type":"column","x":"interval_label","y":"bin_count","group":"segment","labels":{"segment":"分组","interval_label":"取值区间","bin_count":"实体数","observed_n":"有效样本","missing_n":"缺失数"},"evidenceColumns":["observed_n","missing_n"]}
+{"type":"column","x":"interval_label","y":"bin_count","group":"segment","labels":{"segment":"Segment","interval_label":"Interval","bin_count":"Entity count","observed_n":"Observed count","missing_n":"Missing count"},"evidenceColumns":["observed_n","missing_n"]}
 ```

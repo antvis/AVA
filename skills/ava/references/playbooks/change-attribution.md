@@ -1,23 +1,23 @@
-# 变化归因
+# Change attribution
 
-先核实变化是否存在。用原始总体重算两端，检查日历、资格、单位、更正记录和报告延迟。对象重叠、存量快照和多套分区分别核对。总量对不上时先定位差额，不能用一个“其他”吸收未知误差。
+Verify that the change exists. Recompute both endpoints from the raw population. Check calendars, eligibility, units, corrections and reporting lags. Reconcile overlapping entities, stock snapshots and alternative partitions separately. Trace unexplained residuals before assigning an “Other” category.
 
-## 用结果选择下一问
+## Choose the next diagnostic
 
-| 观察或疑点 | 有区分力的检验 | 如何取舍 |
+| Observation | Diagnostic comparison | Interpretation |
 | --- | --- | --- |
-| 增速很高，绝对增量很小 | 对齐[比较期](../methods/trend/significant-change.md)，用 [series 或 increments](../operators.md) 区分基数、增量与加速度 | 换窗后方向反转就查[变点](../methods/trend/change-point.md)，分别回答全期与近期 |
-| 可加总量变动，或净变化接近零 | 用[变化贡献](../methods/contribution/change-contribution.md)分别核对增加额、减少额和净额。多期用[逐期比较](../operators.md#逐期比较)找首尾看不到的抵消 | 止损看减少额份额。若两种分区都平稳但明细波动大，直接用[多维贡献](../methods/contribution/multidimensional-contribution.md)查交叉抵消，即使父组净额为零也可[下钻](../methods/contribution/recursive-drilldown.md) |
-| 头部集中，怀疑一次性事件 | 两期同时剔除同一组高影响对象，检查其余对象的规模与单位表现 | 结论翻转就报告依赖程度。仍有广泛变化时，按业务恒等式做[因素拆解](../methods/contribution/factor-decomposition.md) |
-| 实体名单改变 | 用稳定 ID 区分[新增、流失与存续](../methods/contribution/entry-exit-decomposition.md)，比较存续人群 | 新增组没有旧转化率时不能擅填零。单列共同支持范围及覆盖 |
-| 总体率与组内走势矛盾 | 用合计分子除以合计分母，按[结构效应](../methods/contribution/structural-effect.md)区分权重与组率 | 固定权重再算。组内效应仍大时追查对应组，结构主导时查分母流向。追查调流是否可行才转[机会评估](opportunity-discovery.md) |
+| High growth rate with a small absolute gain | Align [comparison periods](../methods/trend/significant-change.md). Use [`series` or `increments`](../operators.md) to distinguish base effects, increments and acceleration | If the direction reverses across windows, check [change points](../methods/trend/change-point.md) and report long-term and recent results separately |
+| Additive change or near-zero net movement | Reconcile gains, losses and the net using [contribution analysis](../methods/contribution/change-contribution.md). Check [adjacent periods](../operators.md#period-comparisons) for hidden offsets | Prioritize loss prevention by share of gross losses. If two stable partitions hide volatile details, test [intersections](../methods/contribution/multidimensional-contribution.md) and [drill down](../methods/contribution/recursive-drilldown.md) even when a parent nets to zero |
+| Concentration or a suspected one-off event | Exclude identical influential entities in both periods and check remaining volume and per-unit performance | Quantify dependence if the conclusion reverses. For broad shifts apply [factor decomposition](../methods/contribution/factor-decomposition.md) to the metric identity |
+| Membership changes | Track [entrants, exits and continuing entities](../methods/contribution/entry-exit-decomposition.md) by stable ID. Compare continuing entities | Leave undefined baseline rates for entrants missing. Report common support and coverage |
+| Aggregate and within-group rates diverge | Divide total successes by total exposure. Use [composition effects](../methods/contribution/structural-effect.md) to separate weights from group rates | Standardize to fixed weights. Investigate influential groups or denominator shifts as appropriate. Use [opportunity assessment](opportunity-discovery.md) to evaluate feasible reallocation |
 
-## 区分三个容易混淆的问题
+## Three distinct estimands
 
-- **总率为何改变**。用对称分解分配交互项，检查两项之和与净变动的残差。
-- **如果构成不变会怎样**。用指定人群的权重乘另一期组率。固定旧权重与固定新权重得到的影响可能不同，必要时并列。两者均依赖组定义稳定。若还要推广到其他批次，先检查主体重叠和[适用的区间估计](../statistics.md#先判断数据是否支持推断)。
-- **如果业务量变了，事件数会怎样**。固定参考期组率，乘目标期各组合格量再求和。将预期数与参考期实际数、目标期实际数分别比较，分开暴露变化与表现变化。事件数和发生率可能反向。
+- **Change in the overall rate.** Use symmetric decomposition to allocate the interaction term. Check the residual between the two components' sum and the net change.
+- **Rate under fixed composition.** Apply a reference population's weights to the other period's group rates. Baseline and current weights may yield different effects. Show both when material. Both require stable group definitions. For extrapolation, check entity overlap and [appropriate intervals](../statistics.md#assess-the-study-design).
+- **Event count under changed volume.** Multiply each reference group rate by the corresponding target-period exposure and sum. Compare expected events with actual counts in both periods to separate exposure and performance effects. Counts and rates can move in opposite directions.
 
-**区分历史贡献和当前优先级。** 按发生前、偏离期、最近完整期比较相同对象，检查异常端点和恢复。若决策针对当前缺口，按可比基准计算仍未恢复的量，再与已恢复的历史大幅变动对照。当独立总体、分区贡献和抵消能解释净变动，且替代窗口不改变判断，就交付量级、主要机制、残差和局限。业务动因仍未知时明确缺少的证据。
+**Historical attribution and current priorities.** Compare the same entities before the deviation, during it and in the latest complete period. Check unusual endpoints and recovery. For a current shortfall, compare the outstanding gap against a comparable baseline with large historical changes that have reversed. Once independent totals, contributions and offsets reconcile and alternative windows preserve the decision, report magnitude, main components, residuals and limitations. Identify evidence needed to establish business causes.
 
-**归属变动**。差额涉及[版本与一对多明细](../semantic.md#多表与历史版本)时，先按同一时点重建新旧口径，再固定口径向前滚动。把更正、撤销、新增和未匹配分别对账，避免将回补当作当期经营改善。
+**Changes in attribution rules.** For [versioned or one-to-many records](../semantic.md#joins-and-historical-versions), reconstruct both definitions at the same cutoff, then roll forward with definitions fixed. Reconcile corrections, cancellations, additions and unmatched records separately to isolate backfills from operational improvement.

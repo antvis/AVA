@@ -1,28 +1,34 @@
-# 机会影响量估算
+# Opportunity impact estimation
 
-把可信基准上的缺口转换为明确的行动情景，写出覆盖、增益和成本假设。
+Translate a gap to a credible benchmark into an intervention scenario with explicit assumptions about reach, lift, and costs.
 
-## 适用场景
+## When to use
 
-对比一个或多个明确情景的条件收益和实施规模。
+Compare conditional benefits and implementation scale across one or more specified scenarios.
 
-## 数据要求
+## Data requirements
 
-- `opportunity_segments(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE, adoption_fraction DOUBLE, unit_benefit DOUBLE, unit_targeting_cost DOUBLE, fixed_cost DOUBLE)` 每个互斥行动人群一行。
-- 合格量正、成功数合法，目标与覆盖在 0–1，收益成本非负且同币种。每个触达对象承担单位触达成本，每个额外成功贡献单位收益，固定成本每个行动一次。
-- 目标、覆盖与经济参数用已经确认的假设，另作可达性验证。
+- Use one row per mutually exclusive target population in `opportunity_segments(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE, adoption_fraction DOUBLE, unit_benefit DOUBLE, unit_targeting_cost DOUBLE, fixed_cost DOUBLE)`.
+- Require positive eligible counts, valid success counts, and target rates and reach fractions in [0, 1]. Costs and benefits must be nonnegative and use a common currency. Apply a targeting cost per entity reached, a benefit per incremental success, and a fixed cost once per action.
+- Use confirmed assumptions about targets, reach, and unit economics. Validate feasibility separately.
 
-## 分析逻辑
+## Method
 
-从合法计数求现状率；假设不足时仍保留现状。用实际触达人群的未干预比率作基线。只有触达者能代表整体时，才能用全组均值和覆盖比例。选择性投放时先把合格量、成功数限定到可触达子集，避免再扣一次已计入的筛选比例。触达量 = 合格数 × 覆盖率，新增成功数 = 触达量 × 正向率差，净值 = 新增成功收益 − 触达成本 − 固定成本。无行动的对照设为零增益零成本。每触达一个对象的边际净值 = 正向率差 × 单位收益 − 单位触达成本。边际净值为正时，盈亏平衡覆盖率 = 固定成本 ÷（合格量 × 边际净值）。
+Calculate the observed rate from valid counts and retain it even when scenario inputs are incomplete. Use the untreated rate for the population that would actually be reached as the baseline. Apply the overall rate and reach fraction only if the reached population is representative. For selective targeting, first restrict eligible and successful counts to the reachable subset. Apply each selection fraction once.
 
-## 限制
+- Number reached = eligible count × reach fraction.
+- Additional successes = number reached × positive part of (target rate − baseline rate).
+- Net value = additional successes × unit benefit − total targeting cost − fixed cost. The no-action comparator has zero incremental benefits and costs.
+- Marginal net value per entity reached = positive rate gap × unit benefit − unit targeting cost.
+- For positive marginal net value, break-even reach fraction = fixed cost ÷ (eligible count × marginal net value per entity reached).
 
-静态情景固定规模、未干预表现和单位经济；时间、机会相互作用、需求响应和真实可达效果需要额外证据。
+## Limitations
 
-## SQL 模板
+This static scenario holds volume, untreated performance, and unit economics fixed. Timing, interactions among opportunities, demand response, and attainable effects require additional evidence.
 
-DuckDB。
+## SQL template
+
+Use DuckDB.
 ```sql
 WITH opportunity_segments AS (
   SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
@@ -58,34 +64,34 @@ SELECT ((SELECT count(*) = count(DISTINCT segment) FROM opportunity_segments) AN
 FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-边际净值非正时，扩大触达无法取得正收益，盈亏平衡覆盖率不适用。所需覆盖超过 100% 或产能上限时，在当前假设下无法回本。只有不重复计入共同成本时才合并情景。
+If marginal net value is nonpositive, expanding reach cannot yield a positive return and the break-even fraction does not apply. If required reach exceeds 100% or available capacity, break-even is infeasible under the stated assumptions. Combine scenarios only after accounting for shared costs once.
 
-新增数不能超过可纳入的未成功人群。目标不高于现状时增益零，成本仍可能存在。覆盖率指触达比例。互斥后才汇总，公共成本一次计。用授权的替代设定分析敏感性。
+Additional successes cannot exceed eligible nonsuccesses. If the target is at or below the observed rate, the gain is zero but costs can still accrue. Here `adoption_fraction` means the fraction reached. Aggregate only disjoint segments and count shared costs once. Test sensitivity with approved alternative assumptions.
 
-## 后续分析
+## Further analysis
 
-用[基准差距](../opportunity/benchmark-gap.md)校验目标，在产能允许范围内下调目标率、上调成本复算。若排序翻转，先用试点估计边际[投入产出效率](../opportunity/input-output-efficiency.md)，再决定是否扩量。
+Validate the target with [benchmark gap analysis](../opportunity/benchmark-gap.md). Within capacity constraints, lower the target rate and raise costs, then recompute. If rankings reverse, estimate [marginal returns](../opportunity/input-output-efficiency.md) in a pilot before scaling up.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"情景收益","scenario_cost":"情景成本","scenario_net_value":"情景净值","segment":"分组","unit_margin":"每次触达边际净值","break_even_fraction":"盈亏平衡覆盖率（%）","observed_rate":"现状率（%）","target_rate":"目标率（%）","adoption_fraction":"触达比例（%）","eligible":"合格数"},"scale100":["break_even_fraction","observed_rate","target_rate","adoption_fraction"],"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"],"optional":["unit_margin","break_even_fraction"],"evidenceColumns":["segment","eligible","adoption_fraction","target_rate","break_even_fraction"]}
+{"type":"waterfall","start":"scenario_benefit","end":"scenario_net_value","labels":{"scenario_benefit":"Scenario benefit","scenario_cost":"Scenario cost","scenario_net_value":"Scenario net value","segment":"Segment","unit_margin":"Marginal net value per entity reached","break_even_fraction":"Break-even reach (%)","observed_rate":"Observed rate (%)","target_rate":"Target rate (%)","adoption_fraction":"Reach (%)","eligible":"Eligible count"},"scale100":["break_even_fraction","observed_rate","target_rate","adoption_fraction"],"steps":["-scenario_cost"],"columns":["segment","scenario_benefit","scenario_cost","scenario_net_value"],"optional":["unit_margin","break_even_fraction"],"evidenceColumns":["segment","eligible","adoption_fraction","target_rate","break_even_fraction"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "waterfall",
-  "axisYTitle": "条件金额（千元）",
+  "axisYTitle": "Scenario amount (1,000 CNY)",
   "data": [
-    {"category": "新增转化价值", "value": 37.632},
-    {"category": "触达成本", "value": -8.96},
-    {"category": "固定成本", "value": -3.872},
-    {"category": "净收益", "isTotal": true}
+    {"category": "Value of additional conversions", "value": 37.632},
+    {"category": "Targeting cost", "value": -8.96},
+    {"category": "Fixed cost", "value": -3.872},
+    {"category": "Net benefit", "isTotal": true}
   ]
 }
 ```
-瀑布从 `scenario_benefit` 起画负的触达成本和固定成本，末项用无 `value` 的总计，与 `scenario_net_value` 对账。成本无法拆分时用整体一步，旁边交代目标、覆盖和单位收益。
+Start the waterfall at `scenario_benefit`. Plot targeting and fixed costs as negative steps and finish with a total that omits `value`. Reconcile the endpoint to `scenario_net_value`. If costs cannot be separated, show a single cost step. State the target, reach, and unit benefit alongside the chart.

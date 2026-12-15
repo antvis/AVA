@@ -1,26 +1,26 @@
-# 非线性关联分析
+# Nonlinear association analysis
 
-将散点与分箱结果配合使用，查看阈值、饱和、U 形等线性相关可能掩盖的关系。
+Combine scatter plots and binned summaries to identify thresholds, saturation, U-shaped patterns and other relationships that linear correlation may obscure.
 
-## 适用场景
+## When to use
 
-适合对业务假设或筛查结果查看形状。
+Inspect the shape of a relationship suggested by a business hypothesis or exploratory screening.
 
-## 数据要求
+## Data requirements
 
-`paired_metrics(entity_id VARCHAR, x DOUBLE, y DOUBLE)` 每合格实体一对，有限观测同范围，缺失保留；二元结果用 0／1。选择正箱数和每箱支持下限。等宽箱保持相同 x 同箱；范围被离群值拉伸时比较固定阈值或按不同 x 值确定的分位边界。
+`paired_metrics(entity_id VARCHAR, x DOUBLE, y DOUBLE)` contains one pair per eligible entity within a common observation window. Require finite observed values, preserve missing values and encode binary outcomes as 0 or 1. Choose a positive bin count and minimum sample size per bin. Equal-width bins keep identical x values together. If outliers stretch the range, compare fixed cut points or quantile boundaries based on distinct x values.
 
-## 分析逻辑
+## Method
 
-按完整配对 x 的范围分箱，计算含空箱的数、均值、中位与波动。有支持才画概况点，常量 x 无法得出形状。
+Bin complete pairs over the observed range of x. Report counts, means, medians and dispersion, retaining empty bins. Plot summaries only for bins with adequate support. A constant x provides no information about shape.
 
-## 限制
+## Limitations
 
-离群、稀疏、共同趋势和混合构成影响形状；预测拟合或因果阈值需进一步验证。
+Outliers, sparsity, shared trends and population mix can change the apparent shape. Predictive fit and causal thresholds require further validation.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设置 `bin_count` 与 `minimum_pairs_per_bin`。
+DuckDB. Set `bin_count` and `minimum_pairs_per_bin`.
 ```sql
 WITH paired_metrics AS (
   SELECT {{entity_id}} AS entity_id, {{x}} AS x, {{y}} AS y
@@ -65,23 +65,23 @@ LEFT JOIN profiles USING (bin_id)
 ORDER BY b.bin_id;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-相邻分箱出现转折时换箱宽和最低样本量，检验位置能否复现。
+If adjacent bins suggest a turning point, vary the bin width and minimum sample size to assess its stability.
 
-核对箱计数与排除量。左闭右开，末箱含最大值。用合理替代分箱和独立范围复验。二元 y 的均值是完整对的成功率。
+Reconcile bin counts and exclusions. Use left-closed, right-open intervals, including the maximum in the last bin. Replicate with plausible alternative binning schemes and independent data. For binary y, the mean is the success rate among complete pairs.
 
-## 后续分析
+## Further analysis
 
-同一区间在不同箱宽下仍出现拐点时，用[分层关联](stratified-association.md)检查是否混入新客群。若只在稀疏箱出现，不给行动阈值，改列 bin_id、paired_n 与 status。
+If the turning point persists in the same range across bin widths, [stratify the analysis](stratified-association.md) to check for a change in customer mix. If only sparse bins suggest a threshold, withhold operational recommendations and tabulate `bin_id`, `paired_n` and `status`.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"scatter","x":"mean_x","y":"profile_value","fallbackColumns":["bin_id","lower_x","upper_x","paired_n","mean_x","profile_value","status"],"labels":{"bin_id":"分箱","lower_x":"下界","upper_x":"上界","paired_n":"有效配对","status":"支持情况","mean_x":"分箱自变量均值","profile_value":"分箱结果均值"},"evidenceColumns":["bin_id","paired_n","status"]}
+{"type":"scatter","x":"mean_x","y":"profile_value","fallbackColumns":["bin_id","lower_x","upper_x","paired_n","mean_x","profile_value","status"],"labels":{"bin_id":"Bin","lower_x":"Lower bound","upper_x":"Upper bound","paired_n":"Complete pairs","status":"Sample adequacy","mean_x":"Mean predictor by bin","profile_value":"Mean outcome by bin"},"evidenceColumns":["bin_id","paired_n","status"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
@@ -151,8 +151,8 @@ ORDER BY b.bin_id;
     {"x": 41.67, "y": 155.9},
     {"x": 38.72, "y": 164.1}
   ],
-  "axisXTitle": "折扣率（%）",
-  "axisYTitle": "销量（件/日）",
+  "axisXTitle": "Discount rate (%)",
+  "axisYTitle": "Sales (units/day)",
   "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
   "annotations": [
     {
@@ -166,11 +166,11 @@ ORDER BY b.bin_id;
         {"x": 33, "y": 157.6},
         {"x": 39, "y": 155.9}
       ],
-      "label": "分箱中位销量",
+      "label": "Median sales by bin",
       "style": {"stroke": "#b82b70"}
     },
-    {"type": "rangeX", "range": [24, 42], "label": "高折扣段（≥ 24%）"}
+    {"type": "rangeX", "range": [24, 42], "label": "High discounts (≥ 24%)"}
   ]
 }
 ```
-散点用同范围的完整 x／y 对。大表可只对展示抽样并说明，概况仍用全集。散点淡化，保持 `style.mark.point.fillOpacity: 0.3` 和 `strokeOpacity: 0`；遮挡多可更淡或更小。以 `bin_id` 排序，在同 x 单位上连箱中点与 `median_y`，每段至少有两个连续 `supported_bin`。缺箱或支持不足处断开，`rangeX` 只标有根据的区间。
+Plot complete x/y pairs from the same population. For large datasets, disclose any sampling for display and compute summaries from the full population. Use `style.mark.point.fillOpacity: 0.3` and `strokeOpacity: 0`. Reduce opacity or point size for severe overplotting. Sort by `bin_id` and connect points at each bin midpoint and `median_y` on the original x scale. Each line segment requires at least two consecutive bins with `supported_bin`. Break the line at missing or underpopulated bins. Use `rangeX` only for evidence-based intervals.

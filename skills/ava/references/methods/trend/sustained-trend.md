@@ -1,30 +1,30 @@
-# 持续趋势分析
+# Sustained trend analysis
 
-用短期滚动比较识别持续运动，保留原始观测便于查单日极值。
+Use rolling comparisons to detect persistent changes. Retain the raw observations to investigate single-day extremes.
 
-## 适用场景
+## When to use
 
-用于观测长度足够、时间间隔均匀的近期趋势。
+Assess recent trends in evenly spaced time series with enough history for rolling comparisons.
 
-## 数据要求
+## Data requirements
 
-- `daily_metric(day DATE, value DOUBLE)` 每个完整业务日一个有限同单位值，需要预热历史。比率按确认分母求得，分母变化时用窗口分子和分母之和重算。
-- 展示范围左闭右开。缺失日期、空值为未知，确认覆盖才记真实零。
-- 日窗口长度、业务单位差值和最短持续期均为正。周节律明显时使用两边各完整周；模板内每天等权。
+- Use `daily_metric(day DATE, value DOUBLE)` with one finite value per complete business day, common units, and sufficient lookback history. For rates, verify the denominator. When it varies, divide each window’s summed numerators by its summed denominators.
+- Use an inclusive start and exclusive end for the display interval. Treat missing dates and null values as unknown. Record zero only after confirming coverage.
+- Require a positive window length in days, a positive gap threshold in the metric’s units, and a positive minimum run length. Use whole weeks for each window when weekly seasonality is strong. The template weights days equally.
 
-## 分析逻辑
+## Method
 
-比较最新窗口与紧邻的同长前窗，要求日值齐全。将两窗的总和之差与「阈值 × 窗长」比较，等于阈值也达标。连续同向形成区间，低于阈值、缺期或反向会断开。检查原序列是否由少数极端点驱动。
+Compare the most recent window with the immediately preceding window of equal length. Require complete daily observations in both. Compare the magnitude of the difference in window sums with the gap threshold multiplied by window length. Equality qualifies. Consecutive qualifying changes in the same direction form a run. A smaller gap, missing day, or reversal breaks the run. Check whether a few extreme observations drive the result.
 
-日值和门槛使用同一单位，按输入的十进制表示转为 `DECIMAL(38,18)`。转换失真或窗口总和、门槛乘积溢出时，换单位复算。金额从来源取整数最小单位或定点小数，避免先做浮点运算。
+Use the same units for daily values and thresholds. Cast decimal representations to `DECIMAL(38,18)`. Rescale and recompute if the cast loses precision or if window sums or threshold products overflow. For monetary inputs, use integer minor units or fixed-point decimals directly from the source to avoid earlier floating-point arithmetic.
 
-## 限制
+## Limitations
 
-相邻滚动窗共享观测，结果为描述性。达到输入边界的持续期可能更长，节假日、缺日与窗长会改变起点。
+Adjacent rolling comparisons share observations, so the result is descriptive. Runs at the boundary of the data may extend beyond the observed interval. Holidays, missing days, and window length can shift the estimated onset.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设置展示范围、`window_days`、`minimum_gap`、`minimum_run`，日历包括两窗及判定持续期所需预热。
+In DuckDB, specify the display interval, `window_days`, `minimum_gap`, and `minimum_run`. Include enough prior calendar days to form both windows and assess the run length.
 ```sql
 WITH daily_metric AS (
   SELECT CAST({{day}} AS DATE) AS day, {{value}} AS raw_value
@@ -85,89 +85,89 @@ WHERE day >= display_start AND day < display_end
 ORDER BY day;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-单日冲击可能连续影响多个重叠窗口。移除极端日后再判持续。
+A one-day shock can affect several overlapping windows. Check whether the trend persists after excluding extreme days.
 
-按范围用日值对账，核查极端值对滚动窗的影响，报原单位的差值和持续时长。比较无法支持时保留未定义的标志。
+Reconcile results to daily values within the analysis window. Check the influence of extremes on rolling comparisons and report the gap in original units alongside the run length. Preserve undefined flags where data cannot support the comparison.
 
-## 后续分析
+## Further analysis
 
-连续达标后用[趋势分化](trend-divergence.md)检查哪些组逆向。怀疑一次水平切换时，用[变点](change-point.md)回溯。预警只使用当时可见信息，改用[动态基线](../anomaly/dynamic-baseline.md)。
+After a sustained change, use [trend divergence](trend-divergence.md) to identify segments moving in the opposite direction. Investigate a suspected one-time level shift with [change-point analysis](change-point.md). For real-time alerts, use a [dynamic baseline](../anomaly/dynamic-baseline.md) based only on data available at the time.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"line","x":"day","y":"value","labels":{"day":"日期","value":"实测值","recent_mean":"近期均值","prior_mean":"前期均值","recent_days":"近期天数","prior_days":"前期天数","run_days":"同向天数","sustained_flag":"达到持续门槛"},"series":["value","recent_mean","prior_mean"],"changes":[["prior_mean","recent_mean"]],"evidenceColumns":["recent_days","prior_days","run_days","sustained_flag"]}
+{"type":"line","x":"day","y":"value","labels":{"day":"Date","value":"Observed value","recent_mean":"Recent mean","prior_mean":"Prior mean","recent_days":"Recent days","prior_days":"Prior days","run_days":"Run length (days)","sustained_flag":"Meets persistence threshold"},"series":["value","recent_mean","prior_mean"],"changes":[["prior_mean","recent_mean"]],"evidenceColumns":["recent_days","prior_days","run_days","sustained_flag"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": "11/13", "value": 970, "group": "每日观测"},
-    {"time": "11/13", "value": 970.7, "group": "最近 7 日均值"},
-    {"time": "11/13", "value": 982.3, "group": "此前 7 日均值"},
-    {"time": "11/14", "value": 1031, "group": "每日观测"},
-    {"time": "11/14", "value": 977.1, "group": "最近 7 日均值"},
-    {"time": "11/14", "value": 986.4, "group": "此前 7 日均值"},
-    {"time": "11/15", "value": 1021, "group": "每日观测"},
-    {"time": "11/15", "value": 985.1, "group": "最近 7 日均值"},
-    {"time": "11/15", "value": 988.1, "group": "此前 7 日均值"},
-    {"time": "11/16", "value": 1011, "group": "每日观测"},
-    {"time": "11/16", "value": 994.7, "group": "最近 7 日均值"},
-    {"time": "11/16", "value": 979.7, "group": "此前 7 日均值"},
-    {"time": "11/17", "value": 1001, "group": "每日观测"},
-    {"time": "11/17", "value": 995.7, "group": "最近 7 日均值"},
-    {"time": "11/17", "value": 968.6, "group": "此前 7 日均值"},
-    {"time": "11/18", "value": 1079, "group": "每日观测"},
-    {"time": "11/18", "value": 1010.9, "group": "最近 7 日均值"},
-    {"time": "11/18", "value": 970.3, "group": "此前 7 日均值"},
-    {"time": "11/19", "value": 1069, "group": "每日观测"},
-    {"time": "11/19", "value": 1026, "group": "最近 7 日均值"},
-    {"time": "11/19", "value": 973.6, "group": "此前 7 日均值"},
-    {"time": "11/20", "value": 1059, "group": "每日观测"},
-    {"time": "11/20", "value": 1038.7, "group": "最近 7 日均值"},
-    {"time": "11/20", "value": 970.7, "group": "此前 7 日均值"},
-    {"time": "11/21", "value": 1049, "group": "每日观测"},
-    {"time": "11/21", "value": 1041.3, "group": "最近 7 日均值"},
-    {"time": "11/21", "value": 977.1, "group": "此前 7 日均值"},
-    {"time": "11/22", "value": 1110, "group": "每日观测"},
-    {"time": "11/22", "value": 1054, "group": "最近 7 日均值"},
-    {"time": "11/22", "value": 985.1, "group": "此前 7 日均值"},
-    {"time": "11/23", "value": 1100, "group": "每日观测"},
-    {"time": "11/23", "value": 1066.7, "group": "最近 7 日均值"},
-    {"time": "11/23", "value": 994.7, "group": "此前 7 日均值"},
-    {"time": "11/24", "value": 1107, "group": "每日观测"},
-    {"time": "11/24", "value": 1081.9, "group": "最近 7 日均值"},
-    {"time": "11/24", "value": 995.7, "group": "此前 7 日均值"},
-    {"time": "11/25", "value": 1097, "group": "每日观测"},
-    {"time": "11/25", "value": 1084.4, "group": "最近 7 日均值"},
-    {"time": "11/25", "value": 1010.9, "group": "此前 7 日均值"},
-    {"time": "11/26", "value": 1158, "group": "每日观测"},
-    {"time": "11/26", "value": 1097.1, "group": "最近 7 日均值"},
-    {"time": "11/26", "value": 1026, "group": "此前 7 日均值"},
-    {"time": "11/27", "value": 1148, "group": "每日观测"},
-    {"time": "11/27", "value": 1109.9, "group": "最近 7 日均值"},
-    {"time": "11/27", "value": 1038.7, "group": "此前 7 日均值"},
-    {"time": "11/28", "value": 1138, "group": "每日观测"},
-    {"time": "11/28", "value": 1122.6, "group": "最近 7 日均值"},
-    {"time": "11/28", "value": 1041.3, "group": "此前 7 日均值"},
-    {"time": "11/29", "value": 1128, "group": "每日观测"},
-    {"time": "11/29", "value": 1125.1, "group": "最近 7 日均值"},
-    {"time": "11/29", "value": 1054, "group": "此前 7 日均值"},
-    {"time": "11/30", "value": 1206, "group": "每日观测"},
-    {"time": "11/30", "value": 1140.3, "group": "最近 7 日均值"},
-    {"time": "11/30", "value": 1066.7, "group": "此前 7 日均值"}
+    {"time": "11/13", "value": 970, "group": "Daily value"},
+    {"time": "11/13", "value": 970.7, "group": "Latest 7-day mean"},
+    {"time": "11/13", "value": 982.3, "group": "Prior 7-day mean"},
+    {"time": "11/14", "value": 1031, "group": "Daily value"},
+    {"time": "11/14", "value": 977.1, "group": "Latest 7-day mean"},
+    {"time": "11/14", "value": 986.4, "group": "Prior 7-day mean"},
+    {"time": "11/15", "value": 1021, "group": "Daily value"},
+    {"time": "11/15", "value": 985.1, "group": "Latest 7-day mean"},
+    {"time": "11/15", "value": 988.1, "group": "Prior 7-day mean"},
+    {"time": "11/16", "value": 1011, "group": "Daily value"},
+    {"time": "11/16", "value": 994.7, "group": "Latest 7-day mean"},
+    {"time": "11/16", "value": 979.7, "group": "Prior 7-day mean"},
+    {"time": "11/17", "value": 1001, "group": "Daily value"},
+    {"time": "11/17", "value": 995.7, "group": "Latest 7-day mean"},
+    {"time": "11/17", "value": 968.6, "group": "Prior 7-day mean"},
+    {"time": "11/18", "value": 1079, "group": "Daily value"},
+    {"time": "11/18", "value": 1010.9, "group": "Latest 7-day mean"},
+    {"time": "11/18", "value": 970.3, "group": "Prior 7-day mean"},
+    {"time": "11/19", "value": 1069, "group": "Daily value"},
+    {"time": "11/19", "value": 1026, "group": "Latest 7-day mean"},
+    {"time": "11/19", "value": 973.6, "group": "Prior 7-day mean"},
+    {"time": "11/20", "value": 1059, "group": "Daily value"},
+    {"time": "11/20", "value": 1038.7, "group": "Latest 7-day mean"},
+    {"time": "11/20", "value": 970.7, "group": "Prior 7-day mean"},
+    {"time": "11/21", "value": 1049, "group": "Daily value"},
+    {"time": "11/21", "value": 1041.3, "group": "Latest 7-day mean"},
+    {"time": "11/21", "value": 977.1, "group": "Prior 7-day mean"},
+    {"time": "11/22", "value": 1110, "group": "Daily value"},
+    {"time": "11/22", "value": 1054, "group": "Latest 7-day mean"},
+    {"time": "11/22", "value": 985.1, "group": "Prior 7-day mean"},
+    {"time": "11/23", "value": 1100, "group": "Daily value"},
+    {"time": "11/23", "value": 1066.7, "group": "Latest 7-day mean"},
+    {"time": "11/23", "value": 994.7, "group": "Prior 7-day mean"},
+    {"time": "11/24", "value": 1107, "group": "Daily value"},
+    {"time": "11/24", "value": 1081.9, "group": "Latest 7-day mean"},
+    {"time": "11/24", "value": 995.7, "group": "Prior 7-day mean"},
+    {"time": "11/25", "value": 1097, "group": "Daily value"},
+    {"time": "11/25", "value": 1084.4, "group": "Latest 7-day mean"},
+    {"time": "11/25", "value": 1010.9, "group": "Prior 7-day mean"},
+    {"time": "11/26", "value": 1158, "group": "Daily value"},
+    {"time": "11/26", "value": 1097.1, "group": "Latest 7-day mean"},
+    {"time": "11/26", "value": 1026, "group": "Prior 7-day mean"},
+    {"time": "11/27", "value": 1148, "group": "Daily value"},
+    {"time": "11/27", "value": 1109.9, "group": "Latest 7-day mean"},
+    {"time": "11/27", "value": 1038.7, "group": "Prior 7-day mean"},
+    {"time": "11/28", "value": 1138, "group": "Daily value"},
+    {"time": "11/28", "value": 1122.6, "group": "Latest 7-day mean"},
+    {"time": "11/28", "value": 1041.3, "group": "Prior 7-day mean"},
+    {"time": "11/29", "value": 1128, "group": "Daily value"},
+    {"time": "11/29", "value": 1125.1, "group": "Latest 7-day mean"},
+    {"time": "11/29", "value": 1054, "group": "Prior 7-day mean"},
+    {"time": "11/30", "value": 1206, "group": "Daily value"},
+    {"time": "11/30", "value": 1140.3, "group": "Latest 7-day mean"},
+    {"time": "11/30", "value": 1066.7, "group": "Prior 7-day mean"}
   ],
-  "axisYTitle": "活跃人数（人）",
+  "axisYTitle": "Active users",
   "annotations": [
-    {"type": "rangeX", "range": ["11/16", "11/30"], "label": "持续上升 · 15 天"},
-    {"type": "point", "data": {"time": "11/19", "group": "最近 7 日均值"}, "label": "达到持续标准"}
+    {"type": "rangeX", "range": ["11/16", "11/30"], "label": "Sustained rise · 15 days"},
+    {"type": "point", "data": {"time": "11/19", "group": "Latest 7-day mean"}, "label": "Persistence threshold met"}
   ],
   "style": {"palette": ["#A7B3C5", "#225BA7", "#84652F"]}
 }
 ```
-`day → time`，绘制日值、`recent_mean`、`prior_mean`，用浅色保留日值，强调近期均值。原生 JSON 省略需要 JavaScript 回调的系列虚线。以 `run_id`、`run_start` 和观测日期用 `rangeX` 标观察到的区间，近期均值上标首个有支持的 `sustained_flag`。已在展示边界达标要说明。缺期按系列断开，表保留未知均值与有效日值，图注交代窗及支持标准。
+Map `day` to `time`. Plot daily values, `recent_mean`, and `prior_mean`. Use a light color for the raw series and emphasize the recent mean. In plain JSON, omit series-specific dash styles that require JavaScript callbacks. Use `run_id`, `run_start`, and observation dates to mark observed runs with `rangeX`. Mark the first supported `sustained_flag` on the recent mean and note if the threshold was already met at the display boundary. Break each series at gaps. Preserve unknown means and valid daily values in the table. State window lengths and support criteria in the caption.

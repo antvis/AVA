@@ -1,26 +1,26 @@
-# 群体 Lift 分析
+# Segment lift analysis
 
-用同一比较范围给出率差和相对倍数，帮助理解一个群体相对参照高多少。
+Compare a segment with a reference population using both the absolute rate difference and the rate ratio (lift) over the same scope.
 
-## 适用场景
+## When to use
 
-明确参照后比较群体表现。
+Compare segment performance against an explicit reference.
 
-## 数据要求
+## Data requirements
 
-`segment_outcomes(entity_id VARCHAR, segment VARCHAR, success BOOLEAN)` 每个独立合格实体一行，结果非空且互斥、完整地归组。模板用互斥补集为参照，另给总体背景。两侧有正的最小支持量。
+Use `segment_outcomes(entity_id VARCHAR, segment VARCHAR, success BOOLEAN)` with one row per independent eligible entity, non-null outcomes, and exhaustive, mutually exclusive segment assignments. The reference is the complement of the segment. The overall rate provides context. Specify a positive minimum sample size for each side.
 
-## 分析逻辑
+## Method
 
-分别算群体和补集成功率，求百分点差与比值。参照率为零时比值未定义，仍可报告率差。
+Calculate success rates for the segment and its complement. Subtract the reference rate from the segment rate and express the difference in percentage points. Divide the segment rate by the reference rate to obtain lift. If the reference rate is zero, report the difference and leave lift undefined.
 
-## 限制
+## Limitations
 
-小参照率会夸大倍数，人群和结果流行率随时期改变。
+Small reference rates can inflate lift. Population composition and outcome prevalence may change over time.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设置最小分母。
+Set the minimum denominator in the DuckDB template.
 ```sql
 WITH segment_outcomes AS (
   SELECT {{entity_id}} AS entity_id, {{segment}} AS segment, CAST({{success}} AS BOOLEAN) AS success
@@ -50,38 +50,38 @@ FROM rates r CROSS JOIN params p
 ORDER BY sufficient_screening_support DESC, ABS(rate_difference) DESC NULLS LAST, segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-高倍数与小绝对差并存时，同时核查基准率、分母和实际影响人数。两侧支持未达标时，标出样本量，仅呈现描述性差异，避免从筛选结果直接推断增益。
+When a large ratio accompanies a small absolute difference, inspect the reference rate, denominators, and the number of people affected. If either sample falls below the minimum, show both sample sizes and restrict conclusions to descriptive differences. Screening alone cannot establish an intervention effect.
 
-核对合计与 0–1 范围。写明参照；用总体时说明它包含该群体。相对倍数大时检查绝对差和基数。
+Reconcile totals and verify that rates are in [0, 1]. Name the reference population. If using the overall rate, explain that it includes the segment. Check the absolute difference and baseline when lift is large.
 
-## 后续分析
+## Further analysis
 
-用[群体稳定性](segment-stability.md)和[辛普森悖论检查](../association/simpsons-paradox.md)进一步验证。
+Check [segment stability](segment-stability.md) and test for [Simpson’s paradox](../association/simpsons-paradox.md).
 
-## 报告映射
+## Report mapping
 
-默认图以其余合格对象为对照。任一侧样本不足时，图前列出相关群体和两侧样本量，底表保留全部群体及达标状态。
+The default chart uses all other eligible entities as the reference. If either sample is too small, list the affected segments and both sample sizes before the chart. Retain every segment and its support flag in the underlying table.
 
 ```ava-view
-{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"群体","difference_percentage_points":"相对对照组的差距（个百分点）","group_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）","overall_rate":"总体成功率（%）","rate_difference":"群体与对照组率差（个百分点）","group_n":"群体样本量","reference_n":"对照样本量","sufficient_screening_support":"样本量达标","lift":"相对倍数"},"scale100":["group_rate","reference_rate","overall_rate","rate_difference"],"evidenceColumns":["group_n","reference_n","sufficient_screening_support","group_rate","reference_rate","lift"],"caption":"相对对照的率差","companions":[{"caption":"各群体的样本量","type":"column","x":"segment","y":"group_n"}]}
+{"type":"bar","x":"segment","y":"difference_percentage_points","labels":{"segment":"Segment","difference_percentage_points":"Rate gap vs. reference (pp)","group_rate":"Segment success rate (%)","reference_rate":"Reference success rate (%)","overall_rate":"Overall success rate (%)","rate_difference":"Segment minus reference rate (pp)","group_n":"Segment sample size","reference_n":"Reference sample size","sufficient_screening_support":"Meets sample size threshold","lift":"Lift (×)"},"scale100":["group_rate","reference_rate","overall_rate","rate_difference"],"evidenceColumns":["group_n","reference_n","sufficient_screening_support","group_rate","reference_rate","lift"],"caption":"Rate gap vs. reference","companions":[{"caption":"Sample size by segment","type":"column","x":"segment","y":"group_n"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "bar",
   "data": [
-    {"category": "高频会员 · 1.57×", "value": 26.2, "group": "高于其余会员"},
-    {"category": "沉睡会员 · 0.55×", "value": -24.2, "group": "低于其余会员"},
-    {"category": "轻度会员 · 0.82×", "value": -9.6, "group": "低于其余会员"},
-    {"category": "常规会员 · 1.20×", "value": 9.5, "group": "高于其余会员"},
-    {"category": "新注册 · 0.91×", "value": -4.5, "group": "低于其余会员"}
+    {"category": "Frequent members · 1.57×", "value": 26.2, "group": "Above other members"},
+    {"category": "Dormant members · 0.55×", "value": -24.2, "group": "Below other members"},
+    {"category": "Occasional members · 0.82×", "value": -9.6, "group": "Below other members"},
+    {"category": "Regular members · 1.20×", "value": 9.5, "group": "Above other members"},
+    {"category": "New members · 0.91×", "value": -4.5, "group": "Below other members"}
   ],
-  "axisYTitle": "续订率差（百分点）",
+  "axisYTitle": "Renewal rate gap (pp)",
   "style": {"palette": ["#225ba7", "#b82b70"]}
 }
 ```
-带符号条形画 `difference_percentage_points`，按其方向着色。参照率为正时另附 `lift`。证据保留两侧率与分母，倍数未定义时直接省略。
+Plot `difference_percentage_points` as signed bars colored by direction. Include `lift` only when the reference rate is positive. Keep both rates and denominators in the evidence table and omit undefined ratios.

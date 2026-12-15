@@ -51,7 +51,11 @@ function* flatTables(html) {
 function ratioColumns(headers) {
   const labels = headers.map((cell) => cell.text.trim().toLowerCase());
   const indices = [];
-  for (const pattern of [/^(分子|numerator)$/, /^(分母|denominator)$/, /^(占比|比例|百分比|percentage)$/]) {
+  for (const pattern of [
+    /^(分子|numerator)$/,
+    /^(分母|denominator)$/,
+    /^(占比|比例|百分比|percentage|share|proportion)$/,
+  ]) {
     const matches = (label) => pattern.test(label);
     const index = labels.findIndex(matches);
     if (index < 0 || labels.filter(matches).length !== 1) return null;
@@ -70,7 +74,7 @@ function ratioIssue(cells, [n, d, p]) {
   const digits = percent[2]?.length ?? 0;
   if (Math.abs(expected - Number(percent[1])) <= 0.5 * 10 ** -digits + 1e-10) return;
   const value = expected.toFixed(digits);
-  return `显示 ${percent[0]}，按 ${numerator} ÷ ${denominator} 计算约为 ${value}%，请核对比例和口径。`;
+  return `shows ${percent[0]}, but ${numerator} ÷ ${denominator} gives approximately ${value}%. Check the percentage and definitions.`;
 }
 
 export function checkTables(staticBody) {
@@ -84,23 +88,25 @@ export function checkTables(staticBody) {
     let review;
     for (const [index, { section, cells }] of rows.entries()) {
       if (!index || section === 'tfoot' || cells.every((cell) => cell.header)) continue;
-      const where = `第 ${number} 张表第 ${index + 1} 行`;
+      const where = `Table ${number}, row ${index + 1}`;
       if (cells.length !== width) {
         const fix =
           cells.length === width + 1 && cells[0].header
-            ? '行标题也占一列，请检查表头首列是否需要补列名或空单元格。'
-            : '请逐列核对表头和数据单元格。';
+            ? 'A row header occupies a column. Check whether the first header cell needs a label or a blank placeholder.'
+            : 'Check the alignment of each header with its data cells.';
         issues.push({
           code: 'table-columns',
           severity: 'error',
-          message: `${where}有 ${cells.length} 列，表头有 ${width} 列。${fix}`,
+          message: `${where} has ${cells.length} column${
+            cells.length === 1 ? '' : 's'
+          }. The header has ${width}. ${fix}`,
         });
         review = null;
         break;
       }
       if (ratio && !review) {
         const problem = ratioIssue(cells, ratio);
-        if (problem) review = { code: 'table-percentage', severity: 'review', message: where + problem };
+        if (problem) review = { code: 'table-percentage', severity: 'review', message: where + ' ' + problem };
       }
     }
     if (review) issues.push(review);

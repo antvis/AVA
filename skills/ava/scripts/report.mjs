@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { displayNumber, sum, requireValue as check } from './analyze.mjs';
-import { measureLabel, sharedValue, supportNotice } from './facts.mjs';
+import { isPercentagePoint, measureLabel, sharedValue, supportNotice } from './facts.mjs';
 import { chartContext } from './method.mjs';
 import { summaryChart } from './summary-views.mjs';
 import { intervalChart, intervalCSS } from './interval.mjs';
@@ -40,21 +40,21 @@ function numeric(value, decimals = 2) {
   return displayNumber(value, decimals, true);
 }
 
-function table(headings, records, decimals = 2, highlight, vertical = false) {
+function table(headings, records, decimals = 2, highlight, vertical = false, zh = false) {
   check(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid precision.');
   const format = (value) =>
     value === null
       ? '—'
       : typeof value === 'boolean'
       ? value
-        ? '是'
-        : '否'
+        ? 'Yes'
+        : 'No'
       : typeof value === 'number'
       ? numeric(value, decimals)
       : escape(value);
   if (vertical) {
     records = headings.map((label, i) => [label, records[0][i]]);
-    headings = ['项目', '结果'];
+    headings = zh ? ['指标', '结果'] : ['Measure', 'Result'];
   }
   return (
     (vertical ? '<div class="fields">' : '<div class="scroll" tabindex="0">') +
@@ -214,12 +214,12 @@ function calendarRows(rows, x, calendar) {
       : unit === 'month'
       ? String(Math.floor(first / 12)).padStart(4, '0') + '-' + String((first % 12) + 1).padStart(2, '0')
       : new Date(first * 86400000).toISOString().slice(0, 10);
-  const basis = { day: '日', week: '周', month: '月', year: '年' }[unit];
-  const gap = missing === 1 ? label + ' 没有记录' : '共有 ' + missing + ' 期没有记录，最早为 ' + label;
-  return { ordered, gap: '按' + basis + '统计，' + gap };
+  const gap =
+    missing === 1 ? `Missing ${unit} starting ${label}` : `Missing ${missing} ${unit}s, starting with ${label}`;
+  return { ordered, gap };
 }
 
-async function visual(request, projection, charts, palette, validate, review, after) {
+async function visual(request, projection, charts, palette, validate, review, after, zh) {
   let { data: rows, labels, visual: defaults } = projection;
   const spec = request.type && defaults.type !== request.type ? { ...request } : { ...defaults, ...request };
   if (spec.type === 'waterfall' && defaults.type === 'waterfall') {
@@ -295,11 +295,14 @@ async function visual(request, projection, charts, palette, validate, review, af
       }
     } else {
       const omitted = defaults.evidenceColumns.map((k) => name(k));
-      review.push({ source: spec.source, reason: '自选视图，请另行核对' + omitted.join('、') + '。' });
+      review.push({
+        source: spec.source,
+        reason: 'Custom view. Verify omitted fields separately — ' + omitted.join(', ') + '.',
+      });
     }
   }
   if (projection.notice) notice += '<p>' + escape(projection.notice) + '</p>';
-  const warning = after && supportNotice(rows, spec.select?.by ?? defaults.x);
+  const warning = after && supportNotice(rows, spec.select?.by ?? defaults.x, zh);
   if (warning) {
     notice += '<p>' + escape(warning) + '</p>';
     review.push({ source: spec.source, reason: warning });
@@ -314,7 +317,10 @@ async function visual(request, projection, charts, palette, validate, review, af
     check(type === 'table' && ['fields', 'rows'].includes(request.layout), 'Choose fields or rows for a table layout.');
   if (spec.fallbackColumns && rows.some((r) => cell(r, x ?? spec.start) === null || cell(r, y ?? spec.end) === null)) {
     check(!spec.mark, 'Cannot anchor a mark on an incomplete projection.');
-    const reason = type === 'waterfall' ? '存在未配对项，只能解释可配对部分' : '坐标缺失，核实各区间样本量';
+    const reason =
+      type === 'waterfall'
+        ? 'Only matched observations support interpretation'
+        : 'Missing coordinates. Check sample sizes per interval';
     review.push({ source: spec.source, type, display: 'table', reason });
     return notice + supportingTable(spec.fallbackColumns);
   }
@@ -345,7 +351,8 @@ async function visual(request, projection, charts, palette, validate, review, af
         rows.map((r) => keys.map((k) => cell(r, k))),
         decimals,
         undefined,
-        vertical
+        vertical,
+        zh
       )
     );
   }
@@ -357,7 +364,7 @@ async function visual(request, projection, charts, palette, validate, review, af
         const u = unitOf(name(k));
         if (u && units[0])
           check(
-            units[0] === '%' ? ['百分点', '个百分点'].includes(u) : u === units[0],
+            units[0] === '%' ? isPercentagePoint(u) : u === units[0],
             'Waterfall contribution unit conflicts with endpoints.'
           );
       }
@@ -365,7 +372,12 @@ async function visual(request, projection, charts, palette, validate, review, af
       if (units[0]) {
         check(!spec.unit || spec.unit === units[0], 'Waterfall unit conflicts with endpoints.');
         spec.unit = units[0];
-      } else review.push({ fields: [spec.start, spec.end], unit: spec.unit, reason: '复核瀑布图贡献与端点的单位。' });
+      } else
+        review.push({
+          fields: [spec.start, spec.end],
+          unit: spec.unit,
+          reason: 'Verify units for waterfall contributions and endpoints.',
+        });
     }
     const { data, final } = waterfall(spec, rows, name);
     // Short axis labels come only from method metadata. Keep full units in the fallback.
@@ -376,10 +388,10 @@ async function visual(request, projection, charts, palette, validate, review, af
         }))
       : data;
     check(new Set(axisData.map((r) => r.category)).size === data.length, 'Duplicate axis labels.');
-    const unit = spec.unit || '变化量';
+    const unit = spec.unit || 'Change';
     const fallback =
       table(
-        ['项目', unit],
+        [zh ? '项目' : 'Item', unit],
         data.map((d) => [d.category, d.isTotal ? final : d.value]),
         decimals
       ) + (evidenceColumns.length ? supportingTable(evidenceColumns) : '');
@@ -417,7 +429,9 @@ async function visual(request, projection, charts, palette, validate, review, af
         source: spec.source,
         type,
         display: 'table',
-        reason: tiny ? '过小的扇区会被标为零' : '不足以保持跨图同色',
+        reason: tiny
+          ? 'Small slices would be labeled zero'
+          : 'Too few colors to keep categories consistent across charts',
       });
       return notice + fallback;
     }
@@ -462,10 +476,10 @@ async function visual(request, projection, charts, palette, validate, review, af
     if (unit) {
       check(spec.unit === undefined || spec.unit === unit, 'Series unit conflicts with labels.');
       spec.unit = unit;
-    } else review.push({ fields: spec.series, unit: spec.unit, reason: '核实各系列的共同单位。' });
+    } else review.push({ fields: spec.series, unit: spec.unit, reason: 'Verify that all series share the same unit.' });
     rows = rows.flatMap((r) => spec.series.map((k, i) => ({ [x]: cell(r, x), [y]: cell(r, k), _series: groups[i] })));
     spec.group = '_series';
-    spec.unit = spec.unit ?? '指标值';
+    spec.unit = spec.unit ?? (zh ? '指标值' : 'Value');
   }
   const group = spec.group;
   const xTitle = name(x, spec.xTitle),
@@ -572,7 +586,7 @@ async function visual(request, projection, charts, palette, validate, review, af
     ? [...new Set([x, ...spec.series, ...evidenceColumns])]
     : [...new Set([spec.name, x, group, y, ...evidenceColumns].filter(Boolean))];
   const headers = keys.map((k) =>
-    k === x ? xTitle : k === y && !wideRows ? unit : k === '_series' ? '系列' : name(k)
+    k === x ? xTitle : k === y && !wideRows ? unit : k === '_series' ? (zh ? '系列' : 'Series') : name(k)
   );
   const thresholdText = reference ? '<p>' + escape(reference.label) + '</p>' : '';
   const fallback =
@@ -607,13 +621,13 @@ async function visual(request, projection, charts, palette, validate, review, af
   }
   const asTable = (reason, output = fallback) => {
     review.push({ source: spec.source, type, display: 'table', reason });
-    if (spec.calendar) notice += '<p>' + escape(reason) + '。下表保留已有观测。</p>';
+    if (spec.calendar) notice += '<p>' + escape(reason) + '. Available observations appear in the table below.</p>';
     return notice + output;
   };
   if (calendarGap) return asTable(calendarGap);
   if (missing && spec.calendar) {
     const absent = data.find((r) => r.value === null);
-    return asTable((absent.time ?? absent.category) + ' 存在缺测值');
+    return asTable('Missing values for ' + (absent.time ?? absent.category));
   }
   // Stacked segments share one bar. A calendar axis can thin ticks without
   // losing periods. Allow about two pixels per column at phone widths.
@@ -622,11 +636,11 @@ async function visual(request, projection, charts, palette, validate, review, af
   const tooDense = bars && (group && !spec.stack ? groupLabelsDense : barCount > maxBars);
   if (bars && group && (tooDense || series.size > colors.length))
     return asTable(
-      '分组过密',
+      'Too many groups for a legible chart',
       evidenceColumns.length ? fallback : thresholdText + matrix(data, { xTitle, unit, decimals }, marked)
     );
   if (missing || tooDense || series.size > colors.length)
-    return asTable(missing ? '有缺测值，避免错误连线' : '类别或系列过多');
+    return asTable(missing ? 'Missing data would create misleading connections' : 'Too many categories or series');
   if ((line || spec.calendar) && group) {
     const ticks = new Map();
     for (const { time, category } of data) {
@@ -635,7 +649,9 @@ async function visual(request, projection, charts, palette, validate, review, af
     }
     for (const [time, count] of ticks) {
       if (count !== series.size)
-        return asTable(spec.calendar ? time + ' 有 ' + (series.size - count) + ' 个系列缺少记录' : '时间网格不完整');
+        return asTable(
+          spec.calendar ? `Missing observations for ${series.size - count} series at ${time}` : 'Incomplete time grid'
+        );
     }
   }
   // Do not recycle a color for a different group when a later panel has a new mix.
@@ -644,7 +660,7 @@ async function visual(request, projection, charts, palette, validate, review, af
   const { groups, measures } = palette;
   if (!group && !measures.has(unit)) measures.set(unit, colors[measures.size % colors.length]);
   const shades = group ? swatches(series, groups) : [measures.get(unit)];
-  if (!shades) return asTable('不足以保持跨图同色');
+  if (!shades) return asTable('Too few colors to keep categories consistent across charts');
   const style = { palette: shades };
   if (bars) {
     style.startAtZero = true;
@@ -683,10 +699,10 @@ async function visual(request, projection, charts, palette, validate, review, af
 
 // Enrich only a complete default projection. An explicit chart, selection or
 // column list must never pull other rows or measures into the delivered HTML.
-async function visualSet(request, projected, charts, palette, validate, review, after) {
+async function visualSet(request, projected, charts, palette, validate, review, after, zh) {
   const { visual: defaults } = projected;
   const start = charts.length;
-  const main = await visual(request, projected, charts, palette, validate, review, after);
+  const main = await visual(request, projected, charts, palette, validate, review, after, zh);
   // Neither the marked key nor the calendar necessarily applies to a companion.
   const comparisonRequest = { ...request };
   delete comparisonRequest.mark;
@@ -703,7 +719,7 @@ async function visualSet(request, projected, charts, palette, validate, review, 
     const { caption, projection, fallback } = comparison;
     const count = charts.length;
     const notes = fallback ? [{ source: request.source, ...fallback }] : [];
-    const output = await visual(comparisonRequest, projection, charts, palette, validate, notes);
+    const output = await visual(comparisonRequest, projection, charts, palette, validate, notes, undefined, zh);
     for (const note of notes) review.push({ ...note, comparison: caption });
     // A plotted main view hides its fallback on success. Keep comparison matrices
     // visible in that case, but do not repeat a table that is already on the page.
@@ -774,7 +790,7 @@ export function mount(configs, doc = document, lib = window.GPTVis) {
 
 export async function renderResolvedReport(
   spec,
-  { claims, claimRows, emphasis, project, audited },
+  { claims, claimRows, emphasis, project, audited, zh },
   { runtime, review = [], validate = (chart) => runAVA(['viz', '--spec', '-'], JSON.stringify(chart)), onPreflight }
 ) {
   // Identify the installed guide before rendering. Only the runner can verify
@@ -813,7 +829,7 @@ export async function renderResolvedReport(
   const paragraph = (text, at) => {
     if (!Array.isArray(text)) return prose(text, at + '.text');
     check(text.length, 'Empty paragraph at ' + at);
-    return text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']', true)).join('');
+    return text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']', true)).join(' ');
   };
   const title = prose(spec.title, 'title');
   const subtitle = spec.subtitle ? prose(spec.subtitle, 'subtitle') : '';
@@ -848,7 +864,11 @@ export async function renderResolvedReport(
     .join('');
   const body = [
     '<header><h1>' + title + '</h1>',
-    structured ? '' : '<p>草稿 · 仅核对引用值，文字判断尚未完整核验。</p>',
+    structured
+      ? ''
+      : zh
+      ? '<p>草稿 · 仅核对了引用的数值，文字解读尚待复核。</p>'
+      : '<p>Draft · Quoted values have been checked. The interpretation still needs review.</p>',
     wrap('p', subtitle),
     indicators && '<div class="highlights">' + indicators + '</div>',
     wrap('ul', summary),
@@ -900,10 +920,10 @@ export async function renderResolvedReport(
     check(colorScope === undefined || label(colorScope), 'Expected a nonempty color scope.');
     if (!palettes.has(key)) palettes.set(key, { groups: new Map(), measures: new Map() });
     const after = [];
-    const display = await visualSet(v, projected, charts, palettes.get(key), validate, review, after);
+    const display = await visualSet(v, projected, charts, palettes.get(key), validate, review, after, zh);
     const heading = figureTitle === undefined ? '' : prose(figureTitle, at + '.title');
     const description = prose(v.caption, at + '.caption');
-    const prefix = version && !(bound && description && structured) ? '【' + escape(version) + '】' : '';
+    const prefix = version && !(bound && description && structured) ? '[' + escape(version) + '] ' : '';
     const caption = wrap('strong', heading) + prefix + description;
     return '<figure>' + wrap('figcaption', caption) + display + after.join('') + '</figure>';
   };
@@ -951,9 +971,14 @@ export async function renderResolvedReport(
   check(used.size === Object.keys(claims).length, 'Remove unused claims or show them in the report.');
   const scopes = [...audited.entries()].map(([source, { by, count, unit }]) => {
     const name = spec.sources?.[source]?.labels?.[by] ?? by;
-    return (unit === '条序列' ? '' : '按' + escape(name) + '核对 ') + count + ' ' + unit;
+    if (zh) return unit === 'series' ? count + ' 条序列' : '按' + escape(name) + '核对 ' + count + ' 个对象';
+    return count + ' ' + unit + (unit === 'series' ? '' : ' checked by ' + escape(name));
   });
-  const coverage = scopes.length ? '比较范围 · ' + scopes.join('，') : '';
+  const coverage = scopes.length
+    ? zh
+      ? '比较范围 · ' + scopes.join('，')
+      : 'Comparison scope · ' + scopes.join(', ')
+    : '';
   body.push(wrap('footer', sourceNote + wrap('p', coverage)));
   const content = body.join('');
   const fieldStyle = content.includes('<div class="fields">')
@@ -961,7 +986,7 @@ export async function renderResolvedReport(
     : '';
   const html =
     '<!doctype html><html lang="' +
-    escape(spec.lang ?? 'zh-CN') +
+    escape(spec.lang ?? 'en') +
     '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     title +
@@ -982,7 +1007,7 @@ export async function renderResolvedReport(
 }
 
 export async function renderReport(spec, evidence, options = {}) {
-  return renderResolvedReport(spec, await resolveEvidence(evidence, spec.claims, spec.sources), options);
+  return renderResolvedReport(spec, await resolveEvidence(evidence, spec.claims, spec.sources, spec.lang), options);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

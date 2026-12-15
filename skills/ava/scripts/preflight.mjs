@@ -59,11 +59,13 @@ export function inspectHTML(blocks, claims = {}) {
         })
     );
   const reportText = asText(staticBody);
-  for (const [claim, shown, unit, raw] of reportText.matchAll(
-    /([+−-]?\d[\d,]*(?:\.\d+)?)\s*([万亿])\s*(?:人|户|件|元)?\s*[（(]\s*([+−-]?\d[\d,]*(?:\.\d+)?)\s*(?:人|户|件|元)?\s*[）)]/g
+  for (const [claim, shown, unit, label, raw, rawLabel] of reportText.matchAll(
+    /([+−-]?\d[\d,]*(?:\.\d+)?)\s*([万亿]|thousand|million|billion|trillion)\s*(人|户|件|元|people|households|items|orders|cases|units|dollars)?\s*[（(]\s*([+−-]?\d[\d,]*(?:\.\d+)?)\s*(人|户|件|元|people|households|items|orders|cases|units|dollars)?\s*[）)]/gi
   )) {
+    if (label && rawLabel && label.toLowerCase() !== rawLabel.toLowerCase()) continue;
     const number = (value) => Number(value.replaceAll(',', '').replace('−', '-'));
-    const expected = number(raw) / (unit === '亿' ? 1e8 : 1e4);
+    const expected =
+      number(raw) / { 万: 1e4, 亿: 1e8, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[unit.toLowerCase()];
     const rounding = 0.501 * 10 ** -(shown.split('.')[1]?.length ?? 0);
     if (Math.abs(number(shown) - expected) > rounding)
       error('unit-conversion', `Inconsistent unit conversion in report HTML: ${claim}.`);
@@ -75,9 +77,13 @@ export function inspectHTML(blocks, claims = {}) {
       'missing-claim',
       'Evidence claims missing or changed in report HTML: ' + missing.map(([id]) => id).join(', ')
     );
-  if (!blocks.trim()) error('empty-report', '报告为空，请先生成报告。');
+  if (!blocks.trim()) error('empty-report', 'The report is empty. Generate it before verification.');
   else if (!reportText)
-    issues.push({ code: 'no-static-text', severity: 'review', message: '未找到静态正文，请检查实际渲染结果。' });
+    issues.push({
+      code: 'no-static-text',
+      severity: 'review',
+      message: 'No static body text found. Check the rendered output.',
+    });
   issues.push(...checkTables(staticBody));
 
   // Keep arithmetic within a single statement. Never combine cells or use
@@ -96,55 +102,62 @@ export function inspectHTML(blocks, claims = {}) {
         d = Number(b.replaceAll(',', ''));
       if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) continue;
       ratios++;
-      if (!d) error('zero-denominator', expr + ' 的分母为零，无法计算百分比。');
+      if (!d) error('zero-denominator', expr + ' has a zero denominator. The percentage is undefined.');
       else {
         const expected = (n / d) * 100;
         if (Math.abs(Number(shown) - expected) > 0.5 * 10 ** -fraction.length + 1e-10)
-          error('percentage', expr + ' 不成立，按分子和分母复算约为 ' + expected.toFixed(fraction.length) + '%。');
+          error(
+            'percentage',
+            expr +
+              ' is inconsistent with the counts. The calculated percentage is approximately ' +
+              expected.toFixed(fraction.length) +
+              '%.'
+          );
       }
     }
     // A list of components may not be exhaustive. Flag rather than block.
-    for (const [, whole, unit, body, pct] of line.matchAll(
-      /[（(]([\d,]{1,20})\s*(人|户|件|笔|起|份|个)[）)]\s*中[，, ]?([^。；;]{1,120}?)合计(?:占比?|约为|为)?\s*约?\s*(\d{1,3}(?:\.\d+)?)\s*[%％]/g
-    )) {
-      const numbers = [...body.matchAll(/(?<![\d.,−+-])(\d[\d,]*)\s*(人|户|件|笔|起|份|个)/g)].filter(
-        (m) => m[2] === unit
-      );
-      const total = Number(whole.replaceAll(',', ''));
-      const sum = numbers.reduce((v, m) => v + Number(m[1].replaceAll(',', '')), 0);
-      if (numbers.length < 2 || !(total > 0) || !Number.isSafeInteger(total) || !Number.isSafeInteger(sum)) continue;
-      const expected = (sum / total) * 100;
-      if (Math.abs(expected - Number(pct)) > 0.5 * 10 ** -(pct.split('.')[1]?.length ?? 0) + 1e-10)
-        issues.push({
-          code: 'component-share',
-          severity: 'review',
-          message:
-            '若所列分项正好构成分子，' +
-            sum +
-            ' ÷ ' +
-            total +
-            ' 约为 ' +
-            expected.toFixed(2) +
-            '%，与文中 ' +
-            pct +
-            '% 不同。请核对范围和分母。',
-        });
-    }
+    const components = [
+      /[（(]([\d,]{1,20})\s*(人|户|件|笔|起|份|个)[）)]\s*中[，, ]?([^。；;]{1,120}?)合计(?:占比?|约为|为)?\s*约?\s*(\d{1,3}(?:\.\d+)?)\s*[%％]/g,
+      /\b(?:of|among)\s+([\d,]{1,20})\s+(people|households|items|orders|cases|units)\b,?\s*([^.;]{1,120}?)\s+(?:together|combined)\s+(?:account(?:ed)? for|represent(?:ed)?)\s+(?:about\s+)?(\d{1,3}(?:\.\d+)?)\s*%/gi,
+    ];
+    for (const pattern of components)
+      for (const [, whole, unit, body, pct] of line.matchAll(pattern)) {
+        const numbers = [
+          ...body.matchAll(
+            /(?<![\d.,−+-])(\d[\d,]*)\s*(人|户|件|笔|起|份|个|people\b|households\b|items\b|orders\b|cases\b|units\b)/gi
+          ),
+        ].filter((m) => m[2].toLowerCase() === unit.toLowerCase());
+        const total = Number(whole.replaceAll(',', ''));
+        const sum = numbers.reduce((v, m) => v + Number(m[1].replaceAll(',', '')), 0);
+        if (numbers.length < 2 || !(total > 0) || !Number.isSafeInteger(total) || !Number.isSafeInteger(sum)) continue;
+        const expected = (sum / total) * 100;
+        if (Math.abs(expected - Number(pct)) > 0.5 * 10 ** -(pct.split('.')[1]?.length ?? 0) + 1e-10)
+          issues.push({
+            code: 'component-share',
+            severity: 'review',
+            message: `If the listed components make up the numerator, ${sum} ÷ ${total} gives about ${expected.toFixed(
+              2
+            )}% rather than ${pct}%. Check scope and denominator.`,
+          });
+      }
   }
   // Strict cutoffs and firsts require evidence beyond rounded prose.
   for (const [, markup] of staticBody.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]\s*>/gi)) {
     const title = asText(markup);
     if (Object.values(claims).some((v) => normalizeClaim(v) === title)) continue;
-    const reason = /过半|一半以上|超过一半|不足一半/.test(title)
-      ? '用未舍入的分子、分母核对 50% 边界。'
-      : /首次|首度|成为.{0,12}第一/.test(title)
-      ? '核对完整时序和前一期，避免把末期排名当作首次发生时间。'
-      : '';
+    const reason =
+      /过半|一半以上|超过一半|不足一半|\b(?:over|under|more than|less than|at least|fewer than) half\b|\bmajority\b/i.test(
+        title
+      )
+        ? 'Check the 50% threshold using unrounded counts.'
+        : /首次|首度|成为.{0,12}第一|\bfirst(?: ever| time)?\b/i.test(title)
+        ? 'Inspect the full time series and preceding period to verify the first occurrence.'
+        : '';
     if (reason)
       issues.push({
         code: 'heading-evidence',
         severity: 'review',
-        message: '「' + title.slice(0, 100) + '」' + reason,
+        message: '“' + title.slice(0, 100) + '” — ' + reason,
       });
   }
   return {

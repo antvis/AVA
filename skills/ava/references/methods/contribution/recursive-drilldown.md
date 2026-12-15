@@ -1,28 +1,28 @@
-# 递归下钻分析
+# Recursive drill-down
 
-在已证实的重要分组内做条件贡献分析。固定父范围，用一个剩余维度划分互斥子组。
+Analyze conditional contributions within a verified, material segment. Hold the parent scope fixed and partition it into mutually exclusive children along one remaining dimension.
 
-## 适用场景
+## When to use
 
-把大范围的发现细化到可进一步调查或采取行动。
+Narrow an aggregate finding to a level where further investigation or action is feasible.
 
-## 数据要求
+## Data requirements
 
-- `metric_facts(event_date DATE, region VARCHAR, product VARCHAR, amount DOUBLE)`，两期完整可比，左闭右开，指标非空可加。
-- `region` 和 `selected_region` 绑定父维度及选中的父组，`product` 绑定待拆解的子维度。保留下钻链中全部父条件。
-- 验证覆盖及零活动语义后再给缺席子组填零；未知分类单列。对账前保留小组及下降组。
+- `metric_facts(event_date DATE, region VARCHAR, product VARCHAR, amount DOUBLE)` spans two complete, comparable periods with inclusive starts and exclusive ends. Require a non-null, additive metric.
+- Bind `region` and `selected_region` to the parent dimension and chosen parent group. Bind `product` to the child dimension. Retain all ancestor filters along the drill-down path.
+- Verify coverage and the meaning of zero activity before filling absent children with zeros. Keep unknown categories separate. Retain small and declining groups through reconciliation.
 
-## 分析逻辑
+## Method
 
-固定父条件，算该范围内各组差值并与独立的父组变化对账，再决定沿哪一条线深入。
+Fix the parent filters, calculate changes by child and reconcile their sum to an independent estimate of the parent’s change. Then select the next branch.
 
-## 限制
+## Limitations
 
-多个维度的路径可能交叠。解释对层级敏感时，用其他分区复核。
+Paths across dimensions may overlap. If the interpretation depends on the hierarchy, validate it with alternative partitions.
 
-## SQL 模板
+## SQL template
 
-DuckDB，`min_parent_net_for_share` 为原单位的正数量级阈值。
+DuckDB. Set `min_parent_net_for_share` to a positive materiality threshold in the original units.
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{product}} AS product,
@@ -73,41 +73,41 @@ SELECT (baseline_rows > 0 AND current_rows > 0 AND p.min_parent_net_for_share > 
 FROM changes c CROSS JOIN parent a CROSS JOIN params p
 ORDER BY ABS(c.delta) DESC, c.product NULLS LAST;
 ```
-后续每层把父条件（含空键）写入 `scoped`；差值在分组后另一个 CTE 计算，避免与连接输入的同名列冲突。
+At each subsequent level, include all parent filters in `scoped`, including those for null keys. Compute differences in a separate CTE after grouping to avoid naming collisions with joined columns.
 
-## 判读与复验
+## Interpretation and validation
 
-下钻后若子组对不上父组，先排查继承条件、未分组项和连接基数。
+If child totals fail to reconcile to the parent, check inherited filters, unclassified records and join cardinality.
 
-报告完整路径和贡献分母（父组或整体）。纳入空类与新进／消失类别。业务相关性和支持量决定下一层；当差额不影响决策、支持不足或已找到行动点时收束。记录数与独立人数及显著性分别判断。
+Report the full path and identify the contribution denominator as the parent or overall total. Include null categories and categories present in only one period. Choose the next level based on business relevance and sample support. Stop when the gap no longer affects the decision, support is inadequate or the action is clear. Distinguish record counts, independent entities and statistical significance.
 
-## 后续分析
+## Further analysis
 
-若同一产品在不同渠道方向相反，固定父条件进入[多维贡献](multidimensional-contribution.md)。若单个产品已主导变化，检查其量价[因素拆解](factor-decomposition.md)。
+If a product moves in opposite directions across channels, apply [multidimensional contribution analysis](multidimensional-contribution.md) under the same parent filters. If one product dominates, [decompose price and volume effects](factor-decomposition.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"bar","x":"product","y":"delta","labels":{"product":"子组","delta":"增减量","baseline_value":"基期值","current_value":"本期值","parent_net_share":"父组净变动占比（%）","parent_movement_share":"父组绝对变动占比（%）"},"changes":[["baseline_value","current_value"]],"scale100":["parent_net_share","parent_movement_share"],"evidenceColumns":["baseline_value","current_value","parent_movement_share","parent_net_share"],"caption":"各子组的增减量","companions":[{"caption":"两期规模对比","type":"column","x":"product","y":"baseline_value","legend":{"baseline_value":"基期","current_value":"本期"},"series":["baseline_value","current_value"]}]}
+{"type":"bar","x":"product","y":"delta","labels":{"product":"Subgroup","delta":"Change","baseline_value":"Baseline value","current_value":"Current value","parent_net_share":"Share of parent net change (%)","parent_movement_share":"Share of parent absolute movement (%)"},"changes":[["baseline_value","current_value"]],"scale100":["parent_net_share","parent_movement_share"],"evidenceColumns":["baseline_value","current_value","parent_movement_share","parent_net_share"],"caption":"Change by subgroup","companions":[{"caption":"Baseline and current values","type":"column","x":"product","y":"baseline_value","legend":{"baseline_value":"Baseline","current_value":"Current"},"series":["baseline_value","current_value"]}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "bar",
   "data": [
-    {"category": "地区 · 华东", "value": -18.48, "group": "下降"},
-    {"category": "地区 · 华北", "value": -7.38, "group": "下降"},
-    {"category": "地区 · 西部", "value": 10.91, "group": "上升"},
-    {"category": "地区 · 华南", "value": 11.07, "group": "上升"},
-    {"category": "华东 › 线上商城", "value": -14.81, "group": "下降"},
-    {"category": "华东 › 合作渠道", "value": -2.94, "group": "下降"},
-    {"category": "华东 › 直营门店", "value": -0.73, "group": "下降"}
+    {"category": "Region · East China", "value": -18.48, "group": "Decline"},
+    {"category": "Region · North China", "value": -7.38, "group": "Decline"},
+    {"category": "Region · West China", "value": 10.91, "group": "Increase"},
+    {"category": "Region · South China", "value": 11.07, "group": "Increase"},
+    {"category": "East China › Online store", "value": -14.81, "group": "Decline"},
+    {"category": "East China › Partners", "value": -2.94, "group": "Decline"},
+    {"category": "East China › Company stores", "value": -0.73, "group": "Decline"}
   ],
-  "axisYTitle": "销售额变动（万元）",
+  "axisYTitle": "Change in sales (CNY 10,000)",
   "style": {"palette": ["#b82b70", "#225ba7"]},
-  "annotations": [{"type": "highlight", "data": [{"category": "地区 · 华东"}, {"category": "华东 › 线上商城"}]}]
+  "annotations": [{"type": "highlight", "data": [{"category": "Region · East China"}, {"category": "East China › Online store"}]}]
 }
 ```
-用 `delta` 作带符号条形，类目加上维度或父路径，颜色区分正负，`highlight` 标已核实的分支。父与直系子代表不同层次的同一金额，分别读；保留余下分支和支持量。
+Plot `delta` as diverging bars. Include the dimension or parent path in category labels, encode sign by color and use `highlight` for a verified branch. The parent and its immediate children represent the same amount at different levels. Interpret them separately and retain the remaining branches and their sample sizes.

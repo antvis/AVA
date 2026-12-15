@@ -74,7 +74,7 @@ export function evaluate(data, index, template, assertions = []) {
           positions
             .slice(0, n)
             .map((i) => names[i])
-            .join('、')
+            .join(', ')
         );
         if (uses('n')) bind('n', n);
       } else {

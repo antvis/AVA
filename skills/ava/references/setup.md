@@ -1,50 +1,50 @@
-# 环境准备
+# Environment setup
 
-使用 Node.js ≥22.13 和 `@antv/ava` 的 CLI。仅当缺少兼容版本时安装，先检查 `node --version`、`ava --help` 及相应子命令帮助。
+Use Node.js ≥22.13 and the CLI from `@antv/ava`. Check `node --version`, `ava --help` and the relevant subcommand help first. Install only if no compatible version is available.
 
 ```sh
 npm install -g @antv/ava
 ```
 
-将兼容的 Node 的 `bin` 加入任务的 `PATH`，使 `node` 和 `ava` 运行在兼容环境。报告渲染需支持 `ava viz --spec -` 在不写文件时返回配置。
+Add the compatible Node.js `bin` directory to the task's `PATH` so both `node` and `ava` use it. Report rendering requires a version of `ava viz --spec -` that returns a configuration without writing a file.
 
-## PowerShell 7（Windows）
+## PowerShell 7 on Windows
 
 ```powershell
 ava source ".\sales.csv" > session.json
 $datasetId = (Get-Content -Raw session.json | ConvertFrom-Json).datasetId
 ava schema $datasetId > schema.json
-# 写查询前查看字段并确认业务口径。
+# Inspect the fields and confirm metric definitions before writing SQL.
 ava query $datasetId --dsl "@query.sql" > result.json
 ```
 
-## 会话
+## Sessions
 
-同一会话沿用相同用户和环境。从会话 JSON 取 `datasetId` 供后续调用。闲置 30 分钟或主动关闭后会话失效。仍有访问授权时重新接入、刷新字段并载入适用的已保存口径。诊断会话失联、客户端输入错误或执行异常后再重试。新版本安装或更新需符合当前环境授权。
+Use the same account and environment throughout a session. Read `datasetId` from the session JSON for subsequent calls. Sessions expire after 30 minutes of inactivity or on explicit disposal. If still authorized, reconnect, refresh the schema and reload applicable saved definitions. Distinguish session loss, client input errors and execution failures before retrying. Follow the environment's authorization rules for installations and upgrades.
 
-## 本地文件的进程内查询
+## In-process queries for local files
 
-受限环境不允许 CLI 建立本地会话时，若技能或任务目录可解析已安装的 `@antv/ava`，使用同一 AVA SDK 的 DuckDB 引擎。只用于已授权的单个本地 CSV、JSON、Parquet、Excel 或 SQLite 文件。每次重新打开源文件，确认数据版本未变。无须运行 dispose。
+If the CLI cannot create a local session, use the AVA SDK's DuckDB engine when `@antv/ava` resolves from the skill or task directory. This fallback supports one authorized local CSV, JSON, Parquet, Excel or SQLite file. Each invocation reopens the source. Verify the file version is unchanged. Disposal is automatic.
 
 ```sh
 node "$AVA_SKILL/scripts/local.mjs" sales.csv > schema.json
 node "$AVA_SKILL/scripts/local.mjs" sales.csv query.sql > result.json
-# 需要保留查询证据时给出第三个参数
+# Pass a third argument to retain query evidence.
 node "$AVA_SKILL/scripts/local.mjs" sales.csv query.sql evidence > recorded.json
 ```
 
-只读 SQL 的结果上限为 10000 行，仍需检查截断。对于远端数据库、会话语义和多表联查，使用原 CLI 路径。
+Read-only SQL returns up to 10,000 rows. Check for truncation. Use the CLI for remote databases, session semantics and multi-table joins.
 
-## 可选的模型调用
+## Optional model calls
 
-仅在环境已配置 `OPENAI_API_KEY`、数据允许发往相应服务且需要模型辅助时使用。前三个命令须在创建会话前完成配置。已能直接执行查询或绘图时跳过本节。
+Use model assistance only when needed, `OPENAI_API_KEY` is configured and the data may be sent to the service. For the first three commands, configure access before creating the session. Skip this section when you can query or chart directly.
 
-| 需要的能力 | 命令与返回 |
+| Goal | Command and result |
 | --- | --- |
-| 根据已有口径寻找备选问题 | `ava suggest "$id" --count 3` |
-| 先审后算 | `ava translate "$id" "问题"` 只返回 DSL。核对口径后再执行 |
-| 用自然语言直接分析 | `ava analyze "$id" "问题" --strategy direct`，多步探索可选 `loop` |
-| 由分析结果推荐图表 | `ava recommend --query "读图目的" --data @rows.json`，只传允许共享的行数组。返回配置可交给 `ava viz`，返回 null 时按[图型索引](visualization.md#问题与视觉表达)选图 |
-| 推荐并生成独立页面 | `ava visualize --query "读图目的" --data @rows.json --output chart.html` |
+| Suggest questions based on existing definitions | `ava suggest "$id" --count 3` |
+| Review before execution | `ava translate "$id" "question"` returns the DSL only. Check definitions before running it |
+| Analyze a natural-language question | `ava analyze "$id" "question" --strategy direct`. Use `loop` for multi-step exploration |
+| Recommend a chart | `ava recommend --query "analytical objective" --data @rows.json`. Share only authorized rows as an array. Pass the configuration to `ava viz`. For a null result, use the [chart selection guide](visualization.md#choosing-a-chart) |
+| Recommend and render a standalone page | `ava visualize --query "analytical objective" --data @rows.json --output chart.html` |
 
-推荐结果需核对字段、聚合和单位。正式报告仍用[查询证据](evidence.md)绑定事实。
+Verify the recommended fields, aggregations and units. Bind report claims to [query evidence](evidence.md).
