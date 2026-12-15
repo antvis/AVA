@@ -71,6 +71,10 @@ test('Lift shows both denominators and calls out a misleading 1/1 before the cha
           i=0 OR (i-1)%50<5 AS won FROM range(101) t(i)) src`
   );
   const { charts, review, table, note, figure } = await view({ mark: { x: 'A' } });
+  const unmarked = await view();
+  assert.equal(charts.length, 2);
+  assert.deepEqual(charts[0].data, unmarked.charts[0].data);
+  assert.deepEqual(charts[1], unmarked.charts[1]);
   assert.equal(charts[0].axisXTitle, '群体');
   assert.equal(charts[0].axisYTitle, '相对对照组的差距（个百分点）');
   assert.equal(charts[0].data.find((d) => d.category === 'A').value, 90);
@@ -107,7 +111,15 @@ test('Simpson reversal charts the observed overall gap once and keeps the strata
     ['Y', '10', '20', '30', '10', '90', '10', '90'],
   ]);
   assert.match(note, /标准化.*55%.*65%/);
+  // The aggregate is a valid anchor on the main chart only. Both comparisons
+  // still show the underlying strata, where the sign of the difference flips.
+  const marked = await render({ mark: { x: '总体' } });
+  assert.equal(marked.charts.length, 3);
+  assert.deepEqual(marked.charts[0].annotations[0].data, charts[0].data[0]);
+  assert.deepEqual(marked.charts[0].data, charts[0].data);
+  assert.deepEqual(marked.charts.slice(1), charts.slice(1));
   const single = await render({ select: { by: 'stratum', key: 'X' } });
+  assert.equal(single.charts.length, 1);
   assert.deepEqual(
     single.charts[0].data.map((d) => d.category),
     ['X']
@@ -154,6 +166,9 @@ test('multi-line evidence keeps one row per day, including the exact marked seri
   const render = await run(t, 'anomaly/dynamic-baseline');
   const { charts, table, figure } = await render({ mark: { x: '2026-01-15', group: '历史基准' } });
   assert.equal(charts[0].data.length, 8);
+  assert.deepEqual(charts[0].data, (await render()).charts[0].data);
+  assert.equal(charts[0].annotations[0].type, 'point');
+  assert.deepEqual(charts[0].annotations[0].data, { time: '2026-01-15', group: '历史基准' });
   assert.equal(table.length, 3);
   assert.deepEqual(table[1].slice(0, 3), ['2026-01-15', '20', '10']);
   assert.deepEqual(table[2].slice(-3), ['2', '是', 'constant_baseline_departure']);

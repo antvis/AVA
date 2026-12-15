@@ -125,10 +125,10 @@ ORDER BY scope, stratum NULLS LAST;
     ],
     "axisXTitle": "折扣率（%）",
     "axisYTitle": "销量（件/日）",
-    "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
-    "annotations": [{"type": "highlight", "data": {"region": "华东"}, "style": {"dimOpacity": 0}}],
+    "style": {"mark": {"point": {"fillOpacity": 0.85, "strokeOpacity": 0}}},
+    "annotations": [{"type": "highlight", "data": {"region": "华东"}, "style": {"dimOpacity": 0.3}}],
     "title": "华东的折扣率与销量呈正相关",
-    "subtitle": "16 个样本的 Pearson r 为 0.875"
+    "subtitle": "深色为本区 16 个样本，Pearson r 为 0.875"
   },
   {
     "type": "scatter",
@@ -184,10 +184,10 @@ ORDER BY scope, stratum NULLS LAST;
     ],
     "axisXTitle": "折扣率（%）",
     "axisYTitle": "销量（件/日）",
-    "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
-    "annotations": [{"type": "highlight", "data": {"region": "华南"}, "style": {"dimOpacity": 0}}],
+    "style": {"mark": {"point": {"fillOpacity": 0.85, "strokeOpacity": 0}}},
+    "annotations": [{"type": "highlight", "data": {"region": "华南"}, "style": {"dimOpacity": 0.3}}],
     "title": "华南的折扣率与销量呈正相关",
-    "subtitle": "16 个样本的 Pearson r 为 0.809"
+    "subtitle": "深色为本区 16 个样本，Pearson r 为 0.809"
   },
   {
     "type": "scatter",
@@ -243,10 +243,10 @@ ORDER BY scope, stratum NULLS LAST;
     ],
     "axisXTitle": "折扣率（%）",
     "axisYTitle": "销量（件/日）",
-    "style": {"mark": {"point": {"fillOpacity": 0.3, "strokeOpacity": 0}}},
-    "annotations": [{"type": "highlight", "data": {"region": "华北"}, "style": {"dimOpacity": 0}}],
+    "style": {"mark": {"point": {"fillOpacity": 0.85, "strokeOpacity": 0}}},
+    "annotations": [{"type": "highlight", "data": {"region": "华北"}, "style": {"dimOpacity": 0.3}}],
     "title": "华北的折扣率与销量呈正相关",
-    "subtitle": "16 个样本的 Pearson r 为 0.858"
+    "subtitle": "深色为本区 16 个样本，Pearson r 为 0.858"
   },
   {
     "title": "合并三个地区后，折扣率与销量呈负相关",
@@ -308,7 +308,7 @@ ORDER BY scope, stratum NULLS LAST;
   }
 ]
 ```
-同范围取完整散点和层键。各分面保留同一总体观测设定共同轴，通过 `highlight` 与 `dimOpacity: 0` 隔离各层。总体按真实层分组。点浅色无描边，各图轴单位和范围相同。系数与样本数来自全量查询，缺支持时省略系数。该配置展示观察点。
+各分面共用全部有效配对和相同刻度，`highlight` 突出当前层，其他层的点仍可见，便于检查横轴范围是否重叠。分层系数和样本量仅用当前层计算，总体图按真实层分组。系数与样本数来自查询，缺支持时省略系数。
 
 ## 分层散点视图
 

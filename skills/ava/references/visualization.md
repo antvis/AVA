@@ -2,6 +2,18 @@
 
 正式报告优先用[方法视图](reports.md#绑定方法结果)绑定真实结果。先想清楚读者需要比较什么，再选图型。独立绘图按方法的「图表表达」替换示例数据与标注。
 
+## 一张图保留哪些数据
+
+先按用户指定的范围、统计口径和入选条件确定谁和谁可比，再从中选出要强调的点。同一尺度下，尽量让读者在一张图里看出差距有多大、是否常见、有没有例外。重点加标注，其余数据弱化后仍要清晰可辨。
+
+| 标题强调 | 同图保留 |
+| --- | --- |
+| 一个峰值或转折 | 请求时段内的完整走势，包括前后的波动、回落和再次出现的峰值。有可比的目标或历史基线就一并画出 |
+| 某个对象领先或拖累总体 | 所有合格对象，按值排序，保留并列、接近项、零值和反向贡献。比较两期时给出各对象的两期值 |
+| 某组偏离或某点异常 | 同口径的其他组或完整点云，让读者看清正常分布、重叠范围与其他异常 |
+
+图太密时先减少文字标签、调整排序或改用矩阵。仍看不清时保留全貌，再用同尺度分面或局部图放大。确需截取时说明展示范围、总体规模、选择规则和遗漏的关键例外。尊重用户指定的筛选和披露限制，缺测留空。
+
 ## 一组图怎样配合
 
 主图展示最能回答问题的差异。若还要区分两种解释，补上能区分它们的对照。例如先看异常从哪天开始，再看哪些对象贡献了这段时间的损失。不同来源、不同范围或实际与假设之间要写明切换的原因。只比较同一件事的图合并，精确查数单独用表。
@@ -31,7 +43,7 @@ node -e 'const config=require("./config.json"); console.log(JSON.stringify({char
 ## 绘图要求
 
 - **选择渲染方式**。AVA 支持的 `chartType` 先用 `ava viz` 校验。HTML 报告优先用 GPT-Vis，多图共用一个运行时。仅 GPT-Vis 原生支持的图直接传 `type`。专用图型再选其他库。
-- **标注证据**。折线、面积、柱、条和散点按原始字段定位。多序列用时间或类目与组名联合定位。饼图和表格可用 `highlight`。双轴、直方、箱线、漏斗和桑基用原生标签或图注。筛选、排序后重新核对锚点，含糊时移到图外。
+- **标注证据**。折线、面积、柱、条和散点按原始字段定位。强调单点优先用带引线的 `point`，避免文字盖住观测值。多序列用时间或类目与组名联合定位。饼图和表格可用 `highlight`。双轴、直方、箱线、漏斗和桑基用原生标签或图注。筛选、排序后重新核对锚点，含糊时移到图外。
 - **保留对照**。柱条用零基线。折线缩放注明范围，缺测断线。降采样只影响显示，交代方法并保留关键峰谷。首次、极值与趋势从完整范围计算。密集比较可改矩阵。图表下方不放折叠控件，无法绘制时直接显示对应底表。
 
 ## 单图
@@ -39,7 +51,7 @@ node -e 'const config=require("./config.json"); console.log(JSON.stringify({char
 将配置保存为 `chart.json`。独立交付用 `config.title` 写判断，`config.subtitle` 解释参照或读法。省略 `--output` 只校验，写入时选新路径。
 
 ```json
-{"chartType":"line","config":{"theme":"light","style":{"palette":["#66C2A5"]},"title":"周二订单超过目标","subtitle":"横线标出每日目标，单位为单","axisYTitle":"订单量（单）","data":[{"time":"周一","value":8},{"time":"周二","value":12}],"annotations":[{"type":"thresholdY","threshold":10,"label":"目标 10 单"},{"type":"text","data":{"time":"周二","value":12},"label":"超过目标 2 单"}]}}
+{"chartType":"line","config":{"theme":"light","style":{"palette":["#66C2A5"]},"title":"周二订单超过日目标，周三又回落到目标以下","subtitle":"每日目标为 10 单，周末两天也都超过了目标","axisYTitle":"订单量（单）","data":[{"time":"周一","value":8},{"time":"周二","value":12},{"time":"周三","value":7},{"time":"周四","value":9},{"time":"周五","value":10},{"time":"周六","value":15},{"time":"周日","value":13}],"annotations":[{"type":"thresholdY","threshold":10,"label":"目标 10 单"},{"type":"point","pulse":false,"data":{"time":"周二","value":12},"label":"超过目标 2 单"}]}}
 ```
 
 ```sh
@@ -70,11 +82,11 @@ ava viz --spec @chart.json --output chart.html
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>各渠道每日订单量</title>
+<title>线上周二率先超出目标，门店周五才超过目标</title>
 <body style="margin:16px; background:#fff; color:#222; font:16px system-ui">
   <figure style="margin:0">
-    <figcaption id="chart-title">各渠道每日订单量</figcaption>
-    <p id="chart-note">周二线上渠道达到 12 单，超过 10 单目标。</p>
+    <figcaption id="chart-title">线上周二率先超出目标，门店周五才超过目标</figcaption>
+    <p id="chart-note">两个渠道每天的目标都是 10 单。线上周三回落，周五门店反而领先。</p>
     <div id="chart" style="height:240px" aria-labelledby="chart-title" aria-describedby="chart-note"></div>
   </figure>
 
@@ -88,11 +100,21 @@ ava viz --spec @chart.json --output chart.html
         { time: "周一", group: "线上", value: 8 },
         { time: "周一", group: "门店", value: 6 },
         { time: "周二", group: "线上", value: 12 },
-        { time: "周二", group: "门店", value: 9 }
+        { time: "周二", group: "门店", value: 9 },
+        { time: "周三", group: "线上", value: 7 },
+        { time: "周三", group: "门店", value: 8 },
+        { time: "周四", group: "线上", value: 9 },
+        { time: "周四", group: "门店", value: 10 },
+        { time: "周五", group: "线上", value: 10 },
+        { time: "周五", group: "门店", value: 12 },
+        { time: "周六", group: "线上", value: 15 },
+        { time: "周六", group: "门店", value: 13 },
+        { time: "周日", group: "线上", value: 13 },
+        { time: "周日", group: "门店", value: 11 }
       ],
       annotations: [
         { type: "thresholdY", threshold: 10, label: "目标 10 单" },
-        { type: "text", data: { time: "周二", group: "线上" }, label: "线上 12 单" }
+        { type: "point", pulse: false, data: { time: "周二", group: "线上" }, label: "线上 12 单" }
       ],
       style: {
         palette: ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494", "#B3B3B3"]
@@ -105,6 +127,6 @@ ava viz --spec @chart.json --output chart.html
 
 ## 让选择条件可读
 
-- 同一对象有不同标识时，按唯一键选行，图注引用同一记录。图上高亮最大差异时同时呈现分母与筛选资格。样本不足的对象可以展示原始值，避免把它画成优胜者。
+- 同一对象有不同标识时，按唯一键定位标注，图注引用同一记录。图上高亮最大差异时同时呈现分母与筛选资格。样本不足的对象可以展示原始值，避免把它画成优胜者。
 - 比较门槛时，用同单位、同尺度的上下界和门槛展示可能范围。标明是待定结果的极端情景还是抽样区间。若当前图型不能绑定端点，直接配[复验表](reports.md#统计复验)，保留空值和不可达说明。
 - 结构分解用瀑布图核对起点、贡献和终点。整数调配另用目标差额图和情景表展示“少一次”和“刚达标”的结果，避免把假设值接到实测趋势线上。

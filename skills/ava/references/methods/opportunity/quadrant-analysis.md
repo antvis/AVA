@@ -74,8 +74,7 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
     {"name": "核心会员", "x": 1012, "y": 73, "count": 700, "group": "其他群体"}
   ],
   "style": {
-    "palette": ["#a66000", "#225ba7"],
-    "mark": {"point": {"fillOpacity": 0, "strokeOpacity": 0, "pointerEvents": "none"}}
+    "palette": ["#a66000", "#225ba7"]
   },
   "annotations": [
     {
@@ -83,56 +82,9 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
       "data": {"x": 600, "y": 40},
       "labels": {"topLeft": "", "topRight": "", "bottomLeft": "", "bottomRight": "高价值 · 低覆盖"}
     },
-    {
-      "type": "point",
-      "data": {"x": 870, "y": 23},
-      "label": "高潜老客 · 1,450 人",
-      "pulse": false,
-      "style": {"size": 5.76, "fill": "#a66000", "stroke": "#a66000"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 722, "y": 18},
-      "label": "沉睡高额 · 950 人",
-      "pulse": false,
-      "style": {"size": 4.66, "fill": "#a66000", "stroke": "#a66000"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 420, "y": 45},
-      "label": "常规会员 · 2,100 人",
-      "pulse": false,
-      "style": {"size": 6.93, "fill": "#225ba7", "stroke": "#225ba7"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 233, "y": 16},
-      "label": "促销访客 · 2,900 人",
-      "pulse": false,
-      "style": {"size": 8.14, "fill": "#225ba7", "stroke": "#225ba7"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 655, "y": 55},
-      "label": "新付费 · 1,300 人",
-      "pulse": false,
-      "style": {"size": 5.45, "fill": "#225ba7", "stroke": "#225ba7"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 488, "y": 31},
-      "label": "轻度复购 · 1,800 人",
-      "pulse": false,
-      "style": {"size": 6.41, "fill": "#225ba7", "stroke": "#225ba7"}
-    },
-    {
-      "type": "point",
-      "data": {"x": 1012, "y": 73},
-      "label": "核心会员 · 700 人",
-      "pulse": false,
-      "style": {"size": 4, "fill": "#225ba7", "stroke": "#225ba7"}
-    }
+    {"type": "point", "pulse": false, "data": {"x": 870, "y": 23}, "label": "高潜老客 · 1,450 人"},
+    {"type": "point", "pulse": false, "data": {"x": 722, "y": 18}, "label": "沉睡高额 · 950 人"}
   ]
 }
 ```
-绑定数值 `x`、`y`，在 `quadrant` 用对应阈值与业务标签。底层散点设透明以建立轴，用真实点配 `point` 标注。需要第三维且有计数时，标记大小按平方根缩放，使面积与数量成比例；否则同大小。当前配置用注释构造标记，未知项仍在证据表。
+绑定所有有效对象的数值 `x`、`y`，在 `quadrant` 用对应阈值与业务标签。用组色和少量标注突出目标象限，保留其他象限和临界点作对照。未知项留在证据表。需要用气泡面积表达计数时，半径按计数的平方根缩放，核对每个对象都有对应标记。

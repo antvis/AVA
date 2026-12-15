@@ -25,7 +25,7 @@
 | --- | --- |
 | **柱形图**。`column`。`category`、`value`。类别保留自然顺序，数值轴通常从零起。 | 用 `highlight` 突出关键柱并标数值。有目标线时用 `thresholdY`，通过 `threshold` 传目标值。 |
 | **分组柱形图**。`column`。每行填 `category`、`value`、`group`，设置 `group: true`。同组跨类别保持同色。 | 在关键组内标两柱差额，例如同比变化。图例明确各期或实测、基准与情景。 |
-| **排序条形图**。`bar`。`category`、`value` | GPT-Vis 横向条形图会转置坐标，axisXTitle 传类别名，axisYTitle 传度量和单位。用 `highlight` 点出排名首尾或关注项，标正负差额。图注写明前 N、并列规则及小基数。 |
+| **排序条形图**。`bar`。`category`、`value` | GPT-Vis 横向条形图会转置坐标，axisXTitle 传类别名，axisYTitle 传度量和单位。优先画出全部可比对象，用 `highlight` 点出关注项。只画前 N 时注明总数、并列规则和小基数。 |
 | **分组条形图**。`bar`。每行填 `category`、`value`、`group`，设置 `group: true` | 标关注对象的两期差值或离基准距离，写清基准口径。 |
 | **排名折线图（Bump）**。专用渲染。期间、实体、同口径排名 | 第 1 名在顶部。在线尾标对象和名次，点出反超时间。图注交代并列和离榜规则。 |
 | **雷达图**。`radar`。`name`、`value`、可选 `group`，可设置 `align: true` | 在差异突出的维度标对象和原分值。图注说明归一化的方向和尺度。 |

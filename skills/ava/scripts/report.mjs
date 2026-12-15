@@ -542,7 +542,8 @@ async function visual(request, projection, charts, palette, validate, review, su
     const label = [point.group, spec.mark.x, numeric(scatter ? point.y : point.value, decimals)]
       .filter((v) => v !== undefined)
       .join(' · ');
-    config.annotations = [{ type: 'text', data: anchor, label }];
+    // Let GPT-Vis place the callout beside the observation instead of writing over it.
+    config.annotations = [{ type: 'point', pulse: false, data: anchor, label }];
   }
   return notice + (await plot(config, xTitle + ' / ' + unit, fallback, charts, validate));
 }
@@ -553,7 +554,10 @@ async function visualSet(request, projected, charts, palette, validate, review) 
   const { visual: defaults } = projected;
   const start = charts.length;
   const main = await visual(request, projected, charts, palette, validate, review);
-  if (Object.keys(request).some((k) => !['source', 'view', 'caption', 'decimals'].includes(k))) return main;
+  // An annotation targets the main chart only. Its key may not exist in a companion.
+  const comparisonRequest = { ...request };
+  delete comparisonRequest.mark;
+  if (Object.keys(comparisonRequest).some((k) => !['source', 'view', 'caption', 'decimals'].includes(k))) return main;
   if (defaults.type !== 'table' && charts.length === start) return main;
   const comparisons = projected.scenarioChart
     ? [projected.scenarioChart]
@@ -563,7 +567,7 @@ async function visualSet(request, projected, charts, palette, validate, review) 
     if (!comparison) continue;
     const { caption, projection } = comparison;
     const count = charts.length;
-    const output = await visual(request, projection, charts, palette, validate, review, true);
+    const output = await visual(comparisonRequest, projection, charts, palette, validate, review, true);
     // Never repeat a dense or incomplete comparison as a second table.
     if (charts.length > count)
       panels.push('<aside><p class="measure">' + escape(caption) + '</p>' + output + '</aside>');

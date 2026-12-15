@@ -100,4 +100,4 @@ ORDER BY ABS(delta) DESC, segment NULLS LAST;
   ]
 }
 ```
-瀑布图从 `baseline_total` 开始，逐项画互斥分组的带符号 `delta`，必要时把尾部合并为已对账的「其他」。最后用 `isTotal: true` 省略 `value`，核对终值与 `current_total`、各步合计与 `net_change`。柱高使用差值，贡献比例在证据表呈现。
+瀑布图从 `baseline_total` 开始，逐项画互斥分组的带符号 `delta`，保留抵消主因的增减项。过密时把尾部分成「其余增项」和「其余减项」，分别加总并交代覆盖的组数。最后用 `isTotal: true` 省略 `value`，核对终值与 `current_total`、各步合计与 `net_change`。柱高使用差值，贡献比例在证据表呈现。
