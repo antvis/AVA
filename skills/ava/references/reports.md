@@ -1,91 +1,167 @@
-# Reports
+# 数据报告
 
-`scripts/report.mjs` records AVA query evidence and assembles HTML. Invoke it by absolute path from the task directory; it uses `ava` from `PATH` and has no extra dependencies.
+## 组织内容
 
-## Record queries
+先写给读者看的短答案，再决定哪些地方需要图。读者第一眼要能知道结果、影响有多大，以及最重要的原因或限制。若问题还不能回答，说清目前能排除什么，剩下哪项证据决定答案。
 
-Execute report queries through the recorder so results and evidence come from the same call:
+**标题直接给答案。** 主标题写最重要的判断，节标题写支持它的发现，单独命名的图写最值得读者注意的差异。让只扫标题的读者也能复述结论和依据。用具体对象和动词，必要时带上量级、比较基准或成立条件。省掉问句、方法名和“趋势分析”“原因剖析”这类栏目名。证据不足时直说尚不能确认什么，避免把相关写成因果或把情景当作承诺。
 
-```sh
-node /absolute/path/to/ava/scripts/report.mjs query "$DATASET_ID" \
-  --dsl monthly.sql --source sales.csv --evidence evidence
-```
+**用问题构思，用结论成文。** 读者的下一问只用来安排顺序。例如读者可能追问“问题出在哪儿”，核对后把节标题写成“新增积压集中在售后，其他队列都在减少”。如果还缺工时数据，就写“现有记录无法确定需要增加多少人手”。把口径、图例和读图提示放在副标题或图注。分析时尝试过的步骤只保留会影响判断的部分，按实际证据决定讲到哪里。
 
-Returns results, `queryId`, and `evidenceOutput`. Limit flags match `ava query`. Use a non-secret source label; evidence stores SQL, results, source, session, and time. Correct errors with a new query, not by editing evidence. List saved evidence with:
+| 读者关心什么 | 怎样把前后两段连起来 |
+| --- | --- |
+| 为什么变了 | 从最需要解释的差异切入。先看谁拉动、谁抵消，再用固定条件的比较检验解释。算清各项贡献后，仍要区分已知的变化和未知的业务动因 |
+| 是否值得警惕 | 先交代正常范围和这次偏离的后果。读者若会怀疑是漏采或偶然波动，就紧接着给覆盖、持续性或独立复验的结果 |
+| 谁更值得关注 | 把差异和覆盖人数放在一起。交代最强反例或换一批样本后的表现，读者才能判断优先级是否可靠 |
+| 该采取什么行动 | 给出在已知约束下的选择和代价。说明哪项假设一变就要换方案，建议紧跟验证办法。只问现象时可以止于解释 |
 
-```sh
-node /absolute/path/to/ava/scripts/report.mjs index --evidence evidence
-```
+**同图给足对照，正文解释关键差异。** 例如讲售后积压，画出全部队列的净变化，突出售后。若其他队列的减少抵消了部分增量，正文说明仅看净增量会低估售后的缺口。要据此调人，还需比较积压工时和可调配人手。每组图都配正文，合力说明一件事的图可共用一段。
 
-Evidence survives session expiry/disposal. Keep it with deliverables, separate from reusable business definitions.
+**把假设放在测算结果旁。** 例如[渠道案例](worked-example.md)中各组都改善、总体反而下降。先展示实测差距和流量构成，再说明“如果流量仍按基期比例分配，按本期各渠道转化率计算，总体转化率将达到 93%，比实际的 37% 高 56 个百分点”。读者由此能判断构成变化的影响。
 
-## Verify report claims
+**让长报告的开头能独立回答问题。** 标题给判断，副标题限定时间和范围。读者只看摘要也应知道影响有多大、证据指向哪里、哪条限制会改变决定。数字卡选能互相解释的量，如实际值和基准值，或总体损失和主要来源的份额。正文展开依据。一个短段就能说清的结果，可以省去卡片和摘要。
 
-Once the analysis reconciles, draft the report spec. Use `facts` to bind numbers, period labels, or entity names directly into `title`, `summary`, and each section's `conclusion`. Put a `{{fact:<id>}}` token wherever a material figure is used in these fields. Each binding selects a recorded `queryId`, `field`, and optional zero-based `rowIndex` (default `0`). Use readable lowercase IDs. Prepare units and display precision in SQL where they matter, such as a formatted percentage string alongside the numeric value used in a chart.
+每加一张图，确认它帮助读者看清新的对照。少用“从图中可以看出”之类的引导语，避免在标题、图注、正文重复同一句话。共用来源、覆盖和计算口径放在末尾，会让结论翻转的限制就近写明。
 
-For material claims about direction, order, or reconciliation, record a read-only check query with one Boolean column per assertion. Use complete comparison periods and the relevant population. For example, check that the current total exceeds the baseline, that a named entity ranks first across all eligible entities, or that the component deltas plus an explicit residual reconcile to an independently computed total change. Use an appropriate numeric tolerance for approximate values. In `checks`, bind each assertion label to its Boolean result. Conditions involving an unknown value should return `NULL`.
+## 报告样式
 
-Rendering binds the fact tokens and requires every declared check to return `true`. An unknown token, incomplete evidence, or failed check stops rendering before any HTML or JSON is written. Review reported failures together, correct the evidence or revise the claim, and rerun. Review the remaining prose for scope, wording, and inferences that still need evidence. Use the final `checkCount` and chart results to describe what passed.
+用户指定的格式和风格优先。默认采用白底深字的单栏流式布局。桌面主标题 30–36 px、节标题 18–22 px、正文 15–16 px，数据说明稍小。用字重、留白和细线分层。浅色渐变只强调一处重点，保持深色文字。窄屏缩小边距，宽表在局部横向滚动。只有一条结果的调流与统计视图默认纵列展示，便于同时看到门槛和上下界。任意单行表可显式指定 `"layout":"fields"` 纵向排列。多行表保留横表，单行表指定 `"layout":"rows"` 或只指定 columns 也可保留横表。
 
-## Assemble a report
+少量数字用短句或带时期、单位的指标卡。主图紧贴判断，互补对照在宽屏并排、窄屏依次阅读。需要逐项查数时直接放精简的正文表格。图表下方不放展开按钮或重复数据表。按[默认图表样式](visualization.md#默认图表样式)统一配色。Markdown、文档和定制页面沿用同一证据顺序，图片和图注放在对应段落内。
 
-Reference recorded IDs. The total metric and monthly section below use separate queries:
+## 数字与口径
+
+同一事实在标题、正文和图表中共用查询结果。首次出现时明确单位、比较对象和分母。关键比率旁给出原始计数。若一次成败便能改变排名，写清差距对小样本的敏感性。统一实体名和展示精度，区分百分比与百分点、增量与增速、期数与间隔。用程序换算单位，遇到并列或接近阈值时增加精度。外部解释附来源。
+
+## 生成 HTML
+
+在编写 HTML 或生成脚本前读完整份规范。先写出最重要的判断、量级和适用条件，再为每个关键发现选择最能看清差异和反例的图表。
+
+用[已留存的查询](evidence.md)填写 `report.json`。下例中 Q 是联表后按销售额降序的区域汇总，P 从原始交易独立汇总。替换为实际 queryId。
 
 ```json
 {
-  "title": "Monthly sales",
-  "summary": "Revenue reached {{fact:current-revenue}} CNY.",
-  "facts": {
-    "current-revenue": {"queryId": "q_<total-query-hash>", "field": "revenue"}
-  },
-  "checks": [
-    {"label": "Monthly revenue reconciles to the published total", "queryId": "q_<check-query-hash>", "field": "reconciles"}
-  ],
-  "metrics": [
-    {"label": "Revenue", "queryId": "q_<total-query-hash>", "field": "revenue", "rowIndex": 0, "unit": "CNY"}
-  ],
-  "sections": [{
-    "id": "monthly-revenue",
-    "question": "How did revenue change by month?",
-    "conclusion": "Explain the measured change, its scope and limitations.",
-    "queryId": "q_<monthly-query-hash>",
-    "chartFields": {"time": "month", "value": "revenue"},
-    "chart": {"chartType": "line", "config": {"axisYTitle": "Revenue (CNY)"}}
+  "title":"@leader",
+  "sources":{"sales":{"queryId":"Q","scope":{"queryId":"P","by":"区域","totals":["销售额（元）"]}}},
+  "claims":{"leader":{"source":"sales","fact":{"op":"argmax","by":"区域","field":"销售额（元）"}}},
+  "subtitle":"已完成订单，按自然月统计",
+  "sections":[{
+    "heading":"区域销售额领先，仍不足以说明单店表现更好",
+    "blocks":[
+      {"text":"销售额合计能帮助判断哪个区域贡献最大，但各地的门店数量也会影响排名。"},
+      {"visual":{"source":"sales","type":"bar","x":"区域","y":"销售额（元）","xTitle":"区域","unit":"元","caption":"各地区采用同一结算窗口，按销售额降序排列。"}},
+      {"text":"若要判断哪种经营方式值得推广，下一步应在规模相近、营业天数相同的门店之间比较单店表现。"}
+    ]
   }],
-  "definitions": ["State confirmed metric definitions, eligible records and time range."],
-  "limitations": ["State material data gaps and limits on interpretation."]
+  "sourceNote":"内部订单明细，退款按到账期处理。"
 }
 ```
 
-`rowIndex` selects a result row, not a total. Compute totals/ratios in SQL; `unit` only labels them. Numeric strings retain precision in tables/metrics; charts need numeric values.
-
-`chartFields` maps native chart fields to result-column names ([field shapes](visualization.md)). For histogram/liquid/dual-axes, use `chartConfigField` instead to select a config object from a single result row. Bindings do not convert types or units. Inline chart data is rejected; omit chart/bindings for table-only sections.
-
 ```sh
-node /absolute/path/to/ava/scripts/report.mjs render \
-  --evidence evidence --spec report-spec.json --output report-v1.html
+node "$S/report.mjs" report.json proof report.html
+node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.html
 ```
 
-Produces HTML and matching JSON; the parent directory must exist and output files must be new. Empty/truncated results are not plotted; truncated results cannot supply metrics. CLI validation failures keep the table/code and appear in `chartErrors`; report actual `chartCount`. Browser loading/rendering failures show a message and keep the data and query views available.
+`report.mjs` 写出前自动检查，发现确定错误会停止。自写 HTML 同样要执行 `node "$S/preflight.mjs" report.html`。已有结构化证据时，再把上方的 `--html` 换为 `--custom` 核对页面引用。文件名按实际路径替换。按[交付前自动核验](validation.md#交付前自动核验)处理提示并检查浏览器成品。
 
-Report assembly uses `ava viz --spec -` to validate and normalize each config without creating intermediate HTML. Use a CLI version that supports this mode; if it requires `--output`, update `@antv/ava` before generating reports.
+- **引用**。章节 claims 填结论名。标题、注释或图注用 `@结论名`。定量关系由 [fact](evidence.md#用-fact-表达判断) 生成。普通文字解释含义和行动。日期、版本等元信息放在 subtitle 或 sourceNote。
+- **摘要**。可选的 summary 列表接受结论名或与正文相同的 text 段落。例如 `"summary":[{"text":["@leader","门店数量不同，单店表现还需另算。"]}]`。解释进入 review。修订时 changedHeader 提示标题、摘要或数字卡受影响，另查旧解释是否仍然成立。
+- **关键数字**。概览需要并读几个量级时，顶层 `"highlights":["current","baseline"]` 引用已声明的 value 事实。用带时期和单位的口径命名，数字随证据更新。摘要接着解释差异，避免复述卡片。
+- **顺序**。分析报告优先用 blocks 穿插 `{"claim":"leader"}`、`{"text":"…"}` 和 `{"visual":{…}}`。先写好前后段落，再把图插到能消除疑问的位置。简单场景可按 claims、note、visual 或 visuals 依次展示。两种写法在同一节中择一。
+- **段落**。用 `{"text":["@leader","这个排名还受各地门店数量影响。"]}` 将核验过的完整事实句与解释写在同一段。显式引用会原样保留，注意与摘要去重。解释仍需对照证据复核。
+- **核验**。输出用新路径。离线生成在命令末追加可信的本地 GPT-Vis UMD 路径，校验时追加 `--runtime` 和同一文件。查看 coverage、review 和 excluded，再做[人工复核](validation.md)。
 
-HTML embeds query data and chart configs. Charts render directly in the page, with one shared GPT-Vis 1.4.1 script from registry.npmmirror.com and no iframe. Text/tables/SQL work offline, but the report still requires JavaScript; direct rendering does not enable script-disabled file previews. Account for this when sharing. Preview each chart in a browser when available; generation alone is not a preview.
+## 绑定方法结果
 
-## Layout and style
+来源声明 `method`，只填 source 和 caption 时，自动采用方法映射。方法中的 companions 从同一份结果取互补视图，例如把净贡献与两期规模放在一起。在支持标注的主图上加 mark 会保留这些对照。显式选图、筛行或指定列时只展示所选内容。需要在两张图之间解释时，用 blocks 分别指定 type 和字段，参见[可运行的渠道案例](worked-example.md)。若数据缺失或类别过密，核实实际保留的图表并调整正文。
 
-When using the bundled renderer, use its default layout. To customize the bundled template on explicit request, copy `assets/report.html` into the task directory and pass `--template report-template.html`. Preserve the binding code and single `<!-- ARTIFACT_DATA -->` slot; keep assets self-contained. `src="icon.svg"` is embedded automatically. Chart styles use `chart.config`; reuse the template on follow-ups. Older custom templates that read `chart.html` must be updated to render `chart.config`. Existing reports remain unchanged; regenerate with the current template to use direct rendering.
+如果同一方法需要不同粒度，分别保留两份查询。例如持续异常的区间表和逐日曲线共用以下来源配置。
 
-## Follow-up questions and revisions
-
-Read the previous JSON and evidence index; query only for new computations. In a patch spec, omitted fields persist and supplied arrays replace prior arrays, except `sections`: matching `id` replaces the whole section, new IDs append, and omitted IDs remain. `facts` merge by ID. Retained text templates render again with the current facts.
-
-When the previous report has checks, supply `checks` explicitly if a patch adds, removes, or changes the saved query, field, or row used by a fact, metric, or section. Use checks that cover the updated claims. Presentation edits that keep the same evidence bindings can reuse the previous checks. Update the summary and metrics when the scope or findings change.
-
-```sh
-node /absolute/path/to/ava/scripts/report.mjs render \
-  --evidence evidence --spec follow-up.json \
-  --previous report-v1.json --output report-v2.html
+```json
+{
+  "events":{"method":"anomaly/persistent-anomaly","queryId":"Q","params":{"source_relation":"data","day":"d","value":"actual","baseline":"expected","screening_flag":"flag","minimum_run":2}},
+  "days":{"queryId":"D","detailOf":"events"}
+}
 ```
 
-Previous JSON includes evidence, so presentation changes need no live session. Preserve earlier questions and deliver the new HTML and JSON.
+用同一个 params.json 分别运行[方法命令](analysis.md#分段使用)的 sql 和 detail-sql。Q 和 D 替换为真实 queryId。两个 visual 分别填 source 和 caption。核验器核对两份查询的数据集和 SQL 参数。仍要核对数据刷新、日期边界、分组及汇总。无达标事件时先独立查询覆盖与事件数，不要为图表编造事件。
+
+## 统计复验
+
+有待定二元结果时用 `"statistics":{"mode":"bounds","familySize":1,"minimumPP":8}` 和 `"view":"statistics"`，引用 lowerPP、upperPP 或所需新增成功数。先读[计数要求](statistics.md#结果尚未齐全)。在摘要中区分本批必达、待定和不可达。完整结果的 differencePP 事实会带逐项区间，设置门槛时还会列明区间与门槛的关系。
+
+[计数和复验设计](statistics.md)核对通过后，从原查询构造视图。给 sources 中的来源增加 `"statistics":{"mode":"independent","familySize":2,"minimumPP":5}`。单率只填 `{"mode":"rate"}`，比较群体与其余成员用 lift 和完整计划组数。视图在选择展示对象前重算整个比较集。模板用原始计数，不能传入手填的区间或 p 值。下面假设 A 的观测率差超过门槛，但区间跨过门槛。使用实际数据时根据复验结果重写标题和说明。
+
+```json
+{
+  "title":"A 组观察到的优势还不足以确认达标",
+  "sources":{"test":{"queryId":"Q","statistics":{"mode":"independent","familySize":2,"minimumPP":5}}},
+  "claims":{"observed":{"source":"test","view":"statistics","fact":{"op":"value","by":"segment","key":"A","field":"differencePP"}}},
+  "summary":["observed"],
+  "sections":[{"heading":"率差区间仍覆盖低于业务门槛的结果","note":"当前样本中两组有差距，但真实差距仍可能小于业务要求。推广前需要进一步复验。","visual":{"source":"test","view":"statistics","caption":"逐项区间与门槛比较，校正后的 p 值检验两率相等。"}}],
+  "sourceNote":"基于独立二元结果。样本不足时仅描述已观察的差异。"
+}
+```
+
+将 Q 换成实际计数查询的 queryId。差异区间用 lowPP 和 highPP，单率用 lowPct 和 highPct。多组都有完整估计时，默认视图在计数表前加点区间图。端点不齐时保留原表和状态。区间跨过门槛时不得承诺达标。观察性差异不证明干预收益。
+
+## 组合图表
+
+同一条结论需要不同证据时，让读者能就近比较。每个 visual 可用 `title` 写发现，`caption` 交代量纲、参照或样本。两者均可引用事实。长时序按同一窗口上下排，用同一粒度、排序和起止期。两个可以独立读懂的短图或图表组合可以在 blocks 中并列，窄屏按数组顺序排列。下面假设两项估计来自同一批次且已复算。
+
+```json
+{"pair":[
+  {"source":"groups","type":"scatter","x":"样本量","y":"差值（百分点）","name":"对象","title":"相似规模下，差值仍有正负之分","caption":"每个点代表一个合格对象。"},
+  {"source":"groups","type":"scatter","x":"样本量","y":"标准误（百分点）","name":"对象","title":"小样本中的部分估计波动更大","caption":"沿用同一批对象，纵轴给出估计的不确定性。"}
+]}
+```
+
+同一分组字段跨图按名称配色。不同字段表示同一维度时给它们相同的 `colorScope`，同名字段含义不同时分开。跨图需要精确对齐刻度、共享坐标或叠加专用图层时，使用[自定义 HTML](visualization.md#自定义-html)。
+
+## 选择展示
+
+先确定[同图的比较范围](visualization.md#一张图保留哪些数据)。`fact.key` 可引用其中一条记录，`visual.mark` 在完整图上标出重点。例如正文引用周二线上的订单量，图中仍画一周内所有渠道的走势。只有确实要单独展示一条记录时才用 `visual.select`。
+
+方法底表按 evidenceColumns 保留分母、支持状态等核验依据，图表加载失败时原位显示。会改变读者判断的分母、样本不足和限制，应在正文中可见。局部选择或更换图型、度量、分组时检查 review，保留必要的总体对照。图注用 `@事实名` 时应与图表共用查询和视图。跨来源解释放在独立段落，并核对所选对象。
+
+| 表达 | 绑定方式 |
+| --- | --- |
+| 趋势和对比 | line、area、column、bar、scatter 使用 x、y 和可选 group。宽表折线、分组柱或条形图可用 series 列出同单位数值列，y 指向其中一列。长表分组柱、条、面积的 stack 可取 amount 或 percent，后者每类合计 100 |
+| 总量构成 | pie、treemap 用 x 绑定互斥完整的类别，y 绑定非负可加总的数值。环形加 `"innerRadius":0.6`。矩形树图支持单层。先核对分母和范围，去掉合计行。接近的份额优先用条形比较 |
+| 日期覆盖 | 等间隔的 line、area、column 声明 `"calendar":{"unit":"day","start":"2026-01-01","end":"2026-01-31"}`。日或周用 YYYY-MM-DD，周锚点在同一星期几，月用 YYYY-MM，年用 YYYY。unit 为 day、week、month 或 year。省略边界按观测起止检查，无法识别窗外漏采。不规则采样需另核对应有日期 |
+| 重点标注 | 图注引用唯一观测时用 `"caption":"@peak","mark":true` 自动定位。手动定位用 `"mark":{"x":"周二","group":"线上"}`，单系列省去 group。多点用数组，如 `"mark":[true,{"x":"周五","group":"线上","note":"复测"}]`。x 和组名保持原值类型。数值自动读取，note 留给人工复核 |
+| 参考线 | line、area、column、scatter 的非堆叠视图可用 `"reference":"目标（秒）"`。该列须为同一数值，和 y 的字段标签有相同明确单位。逐期变化的基线用单独系列 |
+| 点区间图 | `"type":"interval","x":"组名","y":"估计（秒）","low":"下界（秒）","high":"上界（秒）"`。可用 adjusted 绑定同单位的校正值。提供每组唯一键，按查询顺序显示。用图注说明区间性质、置信水平和独立单位。原生 SVG 以零为参照，比值等其他参照需定制 |
+| 瀑布与漏斗 | waterfall 用 start、end 和带符号 steps（减项用 -字段名），或 x、y 的逐行贡献。funnel 用 x、y 和连续阶段序号 order。分解来自同一对象，多个事件可用 `"select":{"by":"episode_id","key":1}` 选中一个 |
+| 精确值 | table 用 columns 数组，表头取已声明标签。需要自定义列名时用字段到表头的对象，避免混淆其他字段和单位 |
+| 多序列 | 来源配置填 [trajectories](operators.md#多序列)。在结论和图表中用 view 选择 metrics、monthly 或 annual。比较派生指标时 scope.view 与结论 view 一致 |
+
+单系列长时序柱图和堆叠图过密时先隐藏数值标签。对照仍过密时保留矩阵或已可见的完整表。声明日历后有缺期时报告会指出缺口并展示已有记录。检查 review，按实际图面调整说明。
+
+## 流量情景
+
+这里的流量表示各组可重新分配的分母数量。适用于总量守恒、各组比率固定的单向调整。若新增部分有不同表现，分开计算原有量与新增量，不要直接替换整组比率。
+
+例如在结构效应来源中增加 `"transfer":{"from":"B","to":"A","target":0.83,"capacity":0.8}`。scope 必须按 segment 独立核对 n0、d0、n1、d1。target 是最低总体率，capacity 是接收组最终流量份额上限，默认 1。固定总流量、各组本期比率和其余组份额，仅允许沿指定方向调整。
+
+用 `"view":"transfer"` 取情景对照或 value 事实。需要调整且确有改善空间时，连续方案配目标线，整数方案对照可行量与目标的差距。slopePP 是每迁移一个百分点流量带来的总体率变化，maxRatePct 是可行上限，shiftPP 是达到目标最少需迁移的百分点，requiredSharePct 是接收组所需最终份额。达到目标无需迁移时 shiftPP 为零。不可达时后两项为空，报告上限及条件，不得把空值写成零。目标、承载量和扩量后效率需要业务确认。
+
+如只能按整数调整，在 transfer 中加 `"discrete":true`，使用原始整数计数。可同时指定实际计数单位，如 `"unit":"件"`。省略时使用中性表述。unit 只控制展示，不换算数值。先核对 availableUnits，再读 requiredUnits、rateAtRequiredPct 和 rateBeforeRequiredPct。若原方案已经满足要求，所需次数为零，少一个单位的结果为空。若不可达，改报 maxRatePct 和容量约束。
+
+## 追问与修订
+
+沿用上一版来源名。为需要反复修订的来源写简短的 `basis`，例如“已支付订单，按支付月，扣 30 日内退款，东区”。不要将原始数据或凭据写入口径。
+
+| 追问 | 需要更新 |
+| --- | --- |
+| 颜色、叙事、版式或展示精度 | 复用证据，重建并预览成品 |
+| 调整容量、业务门槛或统计展示 | 仅修改情景参数或统计参数，从原始计数复算，复核新结论是否仍成立 |
+| 改指标、筛选、分母或时窗 | 更新 basis，重跑受影响的查询、总体和明细，保留其他独立来源 |
+| 源数据刷新 | 对同一快照的关联查询一起刷新。明确比较两个版本时用[版本标签](evidence.md#快照与版本) |
+
+```sh
+node "$S/report.mjs" next.json proof next.html
+node "$S/evidence.mjs" check --evidence proof --previous report.json --spec next.json --html next.html
+```
+
+revision 列出新引用的查询、受影响来源和事实、需复读的新版章节序号。supersededClaims 对照变更前后的事实文本。current 为 null 表示已删除，整个列表为 null 表示旧证据无法复算，需另行核对。仅口径改变而显示值相同时仍看 changedClaims。稳定名称下改变 basis 时，原查询、总体和明细在其他别名或图表中的引用也要一起更新。核验器按配置比较依赖关系，无法从自由文字判断未声明的业务变化。核对所有标题、摘要与建议，尤其是被撤回的旧判断。

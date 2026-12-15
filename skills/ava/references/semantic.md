@@ -1,58 +1,40 @@
-# Semantic
+# 业务口径
 
-## Establish Definitions
+## 读取与确认
 
-Read existing session definitions and saved files alongside the actual schema. Confirm source identity, scope, effective period, and fields. Resolve the relevant business choices:
+会话定义供 AVA 的 `analyze`、`translate`、`suggest` 使用。`ava query` 按传入的 DSL 原样执行，需在 SQL 中显式实现已确认的公式、过滤和关联。
 
-- Row grain and keys; join cardinality and whether joins can multiply amounts.
-- Eligible records, formulas, numerator/denominator, null handling, currency, and units.
-- Business timestamp, timezone, aggregation grain, and attribution of refunds or adjustments.
+1. 用 `ava semantic "$id"` 查看当前会话。新会话初始为空，查项目文档、用户已确认的规则与 `.ava/semantics/<source-key>.json`。只取相关指标与关联表，核对来源、版本、范围和生效时间。
+2. 对齐行粒度、实体键与关联基数，确认业务日期、时区、资格、公式、空值、币种和退款归属。用已知结果验证映射。唯一性或对账通过只能证实结构，不能替代业务定义。
+3. 多种口径会改变判断时，先计算各自影响再确认分歧。继续处理不依赖该定义的部分。临时假设只用于本次分析，未确认的规则不写入会话。
 
-Use user-confirmed or authoritative documented definitions within their applicable scope. A value appearing in a saved file or session alone does not establish that it was confirmed. Data checks can verify uniqueness or reconcile totals but do not establish business meaning.
+## 将定义落实到可核对的比较
 
-## Mixed Grain and Periods
+关键指标写清一行代表谁、计数资格、分子分母、时间归属、单位、来源版本和例外。正式多轮任务在报告来源的 basis 保留会影响判断的定义，见[追问与修订](reports.md#追问与修订)。同名字段含义不确定时，先按两种合理定义在同一批记录上算出差额和改变归属的对象数。若会翻转判断，分别报告并核实定义。
 
-- Check whether a file includes leaf records, subtotals, or grand totals in the same columns. Use entity codes, known categories, and source definitions to classify rows. Test each proposed set of leaves for overlap and reconcile it to the published total on the same dates. Keep the total series and disjoint leaf series separate. For example, use the published World series for overall population and country rows for contributions. Report the difference where the leaf series has different coverage.
-- Classify the metric before aggregating over time. For a stock such as population or inventory, compare like-for-like snapshots. For a flow such as sales, sum over equivalent complete windows. For a rate, recompute it from its numerator and denominator at the comparison grain.
-- Check completeness on both sides of a comparison. Distinguish an absent period, a null measurement, and a measured zero. If the last period is incomplete, restrict the comparison to equivalent coverage or label the partial period and limit the conclusion. Keep the source period and comparison grain with the recorded result.
+连接前对左右表分别按候选键计数。内连接在每个匹配键上预期产生左行数乘右行数。把不匹配的键、重复匹配的键和对应金额单列。若度量在订单级且退款有多行，先按订单汇总退款，再连接订单核对净额。绝对额与增长率使用同一退款归属和成熟窗口。
 
-## Resolve and Confirm
+## 混合粒度和周期
 
-```text
-Read request + schema + saved/session Semantic
-  |
-  +-- Confirmed and applicable ----------> Reuse -> SQL
-  |
-  +-- Missing / unclear / conflicting
-        |
-        v
-      Propose definition + scope; ask user
-        |
-        +-- Confirmed for reuse --------> Merge -> load/save -> SQL
-        +-- Authorized for this task ---> Task context only -> SQL
-        +-- Unresolved / no reply ------> Wait; no Semantic writes
-```
+用稳定代码、层级和来源说明区分合计、分区与明细。每套互斥分区单独按期与官方总计核对，覆盖不同则量化差额。存量比较端点，流量累计等长窗口，比率回到分子和分母重算。
 
-- A clear, scoped user instruction counts as confirmation. Recheck applicability when the source, schema, or reporting period changes.
-- Ask only about unresolved choices, showing their consequences and whether the rule is task-only or reusable.
-- Partial confirmation resolves only the agreed parts. Without a clear answer, continue independent data checks but wait on dependent analysis. Pending rules stay in the conversation, never in session Semantic, saved files, or candidate JSON.
-- Temporary filters, task-only definitions, and authorized provisional assumptions stay in task context, labeled in results. Do not load or save them as Semantic; honor requests not to save.
+## 提取可复用的上下文
 
-## JSON Contract
+经授权保留稳定规则、一个已知结果与来源。字段和指标写入下方模型，日期含义、例外和典型查询放在对应说明。只需使用现有口径时可到此为止。
 
-Use a complete object with a non-empty `models` array. Each model requires `name` and a non-empty `datasets` array. A dataset requires `name` and `source`, which can name the source table or view or contain its defining SQL. Each declared field and metric needs `name` and `expression`. Use `{ "sql": "..." }` for OSSIE SQL or a non-empty `dialects` array with `dialect` and `expression` entries.
+## JSON 结构
 
-Dataset fields reference source columns. Dataset metrics can use the dataset's own fields by name. Model metrics use `dataset.field` and can evaluate dataset metrics with `AGG(dataset.metric)`. Keys and relationship column lists reference declared logical fields. Relationships run from the many-side dataset to the one-side dataset.
+提交完整对象，包含非空 `models` 数组。模型需有 `name` 和非空 `datasets`。数据集包含 `name` 与 `source`（表、视图或其定义 SQL）。声明的字段和指标各需 `name` 及 `expression`；用 `{ "sql": "..." }` 表达 OSSIE SQL，或用含 `dialect`、`expression` 的非空 `dialects` 数组。
 
-Record scope, units, and business rules in `description` and `ai_context` where they apply. Use `dimension.is_time` to mark a time grouping field.
+字段引用来源列，数据集指标可用数据集的逻辑字段。模型指标用 `dataset.field`，可用 `AGG(dataset.metric)` 求数据集指标。主键与关系的列列表引用已声明的逻辑字段；关系由多端指向一端。在适用对象的 `description` 或 `ai_context` 记录范围、单位和业务规则；`dimension.is_time` 标识时间分组字段。
 
-## Example: Paid-Order Sales
+## 示例：已支付订单销售额
 
 ```json
 {
   "models": [{
     "name": "sales",
-    "description": "Revenue in USD for paid orders after refunds.",
+    "description": "已支付订单扣除退款后的美元销售额。",
     "datasets": [{
       "name": "eligible_orders",
       "source": "SELECT * FROM orders WHERE status = 'paid'",
@@ -88,9 +70,10 @@ Record scope, units, and business rules in `description` and `ai_context` where 
 }
 ```
 
-## Apply Definitions in SQL
+## 在 SQL 中使用定义
 
-For a direct `query`, expand logical fields and expressions in SQL and write the join explicitly.
+通过 `query` 直接执行时，在 SQL 展开逻辑字段与表达式，显式编写关联。
+
 
 ```sql
 WITH eligible_orders AS (
@@ -111,20 +94,44 @@ GROUP BY 1, 2, 3
 ORDER BY 1, 2, 3;
 ```
 
-Check customer-key uniqueness and reconcile counts/amounts before and after joins. Keep prior-period definitions separately scoped when a new rule does not replace them.
 
-## Load and Maintain
+执行前核查客户键唯一性并对比关联前后的记录数和金额。新规则只适用新周期时，分别保留两套带时间范围的定义。
 
-Save established reusable definitions in the user's/project's location, otherwise `.ava/semantics/<source-key>.json`, keyed by stable source and scope. Keep definitions and provenance outside disposable outputs and the installed skill; exclude pending assumptions, results, temporary filters, credentials, and personal records.
+## 加载和维护
 
-After confirmation, re-read saved files and `ava semantic "$DATASET_ID"`. Merge agreed changes by object/member name, preserving unrelated definitions and provenance. Record source, scope, and any confirmed effective period in the model or dataset description. Resolve new conflicts before writing; skip unchanged files.
+经授权持久化已确认的通用定义。按用户或项目的位置保存，默认用 `.ava/semantics/<source-key>.json`，用稳定来源与范围作为键。文件保存来源依据，不含凭据、个人记录、临时过滤、待确认假设或任务结果。
 
-Keep different source/reporting scopes distinct. Save a complete merged candidate containing only established definitions, then load it with a plain path (no `@`):
+写入前重新读取旧文件和 `ava semantic "$id"`，按对象与成员名称合并已确认的变更，保留无关定义与来源。冲突先解决，内容相同则无需写。把新完整对象写作候选文件，按普通路径传入：
 
 ```sh
-ava semantic "$DATASET_ID" --file semantic-candidate.json
+ava semantic "$id" --file semantic-candidate.json
 ```
 
-`--file` replaces the entire session value. Check the response before updating the durable file; retain the old file if loading fails. If saving fails after loading, report that only the session was updated. Without an active session, save confirmed JSON for later loading and disclose that it has not been loaded or execution-validated.
+`--file` 替换会话的整份语义。确认返回成功后再更新持久文件。加载失败时保留旧文件；保存失败时说明变更只在会话。没有会话时可保存已确认的候选并明确其校验状态。加载校验结构，公式与业务含义仍需按实际数据复核。
 
-New sessions start empty; reload applicable saved definitions. Loading validates structure, not formulas or business meaning.
+## 从口径到交付
+
+用一条具体业务问题校准指标。比如“退款率下降”需要区分按退款发生日统计的现金流与按原订单归期的成熟退款率。先在同一可比批次上分别计算。若两者给出相反判断，量化差异并说明适合哪种决策。
+
+- 记录度量的业务名称、分子与资格分母、统计单位、比较期角色和适用版本。总率用合计分子除以合计分母。人均值要区分活跃者、注册者和全部合格人群。
+- 留存查询中保留原始计数。将基期、本期映射到[有顺序的比较字段](evidence.md#用-fact-表达判断)，从同一份结果生成数字、单位、图轴和表头。份额和成功率即使单位相同也不能做时期变化。
+- 版本发生切换时，在重叠窗口用新旧定义各算一次，分离定义影响与可比变化。没有桥接数据时注明断点，不把跨版本差值归因给业务。
+
+## 多表与历史版本
+
+先区分状态快照、替代更正和增量流水。对全额替代的历史记录，用决策时可见时间截断，按业务键取最新版本，最后判断状态。先过滤已生效状态会复活已撤销的旧记录。两次复报分别截断，不能拿今天的最终状态还原上次判断。
+
+以下示例仅适用于整条替换的版本记录。示例明细表 changes 每次修订替代同一 event_id 的旧值。DuckDB 中按下面的方式提取截至日版本。将边界换为业务时区下次日零点。rank 保留排序并列供核查。
+
+```sql
+WITH visible AS (
+  SELECT * FROM changes WHERE posted_at < TIMESTAMP '2026-03-01 00:00:00'
+), latest AS (
+  SELECT * FROM visible
+  QUALIFY rank() OVER (PARTITION BY event_id ORDER BY posted_at DESC, version DESC) = 1
+)
+SELECT *, count(*) OVER (PARTITION BY event_id) = 1 AS ok_latest
+FROM latest
+```
+
+先检查原表键、时间和版本非空，版本排序有业务依据。没有可靠顺序时保留并列并暂停归并。核对每个事件的归属，再筛生效项、聚合到主表一行的粒度。用反连接列出无主明细及金额。主表剔除小计、核对唯一键后左连，复算关联前后的主键数、主表总额及匹配明细总额。只有确认无匹配就代表未发生时才填零。
