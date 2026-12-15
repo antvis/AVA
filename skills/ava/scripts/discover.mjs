@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { plan } from './plan.mjs';
 import { trajectoryViews } from './trajectories.mjs';
-import { rows, requireValue, mix, sum, seriesFacts, rateGapPP, atRate, asPercent } from './analyze.mjs';
+import { rows, requireValue, mix, sum, decimal, seriesFacts, rateGapPP, atRate, asPercent } from './analyze.mjs';
 
 function quantile(xs, p) {
   const sorted = [...xs].sort((a, b) => a - b);
@@ -79,25 +79,91 @@ function strongest(items, metric) {
   return best;
 }
 
-function association(pairs) {
-  const count = pairs.length;
-  if (count < 3) return null;
-  // Check variation on the paired support before averaging. Rescaling each
-  // axis keeps genuine small variation without squaring the original units.
-  const center = (field) => {
-    const lo = pairs.reduce((a, p) => Math.min(a, p[field]), Infinity);
-    const hi = pairs.reduce((a, p) => Math.max(a, p[field]), -Infinity);
-    if (lo === hi) return null;
-    const scaled = pairs.map((p) => (p[field] - lo) / (hi - lo));
-    const mean = sum(scaled) / count;
-    return scaled.map((v) => v - mean);
+// Cross-products let us remove each pair in constant time, even for extreme outliers.
+function correlationFacts(xs, ys, rounded, pairs) {
+  const count = xs.length;
+  if (count < 3) return { r: null, count, reason: 'insufficient' };
+  const sx = xs.reduce((a, b) => a + b),
+    sy = ys.reduce((a, b) => a + b);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0n);
+  const xx = dot(xs, xs),
+    yy = dot(ys, ys),
+    xy = dot(xs, ys);
+  const correlation = (n, x = 0n, y = 0n) => {
+    const a = sx - x,
+      b = sy - y;
+    const vx = n * (xx - x * x) - a * a,
+      vy = n * (yy - y * y) - b * b;
+    if (!vx || !vy || (rounded && vx <= n * n)) return null;
+    const covariance = n * (xy - x * y) - a * b;
+    // Each scaled rate or first difference has error < 1. By Cauchy-Schwarz
+    // the covariance error is at most n√vy. Never infer a sign inside it.
+    if (rounded && covariance * covariance <= n * n * vy) return 0;
+    const varianceProduct = vx * vy;
+    if (covariance * covariance === varianceProduct) return covariance > 0n ? 1 : -1;
+    // Reduce both terms by the same power of ten before converting to double.
+    const scale = Math.max(0, Math.floor(varianceProduct.toString().length / 2) - 24);
+    const denominator = Math.sqrt(Number(varianceProduct + 'e-' + 2 * scale));
+    return Math.max(-1, Math.min(1, Number(covariance + 'e-' + scale) / denominator));
   };
-  const x = center('value'),
-    y = center('other');
-  if (!x || !y) return null;
-  const dot = (a, b) => sum(a.map((v, i) => v * b[i]));
-  const r = dot(x, y) / Math.sqrt(dot(x, x) * dot(y, y));
-  return { r: Math.min(1, Math.max(-1, r)), count };
+  const r = correlation(BigInt(count));
+  if (r === null) return { r, count, reason: 'constant' };
+  if (!pairs) return { r, count };
+  const withoutOne = {
+    minimum: null,
+    minimumKey: null,
+    maximum: null,
+    maximumKey: null,
+    reversals: 0,
+    constantKeys: [],
+    insufficient: count === 3 ? count : 0,
+  };
+  if (count > 3)
+    pairs.forEach(({ key }, i) => {
+      const v = correlation(BigInt(count - 1), xs[i], ys[i]);
+      if (v === null) return withoutOne.constantKeys.push(key);
+      if (Math.sign(v) * Math.sign(r) < 0) withoutOne.reversals++;
+      if (withoutOne.minimum === null || v < withoutOne.minimum) {
+        withoutOne.minimum = v;
+        withoutOne.minimumKey = key;
+      }
+      if (withoutOne.maximum === null || v > withoutOne.maximum) {
+        withoutOne.maximum = v;
+        withoutOne.maximumKey = key;
+      }
+    });
+  return { r, count, withoutOne };
+}
+
+// Convert once before differencing so a large offset cannot erase small changes.
+function association(pairs, rate, adjacent) {
+  if (pairs.length < 3) return null;
+  const integers = (field) => {
+    const parts = pairs.map((p) => decimal(p[field]));
+    const scale = parts.reduce((max, [, digits]) => Math.max(max, digits), 0);
+    return parts.map(([v, digits]) => v * 10n ** BigInt(scale - digits));
+  };
+  const xs = integers('n'),
+    ys = integers('other');
+  let rounded = false;
+  if (rate) {
+    const ds = integers('d');
+    // Integer fractions with denominators <= D differ by at least 1/D².
+    // For differences of fractions the corresponding bound is 1/D⁴.
+    const scale = ds.reduce((m, d) => (d > m ? d : m)) ** 4n * 10n ** 24n;
+    for (let i = 0; i < xs.length; i++) {
+      const value = xs[i] * scale;
+      if (value % ds[i]) rounded = true;
+      xs[i] = value / ds[i];
+    }
+  }
+  const levels = correlationFacts(xs, ys, rounded, pairs);
+  if (levels.r === null) return null;
+  if (adjacent) {
+    const diff = (values) => adjacent.map((i) => values[i] - values[i - 1]);
+    levels.differences = correlationFacts(diff(xs), diff(ys), rounded);
+  }
+  return levels;
 }
 
 // Preserve the full grid. A missing combination is not a zero.
@@ -151,14 +217,14 @@ function readGrid(result, input) {
   const valid = (t) => [...(grid.get(t)?.values() ?? [])].filter((r) => r.value !== null);
   const sorted = (t) => valid(t).sort((a, b) => b.value - a.value || a.key.localeCompare(b.key));
   const complete = (t) => valid(t).length === groups.length;
-  const total = (t) => {
-    if (group && mode === 'level') return null;
+  const points = periods.map((t) => {
     const entries = valid(t);
-    if (entries.length !== groups.length) return null;
+    if ((group && mode === 'level') || entries.length !== groups.length) return { period: t, value: null };
     const n = sum(entries.map((r) => r.n));
-    return rate ? rateGapPP(0, 1, n, sum(entries.map((r) => r.d))) : n;
-  };
-  const points = periods.map((t) => ({ period: t, value: total(t) }));
+    if (!rate) return { period: t, value: n };
+    const d = sum(entries.map((r) => r.d));
+    return { period: t, value: rateGapPP(0, 1, n, d), n, d };
+  });
   return { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points };
 }
 
@@ -339,15 +405,125 @@ function withoutOneGroup(parts, delta, difference) {
   return { compared: parts.length, minimum, maximum, reversals };
 }
 
+// Adjacent comparisons reveal changes missed by both endpoint and total scans.
+// A gap breaks the affected run. Only a fully observed partition supports a net.
+function panelPath({ points, groups, cell }, mode) {
+  const rate = mode === 'rate',
+    additive = mode === 'amount';
+  const result = {
+    expectedSteps: points.length - 1,
+    completeSteps: 0,
+    comparablePairs: 0,
+    mixedSteps: 0,
+    ...(mode === 'level' ? {} : { opposedSteps: 0, largestOpposition: null }),
+    ...(additive && { largestOffset: null }),
+    ...(rate && { mixOnlySteps: 0, largestMixOnly: null }),
+    largestRise: null,
+    largestFall: null,
+    longestRise: null,
+    longestFall: null,
+  };
+  const peak = (key, measure, example) => {
+    const best = result[key];
+    if (!best || measure(example) > measure(best)) result[key] = { ...example, ties: 1 };
+    else if (measure(example) === measure(best)) best.ties++;
+  };
+  const gap = (a, b) => (rate ? rateGapPP(a.n, a.d, b.n, b.d) : sum([b.value, -a.value]));
+  const runs = new Map();
+  let changed = false;
+  function compare(before, after, adjacent) {
+    const from = before.period,
+      to = after.period,
+      changes = [],
+      netTerms = [];
+    let up = 0,
+      down = 0;
+    for (const group of groups) {
+      const a = cell(from, group),
+        b = cell(to, group);
+      if (a?.value == null || b?.value == null) {
+        runs.delete(group);
+        continue;
+      }
+      const delta = gap(a, b);
+      changes.push(delta);
+      if (additive) netTerms.push(b.value, -a.value);
+      if (delta > 0) up++;
+      if (delta < 0) down++;
+      if (!adjacent) continue;
+      result.comparablePairs++;
+      if (!delta) {
+        runs.delete(group);
+        continue;
+      }
+      changed = true;
+      const sign = Math.sign(delta);
+      peak(sign > 0 ? 'largestRise' : 'largestFall', (r) => Math.abs(r.delta), {
+        group,
+        from,
+        to,
+        delta,
+        ...(rate && { n0: a.n, d0: a.d, n1: b.n, d1: b.d }),
+      });
+      let run = runs.get(group);
+      if (run?.sign !== sign) {
+        run = { sign, from, steps: 0, start: a };
+        runs.set(group, run);
+      }
+      run.steps++;
+      if (run.steps >= 2)
+        peak(sign > 0 ? 'longestRise' : 'longestFall', (r) => r.steps, {
+          group,
+          from: run.from,
+          to,
+          steps: run.steps,
+          delta: gap(run.start, b),
+          ...(rate && { n0: run.start.n, d0: run.start.d, n1: b.n, d1: b.d }),
+        });
+    }
+    if (changes.length !== groups.length) return null;
+    const summary = { from, to, up, down, flat: groups.length - up - down };
+    if (rate) summary.net = gap(before, after);
+    if (additive) {
+      summary.net = sum(netTerms);
+      const gains = sum(changes.filter((d) => d > 0));
+      const losses = Math.abs(sum(changes.filter((d) => d < 0)));
+      summary.offset = Math.min(gains, losses);
+    }
+    return summary;
+  }
+  for (let i = 1; i < points.length; i++) {
+    const step = compare(points[i - 1], points[i], true);
+    if (!step) continue;
+    result.completeSteps++;
+    if (step.up && step.down) result.mixedSteps++;
+    if (step.offset > 0) peak('largestOffset', (r) => r.offset, step);
+    if (rate && step.flat === groups.length && step.net !== 0) {
+      result.mixOnlySteps++;
+      peak('largestMixOnly', (r) => Math.abs(r.net), step);
+    }
+    if ((step.net > 0 && step.down > groups.length / 2) || (step.net < 0 && step.up > groups.length / 2)) {
+      result.opposedSteps++;
+      peak('largestOpposition', (r) => Math.abs(r.net), step);
+    }
+  }
+  if (!changed && !result.mixOnlySteps) return;
+  result.endpoints = compare(points[0], points.at(-1), false);
+  for (const run of [result.longestRise, result.longestFall, result.largestRise, result.largestFall]) {
+    if (!run) continue;
+    const last = cell(points.at(-1).period, run.group);
+    run.finalDelta = last?.value == null ? null : gap(cell(run.from, run.group), last);
+  }
+  return result;
+}
+
 export function scan(result, input) {
   if (input.mode === 'matrix') return matrixScan(result, input);
   if (input.mode === 'trajectories') return trajectoryScan(result, input);
   const { mode, period, group, numerator, value, column, compare, scenarios } = input;
   const rate = mode === 'rate';
-  const { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points } = readGrid(
-    result,
-    input
-  );
+  const panel = readGrid(result, input);
+  const { periods, groups, grid, first, last, observed, expected, cell, get, sorted, complete, points } = panel;
   const candidates = [];
   const add = (kind, details) => candidates.push({ kind, ...details });
   const a = points[0].value,
@@ -392,7 +568,7 @@ export function scan(result, input) {
           current: get(last, g),
           delta: sum([get(last, g), -get(first, g)]),
         }));
-        const net = sum([b, -a]);
+        const net = sum(changes.flatMap(({ current, baseline }) => [current, -baseline]));
         const gains = sum(changes.map((r) => Math.max(0, r.delta))),
           losses = sum(changes.map((r) => Math.max(0, -r.delta)));
         if (gains || losses) {
@@ -470,6 +646,10 @@ export function scan(result, input) {
           .filter((t) => get(t, now) === null || get(t, prior) === null);
         add('crossing', { prior, now, firstObservedAhead: ahead, earlierMissingPairs: gaps.length });
       }
+    }
+    if (period && group && groups.length > 1 && periods.length > 1) {
+      const path = panelPath(panel, mode);
+      if (path) add('panel-path', path);
     }
     if (period && periods.length > 1) {
       if (a !== null && b !== null && a !== b)
@@ -573,10 +753,21 @@ export function scan(result, input) {
     }
     if (compare) {
       requireValue(!period || !group, 'Compare one series or one cross-section at a time.');
-      const pairs = [...grid.values()]
-        .flatMap((m) => [...m.values()])
-        .filter((r) => r.value !== null && r.other !== null);
-      const info = association(pairs);
+      const pairs = [],
+        adjacent = [];
+      let paired = false;
+      // Preserve calendar holes and explicit nulls until after differencing.
+      for (const key of period ? periods : groups) {
+        const p = period ? grid.get(key)?.get('') : cell('', key);
+        if (!p || p.value === null || p.other === null) {
+          paired = false;
+          continue;
+        }
+        if (period && paired) adjacent.push(pairs.length);
+        pairs.push({ key, n: p.n, d: p.d, other: p.other });
+        paired = true;
+      }
+      const info = association(pairs, rate, period ? adjacent : null);
       if (info) add(period ? 'temporal-correlation' : 'association', info);
     }
   }

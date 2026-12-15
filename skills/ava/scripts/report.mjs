@@ -8,6 +8,7 @@ import { displayNumber, sum, requireValue as check } from './analyze.mjs';
 import { measureLabel, sharedValue, supportNotice } from './facts.mjs';
 import { chartContext } from './method.mjs';
 import { summaryChart } from './summary-views.mjs';
+import { intervalChart, intervalCSS } from './interval.mjs';
 import { composition } from './composition.mjs';
 import { resolveEvidence, runAVA, verifyHTML, writeNew } from './evidence.mjs';
 
@@ -76,19 +77,20 @@ function table(headings, records, decimals = 2, highlight, vertical = false) {
   );
 }
 
-function matrix(data, { xTitle, unit, decimals }, point) {
+function matrix(data, { xTitle, unit, decimals }, marked) {
   const series = [...new Set(data.map((r) => r.group))];
   const grid = new Map();
-  for (const { category, value, group } of data) {
+  for (const item of data) {
+    const { category, group } = item;
     if (!grid.has(category)) grid.set(category, new Map());
-    grid.get(category).set(group, value);
+    grid.get(category).set(group, item);
   }
   const categories = [...grid.keys()];
   return table(
     [xTitle + ' · ' + unit, ...series],
-    [...grid].map(([name, values]) => [name, ...series.map((g) => values.get(g) ?? null)]),
+    [...grid].map(([name, values]) => [name, ...series.map((g) => values.get(g)?.value ?? null)]),
     decimals,
-    point && ((i, j) => categories[i] === point.category && series[j - 1] === point.group)
+    (i, j) => marked.has(grid.get(categories[i]).get(series[j - 1]))
   );
 }
 
@@ -172,7 +174,51 @@ async function plot(config, description, fallback, charts, validate) {
     '</div>'
   );
 }
-async function visual(request, projection, charts, palette, validate, review, supplementary = false) {
+
+// Only an explicit calendar can distinguish missing dates from a legitimate
+// interval between sessions. Work on observed ordinals, never a full date range.
+function calendarRows(rows, x, calendar) {
+  check(
+    calendar &&
+      ['day', 'week', 'month', 'year'].includes(calendar.unit) &&
+      Object.keys(calendar).every((k) => ['unit', 'start', 'end'].includes(k)),
+    'Specify a calendar unit (day, week, month or year) and optional start and end.'
+  );
+  const { unit } = calendar;
+  const suffix = unit === 'year' ? '-01-01' : unit === 'month' ? '-01' : '';
+  const step = unit === 'week' ? 7 : 1;
+  const index = (value) => {
+    check(typeof value === 'string' || (unit === 'year' && Number.isInteger(value)), 'Invalid calendar label.');
+    const iso = String(value) + suffix;
+    const date = new Date(iso + 'T00:00:00Z');
+    check(Number.isFinite(+date) && date.toISOString().slice(0, 10) === iso, 'Invalid calendar period: ' + value);
+    if (unit === 'year') return date.getUTCFullYear();
+    if (unit === 'month') return date.getUTCFullYear() * 12 + date.getUTCMonth();
+    return +date / 86400000;
+  };
+  const times = new Map(rows.map((r) => [r[x], index(cell(r, x))]));
+  const periods = [...new Set(times.values())].sort((a, b) => a - b);
+  const start = calendar.start === undefined ? periods[0] : index(calendar.start);
+  const end = calendar.end === undefined ? periods.at(-1) : index(calendar.end);
+  check(start <= periods[0] && end >= periods.at(-1), 'Observed period outside the calendar window.');
+  check((end - start) % step === 0 && periods.every((p) => (p - start) % step === 0), 'Misaligned calendar weeks.');
+  const ordered = rows.toSorted((a, b) => times.get(a[x]) - times.get(b[x]));
+  const missing = (end - start) / step + 1 - periods.length;
+  if (!missing) return { ordered };
+  const mismatch = periods.findIndex((p, i) => p !== start + i * step);
+  const first = start + (mismatch < 0 ? periods.length : mismatch) * step;
+  const label =
+    unit === 'year'
+      ? String(first).padStart(4, '0')
+      : unit === 'month'
+      ? String(Math.floor(first / 12)).padStart(4, '0') + '-' + String((first % 12) + 1).padStart(2, '0')
+      : new Date(first * 86400000).toISOString().slice(0, 10);
+  const basis = { day: '日', week: '周', month: '月', year: '年' }[unit];
+  const gap = missing === 1 ? label + ' 没有记录' : '共有 ' + missing + ' 期没有记录，最早为 ' + label;
+  return { ordered, gap: '按' + basis + '统计，' + gap };
+}
+
+async function visual(request, projection, charts, palette, validate, review, after) {
   let { data: rows, labels, visual: defaults } = projection;
   const spec = request.type && defaults.type !== request.type ? { ...request } : { ...defaults, ...request };
   if (spec.type === 'waterfall' && defaults.type === 'waterfall') {
@@ -200,6 +246,31 @@ async function visual(request, projection, charts, palette, validate, review, su
     review.push({ selection: spec.select });
   }
   const { type, x, y, columns, decimals } = spec;
+  let calendarGap;
+  if (spec.calendar !== undefined) {
+    check(['line', 'area', 'column'].includes(type), 'A calendar requires a line, area or column chart.');
+    ({ ordered: rows, gap: calendarGap } = calendarRows(rows, x, spec.calendar));
+  }
+  let reference;
+  if (spec.reference !== undefined) {
+    const key = spec.reference;
+    check(
+      ['line', 'area', 'column', 'scatter'].includes(type) &&
+        !spec.stack &&
+        label(key) &&
+        key !== x &&
+        !(spec.series ?? [y]).includes(key),
+      'Reference requires a separate constant field on a non-stacked numeric axis.'
+    );
+    const ref = measureLabel(name(key));
+    check(ref.unit && ref.unit === unitOf(name(y)), 'Use the same explicit unit for reference and measure.');
+    const threshold = sharedValue(rows, key);
+    reference = {
+      type: 'thresholdY',
+      threshold,
+      label: ref.name + ' ' + numeric(threshold, decimals) + ' ' + ref.unit,
+    };
+  }
   // Extra context belongs to the complete method comparison. Do not combine
   // an intentionally selected stratum with an aggregate over other rows.
   let evidenceColumns = [],
@@ -213,6 +284,10 @@ async function visual(request, projection, charts, palette, validate, review, su
       evidenceColumns = defaults.evidenceColumns;
       const context = chartContext({ method: projection.method, data: rows }, decimals);
       rows = context.data;
+      if (context.after) {
+        after.push('<p>' + escape(context.after) + '</p>');
+        review.push({ source: spec.source, reason: context.after });
+      }
       if (context.note) {
         notice = '<p>' + escape(context.note) + '</p>';
         review.push({ source: spec.source, reason: context.note });
@@ -223,7 +298,7 @@ async function visual(request, projection, charts, palette, validate, review, su
     }
   }
   if (projection.notice) notice += '<p>' + escape(projection.notice) + '</p>';
-  const warning = !supplementary && supportNotice(rows, spec.select?.by ?? defaults.x);
+  const warning = after && supportNotice(rows, spec.select?.by ?? defaults.x);
   if (warning) {
     notice += '<p>' + escape(warning) + '</p>';
     review.push({ source: spec.source, reason: warning });
@@ -249,6 +324,9 @@ async function visual(request, projection, charts, palette, validate, review, su
       ['column', 'bar', 'area'].includes(type) && spec.group && ['amount', 'percent'].includes(spec.stack),
       'Use stack: amount or percent with a grouping field.'
     );
+  if (type === 'interval') {
+    return notice + intervalChart(spec, rows, { name, cell, escape, numeric });
+  }
   if (type === 'table' || (type === 'waterfall' && columns && rows.length > 1)) {
     if (type === 'waterfall' && evidenceColumns.length && request.columns === undefined)
       return notice + supportingTable([...new Set([...columns, ...evidenceColumns])]);
@@ -331,7 +409,7 @@ async function visual(request, projection, charts, palette, validate, review, su
       !tiny &&
       swatches(
         parts.data.map((d) => d.category ?? d.name),
-        palette
+        palette.groups
       );
     if (!shades) {
       review.push({
@@ -450,18 +528,42 @@ async function visual(request, projection, charts, palette, validate, review, su
     if (scatter && spec.name) out.name = String(cell(row, spec.name));
     return out;
   });
-  // Resolve against the original typed keys, even when a dense chart will become a table.
-  let point;
+  // Match original keys, even after a calendar sort, a wide-to-long projection
+  // or the insertion of an overall row. Never infer a subject from a rounded value.
+  const marked = new Map();
   if (spec.mark !== undefined) {
-    const mark = spec.mark;
+    const { anchor } = projection;
+    const expected = anchor && {
+      x: cell(anchor.row, x),
+      ...(group && { group: seriesNames ? seriesNames.get(anchor.field) : cell(anchor.row, group) }),
+    };
+    const marks = Array.isArray(spec.mark) ? spec.mark : [spec.mark];
+    check(marks.length > 0, 'Supply at least one mark.');
+    let matched = false;
+    for (const entry of marks) {
+      const mark = entry === true ? expected : entry;
+      check(mark, 'Automatic marks require a caption identifying a single observation.');
+      check(
+        typeof mark === 'object' &&
+          Object.keys(mark).every((k) => k === 'x' || k === 'note' || (group && k === 'group')),
+        'Specify x, an optional note and the group of a grouped mark.'
+      );
+      if (mark.note !== undefined) {
+        check(label(mark.note), 'A mark note must be nonempty text.');
+        review.push({ source: spec.source, role: 'mark.note', text: mark.note });
+      }
+      const points = data.filter((r, i) => rows[i][x] === mark.x && (!group || rows[i][group] === mark.group));
+      check(points.length === 1, 'A mark must select exactly one observation.');
+      const point = points[0];
+      check((scatter ? point.y : point.value) !== null, 'Cannot mark a missing value.');
+      check(!marked.has(point), 'Duplicate marked observation.');
+      marked.set(point, mark);
+      if (expected && mark.x === expected.x && mark.group === expected.group) matched = true;
+    }
     check(
-      mark && typeof mark === 'object' && Object.keys(mark).every((k) => k === 'x' || (group && k === 'group')),
-      'Specify only the x and, for a grouped chart, group of a mark.'
+      !anchor || (matched && (seriesNames ? seriesNames.has(anchor.field) : anchor.field === y)),
+      'Caption and mark must share the same observation and measure. Explain a separate comparison in the text.'
     );
-    const points = data.filter((r, i) => rows[i][x] === mark.x && (!group || rows[i][group] === mark.group));
-    check(points.length === 1, 'A mark must select exactly one observation.');
-    point = points[0];
-    check((scatter ? point.y : point.value) !== null, 'Cannot mark a missing value.');
   }
   // Keep one row per observation for a wide time series. Flattening support
   // fields into each line would repeat denominators and flags.
@@ -471,18 +573,20 @@ async function visual(request, projection, charts, palette, validate, review, su
   const headers = keys.map((k) =>
     k === x ? xTitle : k === y && !wideRows ? unit : k === '_series' ? '系列' : name(k)
   );
-  const fallback = table(
-    headers,
-    (wideRows ?? rows).map((r) => keys.map((k) => cell(r, k))),
-    decimals,
-    point &&
-      ((i, j) =>
+  const thresholdText = reference ? '<p>' + escape(reference.label) + '</p>' : '';
+  const fallback =
+    thresholdText +
+    table(
+      headers,
+      (wideRows ?? rows).map((r) => keys.map((k) => cell(r, k))),
+      decimals,
+      (i, j) =>
         wideRows
-          ? wideRows[i][x] === spec.mark.x && seriesNames.get(keys[j]) === point.group
-          : data[i] === point && keys[j] === y)
-  );
+          ? seriesNames.has(keys[j]) && marked.has(data[i * spec.series.length + spec.series.indexOf(keys[j])])
+          : marked.has(data[i]) && keys[j] === y
+    );
   const bars = type === 'bar' || type === 'column';
-  // A dense grouped column chart paints labels on top of one another at phone widths.
+  let barCount = data.length;
   if (spec.stack) {
     const totals = new Map();
     for (const item of data) {
@@ -491,6 +595,7 @@ async function visual(request, projection, charts, palette, validate, review, su
       totals.set(key, (totals.get(key) ?? 0) + item.value);
     }
     check(totals.size * series.size === data.length, 'Incomplete stack. Check missing group values.');
+    barCount = totals.size;
     if (spec.stack === 'percent') {
       check(unit === '%' || unitOf(unit) === '%', 'Label the stacked measure as a percentage.');
       check(
@@ -501,18 +606,43 @@ async function visual(request, projection, charts, palette, validate, review, su
   }
   const asTable = (reason, output = fallback) => {
     review.push({ source: spec.source, type, display: 'table', reason });
+    if (spec.calendar) notice += '<p>' + escape(reason) + '。下表保留已有观测。</p>';
     return notice + output;
   };
-  if (bars && group && (data.length > 18 || series.size > 6))
-    return asTable('分组过密', evidenceColumns.length ? fallback : matrix(data, { xTitle, unit, decimals }, point));
-  if (missing || (bars && data.length > 24) || series.size > colors.length)
+  if (calendarGap) return asTable(calendarGap);
+  if (missing && spec.calendar) {
+    const absent = data.find((r) => r.value === null);
+    return asTable((absent.time ?? absent.category) + ' 存在缺测值');
+  }
+  // Stacked segments share one bar. A calendar axis can thin ticks without
+  // losing periods. Allow about two pixels per column at phone widths.
+  const groupLabelsDense = data.length > 18 || series.size > 6;
+  const maxBars = type === 'column' && spec.calendar && !group ? 120 : 24;
+  const tooDense = bars && (group && !spec.stack ? groupLabelsDense : barCount > maxBars);
+  if (bars && group && (tooDense || series.size > colors.length))
+    return asTable(
+      '分组过密',
+      evidenceColumns.length ? fallback : thresholdText + matrix(data, { xTitle, unit, decimals }, marked)
+    );
+  if (missing || tooDense || series.size > colors.length)
     return asTable(missing ? '有缺测值，避免错误连线' : '类别或系列过多');
-  if (line && group) {
-    const ticks = new Set(data.map((r) => r.time));
-    if (data.length !== series.size * ticks.size) return asTable('时间网格不完整');
+  if ((line || spec.calendar) && group) {
+    const ticks = new Map();
+    for (const { time, category } of data) {
+      const tick = time ?? category;
+      ticks.set(tick, (ticks.get(tick) ?? 0) + 1);
+    }
+    for (const [time, count] of ticks) {
+      if (count !== series.size)
+        return asTable(spec.calendar ? time + ' 有 ' + (series.size - count) + ' 个系列缺少记录' : '时间网格不完整');
+    }
   }
   // Do not recycle a color for a different group when a later panel has a new mix.
-  const shades = group ? swatches(series, palette) : [colors[0]];
+  // Different measures can be compared in successive panels without taking
+  // any of the categorical palette slots used by a stacked comparison.
+  const { groups, measures } = palette;
+  if (!group && !measures.has(unit)) measures.set(unit, colors[measures.size % colors.length]);
+  const shades = group ? swatches(series, groups) : [measures.get(unit)];
   if (!shades) return asTable('不足以保持跨图同色');
   const style = { palette: shades };
   if (bars) {
@@ -532,32 +662,35 @@ async function visual(request, projection, charts, palette, validate, review, su
     axisXTitle: xTitle,
     axisYTitle: unit,
   };
-  // Long fractional labels can obscure bars. Retain the original coordinates and formatted table.
-  if (bars && data.some((d) => String(d.value).length > 12)) config.label = false;
+  // Keep exact values in the chart and table while suppressing overlapping labels.
+  if (bars && (barCount > 24 || (spec.stack && groupLabelsDense) || data.some((d) => String(d.value).length > 12)))
+    config.label = false;
   if (spec.stack) config.stack = true;
   else if (bars && group) config.group = true;
-  if (point) {
-    const anchor =
-      group && !scatter ? { [line ? 'time' : 'category']: String(spec.mark.x), group: point.group } : point;
-    const label = [point.group, spec.mark.x, numeric(scatter ? point.y : point.value, decimals)]
-      .filter((v) => v !== undefined)
-      .join(' · ');
-    // Let GPT-Vis place the callout beside the observation instead of writing over it.
-    config.annotations = [{ type: 'point', pulse: false, data: anchor, label }];
+  if (marked.size) {
+    config.annotations = [...marked].map(([point, mark]) => {
+      const anchor = group && !scatter ? { [line ? 'time' : 'category']: String(mark.x), group: point.group } : point;
+      const label = [mark.note, point.group, mark.x, numeric(scatter ? point.y : point.value, decimals)]
+        .filter((v) => v !== undefined)
+        .join(' · ');
+      return { type: 'point', pulse: false, data: anchor, label };
+    });
   }
+  if (reference) config.annotations = [reference, ...(config.annotations ?? [])];
   return notice + (await plot(config, xTitle + ' / ' + unit, fallback, charts, validate));
 }
 
 // Enrich only a complete default projection. An explicit chart, selection or
 // column list must never pull other rows or measures into the delivered HTML.
-async function visualSet(request, projected, charts, palette, validate, review) {
+async function visualSet(request, projected, charts, palette, validate, review, after) {
   const { visual: defaults } = projected;
   const start = charts.length;
-  const main = await visual(request, projected, charts, palette, validate, review);
+  const main = await visual(request, projected, charts, palette, validate, review, after);
   // Neither the marked key nor the calendar necessarily applies to a companion.
   const comparisonRequest = { ...request };
   delete comparisonRequest.mark;
   delete comparisonRequest.calendar;
+  delete comparisonRequest.reference;
   if (Object.keys(comparisonRequest).some((k) => !['source', 'view', 'caption', 'decimals'].includes(k))) return main;
   if (defaults.type !== 'table' && charts.length === start) return main;
   const comparisons = projected.scenarioChart
@@ -569,11 +702,11 @@ async function visualSet(request, projected, charts, palette, validate, review) 
     const { caption, projection, fallback } = comparison;
     const count = charts.length;
     const notes = fallback ? [{ source: request.source, ...fallback }] : [];
-    const output = await visual(comparisonRequest, projection, charts, palette, validate, notes, true);
+    const output = await visual(comparisonRequest, projection, charts, palette, validate, notes);
     for (const note of notes) review.push({ ...note, comparison: caption });
     // A plotted main view hides its fallback on success. Keep comparison matrices
     // visible in that case, but do not repeat a table that is already on the page.
-    if (charts.length > count || defaults.type !== 'table')
+    if (charts.length > count || projection.visual.type === 'interval' || defaults.type !== 'table')
       panels.push('<aside><p class="measure">' + escape(caption) + '</p>' + output + '</aside>');
   }
   if (!panels.length) return main;
@@ -595,16 +728,21 @@ header p,footer,figcaption{font-size:14px;color:#56677e}p,figcaption{margin-top:
 ul{list-style:none;margin:20px 0 0;padding:0}li:first-child{font-weight:600;background:linear-gradient(105deg,#eaf7f4,transparent);border-radius:6px;padding-block:8px}
 li{display:flex;gap:12px;padding-inline:14px}li+li{margin-top:9px}li:before{content:"";flex:none;margin-top:.77em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 section{padding:32px 0;border-bottom:1px solid var(--rule)}section:first-of-type{padding-top:40px}
+.highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:20px}
+.highlights>div{border-top:2px solid #90c7bc;padding:12px;background:#f3faf8;font-size:14px;line-height:1.65}
+.highlights strong{color:var(--accent);font-size:1.4em;font-variant-numeric:tabular-nums}
+figcaption strong{display:block;font-size:16px;color:#192840;line-height:1.5;margin-bottom:3px}.comparison>figure{margin:0}
 section p{max-width:82ch}figure{margin-top:18px}figcaption{margin:0 0 12px}
 .comparison{display:grid;gap:16px 24px;margin-block:16px}.comparison>*{min-width:0}.comparison .plot{height:290px}
 .comparison .measure{font-size:14px;color:#456079;font-weight:600;margin:0 0 8px;line-height:1.5}
 .plot[data-chart=pie]{width:100%;height:auto;aspect-ratio:1.5;max-height:410px}
 @media(min-width:850px){.comparison.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .plot{height:clamp(285px,46vw,410px);margin-bottom:8px}.scroll{overflow:auto;max-height:32rem;margin:10px 0}
-table{font-size:14px;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 14px;white-space:nowrap;text-align:right;border-bottom:1px solid #e9eef4}th{color:#456079;background:#f2f6fa;position:sticky;top:0}td:first-child,th:first-child{text-align:left;font-weight:600}
+${intervalCSS}
+table{font-size:14px;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 14px;white-space:nowrap;text-align:right;border-bottom:1px solid #e9eef4}th{white-space:normal;line-height:1.45;min-width:6em;color:#456079;background:#f2f6fa;position:sticky;top:0}td:first-child,th:first-child{text-align:left;font-weight:600}
 mark{color:inherit;background:#d5f3e8;font-weight:650;padding:2px 5px;border-radius:4px}tbody tr:hover{background:#edf8f7}footer{padding:22px 0;overflow-wrap:anywhere}
 @media(max-width:600px){main{padding-top:20px}body{font-size:15px}h1{font-size:25px}li{padding-inline:9px}th,td{padding:7px 9px}section{padding:24px 0}}
-@media screen and (max-width:600px){th{z-index:1}th:first-child,td:first-child{position:sticky;left:0;min-width:4em;max-width:32vw;white-space:normal;box-shadow:1px 0 #e9eef4}th:first-child{z-index:2}td:first-child{background:#fff}tr:hover td:first-child{background:#edf8f7}}
+@media screen and (max-width:600px){th{z-index:1}th:first-child,td:first-child{position:sticky;left:0;min-width:min(7em,32vw);max-width:32vw;white-space:normal;box-shadow:1px 0 #e9eef4}th:first-child{z-index:2}td:first-child{background:#fff}tr:hover td:first-child{background:#edf8f7}}
 @media print{main{width:100%;padding:0}.scroll{max-height:none;overflow:visible}.plot,.comparison>*,.fields,table{break-inside:avoid}}
 `;
 
@@ -635,12 +773,12 @@ export function mount(configs, doc = document, lib = window.GPTVis) {
 
 export async function renderResolvedReport(
   spec,
-  { claims, claimRows, project, audited },
+  { claims, claimRows, emphasis, project, audited },
   { runtime, review = [], validate = (chart) => runAVA(['viz', '--spec', '-'], JSON.stringify(chart)) }
 ) {
   const used = new Set(),
     charts = [],
-    palette = new Map();
+    palettes = new Map();
   const shown = new Set();
   const claim = (id, inline = false) => {
     check(Object.hasOwn(claims, id), 'Unknown claim: ' + id);
@@ -665,16 +803,103 @@ export async function renderResolvedReport(
     'Supply sections and sourceNote.'
   );
   const wrap = (tag, text) => (text ? '<' + tag + '>' + text + '</' + tag + '>' : '');
+  // Keep verified sentences intact and send surrounding prose for review.
+  const paragraph = (text, at) => {
+    if (!Array.isArray(text)) return prose(text, at + '.text');
+    check(text.length, 'Empty paragraph at ' + at);
+    return text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']', true)).join('');
+  };
   const title = prose(spec.title, 'title');
   const subtitle = spec.subtitle ? prose(spec.subtitle, 'subtitle') : '';
-  const summary = (spec.summary ?? []).map((id) => wrap('li', claim(id))).join('');
+  const highlights = spec.highlights ?? [];
+  check(Array.isArray(highlights) && new Set(highlights).size === highlights.length, 'Supply distinct highlight IDs.');
+  const indicators = highlights
+    .map((id) => {
+      const parts = emphasis?.get(id);
+      check(parts && claims[id].startsWith(parts.prefix + parts.shown), 'Highlights require verified value facts.');
+      const text = claim(id);
+      if (!text) return '';
+      const { prefix, shown } = parts;
+      return (
+        '<div>' +
+        escape(prefix) +
+        '<strong>' +
+        escape(shown) +
+        '</strong>' +
+        escape(claims[id].slice(prefix.length + shown.length)) +
+        '</div>'
+      );
+    })
+    .join('');
+  const items = spec.summary ?? [];
+  check(Array.isArray(items), 'Expected a list of summary items.');
+  const summary = items
+    .map((item, i) => {
+      if (label(item)) return wrap('li', claim(item));
+      check(item && Object.hasOwn(item, 'text') && Object.keys(item).length === 1, 'Use a claim ID or summary text.');
+      return wrap('li', paragraph(item.text, 'summary[' + i + ']'));
+    })
+    .join('');
   const body = [
     '<header><h1>' + title + '</h1>',
     structured ? '' : '<p>草稿 · 仅核对引用值，文字判断尚未完整核验。</p>',
     wrap('p', subtitle),
+    indicators && '<div class="highlights">' + indicators + '</div>',
     wrap('ul', summary),
     '</header>',
   ];
+  // Presentation metadata stays outside the projection, so paired panels
+  // retain their own evidence, annotations and method-specific comparisons.
+  const figure = async (input, at) => {
+    const { title: figureTitle, colorScope, ...v } = input ?? {};
+    check(v && (label(v.source) || label(v.queryId)), 'Missing visual source at ' + at);
+    let projected = await project(v);
+    const version = spec.sources?.[v.source]?.snapshotLabel;
+    const references = new Set([v.caption, figureTitle].filter((t) => typeof t === 'string' && t.startsWith('@')));
+    const bound = references.size > 0;
+    for (const reference of references) {
+      const claimId = reference.slice(1);
+      const ref = spec.claims[claimId];
+      const id = (b) => b.queryId ?? spec.sources?.[b.source]?.queryId;
+      check(
+        ref && id(ref) === id(v) && ref.view === v.view && (!ref.view || ref.source === v.source),
+        'Caption requires the same query and view as its visual.'
+      );
+      const index = ref.fact ? claimRows?.get(claimId) : ref.rowIndex ?? (projected.data.length === 1 ? 0 : null);
+      if (v.mark !== undefined && ref.fact) {
+        check(
+          ref.source === v.source && Number.isInteger(index),
+          'Bind the caption and mark to a single observation from the same source, or put a broader claim in the text.'
+        );
+        const anchor = { row: projected.data[index], field: ref.fact.field };
+        check(
+          !projected.anchor || (projected.anchor.row === anchor.row && projected.anchor.field === anchor.field),
+          'Use one point fact for a marked figure. Put other claims in the accompanying text.'
+        );
+        projected = { ...projected, anchor };
+      }
+      if (v.select) {
+        check(
+          Number.isInteger(index) && cell(projected.data[index], v.select.by) === v.select.key,
+          'Caption and visual select different members. Bind a single member or describe the full comparison separately.'
+        );
+      }
+    }
+    const type = v.type ?? projected.visual.type;
+    const key =
+      colorScope ??
+      (['pie', 'treemap'].includes(type) ? v.x ?? projected.visual.x : v.group ?? projected.visual.group) ??
+      '';
+    check(colorScope === undefined || label(colorScope), 'Expected a nonempty color scope.');
+    if (!palettes.has(key)) palettes.set(key, { groups: new Map(), measures: new Map() });
+    const after = [];
+    const display = await visualSet(v, projected, charts, palettes.get(key), validate, review, after);
+    const heading = figureTitle === undefined ? '' : prose(figureTitle, at + '.title');
+    const description = prose(v.caption, at + '.caption');
+    const prefix = version && !(bound && description && structured) ? '【' + escape(version) + '】' : '';
+    const caption = wrap('strong', heading) + prefix + description;
+    return '<figure>' + wrap('figcaption', caption) + display + after.join('') + '</figure>';
+  };
   for (const [i, section] of spec.sections.entries()) {
     const path = 'sections[' + i + ']';
     const heading = prose(section.heading, path + '.heading');
@@ -703,44 +928,13 @@ export async function renderResolvedReport(
       const at = path + '.blocks[' + j + ']';
       check(block && Object.keys(block).length === 1, 'Expected one claim, text or visual per block.');
       if (block.claim) parts.push(wrap('p', claim(block.claim)));
-      else if (block.text) {
-        // Keep complete verified sentences intact inside an authored paragraph.
-        const text = block.text;
-        if (Array.isArray(text)) {
-          check(text.length, 'Empty paragraph at ' + at);
-          parts.push(
-            wrap('p', text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']', true)).join(''))
-          );
-        } else parts.push(wrap('p', prose(text, at + '.text')));
-      } else {
-        const v = block.visual;
-        check(v && (label(v.source) || label(v.queryId)), 'Missing visual source at ' + at);
-        const projected = await project(v);
-        const version = spec.sources?.[v.source]?.snapshotLabel;
-        const bound = typeof v.caption === 'string' && v.caption.startsWith('@');
-        if (bound) {
-          const claimId = v.caption.slice(1);
-          const ref = spec.claims[claimId];
-          const id = (b) => b.queryId ?? spec.sources?.[b.source]?.queryId;
-          check(
-            ref && id(ref) === id(v) && ref.view === v.view && (!ref.view || ref.source === v.source),
-            'Caption requires the same query and view as its visual.'
-          );
-          if (v.select) {
-            // Both the fact and visual resolve against the original ordered query.
-            const index = ref.fact ? claimRows?.get(claimId) : ref.rowIndex ?? (projected.data.length === 1 ? 0 : null);
-            check(
-              Number.isInteger(index) && cell(projected.data[index], v.select.by) === v.select.key,
-              'Caption and visual select different members. Bind a single member or describe the full comparison separately.'
-            );
-          }
-        }
-        const display = await visualSet(v, projected, charts, palette, validate, review);
-        const description = prose(v.caption, at + '.visual.caption');
-        const prefix = version && !(bound && description && structured) ? '【' + escape(version) + '】' : '';
-        const caption = prefix + description;
-        parts.push('<figure>' + wrap('figcaption', caption) + display + '</figure>');
-      }
+      else if (block.text) parts.push(wrap('p', paragraph(block.text, at)));
+      else if (block.pair !== undefined) {
+        check(Array.isArray(block.pair) && block.pair.length === 2, 'Supply two visuals for a pair.');
+        const left = await figure(block.pair[0], at + '.pair[0]');
+        const right = await figure(block.pair[1], at + '.pair[1]');
+        parts.push('<div class="comparison pair">' + left + right + '</div>');
+      } else parts.push(await figure(block.visual, at + '.visual'));
     }
     const content = parts.join('');
     if (content || (heading && section.heading.startsWith('@')))
@@ -748,9 +942,10 @@ export async function renderResolvedReport(
   }
   const sourceNote = prose(spec.sourceNote, 'sourceNote');
   check(used.size === Object.keys(claims).length, 'Remove unused claims or show them in the report.');
-  const scopes = [...audited.values()].map(
-    ({ by, count, unit }) => (unit === '条序列' ? '' : '按 ' + escape(by) + ' 核对 ') + count + ' ' + unit
-  );
+  const scopes = [...audited.entries()].map(([source, { by, count, unit }]) => {
+    const name = spec.sources?.[source]?.labels?.[by] ?? by;
+    return (unit === '条序列' ? '' : '按' + escape(name) + '核对 ') + count + ' ' + unit;
+  });
   const coverage = scopes.length ? '比较范围 · ' + scopes.join('，') : '';
   body.push(wrap('footer', sourceNote + wrap('p', coverage)));
   const content = body.join('');

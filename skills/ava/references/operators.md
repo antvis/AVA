@@ -66,13 +66,29 @@ node "$S/discover.mjs" result.json mapping.json
 | 频数矩阵 | `{"mode":"matrix","group":"unit","measures":["a","b","c"],"top":3}` | 每个实体一行，非负整数，确认可加。检查头部份额、构成偏离和期望频数。长表用 amount 配 group、column 和 value |
 | 多序列 | `{"mode":"trajectories","period":"day","measures":["a","b","ref"],"benchmark":"ref","window":12}` | 每期一行，同频、正值、可作相对变化。基准与窗口按实际问题指定 |
 
-完整面板的 contribution 与 rate-standardization 可查 withoutOneGroup。每次在首尾两期同时移除一个相同的组。minimum 和 maximum 给出剩余总体变化范围，金额用原单位，比率用百分点。reversals 列出会使方向严格翻转的被移除组。成员不足两组时不计算。该观察检验结论对个别组的依赖，不能证明实际移除会带来这种变化。
+前三种至少提供 period 或 group。时间用 ISO 年、月、日，非自然日历用 periodOrder 显式列出应有顺序，缺期不填零。compare 可对单序列或截面追加数值列，scenarios 可指定两个组做成对敏感性比较。指定 window 时普通序列比较末尾两段等长区间。
+
+## 从扫描结果追查
+
+**分组变化**。period 与 group 同时存在、至少两组且有相邻期变化时，普通面板返回 `panel-path`。从揭示差异的时段回查原始数据，补看相邻时段和完整基线，避免用挑出的极端代替常态。
+
+| 线索 | 如何复核 |
+| --- | --- |
+| endpoints 给出首尾期上升、下降和持平的组数，缺组时为空。mixedSteps 统计增减并存的间隔数 | 对照完整间隔数 completeSteps 和应有间隔数 expectedSteps。组数不代表人数或影响量。若首尾持平，仍要查中间的偏离与恢复 |
+| 可加量的 largestOffset 给出增减互相抵消最多的相邻期，offset 取增加总量和减少总量绝对值中的较小者 | 在该时段按组复算正负两侧和净额。若单维仍解释不了，用[交叉分组](methods/contribution/multidimensional-contribution.md)找被汇总掩盖的变化 |
+| opposedSteps 统计总体与超过半数的组方向严格相反的间隔数。largestOpposition 举出其中总体变化幅度最大的间隔 | 按原始合计复算 net。可加量用原单位，率用百分点并核对[分母构成](methods/contribution/structural-effect.md)。若 mixOnlySteps 非零，按 largestMixOnly 给出的时段核对组率不变而权重变化的影响。不可加水平不算总体 |
+| largestRise、largestFall 定位单组单步最大升降，longestRise、longestFall 给出连续严格增减的最长段，至少两步 | 对比段内变化 delta 和同一起点到观察末期的变化 finalDelta，区分短暂冲击和仍在持续的缺口。末期缺测时后者为空，回到逐期记录确认恢复时点 |
+
+comparablePairs 统计可比的组与间隔组合。缺测、持平和反向会中断该组的连续段。只要任一组缺测就不计该间隔的总体。ties 为并列数，仅展示一例，另查全部并列和幅度。极值只提供复查位置，不能据此直接决定优先级。
+
+**集中度**。完整面板的 contribution 与 rate-standardization 可查 withoutOneGroup。每次在首尾两期同时移除一个相同的组。minimum 和 maximum 给出剩余总体变化范围，金额用原单位，比率用百分点。reversals 列出会使方向严格翻转的被移除组。成员不足两组时不计算。该观察检验结论对个别组的依赖，不能证明实际移除会带来这种变化。
 
 率的事件数变化可按旧组率依次替换总量、结构和组内率。volumeEffect 与 mixEffect 之和为 exposureEffect，再加 performanceEffect 得净事件数变化。报告时区分该顺序分解与 rate-mix 的对称百分点分解。
 
-前三种至少提供 period 或 group。时间用 ISO 年、月、日，非自然日历用 periodOrder 显式列出应有顺序，缺期不填零。compare 可对单序列或截面追加数值列，scenarios 可指定两个组做成对敏感性比较。指定 window 时普通序列比较末尾两段等长区间。
+**关联**。compare 只使用两列都有值的配对。少于三对或任一列恒定时，扫描不生成相关候选。需要区分常量、配对不足和相关接近零时查看[相关矩阵](methods/association/correlation-matrix.md)。
 
-compare 只使用两列都有值的配对。少于三对或配对后任一列恒定时，相关系数无法估计，扫描不生成相关候选。需要区分常量、配对不足和相关接近零时查看[相关矩阵](methods/association/correlation-matrix.md)的状态和有效样本量。
+- association 与 temporal-correlation 的 withoutOne 每次去掉一个配对。minimum、maximum 为剩余样本的相关范围，minimumKey、maximumKey 指被去掉的对象或时期。reversals 是严格翻转次数。constantKeys 与 insufficient 分别记录使一列恒定的键和余下不足三对的次数。检查该点代表的场景，保留包含它的结果。
+- 时序另给 differences，按两列相邻期之差算相关，缺期或任一列缺测都断开。count 为可比间隔数，r 为空时看 reason。若水平同向、变化反向，分别解释长期走势和短期联动，核实共同趋势、季节性与观测频率。两者都不能证明因果。
 
 比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。分子或分母含小数时，单条记录的意义不明确，该项为空。
 

@@ -80,7 +80,7 @@ export function measureLabel(title) {
   return { name: match[1].trimEnd(), unit: unit || undefined };
 }
 
-function describeFact(data, fact, definitions, labels, changes, choose) {
+function describeFact(data, fact, definitions, labels, changes, choose, highlight) {
   check(fact && typeof fact === 'object' && !Array.isArray(fact), 'Expected a structured fact.');
   const { op, by, field, key, before, decimals = 2, n } = fact;
   const comparison = ['test', 'against'];
@@ -182,7 +182,12 @@ function describeFact(data, fact, definitions, labels, changes, choose) {
     if (!common) choose([row]);
     const subject = common ? '' : subjectLabel(key);
     const current = common ? sharedValue(data, field) : value(row, field);
-    if (op === 'value') return subject + name + '为 ' + format(current) + '。';
+    if (op === 'value') {
+      const prefix = subject + name + '为 ';
+      const shown = format(current);
+      highlight(prefix, shown);
+      return prefix + shown + '。';
+    }
     check(before !== by && before !== field, 'Specify two distinct measures.');
     check(fact.reverse === undefined || fact.reverse === true, 'Use reverse:true for an explicit reverse comparison.');
     if (changes) {
@@ -276,9 +281,13 @@ export function resolveFact(data, fact, definitions = {}, labels = {}, changes) 
   const choose = (rows) => {
     subjects = rows;
   };
-  const statement = describeFact(data, fact, definitions, labels, changes, choose);
+  let emphasis;
+  const statement = describeFact(data, fact, definitions, labels, changes, choose, (prefix, shown) => {
+    emphasis = { prefix, shown };
+  });
   return {
     text: statement + supportNotice(subjects, fact.by),
+    emphasis,
     rowIndex: subjects.length === 1 ? data.indexOf(subjects[0]) : null,
   };
 }

@@ -298,21 +298,38 @@ export function chartContext({ method, data }, decimals) {
       'Comparison roles must be distinct and paired.'
     );
     const describe = (symbol, key) => (symbol === key ? symbol + ' 组' : symbol + ' 组（' + key + '）');
+    const groupA = describe('A', first),
+      groupB = describe('B', second);
     const note =
-      '率差按 ' +
-      second +
-      ' 减 ' +
-      first +
-      ' 计算。按合并样本权重标准化后，' +
-      describe('A', first) +
-      '为 ' +
-      a +
-      '%，' +
-      describe('B', second) +
-      '为 ' +
-      b +
-      '%。';
-    return { data: [overall, ...data], note };
+      '按' + groupB + '减' + groupA + '计算。两组的实际比率分别为 ' + show(rate_b) + '% 和 ' + show(rate_a) + '%。';
+    const counts = data.map((r) => r.d_a + r.d_b);
+    const equal = counts.every((n) => n === counts[0]);
+    const weights = equal && data.length === 2 ? '两层各占一半' : '各层占比取自两组合并后的样本';
+    const bases =
+      data.length <= 3
+        ? data
+            .map(
+              (r) =>
+                r.stratum +
+                ' 层的成功数与分母为 ' +
+                groupA +
+                ' ' +
+                show(r.n_a) +
+                '/' +
+                show(r.d_a) +
+                '、' +
+                groupB +
+                ' ' +
+                show(r.n_b) +
+                '/' +
+                show(r.d_b) +
+                '。'
+            )
+            .join('')
+        : '';
+    const after =
+      bases + '若两组按相同构成标准化（' + weights + '），' + groupA + '为 ' + a + '%，' + groupB + '为 ' + b + '%。';
+    return { data: [overall, ...data], note, after };
   }
   const list = (rows, describe) =>
     rows.slice(0, 3).map(describe).join('、') + (rows.length > 3 ? '等 ' + rows.length + ' 组' : '');

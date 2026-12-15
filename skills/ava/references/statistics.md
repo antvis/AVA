@@ -70,3 +70,48 @@ node "$S/statistics.mjs" bounds counts.json 1 8
 - lowerPP、upperPP 是本批可能范围。guaranteed 表示下界已达标，impossible 表示上界仍不足，unresolved 表示需补结果。等于门槛算达标。
 - requiredIfNone、requiredIfAll 分别为参照待定全部失败、全部成功时本组所需新增成功数。null 表示该情景剩余人数不足。切换门槛时[复用原计数](reports.md#追问与修订)。
 - 这是本批的算术边界，不带置信水平。推广到新批次需另做统计复验。分母也会变、两组共享同一结果或存在总名额限制时，联合枚举可行状态，不能简单拼接各组极值。
+
+## 冻结名单复验
+
+要从多个候选中选出值得继续跟进的对象，先把主张写成可检验的差异。区分“对先前的高值对象再测一次”和“同一规则能选出新的高值对象”。前者应跟踪原对象，后者应在未见过的独立主体上复验。不要分别取两期前列再比较。
+
+下面的 DuckDB 查询用于第二种情形。每个主体只有一次二元结果，按预先确定的规则与互斥补集比较。用已有表或 CTE 准备两份输入。
+
+- `units(unit_id, held_out, group_key, success)` 是完整合格名单。held_out 和 success 为布尔值，原始编码先验证取值再转换。先按独立主体切分，只用 held_out 为假的部分筛选。组键与规则名采用相同类型，保留有意义的前导零。
+- `frozen(segment, minimum_support)` 是查留出结果前固定的规则名和留出两侧的最小分母。示例以组名相等定义命中。复合条件可将已冻结的参数加入 frozen，替换 hit 表达式。规则只能依赖当时已知的属性。未入选的对象也保留在 units 中参与补集。
+
+```sql
+WITH classified AS (
+  SELECT f.segment, f.minimum_support, u.unit_id, u.held_out, u.success,
+         CASE WHEN typeof(u.group_key) = typeof(f.segment)
+              THEN u.group_key::VARCHAR = f.segment::VARCHAR END AS hit
+  FROM frozen f CROSS JOIN units u
+), counts AS (
+  SELECT segment, minimum_support,
+         count(*) FILTER (WHERE NOT held_out AND hit AND success) AS discovery_successes,
+         count(*) FILTER (WHERE NOT held_out AND hit) AS discovery_n,
+         count(*) FILTER (WHERE NOT held_out AND NOT hit AND success) AS discovery_reference_successes,
+         count(*) FILTER (WHERE NOT held_out AND NOT hit) AS discovery_reference_n,
+         count(*) FILTER (WHERE held_out AND hit AND success) AS successes,
+         count(*) FILTER (WHERE held_out AND hit) AS eligible,
+         count(*) FILTER (WHERE held_out AND NOT hit AND success) AS reference_successes,
+         count(*) FILTER (WHERE held_out AND NOT hit) AS reference_eligible,
+         count(*) = count(DISTINCT unit_id) AND count(*) = count(held_out)
+           AND count(*) = count(success) AND count(*) = count(hit)
+           AND bool_and(typeof(held_out) = 'BOOLEAN' AND typeof(success) = 'BOOLEAN'
+                        AND typeof(hit) = 'BOOLEAN') AS complete
+  FROM classified GROUP BY segment, minimum_support
+)
+SELECT * EXCLUDE (complete),
+       (complete AND (SELECT count(*) = count(DISTINCT segment) FROM frozen)
+          AND discovery_n > 0 AND discovery_reference_n > 0
+          AND minimum_support > 0 AND isfinite(minimum_support)
+          AND floor(minimum_support) = minimum_support) IS TRUE AS ok_split,
+       eligible >= minimum_support AND reference_eligible >= minimum_support AS sufficient_screening_support,
+       100.0 * (discovery_successes::HUGEINT * discovery_reference_n
+              - discovery_reference_successes::HUGEINT * discovery_n)
+         / NULLIF(discovery_n::HUGEINT * discovery_reference_n, 0) AS discovery_gap_pp
+FROM counts ORDER BY segment
+```
+
+用 `statistics.mjs independent` 处理完整结果，比较数取冻结名单长度。按 segment 对照 discovery_gap_pp 与留出的 differencePP、区间和支持量。验证未命中和支持不足的规则仍占原比较名额。若留出前已看过结果，无法靠 ok_split 恢复独立性。核对切分日期、主体归属与冻结记录，禁止把同一主体换个编号后跨集使用。候选规则重叠时不能相加估计收益。

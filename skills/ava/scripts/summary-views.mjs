@@ -14,8 +14,8 @@ export function summaryChart({ visual, data, labels, method }, mapping = visual.
   // Leave density to the renderer. It can retain the full comparison as a matrix.
   if (rows.length * measures.length < 2) return null;
   if (rows.some((row) => measures.some((key) => !Number.isFinite(row[key])))) return null;
-  if (rows.every((row) => measures.every((key) => row[key] === 0))) return null;
-  if (chart.type === 'pie' && rows.some((r) => r[chart.y] <= 0)) return null;
+  if (chart.type !== 'interval' && rows.every((row) => measures.every((key) => row[key] === 0))) return null;
+  if (chart.type === 'pie' && rows.some((r) => r[chart.y] < 0)) return null;
 
   // Display names never replace original keys. In particular, keep singleton
   // groups separate from intersections and check for delimiter collisions.
@@ -29,12 +29,14 @@ export function summaryChart({ visual, data, labels, method }, mapping = visual.
   const categories = rows.map((row) => row[chart.x]);
   if (categories.some((x) => !(Number.isFinite(x) || (typeof x === 'string' && x.trim())))) return null;
   if (new Set(categories.map((x) => String(x).trim())).size !== categories.length) return null;
-  if (chart.type === 'pie' && (rows.length > 6 || categories.some((x) => String(x).length > 6))) {
-    return {
-      caption,
-      projection: { visual: { type: 'table', columns: [chart.x, chart.y] }, data: rows, labels, method },
-      fallback: { type: chart.type, display: 'table', reason: '扇区过多或标签过长' },
-    };
+  if (chart.type === 'pie') {
+    const dense = rows.length > 6 || categories.some((x) => String(x).length > 6);
+    if (dense || rows.some((r) => r[chart.y] === 0))
+      return {
+        caption,
+        projection: { visual: { type: 'table', columns: [chart.x, chart.y] }, data: rows, labels, method },
+        fallback: { type: chart.type, display: 'table', reason: dense ? '扇区过多或标签过长' : '零份额在饼图中不可见' },
+      };
   }
   return { caption, projection: { visual: chart, data: rows, labels, method } };
 }

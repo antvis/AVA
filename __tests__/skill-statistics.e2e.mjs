@@ -240,3 +240,54 @@ test('bounds use fixed assignment counts, handle equality and never assume missi
           );
         }
 });
+
+test('frozen rules are evaluated intact on new subjects, retaining reversals, thin support and missing groups', async (t) => {
+  const doc = await readFile(join(root, 'references/statistics.md'), 'utf8');
+  const template = doc.split('## 冻结名单复验')[1].split('```sql\n')[1].split('\n```')[0];
+  const query = (extra = '', rules = '') =>
+    execute(
+      t,
+      `
+    CREATE TABLE frozen AS SELECT * FROM (VALUES ('a', 2), ('b', 2), ('c', 2) ${rules}) t(segment,minimum_support);
+    CREATE TABLE units AS SELECT * FROM (VALUES
+      (1,false,'a',true),(2,false,'a',true),(3,false,'b',false),(4,false,'c',false),
+      (5,true,'a',false),(6,true,'a',false),(7,true,'b',true),(8,true,'other',true) ${extra}
+    ) t(unit_id,held_out,group_key,success);
+    ${template}`
+    );
+  const rows = await query();
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].discovery_gap_pp, 100);
+  const [a, b, c] = run(...rows);
+  assert.equal(a.differencePP, -100);
+  assert.equal(a.referenceEligible, 2);
+  assert.equal(b.status, 'insufficient_support');
+  assert.equal(c.status, 'no_denominator');
+  assert.equal(c.referenceEligible, 4);
+  assert.equal(c.differencePP, null);
+  for (const [extra, rules] of [
+    [",(1,true,'a',true)"],
+    [",(9,null,'b',true)"],
+    [',(9,true,null,true)'],
+    [",(9,false,'c',null)"],
+    ['', ",('a',1)"],
+  ]) {
+    const invalid = await query(extra, rules);
+    assert.throws(() => run(...invalid), /ok_split/);
+  }
+  for (const [segment, held, success] of [
+    ["'01'", 2, 'true'],
+    ["'01'", 'true', -1],
+    [1, 'true', 'true'],
+  ]) {
+    const invalid = await execute(
+      t,
+      `
+      CREATE TABLE frozen AS SELECT ${segment} AS segment, 1 AS minimum_support;
+      CREATE TABLE units AS SELECT * FROM (VALUES (1,false,'01',true),(2,false,'02',false),
+        (3,${held},'01',${success}),(4,true,'02',false)) t(unit_id,held_out,group_key,success);
+      ${template}`
+    );
+    assert.equal(invalid[0].ok_split, false);
+  }
+});

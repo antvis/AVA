@@ -74,7 +74,10 @@ test('a point caption and a mark must identify the same observation, group and m
   const fact = { op: 'value', by: 'id', key: 'b', field: 'minutes' };
   delete visual.columns;
   Object.assign(visual, { type: 'line', x: 'day', y: 'minutes', group: 'shift' });
-  for (const mark of [{ x: '周五', group: '晚班' }, { x: '周四', group: '早班' }]) {
+  for (const mark of [
+    { x: '周五', group: '晚班' },
+    { x: '周四', group: '早班' },
+  ]) {
     visual.mark = mark;
     await assert.rejects(run(fact), /caption and mark/i);
   }
@@ -93,13 +96,17 @@ test('a point caption and a mark must identify the same observation, group and m
 });
 
 test('a caption can follow a ranked subject across wide series, without inventing a winner for a tie', async (t) => {
-  const { visual, run } = await setup(t, shops.map((s) => ({ ...s, prior: 200 })), 'store');
+  const { visual, run } = await setup(
+    t,
+    shops.map((s) => ({ ...s, prior: 200 })),
+    'store'
+  );
   delete visual.columns;
   Object.assign(visual, { type: 'column', x: 'code', y: 'prior', series: ['prior', 'sales'], mark: true });
   const fact = { op: 'argmax', by: 'store', field: 'sales' };
   const { html } = await run(fact);
-  assert.match(html, /sales · A · 1000/);
-  assert.match(html, /<mark>1000<\/mark>/);
+  assert.match(html, /sales · A · 1,000/);
+  assert.match(html, /<mark>1,000<\/mark>/);
   await assert.rejects(run({ ...fact, field: 'prior' }), /single observation/i);
   visual.mark = { x: 'A', group: 'prior' };
   await assert.rejects(run(fact), /caption and mark/i);
@@ -222,4 +229,63 @@ test('unresolved outcomes stay separate from confidence limits and can change th
   assert.doesNotMatch(html, /95%|Holm/);
   spec.sources.sales.statistics.minimumPP = 15;
   assert.match((await run(fact)).claims.claim, /不可达/);
+});
+
+test('titles, highlights and milestone callouts reuse verified observations on both sides of a paired layout', async (t) => {
+  const { spec, run } = await setup(t, [
+    { year: 2024, value: 51, ok_point: true },
+    { year: 2022, value: 47, ok_point: true },
+    { year: 2023, value: 50, ok_point: true },
+  ]);
+  const fact = { op: 'value', by: 'year', key: 2024, field: 'value' };
+  const left = {
+    source: 'sales',
+    type: 'line',
+    x: 'year',
+    y: 'value',
+    calendar: { unit: 'year' },
+    title: '@claim',
+    caption: '按年核对',
+    mark: [{ x: 2022, note: '起点' }, true],
+  };
+  const right = { source: 'sales', type: 'table', columns: ['year', 'value'], title: '两期 <比较>', caption: '原始值' };
+  spec.sections = [{ heading: '核对', blocks: [{ pair: [left, right] }] }];
+  const good = await run(fact);
+  assert.match(good.html, /class="comparison pair"><figure><figcaption><strong>/);
+  assert.match(good.html, /两期 &lt;比较&gt;/);
+  assert.match(good.html, /起点 · 2022 · 47.*2024 · 51/);
+  assert.equal(good.html.match(/<mark>/g).length, 2);
+  assert.equal(good.checks.artifact, 'matched');
+  left.mark = [{ x: 2022 }, { x: 2023 }];
+  await assert.rejects(run(fact), /caption and mark/i);
+  left.mark = [true, true];
+  await assert.rejects(run(fact), /Duplicate marked/);
+  left.mark = true;
+  left.title = '依照相同日历';
+  left.caption = '@claim';
+  spec.highlights = ['claim'];
+  const { html, checks } = await run(fact);
+  assert.equal(checks.artifact, 'matched');
+  assert.match(html, /class="highlights">.*<strong>51<\/strong>/);
+  spec.highlights = ['claim', 'claim'];
+  await assert.rejects(run(fact), /distinct highlight/i);
+  spec.highlights = ['missing'];
+  await assert.rejects(run(fact), /verified value/i);
+});
+
+test('multi-group statistical reports put fully supported intervals next to the original counts', async (t) => {
+  const { spec, run } = await setup(t, [
+    { segment: '甲', successes: 55, eligible: 120, ok_counts: true },
+    { segment: '乙', successes: 32, eligible: 98, ok_counts: true },
+  ]);
+  spec.sources.sales.statistics = { mode: 'rate' };
+  spec.claims.claim.view = 'statistics';
+  const visual = { source: 'sales', view: 'statistics', caption: '各组使用独立样本' };
+  spec.sections = [{ heading: '抽样区间', claims: ['claim'], visual }];
+  const fact = { op: 'value', by: 'segment', key: '甲', field: 'ratePct' };
+  const { html, checks } = await run(fact);
+  assert.match(html, /逐项 95% 置信区间.*<svg.*<table>.*120.*98/s);
+  assert.equal(checks.artifact, 'matched');
+  visual.type = 'table';
+  assert.doesNotMatch((await run(fact)).html, /<svg/);
 });

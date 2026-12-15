@@ -308,7 +308,21 @@ function inferenceView(result, options, review, source) {
   const notice = uncertain
     ? '全部比较中有 ' + uncertain + ' 组的逐项 95% 区间接触或跨过 ' + minimumPP + ' 个百分点，尚不能确认超过门槛。'
     : '';
-  return { data, labels, notice, changes: [], visual: { type: 'table', layout: 'fields', columns, decimals: 4 } };
+  const visual = { type: 'table', layout: 'fields', columns, decimals: 4 };
+  const [y, low, high] = single ? ['ratePct', 'lowPct', 'highPct'] : ['differencePP', 'lowPP', 'highPP'];
+  if (data.length > 1 && data.every((r) => Number.isFinite(r[low]) && Number.isFinite(r[high]))) {
+    visual.companions = [
+      {
+        caption: single ? '各组成功率与逐项 95% 置信区间' : '各组率差与逐项 95% 置信区间',
+        type: 'interval',
+        x: 'segment',
+        y,
+        low,
+        high,
+      },
+    ];
+  }
+  return { data, labels, notice, changes: [], visual };
 }
 
 // Named sources let a report reuse a single checked query in prose and visuals.
@@ -321,6 +335,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
     audited = new Map(),
     views = new Map(),
     claimRows = new Map(),
+    emphasis = new Map(),
     claims = Object.create(null);
   const register = snapshotGuard(review);
   async function raw({ queryId, source, view }, reference = false) {
@@ -489,7 +504,10 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
         const version = sources[binding.source].snapshotLabel;
         const resolved = resolveFact(data, binding.fact, metrics, labels, changes);
         claimRows.set(id, resolved.rowIndex);
-        claims[id] = (version ? '【' + version + '】' : '') + resolved.text;
+        const prefix = version ? '【' + version + '】' : '';
+        claims[id] = prefix + resolved.text;
+        if (resolved.emphasis)
+          emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
         if (binding.view === 'statistics') {
           const r = data[resolved.rowIndex];
           const { mode, minimumPP } = sources[binding.source].statistics;
@@ -523,6 +541,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
   }
   return {
     claims,
+    emphasis,
     claimRows,
     review,
     project,
@@ -545,7 +564,11 @@ async function revision(previous, next, evidence, claims) {
   const ids = (spec) => {
     const bindings = [...Object.values(spec.sources), ...Object.values(spec.claims)];
     for (const section of spec.sections ?? []) {
-      bindings.push(section.visual, ...(section.visuals ?? []), ...(section.blocks ?? []).map((b) => b.visual));
+      bindings.push(
+        section.visual,
+        ...(section.visuals ?? []),
+        ...(section.blocks ?? []).flatMap((b) => b.pair ?? [b.visual])
+      );
     }
     return new Set(bindings.flatMap((s) => [s?.queryId, s?.scope?.queryId]).filter(Boolean));
   };
@@ -582,14 +605,19 @@ async function revision(previous, next, evidence, claims) {
   const changedClaims = keys(previous.claims, next.claims).filter(
     (k) => !equal(previous.claims[k], next.claims[k]) || impacted(next.claims[k])
   );
+  const affected = (v) =>
+    typeof v === 'string'
+      ? v.startsWith('@') && changedClaims.includes(v.slice(1))
+      : Array.isArray(v)
+      ? v.some(affected)
+      : object(v) && (impacted(v) || changedClaims.includes(v.claim) || Object.values(v).some(affected));
+  const header = ({ title, subtitle, highlights, summary }) => [title, subtitle, highlights, summary];
+  const changedHeader =
+    !equal(header(previous), header(next)) ||
+    affected(header(next)) ||
+    [...(next.highlights ?? []), ...(next.summary ?? [])].some((id) => changedClaims.includes(id));
   const changedSections = [];
   for (const [i, section] of (next.sections ?? []).entries()) {
-    const affected = (v) =>
-      typeof v === 'string'
-        ? v.startsWith('@') && changedClaims.includes(v.slice(1))
-        : Array.isArray(v)
-        ? v.some(affected)
-        : object(v) && (impacted(v) || changedClaims.includes(v.claim) || Object.values(v).some(affected));
     if (
       !equal(previous.sections?.[i], section) ||
       section.claims?.some((k) => changedClaims.includes(k)) ||
@@ -615,6 +643,7 @@ async function revision(previous, next, evidence, claims) {
     newQueries: [...newQueries].filter((id) => !oldQueries.has(id)),
     changedSources,
     changedClaims,
+    changedHeader,
     changedSections,
   };
 }

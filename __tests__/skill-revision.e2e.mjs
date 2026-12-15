@@ -63,6 +63,23 @@ test('a paragraph can explain a complete verified sentence and track it through 
   next.sections[0].blocks[0].text = [];
   await assert.rejects(renderReport(next, dir), /Empty paragraph/);
 });
+test('summary text keeps facts live, flags explanations and identifies header-only revisions', async (t) => {
+  const { record, spec, dir, verify } = await fixture(t);
+  const old = spec(await record(8));
+  old.sections = [{ heading: '计价口径', note: '仅统计已付款订单。' }];
+  old.summary = [{ text: ['@avg', '复核规格 <A>。'] }];
+  const updated = structuredClone(old);
+  updated.sources.x.queryId = await record(12);
+  const result = await verify(updated, old);
+  assert.equal(result.revision.changedHeader, true);
+  assert.deepEqual(result.revision.changedSections, []);
+  assert.ok(result.review.some((r) => r.role === 'summary[0].text[1]' && r.text === '复核规格 <A>。'));
+  assert.match(await renderReport(updated, dir), /<li>均价为 12 元。复核规格 &lt;A&gt;。<\/li>/);
+  assert.equal((await verify(updated, updated)).revision.changedHeader, false);
+  for (const item of [{ text: [] }, { text: ['@missing'] }, { text: '解释', claim: 'avg' }, 'missing']) {
+    await assert.rejects(renderReport({ ...updated, summary: [item] }, dir), /Empty paragraph|Unknown claim|summary/);
+  }
+});
 test('one rounding rule for statements, tables, direct answers and both signs at decimal ties', async (t) => {
   const { record, spec, dir } = await fixture(t);
   for (const [input, expected] of [

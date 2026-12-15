@@ -159,7 +159,10 @@ test('crossing the grouped bar limit keeps all weights and rates in readable mat
         CROSS JOIN (VALUES ('a',90,10,81,2), ('b',10,90,10,27)) v(g,visits_high,visits_low,won_high,won_low))`,
     });
   const small = await render(await strata(9));
-  assert.deepEqual(small.charts.map((c) => c.type), ['bar', 'bar', 'column']);
+  assert.deepEqual(
+    small.charts.map((c) => c.type),
+    ['bar', 'bar', 'column']
+  );
   const checked = await strata(10);
   const { charts, html, review } = await render(checked, { mark: { x: '总体' } });
   assert.equal(charts.length, 1);
@@ -190,13 +193,26 @@ test('dense and long sector labels preserve the full composition without introdu
     source_relation: "(SELECT 'G'||i AS g, i AS v FROM range(1,8) t(i))",
   });
   const { charts, html, review } = await render(checked);
-  assert.deepEqual(charts.map((c) => c.type), ['line']);
+  assert.deepEqual(
+    charts.map((c) => c.type),
+    ['line']
+  );
   const panel = html.match(/<aside>(.*?)<\/aside>/s)?.[1];
   assert.match(panel, /份额（%）/);
   assert.equal(panel.match(/<tr>/g).length, 8);
   assert.match(panel, /<td>G7<\/td><td>25<\/td>/);
   assert.ok(review.some((r) => r.type === 'pie' && r.display === 'table'));
-  checked.data[0].share = 0;
+  const zero = await measure(t, 'distribution/concentration', {
+    source_relation: "(VALUES ('A',2),('B',1),('C',0)) t(g,v)",
+  });
+  assert.match((await render(zero)).html, /<aside>.*?<td>C<\/td><td>0<\/td>/s);
+  const long = await measure(t, 'distribution/concentration', {
+    source_relation: "(VALUES ('A',2),('long label',1)) t(g,v)",
+  });
+  assert.match((await render(long)).html, /<aside>.*?<td>long label<\/td>/s);
+  checked.data[0].share = -10;
+  assert.equal(summaryChart(checked), null);
+  for (const row of checked.data) row.share = 0;
   assert.equal(summaryChart(checked), null);
 });
 

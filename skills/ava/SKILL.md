@@ -12,7 +12,7 @@ description: >-
 ## 从问题出发
 
 - **已知口径的取数与计算**。核对对象、范围、单位后直接查答。用户指定分析方法时直达[方法索引](references/analysis.md)。
-- **解释或探索**。按读者要区分的情况选一份策略。要把差异推及新样本、实验或未来时，先明确独立单位和[复验设计](references/statistics.md)。
+- **解释或探索**。按读者要区分的情况选一份策略。开放探索从[主动洞察](references/playbooks/insight-discovery.md)进入。若需选出能在新样本复现的对象、推广或预测，先确定独立单位与[复验设计](references/statistics.md)，尽量保留未参与探索的样本。
 - **已有结果**。直接[画图](references/visualization.md)、[修订报告](references/reports.md#追问与修订)或[复核成品](references/validation.md)。
 
 | 要做的判断 | 分析策略 |
@@ -37,7 +37,8 @@ ava schema "$id" > schema.json
 
 1. 从 schema 的 tableReference、columns 和方言说明确认对象。陌生数据先做[体检](references/sources.md#数据体检)。对照项目定义和 `ava semantic "$id"`，把[业务口径](references/semantic.md)写入查询。只追问无法核实且会改变判断的分歧。
 2. 普通查询用 `ava query "$id" --dsl @query.sql > result.json`。正式报告从首次关键查询起[保存证据](references/evidence.md)。分开检查来源覆盖与返回截断，按用户范围保留完整的可比数据。
-3. 复杂问题先列出会导向不同决策的解释，选能区分它们的最小比较。按需用[画像与算子](references/operators.md)或[方法 SQL](references/analysis.md#分段使用)。结果矛盾就回查粒度与分母。若反例会改变决策，换窗、分层或固定条件复算。结果未齐时，在可行约束内估计[上下界](references/statistics.md#结果尚未齐全)和翻转条件，无法定界时说明缺什么。结论稳健或到达数据边界就停止，随结论交代仍会改变选择的限制。
+3. 解释与探索从可比较的全貌出发。用[扫描与算子](references/operators.md#开放探索)或[方法 SQL](references/analysis.md#分段使用)寻找会被汇总掩盖的差异。对照影响量和覆盖，注意与初步判断不合的对象、时段和缺席样本。
+4. **由结果决定下一步查什么。** 针对主发现，考虑最有力的另一种解释成立时会看到什么。数据允许就实际做[能区分两者的比较](references/playbooks/insight-discovery.md#由结果决定下一步查什么)。发现矛盾先核口径，再决定保留、限定或撤回判断。证据充分或继续查询已无法区分解释时收束。结果未齐先算[可行范围](references/statistics.md#结果尚未齐全)，交代哪项未知会改变答案。
 
 ## 交付
 

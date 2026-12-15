@@ -70,7 +70,7 @@ FROM summary s CROSS JOIN params p ORDER BY stratum NULLS LAST;
 
 整体和各层方向相反时对照统一权重后的差值。缺少共同支持的层单列。
 
-独立对账分子分母，用权重与层内差解释总体。近零、混合方向也可进一步排查构成。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
+独立对账分子分母，用权重与层内差解释总体。若严格反转取决于小样本层，固定分母，把一次成功改为失败或反向调整一次，在计数允许的范围内复算，检查是否变为持平或方向混合。该检验只说明结论对计数变化的敏感性。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
 
 ## 后续分析
 
@@ -78,7 +78,7 @@ FROM summary s CROSS JOIN params p ORDER BY stratum NULLS LAST;
 
 ## 报告映射
 
-默认条形图将总体差和各层差放在同一坐标轴上。图前另列统一权重后的两率，底表保留观测率、分母和权重。自选单层时另交代总体，避免把层内差异当作总体差异。
+默认条形图将总体差和各层差放在同一坐标轴上。解释实测差距时就近给出关键层的成功数和分母。标准化结果与采用的共同权重一起说明。自选单层时另交代总体，避免把层内差异当作总体差异。
 
 ```ava-view
 {"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）","d_a":"A 组分母","d_b":"B 组分母","n_a":"A 组成功数","n_b":"B 组成功数"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]],"evidenceColumns":["rate_a","rate_b","d_a","d_b","weight_a","weight_b"],"companions":[{"caption":"各层在两组中的权重（%）","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"A 组","weight_b":"B 组"},"series":["weight_a","weight_b"]},{"caption":"同一层内的比率（%）","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"A 组","rate_b":"B 组"},"series":["rate_a","rate_b"]}]}

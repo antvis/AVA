@@ -96,7 +96,7 @@ test('Lift shows both denominators and calls out a misleading 1/1 before the cha
 
 test('Simpson reversal charts the observed overall gap once and keeps the strata, rates, support and weights', async (t) => {
   const render = await run(t, 'association/simpsons-paradox');
-  const { charts, table, note } = await render();
+  const { charts, table, note, figure } = await render();
   assert.deepEqual(
     charts[0].data.map((d) => [d.category, d.value]),
     [
@@ -110,7 +110,8 @@ test('Simpson reversal charts the observed overall gap once and keeps the strata
     ['X', '10', '90', '100', '90', '10', '90', '10'],
     ['Y', '10', '20', '30', '10', '90', '10', '90'],
   ]);
-  assert.match(note, /标准化.*55%.*65%/);
+  assert.doesNotMatch(note, /标准化/);
+  assert.match(figure, /chart-2-values.*81\/90.*10\/10.*标准化.*各占一半.*55%.*65%/s);
   // The aggregate is a valid anchor on the main chart only. Both comparisons
   // still show the underlying strata, where the sign of the difference flips.
   const marked = await render({ mark: { x: '总体' } });
@@ -124,7 +125,7 @@ test('Simpson reversal charts the observed overall gap once and keeps the strata
     single.charts[0].data.map((d) => d.category),
     ['X']
   );
-  assert.doesNotMatch(single.note, /标准化/);
+  assert.doesNotMatch(single.figure, /标准化|81\/90/);
   assert.equal((await render()).charts[0].data.length, 3);
 });
 
