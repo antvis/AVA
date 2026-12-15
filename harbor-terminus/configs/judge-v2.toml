@@ -1,0 +1,6 @@
+model_env = "JUDGE_MODEL"
+base_url_env = "JUDGE_BASE_URL"
+api_key_env = "JUDGE_API_KEY"
+rubric_version = "2.0"
+prompt = "report-judge-v2.md"
+timeout_sec = 150

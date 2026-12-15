@@ -40,6 +40,8 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 
 ## 并发与排队
 
+本地和 AKernel 默认都不向 Terminus 传入 `max_turns`，执行轮数由运行环境决定。需要单独限制轮数时，可在 `configs/terminus.toml` 顶层指定正整数 `max_turns`。该设置只影响新提交的任务，任务超时和并发设置独立生效。
+
 ```sh
 .venv/bin/harbor-terminus jobs/research-cases.toml --execute-only --concurrency 4 --capacity 8
 ```
@@ -50,7 +52,7 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 
 ## AKernel 内存
 
-远端默认读取每条任务在 `task.toml` 的 `[environment].memory_mb`，现有四个用例均为 3072 MiB。需要仅为 AKernel 提高内存时，可在同一文件的 `[metadata]` 设置 `akernel_memory_mb`。
+远端默认读取每条任务在 `task.toml` 的 `[environment].memory_mb`，现有用例均为 3072 MiB。需要仅为 AKernel 提高内存时，可在同一文件的 `[metadata]` 设置 `akernel_memory_mb`。
 
 如需为整个 Job 统一指定远端内存，可在 `configs/terminus.toml` 的 `[akernel]` 设置 `override_memory_mb`，它优先于任务设置。`status.json` 和单条用例的 `result.json` 会记录 `requested_memory_mb`。
 
@@ -70,13 +72,25 @@ AKernel 每批使用一个原生 Ant-Harbor Job。CLI 默认每 3 秒轮询 Tria
 
 - `datasets/dataset.toml` 列出 Task ID。题目目录就在 `datasets/` 下。可选 `jobs/research-cases.toml` 运行带 AVA Skill 的版本，或用 `jobs/compare-skill.toml` 比较两种版本。
 - 每个 Task 提供 `instruction.md`、`task.toml` 和 Docker 环境。任务产物统一为 `/app/report.html`。可在任务根目录的 `judge-input.toml` 填写 `question` 和 `reference`。
-- `configs/report-judge.md` 保存 AVA Rubric 1.0 的五维二十项评审提示词。`configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。
+- AVA 组在本地和 AKernel 都会把当前技能的 `references/reports.md` 全文和 SHA-256 写入首轮指令。文件缺失或为空时停止准备该任务。收件时核对 `agent/trajectory.json`，要求首个模型步骤之前的用户消息完整包含这段指令。AKernel 还必须在首轮模型请求 `agent/episode-0/debug.json` 的用户消息中逐字匹配同一份规范。本地运行若有该日志也会复核。所需记录缺失、截断或后补均按执行错误处理，保留原始产物，不进入评分。原始试验目录的 `report-guide.json` 记录核验结果。此检查只确认首轮提供全文，不能证明模型遵守了所有要求。无技能和其他技能组不加载这份规范。
+- 使用仓库内的 `skills/ava/scripts/preflight.mjs` 和本机 Node.js ≥22.13 对各组 HTML 做同样的静态检查。`--execute-only` 也会保存 `preflight.json`。`blocked` 表示存在明确错误，`needs-review` 仍需复核，`unavailable` 表示工具未能运行。
+- `configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。`rendering-review.json` 记录空图、资源加载失败、裁切或溢出等疑点。两份质量检查结果都只供复核，不传给评审模型，不据此过滤报告或改分。
 - `runs/<run-id>/<variant>/<dataset-id>/<task-id>/` 保存 HTML、截图、评分 JSON 和单条用例状态。AKernel 日志集中在运行目录的批次下。运行根目录的 `report.json` 按数据集和变体汇总平均分与错误数。
 
 ## 评分
 
-评审模型为每项给出状态、0–4 等级、证据、定档理由和具体问题。五维权重依次为分析可靠性 25、分析专业性 20、洞察质量 25、叙事表达 15、可视化表达 15。
+默认 `configs/judge.toml` 使用[评分规则 3.0](configs/report-judge-v3.md)。复现 [2.0](configs/report-judge-v2.md) 或 [1.0](configs/report-judge.md) 时，在 `jobs/` 下的任务配置中分别指定 `judge = "../configs/judge-v2.toml"` 或 `judge = "../configs/judge-v1.toml"`。未声明版本的旧配置和直接调用仍兼容 1.0。汇总按版本分开。旧等级等权换算仅用于比较权重的影响，正式评测须按对应版本重新定档。
 
-单项按权重乘以等级除以 4 计分，再把适用项归一化到 100。题目预先在 `judge-input.toml` 的 `not_applicable` 声明不适用项。缺失项记零。出现无法验证项时，`score.json` 保存覆盖率及得分区间。质量门槛只在严重缺陷已确认时生效，取触发门槛的最低上限。
+| 评分版本 | 分析可靠性 | 分析专业性 | 洞察质量 | 叙事表达 | 可视化表达 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.0 | 25 | 20 | 25 | 15 | 15 |
+| 2.0 | 25 | 12 | 30 | 13 | 20 |
+| 3.0 | 20 | 20 | 20 | 20 | 20 |
+
+每项记录状态、0–4 等级、证据、定档理由和具体问题。3.0 区分事实与推断、分析方法、发现、叙事和图表。同一证据跨项使用时，须分别说明独立依据。评审员能复算报告值可支持计算准确性，报告自身做过的验证才计入验证设计。
+
+3.0 沿用 2.0 的维度内相对权重。出题方在 `judge-input.toml` 的 `not_applicable` 中预先声明不适用项。每个维度的 20 分在其余适用项间按比例分配，单项计分为分配到的满分乘以等级除以 4。仅排除 R4.4 时，叙事按 4∶3∶4 分配 20 分，总适用权重为 100。整维不适用时按剩余维度等权折算至百分制，全部不适用则无分数。1.0 和 2.0 仍按全表适用权重归一化。
+
+缺失项记零。出现无法验证项时，`score.json` 保存覆盖率及得分区间，正式分数为空。覆盖率和上下界均使用实际分配的权重。计分器在汇总后舍入，展示的五维分相加可能与总分略有差异。五项质量门槛沿用原有上限，综合得分取折算分与所有已触发上限的最小值。
 
 [原文评分标准](https://yuque.antfin.com/ix/xiaohu/wapc0ekcv33lvbno#ZFUBy)

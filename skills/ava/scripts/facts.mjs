@@ -96,6 +96,7 @@ function describeFact(data, fact, definitions, labels, changes, choose, highligh
     rank: ['key', 'population'],
     topn: ['n', 'population'],
     value: ['key'],
+    share: ['key', 'denominator', 'threshold'],
     change: ['before', 'key', 'reverse'],
   };
   check(Object.hasOwn(fields, op), 'Unknown fact operation.');
@@ -109,7 +110,8 @@ function describeFact(data, fact, definitions, labels, changes, choose, highligh
     return displayNumber(x, decimals);
   };
   check(field !== by && label(field), 'Choose a metric distinct from the entity key.');
-  const common = by === undefined && key === undefined && ['value', 'change'].includes(op);
+  const single = ['value', 'change', 'share'].includes(op);
+  const common = by === undefined && key === undefined && single;
   const items = common ? null : members(data, by);
   const describe = (column) => {
     if (Object.hasOwn(definitions, column)) return definitions[column];
@@ -176,12 +178,62 @@ function describeFact(data, fact, definitions, labels, changes, choose, highligh
     const qualifier = op === 'cross' ? '在观察期内首次' : '';
     return `${subjectLabel(subject)}${name}（${format(hit.x)}）${qualifier}${verb}${other}（${format(y)}）。`;
   }
-  if (op === 'value' || op === 'change') {
+  if (single) {
     if (!common) check(items.has(key), 'Unknown member.');
     const row = common ? data[0] : items.get(key);
     if (!common) choose([row]);
     const subject = common ? '' : subjectLabel(key);
     const current = common ? sharedValue(data, field) : value(row, field);
+    if (op === 'share') {
+      const { denominator, threshold } = fact;
+      check(label(denominator) && denominator !== field && denominator !== by, 'Supply a distinct denominator.');
+      const total = common ? sharedValue(data, denominator) : value(row, denominator);
+      const [base, baseUnit] = describe(denominator);
+      check(baseUnit === unit && !['%', '个百分点'].includes(unit.trim()), 'Share requires counts in the same units.');
+      check(
+        Number.isSafeInteger(current) && Number.isSafeInteger(total) && current >= 0 && current <= total && total > 0,
+        'Share requires nonnegative integer counts within a positive total.'
+      );
+      // Round the exact ratio once. For example, 29/200 is exactly 14.5%.
+      const scale = 10n ** BigInt(decimals);
+      const numerator = 100n * BigInt(current);
+      const divisor = BigInt(total);
+      const rounded = (2n * numerator * scale + divisor) / (2n * divisor);
+      check(
+        (current === 0 || rounded > 0n) && (current === total || rounded < 100n * scale),
+        'Increase display precision to distinguish a partial share from 0% or 100%.'
+      );
+      const shown = show(Number(rounded) / Number(scale));
+      let relation = '';
+      if (threshold !== undefined) {
+        check(
+          Number.isInteger(threshold) && threshold >= 0 && threshold <= 100,
+          'Expected an integer threshold (0–100).'
+        );
+        // Compare counts before rounding, including near the safe integer limit.
+        const difference = numerator - BigInt(threshold) * divisor;
+        check(
+          difference === 0n || rounded !== BigInt(threshold) * scale,
+          'Increase display precision to preserve the threshold.'
+        );
+        relation = '，' + (difference > 0n ? '高于' : difference < 0n ? '低于' : '等于') + threshold + '%';
+      }
+      return (
+        subject +
+        name +
+        '（' +
+        format(current) +
+        '）占' +
+        base +
+        '（' +
+        format(total) +
+        '）的 ' +
+        shown +
+        '%' +
+        relation +
+        '。'
+      );
+    }
     if (op === 'value') {
       const prefix = subject + name + '为 ';
       const shown = format(current);

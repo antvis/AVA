@@ -7,6 +7,7 @@ from pathlib import Path
 
 import httpx
 
+# Keep the default and the original public constants for existing v1 callers.
 RUBRIC_VERSION = "1.0"
 RUBRIC = {
     "reliability": {"R1.1": 5, "R1.2": 10, "R1.3": 6, "R1.4": 4},
@@ -15,10 +16,35 @@ RUBRIC = {
     "narrative": {"R4.1": 4, "R4.2": 4, "R4.3": 3, "R4.4": 4},
     "visualization": {"R5.1": 4, "R5.2": 4, "R5.3": 4, "R5.4": 3},
 }
-WEIGHTS = {code: weight for group in RUBRIC.values() for code, weight in group.items()}
+RUBRICS = {
+    RUBRIC_VERSION: RUBRIC,
+    "2.0": {
+        "reliability": {"R1.1": 5, "R1.2": 10, "R1.3": 6, "R1.4": 4},
+        "methodology": {"R2.1": 3, "R2.2": 3, "R2.3": 3, "R2.4": 3},
+        "insight": {"R3.1": 6, "R3.2": 9, "R3.3": 7, "R3.4": 8},
+        "narrative": {"R4.1": 4, "R4.2": 3, "R4.3": 4, "R4.4": 2},
+        "visualization": {"R5.1": 4, "R5.2": 6, "R5.3": 5, "R5.4": 5},
+    },
+}
+# v3 keeps v2's within-dimension ratios. Only applicable items share the 20 points.
+RUBRICS["3.0"] = {name: group.copy() for name, group in RUBRICS["2.0"].items()}
+WEIGHTS_BY_VERSION = {
+    version: {code: weight for group in rubric.values() for code, weight in group.items()}
+    for version, rubric in RUBRICS.items()
+}
+WEIGHTS = WEIGHTS_BY_VERSION[RUBRIC_VERSION]
 GATE_CAPS = {"G01": 0, "G02": 49, "G03": 59, "G04": 59, "G05": 69}
 INLINE_SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
 GPT_VIS_141_SHA256 = "be18eb20bfc94470d939275acff07214786f991b68a52251385de871441c7671"
+
+
+def validate_rubric(rubric_version: str, prompt: str = "") -> None:
+    if not isinstance(rubric_version, str) or rubric_version not in RUBRICS:
+        raise ValueError(f"Unsupported rubric_version: {rubric_version!r}. Expected {', '.join(RUBRICS)}.")
+    # Custom prompts without a versioned AVA heading are still supported.
+    heading = re.match(r"# AVA 数据分析报告评分规则 v(\S+)", prompt.lstrip())
+    if heading and heading[1] != rubric_version:
+        raise ValueError(f"Prompt v{heading[1]} does not match rubric_version {rubric_version}.")
 
 
 def html_for_judge(report_html: str) -> str:
@@ -45,6 +71,18 @@ def validate_not_applicable(codes: object) -> None:
         raise ValueError("not_applicable must be a list of unique rubric criterion IDs.")
 
 
+def scoring_weights(rubric_version: str, not_applicable: list[str]) -> dict:
+    """Allocate points before summing grades, coverage and bounds without intermediate rounding."""
+    if rubric_version != "3.0":
+        return WEIGHTS_BY_VERSION[rubric_version]
+    weights = {}
+    for group in RUBRICS[rubric_version].values():
+        total = sum(w for code, w in group.items() if code not in not_applicable)
+        for code, w in group.items():
+            weights[code] = 0 if code in not_applicable else Fraction(20 * w, total)
+    return weights
+
+
 def summarize_items(items: dict, weights: dict, *, normalize: bool = False) -> dict:
     applicable = {code: weight for code, weight in weights.items() if items[code]["status"] != "Not Applicable"}
     weight = sum(applicable.values())
@@ -58,20 +96,22 @@ def summarize_items(items: dict, weights: dict, *, normalize: bool = False) -> d
     return {
         "score": None if unknown else bounds[0],
         "score_range": bounds,
-        "applicable_weight": weight,
+        "applicable_weight": int(weight),  # Each nonempty v3 group sums to exactly 20.
         "verification_coverage": float(round(Fraction(100 * (weight - unknown), weight), 2)),
     }
 
 
-def validate_rating(rating: dict, *, not_applicable: list[str]) -> dict:
+def validate_rating(rating: dict, *, not_applicable: list[str], rubric_version: str = RUBRIC_VERSION) -> dict:
+    validate_rubric(rubric_version)
     validate_not_applicable(not_applicable)
+    weights = scoring_weights(rubric_version, not_applicable)
     if not isinstance(rating, dict) or set(rating) != {"reason", "criteria", "quality_gates"}:
         raise ValueError("Judge must return reason, criteria, and quality_gates.")
     if not nonempty(rating["reason"]):
         raise ValueError("Judge reason must be nonempty.")
     criteria = rating["criteria"]
-    if not isinstance(criteria, dict) or set(criteria) != set(WEIGHTS):
-        raise ValueError(f"criteria must contain exactly {', '.join(WEIGHTS)}.")
+    if not isinstance(criteria, dict) or set(criteria) != set(weights):
+        raise ValueError(f"criteria must contain exactly {', '.join(weights)}.")
     for code, item in criteria.items():
         if not isinstance(item, dict) or set(item) != {"status", "grade", "evidence", "rationale", "issues"}:
             raise ValueError(f"{code} must contain status, grade, evidence, rationale, and issues.")
@@ -102,17 +142,17 @@ def validate_rating(rating: dict, *, not_applicable: list[str]) -> dict:
         ):
             raise ValueError(f"{code} must have a boolean triggered and nonempty evidence.")
     cap = min((GATE_CAPS[code] for code, gate in gates.items() if gate["triggered"]), default=100)
-    overall = summarize_items(criteria, WEIGHTS, normalize=True)
+    overall = summarize_items(criteria, weights, normalize=True)
     raw_score, raw_range = overall["score"], overall["score_range"]
     dimensions = {
         name: {
-            **summarize_items(criteria, weights),
-            "items": {code: criteria[code] for code in weights},
+            **summarize_items(criteria, {code: weights[code] for code in group}),
+            "items": {code: criteria[code] for code in group},
         }
-        for name, weights in RUBRIC.items()
+        for name, group in RUBRICS[rubric_version].items()
     }
     return {
-        "rubric_version": RUBRIC_VERSION,
+        "rubric_version": rubric_version,
         "score": None if raw_score is None else min(raw_score, cap),
         "score_range": None if raw_range is None else [min(bound, cap) for bound in raw_range],
         "raw_score": raw_score,
@@ -133,7 +173,10 @@ async def score(
     report_html: str,
     screenshot: Path | list[Path],
     inputs: dict,
+    *,
+    rubric_version: str = RUBRIC_VERSION,
 ) -> dict:
+    validate_rubric(rubric_version, prompt)
     not_applicable = inputs.get("not_applicable", [])
     validate_not_applicable(not_applicable)
     if not report_html.strip():
@@ -148,13 +191,13 @@ async def score(
                     "rationale": "排除该项权重。" if code in not_applicable else "适用项缺失，计零分。",
                     "issues": [] if code in not_applicable else [reason],
                 }
-                for code in WEIGHTS
+                for code in WEIGHTS_BY_VERSION[rubric_version]
             },
             "quality_gates": {
                 code: {"triggered": code == "G04", "evidence": reason if code == "G04" else "无可核实的其他缺陷。"}
                 for code in GATE_CAPS
             },
-        }, not_applicable=not_applicable)
+        }, not_applicable=not_applicable, rubric_version=rubric_version)
 
     screenshots = [screenshot] if isinstance(screenshot, Path) else screenshot
     if not screenshots:
@@ -191,7 +234,7 @@ async def score(
             raise RuntimeError(f"Judge gateway returned HTTP {response.status_code}.")
         try:
             answer = response.json()["choices"][0]["message"]["content"]
-            return validate_rating(json.loads(answer), not_applicable=not_applicable)
+            return validate_rating(json.loads(answer), not_applicable=not_applicable, rubric_version=rubric_version)
         except (KeyError, IndexError, TypeError, ValueError) as error:
             if attempt:
                 raise ValueError(f"Invalid judge JSON: {error}") from error

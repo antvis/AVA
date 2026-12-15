@@ -1,0 +1,13 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/16-online-shopping-clickstream"
+description = "孕装网店的商品浏览与会话路径"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

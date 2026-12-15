@@ -35,6 +35,8 @@
 
 ## 生成 HTML
 
+在编写 HTML 或生成脚本前读完整份规范。先写出最重要的判断、量级和适用条件，再为每个关键发现选择最能看清差异和反例的图表。
+
 用[已留存的查询](evidence.md)填写 `report.json`。下例中 Q 是联表后按销售额降序的区域汇总，P 从原始交易独立汇总。替换为实际 queryId。
 
 ```json
@@ -59,6 +61,8 @@
 node "$S/report.mjs" report.json proof report.html
 node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.html
 ```
+
+`report.mjs` 写出前自动检查，发现确定错误会停止。自写 HTML 同样要执行 `node "$S/preflight.mjs" report.html`。已有结构化证据时，再把上方的 `--html` 换为 `--custom` 核对页面引用。文件名按实际路径替换。按[交付前自动核验](validation.md#交付前自动核验)处理提示并检查浏览器成品。
 
 - **引用**。章节 claims 填结论名。标题、注释或图注用 `@结论名`。定量关系由 [fact](evidence.md#用-fact-表达判断) 生成。普通文字解释含义和行动。日期、版本等元信息放在 subtitle 或 sourceNote。
 - **摘要**。可选的 summary 列表接受结论名或与正文相同的 text 段落。例如 `"summary":[{"text":["@leader","门店数量不同，单店表现还需另算。"]}]`。解释进入 review。修订时 changedHeader 提示标题、摘要或数字卡受影响，另查旧解释是否仍然成立。

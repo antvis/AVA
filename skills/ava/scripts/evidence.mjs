@@ -6,11 +6,14 @@ import { basename, delimiter, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url';
 import { parseArgs, isDeepStrictEqual as equal } from 'node:util';
 
+import { verifyHTML } from './preflight.mjs';
 import { trajectoryViews } from './trajectories.mjs';
 import { auditScope, resolveFact } from './facts.mjs';
 import { statistics } from './statistics.mjs';
 import { methodSQL, projection, transferView } from './method.mjs';
 import { answer, displayNumber, rows, requireValue as check } from './analyze.mjs';
+
+export { verifyHTML };
 
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
@@ -150,9 +153,6 @@ export async function queryIndex(evidence) {
   }
   return queries;
 }
-
-const htmlEntities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const normalizeClaim = (value) => value.replace(/\s+/gu, ' ').trim();
 
 // Query timestamps alone cannot identify snapshots. Avoid conflating two files with the same basename.
 function snapshotGuard(review) {
@@ -491,7 +491,7 @@ export async function resolveEvidence(evidence, bindings, sources = {}) {
             binding.fact.op === 'value' && binding.fact.by === 'segment',
             'Select one segment and one statistical value.'
           );
-        } else if (!['value', 'change'].includes(binding.fact.op) || scope) {
+        } else if (!['value', 'change', 'share'].includes(binding.fact.op) || scope) {
           check(
             scope &&
               scope.view === binding.view &&
@@ -648,66 +648,14 @@ async function revision(previous, next, evidence, claims) {
   };
 }
 
-// Match an entire numeric value at either end, e.g. 25 must not match -25 or 250.
-function containsClaim(report, claim) {
-  const literal = normalizeClaim(claim);
-  const pattern = literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const before = /^\d/.test(literal) ? '(?<![+−0-9-])(?<![0-9][.,])' : '';
-  const after = /\d$/.test(literal) ? '(?![0-9%‰]|[.,][0-9])' : '';
-  return new RegExp(before + pattern + after).test(report);
-}
-
-export function verifyHTML(blocks, claims) {
-  const body = blocks.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? blocks;
-  const staticBody = body
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|template|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
-  const ids = new Set();
-  const tableCaptions = [];
-  for (const [tag, closing, name] of staticBody.matchAll(/<(\/?)([a-z][a-z0-9:_-]*)(?=[\s/>])[^>]*>/gi)) {
-    const element = name.toLowerCase();
-    if (closing) {
-      if (element === 'table') tableCaptions.pop();
-      continue;
-    }
-    if (element === 'table') tableCaptions.push(false);
-    if (element === 'caption' && tableCaptions.length) {
-      check(!tableCaptions.at(-1), 'Duplicate HTML table caption. Give each table at most one caption.');
-      tableCaptions[tableCaptions.length - 1] = true;
-    }
-    const id = tag
-      .match(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i)
-      ?.slice(1)
-      .find(Boolean);
-    if (!id) continue;
-    check(!ids.has(id), `Duplicate HTML id: ${id}. Use unique IDs for sections and charts.`);
-    ids.add(id);
-  }
-  const reportText = normalizeClaim(
-    staticBody
-      .replace(/<\/?(?:h[1-6]|p|br|li|td|th|div|section|figure|figcaption)\b[^>]*>/gi, ' ')
-      .replace(/<\/?[a-z][^>]*>/gi, '')
-      .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
-        if (name[0] !== '#') return htmlEntities[name] ?? entity;
-        const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
-        return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
-      })
-  );
-  for (const [claim, shown, unit, raw] of reportText.matchAll(
-    /([+−-]?\d[\d,]*(?:\.\d+)?)\s*([万亿])\s*(?:人|户|件|元)?\s*[（(]\s*([+−-]?\d[\d,]*(?:\.\d+)?)\s*(?:人|户|件|元)?\s*[）)]/g
-  )) {
-    const number = (value) => Number(value.replaceAll(',', '').replace('−', '-'));
-    const expected = number(raw) / (unit === '亿' ? 1e8 : 1e4);
-    const rounding = 0.501 * 10 ** -(shown.split('.')[1]?.length ?? 0);
-    check(Math.abs(number(shown) - expected) <= rounding, `Inconsistent unit conversion in report HTML: ${claim}.`);
-  }
-
-  const missing = Object.entries(claims).filter(([, claim]) => !containsClaim(reportText, claim));
-  check(!missing.length, 'Evidence claims missing or changed in report HTML: ' + missing.map(([id]) => id).join(', '));
-}
-
-export async function checkEvidence({ evidence, spec, html, runtime, previous }) {
+export async function checkEvidence({ evidence, spec, html, custom, runtime, previous }) {
   check(text(spec), 'Supply --spec.');
+  if (custom !== undefined) {
+    check(
+      text(custom) && html === undefined && runtime === undefined,
+      'Use --custom alone instead of --html/--runtime.'
+    );
+  }
   const specData = await readJSON(spec);
   const full = object(specData?.claims) && object(specData?.sources);
   const resolved = await resolveEvidence(evidence, full ? specData.claims : specData, full ? specData.sources : {});
@@ -723,8 +671,9 @@ export async function checkEvidence({ evidence, spec, html, runtime, previous })
     },
     claims,
   };
-  const content = html ? await readFile(html, 'utf8') : undefined;
-  if (html) verifyHTML(content, claims);
+  const artifact = custom ?? html;
+  const content = artifact ? await readFile(artifact, 'utf8') : undefined;
+  if (artifact) info.preflight = verifyHTML(content, claims);
   if (!full) {
     // Legacy templates certify quoted field values only. A relational statement needs structured evidence.
     const limited = Object.values(specData).some((b) => b.assert?.length);
@@ -748,6 +697,11 @@ export async function checkEvidence({ evidence, spec, html, runtime, previous })
     review,
     excluded: ['input SQL semantics', 'business definitions', 'unstructured interpretation', 'browser rendering'],
   };
+  if (custom) {
+    checks.artifact = 'quoted-text-only';
+    audit.excluded.push('custom markup and chart data');
+    return { coverage: 'facts-and-quoted-text', ...info, ...audit };
+  }
   if (!html) return { coverage: 'facts-only', ...info, ...audit };
   // Do not trust a checksum supplied by the artifact. Reconstruct markup, tables and chart data from evidence.
   const { renderResolvedReport } = await import('./report.mjs');
@@ -763,14 +717,14 @@ export async function checkEvidence({ evidence, spec, html, runtime, previous })
 const help = `AVA query evidence
   query <datasetId> --dsl query.sql --source sales --evidence directory [--snapshot version] [--max-rows 10000] [--max-result-bytes 1048576]
   index --evidence directory
-  check --evidence directory --spec claims.json [--previous old-spec.json] [--html report.html] [--runtime trusted-gpt-vis.umd.js]`;
+  check --evidence directory --spec claims.json [--previous old-spec.json] [--html report.html [--runtime trusted-gpt-vis.umd.js] | --custom report.html]`;
 
 async function main([command, ...args]) {
   if (!command || ['--help', '-h'].includes(command)) return process.stdout.write(help + '\n');
   const flags = new Map([
     ['query', ['dsl', 'source', 'snapshot', 'max-rows', 'max-result-bytes']],
     ['index', []],
-    ['check', ['spec', 'previous', 'html', 'runtime']],
+    ['check', ['spec', 'previous', 'html', 'custom', 'runtime']],
   ]);
   check(flags.has(command), help);
   const { values, positionals } = parseArgs({

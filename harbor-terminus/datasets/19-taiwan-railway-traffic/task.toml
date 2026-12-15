@@ -1,0 +1,13 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/19-taiwan-railway-traffic"
+description = "台铁各站每日进出站客流变化"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

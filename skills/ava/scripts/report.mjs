@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Bind text and chart fields to checked results. Ship only the requested projections.
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -774,8 +775,13 @@ export function mount(configs, doc = document, lib = window.GPTVis) {
 export async function renderResolvedReport(
   spec,
   { claims, claimRows, emphasis, project, audited },
-  { runtime, review = [], validate = (chart) => runAVA(['viz', '--spec', '-'], JSON.stringify(chart)) }
+  { runtime, review = [], validate = (chart) => runAVA(['viz', '--spec', '-'], JSON.stringify(chart)), onPreflight }
 ) {
+  // Identify the installed guide before rendering. Only the runner can verify
+  // that the complete text was also present in the model's initial message.
+  const guide = await readFile(new URL('../references/reports.md', import.meta.url));
+  check(guide.toString('utf8').trim(), 'Empty AVA report guide: references/reports.md');
+  const reportGuideSha256 = createHash('sha256').update(guide).digest('hex');
   const used = new Set(),
     charts = [],
     palettes = new Map();
@@ -867,6 +873,7 @@ export async function renderResolvedReport(
       );
       const index = ref.fact ? claimRows?.get(claimId) : ref.rowIndex ?? (projected.data.length === 1 ? 0 : null);
       if (v.mark !== undefined && ref.fact) {
+        check(ref.fact.op !== 'share', 'A share needs both counts. Put the share in the accompanying text.');
         check(
           ref.source === v.source && Number.isInteger(index),
           'Bind the caption and mark to a single observation from the same source, or put a broader claim in the text.'
@@ -964,7 +971,8 @@ export async function renderResolvedReport(
     '</style></head><body><main>' +
     content +
     '</main>';
-  verifyHTML(html + '</body></html>', claims);
+  const preflight = verifyHTML(html + '</body></html>', claims);
+  onPreflight?.({ ...preflight, reportGuideSha256 });
   if (!charts.length) return html + '</body></html>';
   const lib = runtime
     ? '<script>' + runtime.replace(/<\/script/gi, '<\\/script') + '</script>'
@@ -973,8 +981,8 @@ export async function renderResolvedReport(
   return html + lib + '<script>(' + mount.toString() + ')(' + encoded + ')</script></body></html>';
 }
 
-export async function renderReport(spec, evidence, { runtime, validate } = {}) {
-  return renderResolvedReport(spec, await resolveEvidence(evidence, spec.claims, spec.sources), { runtime, validate });
+export async function renderReport(spec, evidence, options = {}) {
+  return renderResolvedReport(spec, await resolveEvidence(evidence, spec.claims, spec.sources), options);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -984,11 +992,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       spec && evidence && out && !rest.length,
       'Usage: report.mjs report.json evidence report.html [trusted-gpt-vis.umd.js]'
     );
+    let preflight;
     const html = await renderReport(JSON.parse(await readFile(spec, 'utf8')), evidence, {
       runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
+      onPreflight: (result) => {
+        preflight = result;
+      },
     });
     await writeNew(out, html);
-    process.stdout.write(JSON.stringify({ output: resolve(out), bytes: Buffer.byteLength(html) }) + '\n');
+    process.stdout.write(JSON.stringify({ output: resolve(out), bytes: Buffer.byteLength(html), preflight }) + '\n');
   } catch (error) {
     process.stderr.write(error.message + '\n');
     process.exitCode = 1;

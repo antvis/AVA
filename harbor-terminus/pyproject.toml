@@ -13,6 +13,7 @@ dependencies = [
     "httpx[socks]>=0.27,<1",
     "playwright>=1.50,<2",
     "python-dotenv>=1,<2",
+    "PyYAML>=6,<7",
 ]
 
 [project.scripts]

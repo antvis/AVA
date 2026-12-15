@@ -90,6 +90,7 @@ from math import ceil
 
 job = json.loads(Path(sys.argv[3]).read_text())
 assert job["n_concurrent_trials"] == 2
+assert job["agents"][0]["kwargs"]["max_turns"] == 10
 assert job["environment"]["override_memory_mb"] == 4096
 keys = sorted(Path(job["tasks"]["path"]).iterdir())
 assert len(keys) == 2 and not any((task / "judge-input.toml").exists() for task in keys)

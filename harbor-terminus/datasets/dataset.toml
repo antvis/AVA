@@ -3,4 +3,10 @@ tasks = [
     "12-us-stock-performance",
     "13-portugal-public-procurement",
     "14-us-area-crime",
+    "15-canada-retail-prices",
+    "16-online-shopping-clickstream",
+    "17-singapore-hdb-resale",
+    "18-beijing-air-quality",
+    "19-taiwan-railway-traffic",
+    "20-household-power-consumption",
 ]

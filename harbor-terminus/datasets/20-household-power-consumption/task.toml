@@ -1,0 +1,13 @@
+schema_version = "1.4"
+
+[task]
+name = "harbor-terminus-research-cases/20-household-power-consumption"
+description = "法国家庭每分钟用电与分项用电变化"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

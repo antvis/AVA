@@ -32,12 +32,13 @@ node "$S/evidence.mjs" index --evidence proof
 | 判断 | fact 示例 |
 | --- | --- |
 | 单值 | `{"op":"value","by":"区域","key":"北区","field":"销售额（元）"}` |
+| 占比与阈值 | `{"op":"share","field":"参与人数（人）","denominator":"总人数（人）","threshold":50,"decimals":2}`。用同单位的非负整数计数，分母为正且不小于分子。可选 threshold 为 0 到 100 的整数百分数。按原始计数比较，显示精度掩盖差异时提高 decimals |
 | 同一对象两期变化 | `{"op":"change","by":"区域","key":"北区","before":"上期销售额（元）","field":"本期销售额（元）"}` |
 | 极值、名次、前 N | `{"op":"argmax","by":"区域","field":"销售额（元）"}`。最小用 argmin，rank 指定 key，topn 指定 n。并列名次用竞赛排名，极值或截点并列时列出全部并列对象 |
 | 条件计数、全部、唯一 | `{"op":"count","by":"区域","field":"实际","against":"目标","test":"gt"}`。可换 all、unique 或指定 key 的 compare。test 可取 gt、gte、lt、lte、eq |
 | 首次交叉、逐期单调 | `{"op":"cross","by":"月份","order":"连续月序","field":"实际","against":"目标","test":"gt"}`。trend 省去 against。gt 上升，lt 下降。按声明的真实日历索引排序。重复或缺期时不判定，不能用行号抹平 |
 
-value 与 change 用 by 和 key 选择一个对象。只有全行一致的窗口结果或单行汇总可以同时省略二者。跨对象或按多行顺序判断需要独立 scope。
+value、change 与 share 用 by 和 key 选择一个对象。只有全行一致的窗口结果或单行汇总可以同时省略二者。跨对象或按多行顺序判断需要独立 scope。
 
 - **同指标变化**。方法的 `changes` 列出允许的 [基期字段, 本期字段]。只比较相同指标和口径。显式反向比较要交换两个字段并加 `"reverse":true`，展示时注明方向。不同度量间有业务意义的同单位对照用 compare，避免写成时期变化。
 - **自定义来源**。在来源里声明 `"changes":[["上期销售额（元）","本期销售额（元）"]]`。旧配置没有声明时只检查算术与已注明的单位，未核实的字段对进入 review。不能覆盖方法内置的比较对。
@@ -52,6 +53,7 @@ value 与 change 用 by 和 key 选择一个对象。只有全行一致的窗口
 | coverage | 验证范围 |
 | --- | --- |
 | `facts-and-rendered-artifact` | 从留存记录重建整页，比对正文、表格、图表配置和嵌入脚本。来源、业务解释及浏览器显示仍需[复核](validation.md) |
+| `facts-and-quoted-text` | 自写 HTML 使用 `--custom report.html` 替代 `--html report.html`。复算 fact，核对生成的引用原文是否在静态正文中。页面其他内容和图表仍需另查 |
 | `facts-only` | 只传 `--spec` 和 `--evidence`，校验结构化判断。适用于定制页面及其他交付格式 |
 | `bindings-only` | 旧版 claims.json 仅核对引用值。例如 `{"total":{"queryId":"Q","text":"合计 {{total}} 笔。"}}`。多行按确定排序指定从零开始的 `rowIndex`。旧文本报告需要迁移到 fact 才能核验整页 |
 

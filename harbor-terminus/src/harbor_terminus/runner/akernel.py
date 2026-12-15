@@ -11,7 +11,8 @@ from pathlib import Path
 from harbor.models.task.config import TaskConfig
 
 from ..scheduler import RunStatus, Trial
-from . import REPORT_PATH, SKILL_HINT
+from . import REPORT_PATH, SKILL_HINT, agent_kwargs
+from .report_guide import ReportGuide, report_guides, verify_report_guides
 
 SKILLS_PATH = "/runtime/skills"
 
@@ -27,6 +28,13 @@ def resolve_cli() -> str:
 def prepare_task(
     source: Path, target: Path, skills: tuple[Path, ...], instruction_file: Path | None = None,
 ) -> int | None:
+    memory_mb, _ = _package_task(source, target, skills, instruction_file)
+    return memory_mb
+
+
+def _package_task(
+    source: Path, target: Path, skills: tuple[Path, ...], instruction_file: Path | None,
+) -> tuple[int | None, list[ReportGuide]]:
     # Only task inputs go to the remote agent. Judge references stay on the host.
     config = TaskConfig.model_validate_toml((source / "task.toml").read_text(encoding="utf-8"))
     memory_override = config.metadata.get("akernel_memory_mb")
@@ -45,6 +53,7 @@ def prepare_task(
         shutil.copy2(source / "sources.md", target / "sources.md")
 
     instruction = (source / "instruction.md").read_text(encoding="utf-8").rstrip()
+    guides = []
     if skills:
         skill_root = environment / "terminus-skills"
         skill_root.mkdir()
@@ -53,9 +62,13 @@ def prepare_task(
         config.environment.skills_dir = SKILLS_PATH
         with (environment / "Dockerfile").open("a", encoding="utf-8") as dockerfile:
             dockerfile.write(f"\nCOPY {skill_root.name}/ {SKILLS_PATH}/\n")
+        # Read the staged copies so the guide and hash describe the installed skill.
+        installed = [skill_root / skill.name for skill in skills]
+        guides = report_guides(installed)
         instruction = "\n\n".join([
             instruction,
-            *((skill / "SKILL.md").read_text(encoding="utf-8").rstrip() for skill in skills),
+            *((skill / "SKILL.md").read_text(encoding="utf-8").rstrip() for skill in installed),
+            *(guide.instruction for guide in guides),
             SKILL_HINT,
         ])
 
@@ -64,7 +77,7 @@ def prepare_task(
 
     (target / "instruction.md").write_text(instruction + "\n", encoding="utf-8")
     (target / "task.toml").write_text(config.model_dump_toml(), encoding="utf-8")
-    return config.environment.memory_mb
+    return config.environment.memory_mb, guides
 
 
 # The CLI prints these transitions before its per-Trial sidecars exist.
@@ -124,18 +137,20 @@ async def run_batch(
     tasks_path.mkdir()
     results: dict[int, RemoteResult] = {}
     staged: dict[str, Trial] = {}
+    expected_guides: dict[str, list[ReportGuide]] = {}
     memory_requests: dict[str, int | None] = {}
     for position, trial in enumerate(batch, 1):
         key = f"{position:06d}-{trial.task.name[:80]}"
         prepared = folder / "staging" / key
         try:
-            memory_mb = prepare_task(trial.task, prepared, trial.skills, trial.instruction_file)
+            memory_mb, guides = _package_task(trial.task, prepared, trial.skills, trial.instruction_file)
             prepared.rename(tasks_path / key)
         except (OSError, ValueError) as exc:
             shutil.rmtree(prepared, ignore_errors=True)
             results[trial.number] = RemoteResult({}, error=f"Task packaging failed: {exc}")
         else:
             staged[key] = trial
+            expected_guides[key] = guides
             memory_requests[key] = config.get("override_memory_mb", memory_mb)
     if not staged:
         return results
@@ -202,7 +217,7 @@ async def run_batch(
             "route": "custom",
             "base_url": base_url,
             "api_key": "${oc.env:" + config["api_key_env"] + "}",
-            "kwargs": {"max_turns": config["max_turns"], "record_terminal_session": False},
+            "kwargs": agent_kwargs(config),
         }],
         "tasks": {"path": str(tasks_path)},
         "environment": {
@@ -257,6 +272,7 @@ async def run_batch(
             results[trial.number] = RemoteResult(remote, error=error)
             continue
         try:
+            verify_report_guides(marker.parent, expected_guides[key], require_request=True)
             report, duration = read_report(marker.parent)
             if duration is not None:
                 remote["duration_sec"] = duration

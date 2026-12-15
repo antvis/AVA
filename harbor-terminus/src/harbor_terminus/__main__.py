@@ -12,9 +12,10 @@ from dotenv import load_dotenv
 from playwright.async_api import async_playwright
 
 from .capture import capture
+from .preflight import review_html
 from .reporting import summarize, write_json
 from .scheduler import RunStatus, Trial, limits, plan_batches, recent_durations
-from .scoring import score
+from .scoring import RUBRIC_VERSION, score, validate_rubric
 
 
 def load(path: Path) -> dict:
@@ -74,7 +75,9 @@ async def evaluate(
         capture_config = load(root / job["capture"])
         judge_path = root / job["judge"]
         judge = load(judge_path)
+        rubric_version = judge.get("rubric_version", RUBRIC_VERSION)
         prompt = (judge_path.parent / judge["prompt"]).read_text(encoding="utf-8")
+        validate_rubric(rubric_version, prompt)
         judge_model = required_env(judge["model_env"])
         judge_base_url = required_env(judge["base_url_env"])
         judge_key = required_env(judge["api_key_env"])
@@ -151,6 +154,7 @@ async def evaluate(
             }
             if not execute_only:
                 entry["judge_model"] = judge_model
+                entry["rubric_version"] = rubric_version
             if remote is not None:
                 entry["remote"] = remote.remote
             stage = "terminus"
@@ -167,6 +171,9 @@ async def evaluate(
                 if execute_only and not report_html.strip():
                     raise RuntimeError("Terminus completed without a nonempty report.html.")
                 (directory / "report.html").write_text(report_html, encoding="utf-8")
+                entry["preflight"] = await review_html(directory / "report.html")
+                if entry["preflight"] != "needs-review":
+                    print(f"{trial.label} HTML preflight: {entry['preflight']} (see preflight.json)", flush=True)
                 if execute_only:
                     entry["status"] = "executed"
                     print(f"{trial.label} report.html saved", flush=True)
@@ -179,7 +186,9 @@ async def evaluate(
                     if not judge_input.is_file():
                         judge_input = task / "tests" / "judge-input.toml"
                     inputs = load(judge_input) if judge_input.is_file() else {}
-                    rating = await score(client, judge_model, prompt, report_html, screenshot, inputs)
+                    rating = await score(
+                        client, judge_model, prompt, report_html, screenshot, inputs, rubric_version=rubric_version,
+                    )
                     write_json(directory / "score.json", rating)
                     entry.update(
                         status="scored",
