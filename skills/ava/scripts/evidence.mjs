@@ -8,7 +8,7 @@ import { parseArgs, isDeepStrictEqual as equal } from 'node:util';
 
 import { verifyHTML } from './preflight.mjs';
 import { trajectoryViews } from './trajectories.mjs';
-import { auditScope, resolveFact } from './facts.mjs';
+import { auditScope, isSingleFact, resolveFact } from './facts.mjs';
 import { statistics } from './statistics.mjs';
 import { methodSQL, projection, transferView } from './method.mjs';
 import { answer, displayNumber, rows, requireValue as check } from './analyze.mjs';
@@ -477,9 +477,10 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
   }
   for (const [id, binding] of Object.entries(bindings)) {
     check(/^[a-z][a-z0-9_-]*$/i.test(id) && object(binding), 'Invalid claim ID or binding: ' + id);
+    check(!Object.hasOwn(binding, 'assert'), 'Use a structured fact instead of assert: ' + id);
     check(
       Object.keys(binding).every((key) =>
-        ['queryId', 'source', 'view', 'text', 'rowIndex', 'assert', 'decimals', 'fact'].includes(key)
+        ['queryId', 'source', 'view', 'text', 'rowIndex', 'decimals', 'fact'].includes(key)
       ),
       'Unknown claim field: ' + id
     );
@@ -490,40 +491,35 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
           object(binding.fact) &&
             text(binding.source) &&
             Object.keys(binding).every((k) => ['source', 'view', 'fact'].includes(k)),
-          'A structured fact cannot include a hand-written sentence, assertion or row index.'
+          'A structured fact cannot include a hand-written sentence or row index.'
         );
-        const scope = sources[binding.source].scope;
-        if (binding.view === 'transfer') {
-          check(binding.fact.op === 'value' && binding.fact.by === undefined, 'Transfer exposes scenario values only.');
-        } else if (binding.view === 'statistics') {
+        const { fact, source, view } = binding;
+        const { op = 'value', by, field } = fact;
+        const { scope, snapshotLabel: version } = sources[source];
+        if (view === 'transfer') {
+          check(op === 'value' && by === undefined, 'Transfer exposes scenario values only.');
+        } else if (view === 'statistics') {
+          check(op === 'value' && by === 'segment', 'Select one segment and one statistical value.');
+        } else if (!isSingleFact(op) || scope) {
           check(
-            binding.fact.op === 'value' && binding.fact.by === 'segment',
-            'Select one segment and one statistical value.'
-          );
-        } else if (!['value', 'change', 'share'].includes(binding.fact.op) || scope) {
-          check(
-            scope &&
-              scope.view === binding.view &&
-              (binding.fact.by === undefined || scope.by === binding.fact.by) &&
-              audited.has(binding.source),
+            scope && scope.view === view && (by === undefined || scope.by === by) && audited.has(source),
             'Independently reconcile the member set before ranking.'
           );
         }
-        const metrics = binding.view === 'metrics' ? views.get(binding.source).definitions : undefined;
-        const version = sources[binding.source].snapshotLabel;
-        const resolved = resolveFact(data, binding.fact, metrics, labels, changes, zh);
+        const metrics = view === 'metrics' ? views.get(source).definitions : undefined;
+        const resolved = resolveFact(data, fact, metrics, labels, changes, zh);
         claimRows.set(id, resolved.rowIndex);
         const prefix = version ? '[' + version + '] ' : '';
         claims[id] = prefix + resolved.text;
         if (resolved.emphasis)
           emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
-        if (binding.view === 'statistics') {
+        if (view === 'statistics') {
           const r = data[resolved.rowIndex];
-          const { mode, minimumPP } = sources[binding.source].statistics;
+          const { mode, minimumPP } = sources[source].statistics;
           if (mode === 'bounds')
             claims[id] += ` An improvement of at least ${minimumPP} pp is ${r.status} for this cohort.`;
-          else if (binding.fact.field === 'differencePP' && r.lowPP !== null) {
-            const precision = Math.max(2, binding.fact.decimals ?? 2);
+          else if (field === 'differencePP' && r.lowPP !== null) {
+            const precision = Math.max(2, fact.decimals ?? 2);
             claims[id] +=
               ' The pointwise 95% confidence interval runs from ' +
               displayNumber(r.lowPP, precision) +
@@ -534,10 +530,10 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
               claims[id] += ` The interval lies ${r.intervalVsMinimum} the ${minimumPP} pp threshold.`;
           }
         }
-        if (binding.fact.op === 'change' && !changes)
+        if (op === 'change' && !changes)
           review.push({
             claim: id,
-            fields: [binding.fact.before, binding.fact.field],
+            fields: [fact.before, field],
             reason: 'Verify metric identity and period order. The source does not declare changes.',
           });
       } else {
@@ -690,9 +686,8 @@ export async function checkEvidence({ evidence, spec, html, custom, runtime, pre
   if (artifact) info.preflight = verifyHTML(content, claims);
   if (!full) {
     // Legacy templates certify quoted field values only. A relational statement needs structured evidence.
-    const limited = Object.values(specData).some((b) => b.assert?.length);
     return {
-      verified: !limited,
+      verified: true,
       coverage: 'bindings-only',
       status: 'needs-review',
       excluded: ['wording', 'charts', 'SQL semantics'],

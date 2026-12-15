@@ -41,7 +41,7 @@ The title highlights B. Both comparison charts retain both channels and periods.
 ```sh
 node > report.json <<'JS'
 const source = 'mix';
-const value = (field,view) => ({source,view,fact:{op:'value',field}});
+const value = (field,view) => ({source,view,fact:{field}});
 const mix = {
   method:'contribution/structural-effect',params:require('./params.json'),
   queryId:require('./result.json').queryId,

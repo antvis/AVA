@@ -27,18 +27,18 @@ Mixing snapshots of one source is rejected by default. For deliberate version co
 
 ## Structured facts
 
-Use query keys, metrics and comparison criteria. Include units in column names, such as `Sales (USD)`. Keep method outputs in original units and apply `ava-view.scale100` once. For custom queries convert percentages to the 0–100 scale and append `(%)`. Differences between percentages are percentage points (pp). Derive entities, ranks and direction from the result. Every example field must exist in the corresponding result.
+For a single aggregate, bind the result field with `{"source":"orders","fact":{"field":"Sales (USD)"}}`. For one member, add `by` and `key`. Omit both only for a single row or a total identical across all rows. The default operation is `value`.
+
+Use an explicit `op` for a calculation or comparison. Reconcile the full population with an independent `scope` for comparisons across members or periods.
 
 | Claim | Example `fact` |
 | --- | --- |
-| Single value | `{"op":"value","by":"Region","key":"North","field":"Sales (USD)"}` |
+| One member | `{"field":"Sales (USD)","by":"Region","key":"North"}` |
 | Share and threshold | `{"op":"share","field":"Participants (people)","denominator":"Population (people)","threshold":50,"decimals":2}`. Use nonnegative integer counts in matching units with a positive denominator at least as large as the numerator. Optional `threshold` is an integer percentage from 0 to 100. Compare raw counts. Increase `decimals` if rounding masks a difference |
 | Within-entity change | `{"op":"change","by":"Region","key":"North","before":"Prior sales (USD)","field":"Current sales (USD)"}` |
 | Extremum, rank or top N | `{"op":"argmax","by":"Region","field":"Sales (USD)"}`. Use `argmin` for minima, `rank` with `key` or `topn` with `n`. Use competition ranking and retain all ties at an extremum or cutoff |
 | Conditional count, universal or unique match | `{"op":"count","by":"Region","field":"Actual","against":"Target","test":"gt"}`. Alternatives include `all`, `unique` or `compare` with a `key`. Tests include `gt`, `gte`, `lt`, `lte` and `eq` |
 | First crossing or strict monotonicity | `{"op":"cross","by":"Month","order":"Calendar month index","field":"Actual","against":"Target","test":"gt"}`. For `trend` omit `against`. Use `gt` for increases or `lt` for decreases. Sort by a real calendar index. Duplicate or missing periods invalidate the claim. Row numbers conceal gaps |
-
-Use `by` and `key` to select a member for `value`, `change` and `share`. Omit both only for a single-row aggregate or a window value identical across all rows. Cross-member or ordered multirow comparisons require an independent `scope`.
 
 - **Change over time.** A method's `changes` lists permitted `[baseline, current]` field pairs for the same metric and definition. For an explicit reverse comparison swap both fields, set `"reverse":true` and disclose direction. Use `compare` for meaningful contrasts between different measures in matching units.
 - **Custom sources.** Declare `"changes":[["Prior sales (USD)","Current sales (USD)"]]` on the source. Legacy configurations without a declaration check only arithmetic and explicit units. Unverified pairs appear in `review`. Method-defined pairs cannot be overridden.
@@ -55,7 +55,7 @@ Use the [report commands](reports.md#generating-html) with the same AVA version 
 | `facts-and-rendered-artifact` | Rebuilds the page from retained records and compares text, tables, chart configurations and embedded scripts. [Review](validation.md) source data, interpretation and browser rendering separately |
 | `facts-and-quoted-text` | For custom HTML replace `--html report.html` with `--custom report.html`. Recomputes facts and checks for exact quotes in the static body. Review other content and charts separately |
 | `facts-only` | Pass only `--spec` and `--evidence` to check structured claims for custom pages or other formats |
-| `bindings-only` | Legacy `claims.json` checks quoted values only. For example, `{"total":{"queryId":"Q","text":"Total of {{total}} orders."}}`. For multiple rows use deterministic ordering and a zero-based `rowIndex`. Migrate text claims to `fact` for full-page verification |
+| `bindings-only` | Legacy `claims.json` checks quoted values only. For example, `{"total":{"queryId":"Q","text":"Total of {{total}} orders."}}`. For multiple rows use deterministic ordering and a zero-based `rowIndex`. Use structured `fact` bindings for comparisons and full-page verification. Legacy `assert` arrays are unsupported |
 
 ## Ranking eligibility
 

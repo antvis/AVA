@@ -4,8 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluate } from './assertions.mjs';
-
 export function requireValue(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -78,7 +76,8 @@ export function answer(result, template, { rowIndex, assert, decimals } = {}) {
     data.every((row) => Object.keys(row).some((key) => key.startsWith('ok_'))),
     'Supply a Boolean ok_* check from the source.'
   );
-  const row = evaluate(data, i, template, assert);
+  requireValue(assert === undefined, 'Use a structured fact for comparisons instead of assert.');
+  const row = data[i];
   requireValue(/\{\{[a-z]/i.test(template), 'Reference at least one field in the answer.');
   requireValue(
     decimals === undefined || (Number.isInteger(decimals) && decimals >= 0 && decimals <= 10),

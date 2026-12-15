@@ -68,7 +68,7 @@ node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.h
 
 - **References.** List claim IDs in a section’s `claims`. Use `@claimId` in titles, notes, or captions. Generate quantitative statements with [fact](evidence.md#structured-facts) and explain implications and actions in prose. Put dates and versions in `subtitle` or `sourceNote`.
 - **Summary.** The optional `summary` array accepts claim IDs and the same `text` paragraphs used in the body. For example, `"summary":[{"text":["@leader","Store counts vary by region, so sales per store require a separate calculation."]}]`. Interpretations appear in `review`. When `changedHeader` flags a title, summary, or metric card during revision, check that the prior explanation still holds.
-- **Key metrics.** To compare magnitudes at a glance, reference declared `value` facts in a top-level array such as `"highlights":["current","baseline"]`. Use metric labels that identify the period and unit. Values update with the evidence. Use the summary to explain the difference without repeating the cards.
+- **Key metrics.** To compare magnitudes at a glance, define a value claim such as `"total":{"source":"sales","fact":{"field":"Total (USD)"}}` in `claims` and add `"highlights":["total"]` at the top level. Use metric labels that identify the period and unit. Values update with the evidence. Use the summary to explain the difference without repeating the cards.
 - **Sequence.** Prefer `blocks` to interleave `{"claim":"leader"}`, `{"text":"…"}`, and `{"visual":{…}}`. Write the surrounding paragraphs first and insert the chart where it resolves a question. Simple sections may instead present `claims`, `note`, and `visual` or `visuals` in order. Use one structure per section.
 - **Paragraphs.** Combine a complete verified statement and its interpretation with `{"text":["@leader","The number of stores in each region also influences this ranking."]}`. Explicit references retain their exact text. Avoid repetition with the summary and verify explanations against the evidence.
 - **Verification.** Write to a new output path. For offline rendering, append the path to a trusted local GPT-Vis UMD bundle to the generation command and use `--runtime` with that same file during verification. Inspect `coverage`, `review`, and `excluded` before [manual review](validation.md).
@@ -98,7 +98,7 @@ After verifying the [counts and validation design](statistics.md), build the vie
 {
   "title":"Group A’s observed advantage may fall short of the target",
   "sources":{"test":{"queryId":"Q","statistics":{"mode":"independent","familySize":2,"minimumPP":5}}},
-  "claims":{"observed":{"source":"test","view":"statistics","fact":{"op":"value","by":"segment","key":"A","field":"differencePP"}}},
+  "claims":{"observed":{"source":"test","view":"statistics","fact":{"field":"differencePP","by":"segment","key":"A"}}},
   "summary":["observed"],
   "sections":[{"heading":"The interval includes effects below the business threshold","note":"The sample shows a gap, but the underlying difference could fall short of the requirement. Validate it independently before rollout.","visual":{"source":"test","view":"statistics","caption":"Compare each interval with the threshold. The adjusted p-values test equality of the two rates."}}],
   "sourceNote":"Based on independent binary outcomes. Small samples support descriptive comparisons only."
