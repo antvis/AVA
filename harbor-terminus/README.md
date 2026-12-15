@@ -50,7 +50,7 @@ CLI 从当前目录读取 `.env`。文件内的值优先于同名的终端环境
 
 ## AKernel 内存
 
-远端默认读取每条任务在 `task.toml` 的 `[environment].memory_mb`，现有常规用例为 3072 MiB。需要仅为 AKernel 提高内存时，可在同一文件的 `[metadata]` 设置 `akernel_memory_mb`。Online Retail 的远端请求为 8192 MiB，本地 Docker 继续按其 `[environment]` 申请 3072 MiB。
+远端默认读取每条任务在 `task.toml` 的 `[environment].memory_mb`，现有四个用例均为 3072 MiB。需要仅为 AKernel 提高内存时，可在同一文件的 `[metadata]` 设置 `akernel_memory_mb`。
 
 如需为整个 Job 统一指定远端内存，可在 `configs/terminus.toml` 的 `[akernel]` 设置 `override_memory_mb`，它优先于任务设置。`status.json` 和单条用例的 `result.json` 会记录 `requested_memory_mb`。
 
