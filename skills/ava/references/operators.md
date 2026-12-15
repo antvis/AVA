@@ -41,64 +41,20 @@ node "$calc" answer result.json '已配对 {{matched}} 格，净差 {{delta}} �
 
 从整数计数计算独立二项率、率差区间和多重比较，见[使用条件和示例](statistics.md)。已有群体提升查询时，可用 `node "$S/statistics.mjs" lift result.json 3 5` 检查三个预定比较和 5 个百分点的业务门槛。比较数应与完整计划一致。
 
-## 开放探索
+## 逐期比较
 
-先看表结构，只在字段角色或粒度有疑问时追加单表查询结果 `sample.json`（最多取前 100 行）。样本能否定候选键，唯一性、可加性与完整性仍要用全量验证。
+用 SQL 按组对齐完整日历，比较首尾和每对相邻期。缺期保留空值，避免跨缺口计算增量。核对异常变化持续了多久、末期是否恢复。
 
-```sh
-node "$S/discover.mjs" profile schema.json > profile.json
-# 单表有样本时可在 schema.json 后加 sample.json
-```
+- 可加总量用 `change` 分别对账增加额和减少额，两者绝对值中较小的一项是抵消量。若单维仍解释不了，用[交叉分组](methods/contribution/multidimensional-contribution.md)复核。
+- 总体率与分组方向相反时，用 `mix` 区分权重变化和组内变化。检查是否依赖少数组时，逐个从两期移除同一组，重新汇总分子分母。
 
-`scene` 只描述可能的数据结构。画像不读取问题，也不选择分析策略。按每张表的 `checks` 核实假设，检查样本中缺失、重复和多义字段。仅将已确认的 `mapping` 保存为 mapping.json，字段名与结果别名一致。没有映射时先处理歧义或用 SQL 直接计算。
+## 关联复核
 
-若已有可靠的字段定义，可在输入画像的 schema 副本中给列标注 `role`，也可使用已有的 `semanticType`。期间、标识、维度、度量分别用 period、identifier、dimension、measure。比率需成对标注 numerator 和 denominator，且两者都须为数值列。例如同一日期可能表示观察期，也可能表示分组标签，按实际用途选择 period 或 dimension。列角色优先于名称猜测。缺少角色时，列名只能提供待确认的线索。存在多对候选、类型不符或样本违背资格时，先明确口径再扫描。
-
-```sh
-node "$S/discover.mjs" result.json mapping.json
-```
-
-| 模式 | mapping 示例 | 条件 |
-| --- | --- | --- |
-| 可加金额 | `{"mode":"amount","period":"month","group":"channel","value":"sales"}` | 每期每组一行，剔除小计，先对账。存量只在同一期跨互斥组汇总 |
-| 不可加水平 | `{"mode":"level","period":"year","value":"index"}` | 保留零和缺测，增速基数须为正。单序列可查增量、增速极值与两段转向 |
-| 比率 | `{"mode":"rate","group":"team","period":"month","numerator":"passed","denominator":"eligible"}` | 原始计数。先看支持量，组内和结构效应以百分点计 |
-| 频数矩阵 | `{"mode":"matrix","group":"unit","measures":["a","b","c"],"top":3}` | 每个实体一行，非负整数，确认可加。检查头部份额、构成偏离和期望频数。长表用 amount 配 group、column 和 value |
-| 多序列 | `{"mode":"trajectories","period":"day","measures":["a","b","ref"],"benchmark":"ref","window":12}` | 每期一行，同频、正值、可作相对变化。基准与窗口按实际问题指定 |
-
-前三种至少提供 period 或 group。时间用 ISO 年、月、日，非自然日历用 periodOrder 显式列出应有顺序，缺期不填零。compare 可对单序列或截面追加数值列，scenarios 可指定两个组做成对敏感性比较。指定 window 时普通序列比较末尾两段等长区间。
-
-## 从扫描结果追查
-
-**分组变化**。period 与 group 同时存在、至少两组且有相邻期变化时，普通面板返回 `panel-path`。从揭示差异的时段回查原始数据，补看相邻时段和完整基线，避免用挑出的极端代替常态。
-
-| 线索 | 如何复核 |
-| --- | --- |
-| endpoints 给出首尾期上升、下降和持平的组数，缺组时为空。mixedSteps 统计增减并存的间隔数 | 对照完整间隔数 completeSteps 和应有间隔数 expectedSteps。组数不代表人数或影响量。若首尾持平，仍要查中间的偏离与恢复 |
-| 可加量的 largestOffset 给出增减互相抵消最多的相邻期，offset 取增加总量和减少总量绝对值中的较小者 | 在该时段按组复算正负两侧和净额。若单维仍解释不了，用[交叉分组](methods/contribution/multidimensional-contribution.md)找被汇总掩盖的变化 |
-| opposedSteps 统计总体与超过半数的组方向严格相反的间隔数。largestOpposition 举出其中总体变化幅度最大的间隔 | 按原始合计复算 net。可加量用原单位，率用百分点并核对[分母构成](methods/contribution/structural-effect.md)。若 mixOnlySteps 非零，按 largestMixOnly 给出的时段核对组率不变而权重变化的影响。不可加水平不算总体 |
-| largestRise、largestFall 定位单组单步最大升降，longestRise、longestFall 给出连续严格增减的最长段，至少两步 | 对比段内变化 delta 和同一起点到观察末期的变化 finalDelta，区分短暂冲击和仍在持续的缺口。末期缺测时后者为空，回到逐期记录确认恢复时点 |
-
-comparablePairs 统计可比的组与间隔组合。缺测、持平和反向会中断该组的连续段。只要任一组缺测就不计该间隔的总体。ties 为并列数，仅展示一例，另查全部并列和幅度。极值只提供复查位置，不能据此直接决定优先级。
-
-**集中度**。完整面板的 contribution 与 rate-standardization 可查 withoutOneGroup。每次在首尾两期同时移除一个相同的组。minimum 和 maximum 给出剩余总体变化范围，金额用原单位，比率用百分点。reversals 列出会使方向严格翻转的被移除组。成员不足两组时不计算。该观察检验结论对个别组的依赖，不能证明实际移除会带来这种变化。
-
-率的事件数变化可按旧组率依次替换总量、结构和组内率。volumeEffect 与 mixEffect 之和为 exposureEffect，再加 performanceEffect 得净事件数变化。报告时区分该顺序分解与 rate-mix 的对称百分点分解。
-
-**关联**。compare 只使用两列都有值的配对。少于三对或任一列恒定时，扫描不生成相关候选。需要区分常量、配对不足和相关接近零时查看[相关矩阵](methods/association/correlation-matrix.md)。
-
-- association 与 temporal-correlation 的 withoutOne 每次去掉一个配对。minimum、maximum 为剩余样本的相关范围，minimumKey、maximumKey 指被去掉的对象或时期。reversals 是严格翻转次数。constantKeys 与 insufficient 分别记录使一列恒定的键和余下不足三对的次数。检查该点代表的场景，保留包含它的结果。
-- 时序另给 differences，按两列相邻期之差算相关，缺期或任一列缺测都断开。count 为可比间隔数，r 为空时看 reason。若水平同向、变化反向，分别解释长期走势和短期联动，核实共同趋势、季节性与观测频率。两者都不能证明因果。
-
-比率排序同时看 `support` 和 `runnerUp` 的分子分母。`sensitive` 表示单条记录变化可能改变排序，不能用作显著性检验。分子或分母含小数时，单条记录的意义不明确，该项为空。
-
-可加量的 `contribution` 同时报抵消量 offset、最大减量占全部减量的份额及剔除最大绝对变动组后的净额。遇到并列只举一个对象，回查并列名单。比率的 `rate-standardization` 分别给出固定旧权重和固定旧组率的总体率（%）。expectedAtBaselineRates 是按本期各组分母与基期组率估计的事件数。exposureEffect 与 performanceEffect 以事件数计，前者包含规模与构成变化，不能与 `rate-mix` 的百分点相加。
-
-默认返回所有生成的候选，不按业务价值排序。`focus` 是类型数组。主动设置 `limit` 时取 1–20，检查 `candidateCount` 和 `omittedKinds`。回到原始总体与子群验证有决策价值的线索，不能从候选缺席推断现象不存在。
+按原始观测单位对齐两列，在完整配对上计算[相关系数](methods/association/correlation-matrix.md)。逐个去掉配对复算，检查方向是否翻转。剩余配对不足三对或一列恒定时保留空值。时序数据另算相邻期增量的相关性，缺期时断开，区分共同趋势和短期联动。
 
 ## 多序列
 
-将上表多序列映射原样填入 `sources.<名称>.trajectories`。按共同日期对齐正水平值，用原始序列核实峰谷。价格类指标另查币种、复权和分红口径。
+在 `sources.<名称>.trajectories` 中指定期间列和至少两列同频、可比较的正值序列。例如 `{"period":"day","measures":["a","b","ref"],"benchmark":"ref","window":12}`。每期一行，期间用统一的 ISO 年、月或日。基准和窗口按问题指定。价格类指标另查币种、复权和分红口径。
 
 | 读取位置 | 解释与限制 |
 | --- | --- |

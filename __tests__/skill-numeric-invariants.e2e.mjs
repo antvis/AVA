@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
-import { scan } from '../skills/ava/scripts/discover.mjs';
+import { trajectoryViews } from '../skills/ava/scripts/trajectories.mjs';
 import { change, impact, series, increments, sum, mix, transfer } from '../skills/ava/scripts/analyze.mjs';
 import { methodSQL } from '../skills/ava/scripts/method.mjs';
 
@@ -21,11 +21,7 @@ async function query(method, params) {
   return (await cx.runAndReadAll(sql)).getRowObjectsJS();
 }
 
-const association = (data) =>
-  scan({ data }, { mode: 'level', value: 'x', group: 'id', compare: 'y' }).candidates.find(
-    (v) => v.kind === 'association'
-  );
-test('scan agrees with the SQL matrix on constant columns, missing pairs and a genuine trend', async () => {
+test('SQL correlation excludes missing pairs and distinguishes constants from a linear trend', async () => {
   const data = Array.from({ length: 10 }, (_, id) => ({ id, x: 0.1, y: 0.2 }));
   for (const sample of [
     data,
@@ -47,47 +43,27 @@ test('scan agrees with the SQL matrix on constant columns, missing pairs and a g
         ') t(i,f,v)',
     });
     assert.equal(row.ok_pairs, true);
-    const found = association(sample);
-    assert.deepEqual(association([...sample].reverse()), found);
-    if (row.status === 'constant_or_undefined') {
+    const paired = sample.filter((r) => r.y !== null);
+    assert.equal(Number(row.paired_n), paired.length);
+    if (paired.every((r) => r.x === paired[0].x)) {
+      assert.equal(row.status, 'constant_or_undefined');
       assert.equal(row.pearson_r, null);
-      assert.equal(found, undefined);
     } else {
-      assert.equal(found.count, Number(row.paired_n));
-      assert.ok(Math.abs(row.pearson_r - found.r) < 1e-12);
+      assert.ok(Math.abs(row.pearson_r + 1) < 1e-12);
     }
-  }
-});
-
-test('correlation preserves genuine small variation even when multiplying unscaled variances would underflow', () => {
-  for (const delta of [1e-14, 1e-155]) {
-    const base = delta === 1e-14 ? 0.1 : 0;
-    const data = [0, 1, 2, 3, 4, 5].map((id) => ({ id, x: base + id * delta, y: -(base + id * delta) }));
-    assert.equal(association(data).r, -1);
   }
 });
 
 test('constant proportional movement has no correlation with a benchmark', () => {
   const data = Array.from({ length: 8 }, (_, i) => ({ year: String(2001 + i), x: 7 ** (7 - i), y: 2 * 7 ** (7 - i) }));
-  const { metrics } = scan({ data }, { mode: 'trajectories', period: 'year', measures: ['x', 'y'], benchmark: 'y' });
+  const { metrics } = trajectoryViews({ data }, { period: 'year', measures: ['x', 'y'], benchmark: 'y' });
   for (const row of metrics) {
     assert.equal(row.volatilityPct, 0);
     assert.equal(row.correlation, null);
   }
 });
 
-function panel(values) {
-  const data = values.flatMap(([segment, baseline, current]) => [
-    { g: segment, t: '2025', x: baseline },
-    { g: segment, t: '2026', x: current },
-  ]);
-  const run = (rows) => scan({ data: rows }, { mode: 'amount', group: 'g', period: 't', value: 'x' }).candidates;
-  const candidates = run(data);
-  assert.deepEqual(candidates, run([...data].reverse()));
-  return candidates;
-}
-
-test('true offsets and ties match the decimal contribution query across units and row orders', async () => {
+test('SQL contribution preserves gross movement when equal changes cancel', async () => {
   const rows = await query('contribution/change-contribution', {
     event_date: 'd',
     segment: 'g',
@@ -100,30 +76,14 @@ test('true offsets and ties match the decimal contribution query across units an
       "(VALUES ('2025-01-01','A',0.1),('2025-01-01','B',0.2),('2026-01-01','A',0.3),('2026-01-01','B',0)) t(d,g,v)",
   });
   assert.ok(rows.every((r) => r.ok_balance && r.net_change === 0 && r.net_contribution_share === null));
-  for (const unit of [1, 100]) {
-    const candidates = panel(rows.map((r) => [r.segment, r.baseline_value * unit, r.current_value * unit]));
-    const x = candidates.find((r) => r.kind === 'contribution');
-    assert.equal(x.net, rows[0].net_change);
-    assert.equal(x.tiedLargest, 2);
-    assert.equal(x.largest.delta, rows[0].delta * unit);
-    assert.deepEqual(x.withoutOneGroup.reversals, []);
-    assert.equal(
-      candidates.some((r) => r.kind === 'level-change'),
-      false
-    );
-  }
+  assert.deepEqual(
+    rows.map((r) => r.delta).sort((a, b) => a - b),
+    [-0.2, 0.2]
+  );
+  assert.deepEqual([rows[0].gross_gains, rows[0].gross_losses], [0.2, 0.2]);
 });
 
-test('a tiny actual change remains meaningful, and exact reversals survive leaving one group out', () => {
-  for (const offset of [-1, 1]) {
-    const [change] = panel([
-      ['A', 0.1, offset > 0 ? 0.3000000000001 : 0.2999999999999],
-      ['B', 0.2, 0],
-    ]);
-    assert.equal(change.net, offset * 1e-13);
-    assert.equal(change.tiedLargest, 1);
-    assert.deepEqual(change.withoutOneGroup.reversals, [offset > 0 ? 'A' : 'B']);
-  }
+test('decimal sums retain a small remainder in either order', () => {
   assert.equal(sum([1, 1e-20, -1]), 1e-20);
   assert.equal(sum([1, -1, 1e-20]), 1e-20);
 });
@@ -244,31 +204,6 @@ test('whole-unit thresholds agree with independent enumeration over all small co
           }
         }
   assert.equal(comparisons, 2744);
-});
-
-test('unchanged exposures produce no event changes and integer rate gaps share a scale', () => {
-  const run = (p0, p1) => {
-    const data = ['a', 'b'].flatMap((g) => [
-      { g, t: '2025', events: p0, eligible: 100 },
-      { g, t: '2026', events: p1, eligible: 100 },
-    ]);
-    return scan({ data }, { mode: 'rate', period: 't', group: 'g', numerator: 'events', denominator: 'eligible' })
-      .candidates;
-  };
-  const stable = run(29, 29).find((c) => c.kind === 'rate-standardization');
-  assert.deepEqual(
-    [stable.volumeEffect, stable.mixEffect, stable.performanceEffect, stable.exposureEffect],
-    [0, 0, 0, 0]
-  );
-  assert.deepEqual(
-    [stable.expectedAtBaselineRates, stable.currentRatesAtBaselineWeightsPct, stable.baselineRatesAtCurrentWeightsPct],
-    [58, 29, 29]
-  );
-  const lifted = run(17, 22);
-  const gap = lifted.find((c) => c.kind === 'rate-mix'),
-    sensitivity = lifted.find((c) => c.kind === 'rate-standardization').withoutOneGroup;
-  assert.deepEqual([gap.deltaPP, gap.withinPP, gap.mixPP, sensitivity.minimum, sensitivity.maximum], [5, 5, 0, 5, 5]);
-  assert.equal(gap.deltaPP, lifted.find((c) => c.kind === 'level-change').delta);
 });
 
 test('continuous shares keep the exact capacity threshold separate from whole visits', () => {

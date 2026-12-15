@@ -3,7 +3,6 @@ import test, { after, before } from 'node:test';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
-import { scan } from '../skills/ava/scripts/discover.mjs';
 import { methodSQL, projection } from '../skills/ava/scripts/method.mjs';
 import { factText } from '../skills/ava/scripts/facts.mjs';
 
@@ -231,21 +230,6 @@ for (const [name, params, net] of contributionCases) {
     }
   });
 }
-
-test('discovery and the SQL decomposition agree on gross movement, cancellation and an exact tie', async () => {
-  const values = [0.1, 0.2, 0.3, 0];
-  const data = values.map((v, i) => ({ d: i < 2 ? '2026-01-01' : '2026-01-02', g: i % 2 ? 'B' : 'A', v }));
-  const result = scan({ data }, { mode: 'amount', period: 'd', group: 'g', value: 'v' });
-  const item = result.candidates.find((c) => c.kind === 'contribution');
-  const [name, params] = contributionCases[0];
-  const [a, b] = await contribution(name, params, values);
-  assert.deepEqual(
-    [item.net, item.gains, item.losses, item.tiedLargest],
-    [a.net_change, a.gross_gains, a.gross_losses, 2]
-  );
-  assert.equal(a.delta, -b.delta);
-  assert.equal(item.largest.segment, a.segment);
-});
 
 test('an exact parent share threshold accepts equality and rejects the next lower amount', async () => {
   const [name, params] = contributionCases[2];

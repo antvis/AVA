@@ -1,4 +1,4 @@
-// Run with node --test __tests__/skill-discovery-report.e2e.mjs (Node 22+).
+// Run with node --test __tests__/skill-evidence-report.e2e.mjs (Node 22+).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
@@ -7,18 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { scan } from '../skills/ava/scripts/discover.mjs';
 import { recordQuery, queryIndex, checkEvidence } from '../skills/ava/scripts/evidence.mjs';
 import { increments, seriesFacts } from '../skills/ava/scripts/analyze.mjs';
 
-const rows = [
-  ['2026-04', 'Billing', 800, 720],
-  ['2026-04', 'Tech', 200, 100],
-  ['2026-05', 'Billing', 600, 540],
-  ['2026-05', 'Tech', 400, 200],
-  ['2026-06', 'Billing', 200, 184],
-  ['2026-06', 'Tech', 800, 416],
-].map(([month, queue, volume, onTime]) => ({ month, queue, volume, onTime }));
 const result = (data) => ({ schema: Object.keys(data[0]).map((name) => ({ name })), data });
 
 test('period snapshots keep increments from the full timeline and leave gaps undefined', () => {
@@ -58,147 +49,11 @@ test('an increment decomposition reconciles endpoint coverage and keeps signed o
   assert.throws(() => increments(result(groups.slice(0, 1)), result([total])), /reconcile start/);
 });
 
-const measure = { mode: 'rate', period: 'month', group: 'queue', numerator: 'onTime', denominator: 'volume' };
-const panel = { mode: 'level', period: 't', group: 'g', value: 'v' };
-const snapshot = { mode: 'amount', group: 'g', value: 'v' };
-const find = (scan, kind) => scan.candidates.find((candidate) => candidate.kind === kind);
 const scratch = async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'ava-skill-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 };
-
-test('optional CLI returns compact measured effects, no scores, generated prose or draft', async (t) => {
-  const dir = await scratch(t);
-  const query = join(dir, 'rows.json'),
-    mapping = join(dir, 'mapping.json');
-  await writeFile(query, JSON.stringify(result(rows)));
-  await writeFile(mapping, JSON.stringify({ ...measure, focus: ['rate-mix'] }));
-  const script = fileURLToPath(new URL('../skills/ava/scripts/discover.mjs', import.meta.url));
-  const data = JSON.parse(execFileSync(process.execPath, [script, query, mapping]));
-  assert.deepEqual(data.coverage, { observed: 6, expected: 6 });
-  assert.equal(data.candidates.length, 1);
-  const signal = find(data, 'rate-mix');
-  assert.ok(Math.abs(signal.deltaPP + 22) < 1e-9);
-  assert.ok(Math.abs(signal.mixPP + 24) < 1e-9);
-  assert.ok(Math.abs(signal.withinPP - 2) < 1e-9);
-  assert.deepEqual(Object.keys(signal).sort(), ['deltaPP', 'first', 'kind', 'last', 'mixPP', 'withinPP']);
-  assert.throws(
-    () => scan(result([...rows, { month: '2026-06', queue: 'Other', onTime: 4, volume: 3 }]), measure),
-    /Invalid rate/
-  );
-});
-
-test('partial panels can show an observed crossing but cannot invent aggregate changes or a precise date', () => {
-  const data = [
-    { t: '2026-01', g: 'a', v: 5 },
-    { t: '2026-01', g: 'b', v: 1 },
-    { t: '2026-03', g: 'a', v: 2 },
-    { t: '2026-03', g: 'b', v: 4 },
-  ];
-  const insight = scan(result(data), panel);
-  assert.deepEqual(find(insight, 'crossing'), {
-    kind: 'crossing',
-    prior: 'a',
-    now: 'b',
-    firstObservedAhead: '2026-03',
-    earlierMissingPairs: 1,
-  });
-  assert.deepEqual(insight.coverage, { observed: 4, expected: 6 });
-  assert.equal(find(insight, 'level-change'), undefined);
-  assert.equal(find(scan(result(data), { ...panel, mode: 'amount' }), 'largest-step'), undefined);
-  assert.equal(find(scan(result(data.slice(1)), panel), 'crossing'), undefined);
-});
-
-test('ties, zero exposure and absent groups never produce false unique winners', () => {
-  const tie = scan(
-    result([
-      { g: 'a', v: 3 },
-      { g: 'b', v: 3 },
-    ]),
-    snapshot
-  );
-  assert.equal(find(tie, 'leader'), undefined);
-  const zero = scan(
-    result([
-      { g: 'a', v: 0, d: 0 },
-      { g: 'b', v: 2, d: 5 },
-    ]),
-    { mode: 'rate', group: 'g', numerator: 'v', denominator: 'd' }
-  );
-  assert.deepEqual(zero.coverage, { observed: 1, expected: 2 });
-  assert.deepEqual(zero.candidates, []);
-  assert.deepEqual(scan(result([{ g: 'x', v: null }]), snapshot).candidates, []);
-});
-
-test('paired scenarios remain separate and require both endpoints', () => {
-  const data = [
-    { t: '2026-01', g: 'All', v: 10 },
-    { t: '2026-01', g: 'Restricted', v: 8 },
-    { t: '2026-02', g: 'All', v: 12 },
-    { t: '2026-02', g: 'Restricted', v: null },
-    { t: '2026-03', g: 'All', v: 14 },
-    { t: '2026-03', g: 'Restricted', v: 6 },
-  ];
-  const mapping = { ...panel, scenarios: ['All', 'Restricted'] };
-  const s = scan(result(data), mapping);
-  assert.equal(s.candidates.length, 1);
-  assert.deepEqual(
-    s.candidates[0].changes.map((r) => r.delta),
-    [4, -2]
-  );
-  assert.equal(s.candidates[0].opposite, true);
-  assert.deepEqual(s.coverage, { observed: 5, expected: 6 });
-  assert.deepEqual(scan(result(data.slice(0, -1)), mapping).candidates, []);
-  assert.throws(() => scan(result(data), { ...mapping, scenarios: ['All', 'unknown'] }), /two distinct/);
-});
-
-test('invalid mappings, missing scopes and partial cells fail closed', () => {
-  const r = result([{ g: 'a', v: 1 }]);
-  assert.throws(() => scan({ ...r, truncated: true }, snapshot), /Truncated/);
-  assert.throws(() => scan({ ...r, truncatedBy: 'bytes' }, snapshot), /Truncated/);
-  assert.throws(() => scan(result([...r.data, ...r.data]), snapshot), /duplicate/);
-  assert.throws(() => scan(result([{ t: 'Q1', v: 1 }]), { period: 't', value: 'v', mode: 'amount' }), /periodOrder/);
-  assert.throws(() => scan(result([{ g: 'x', v: '6 cats' }]), snapshot), /numeric/);
-  assert.throws(() => scan(r, { ...snapshot, group: 'v' }), /distinct/);
-  assert.throws(() => scan(result([{ g: 'a', v: 10, ok_group: false }]), snapshot), /ok_group/);
-});
-
-test('matrix residuals use full margins and separate missing cells from zeros', () => {
-  const cells = [
-    { g: 'a', c: 'x', v: 25 },
-    { g: 'a', c: 'y', v: 5 },
-    { g: 'b', c: 'x', v: 5 },
-    { g: 'b', c: 'y', v: 25 },
-  ];
-  const mapping = { ...snapshot, column: 'c' };
-  const matrix = find(scan(result(cells), mapping), 'cross-cell');
-  assert.equal(matrix.expectedCount, 15);
-  assert.equal(matrix.actual, 25);
-  assert.deepEqual(scan(result(cells.slice(1)), mapping).candidates, []);
-  const multi = ['A', 'B', 'C'].flatMap((g, i) =>
-    ['x', 'y', 'z'].map((c, j) => ({ g, c, v: 5 + (i === j ? 20 + j * 10 : 0) }))
-  );
-  assert.equal(scan(result(multi), mapping).candidates.length, 1);
-});
-
-test('bounded exploration exposes missing pairs, concentration, outliers and measurable associations', () => {
-  const data = Array.from({ length: 50 }, (_, i) => ({
-    g: 'g' + i,
-    x: i === 49 ? 500 : 5,
-    v: i === 49 ? 400 : 1 + i / 100,
-  }));
-  const s = scan(result(data), { ...snapshot, compare: 'x' });
-  assert.ok(s.candidates.length <= 5);
-  for (const kind of ['dominance', 'outlier', 'association']) assert.ok(find(s, kind), kind);
-  const series = [1, 2, 3, 4].map((v, i) => ({ t: String(2000 + i), v, x: i === 1 ? null : v * 2 }));
-  const paired = find(
-    scan(result(series), { mode: 'level', value: 'v', period: 't', compare: 'x' }),
-    'temporal-correlation'
-  );
-  assert.equal(paired.count, 3);
-  assert.ok(Math.abs(paired.r - 1) < 1e-12);
-});
 
 test('AVA CLI validates and renders the documented GPT-Vis chart with its data and annotations', async (t) => {
   const dir = await scratch(t);
@@ -299,50 +154,6 @@ test('recheck reader-facing HTML against stored records including units and dupl
   ]) {
     await assert.rejects(check(wrong), /missing or changed/);
   }
-});
-
-test('profiles report support, candidate scans preserve losses and counterfactual units without intent routing', async () => {
-  const { plan } = await import('../skills/ava/scripts/plan.mjs');
-  const schema = {
-    models: [
-      {
-        name: 'events',
-        columns: ['period', 'segment', 'successes', 'eligible'].map((name, i) => ({
-          name,
-          type: i < 2 ? 'VARCHAR' : 'INTEGER',
-        })),
-        sampleRows: [
-          { period: '2026-01', segment: 'A', successes: 1, eligible: 0 },
-          { period: '2026-01', segment: 'B', successes: 1, eligible: 5 },
-        ],
-      },
-    ],
-  };
-  const [profile] = plan(schema);
-  assert.equal(profile.sample.unsupportedRates, 1);
-  assert.equal(profile.sample.distinct.segment, 2);
-  assert.equal(profile.mapping, undefined);
-  assert.equal(profile.playbook, undefined);
-  const counterfactual = find(scan(result(rows), measure), 'rate-standardization');
-  assert.equal(counterfactual.expectedAtBaselineRates, 580);
-  assert.equal(counterfactual.exposureEffect, -240);
-  assert.equal(counterfactual.performanceEffect, 20);
-  assert.ok(Math.abs(counterfactual.baselineRatesAtCurrentWeightsPct - 58) < 1e-9);
-  assert.ok(Math.abs(counterfactual.currentRatesAtBaselineWeightsPct - 84) < 1e-9);
-
-  const input = [
-    ['A', 100, 200],
-    ['B', 100, 20],
-    ['C', 100, 80],
-  ].flatMap(([g, a, b]) => [
-    { g, t: '2026-01', v: a },
-    { g, t: '2026-02', v: b },
-  ]);
-  const effects = find(scan(result(input.reverse()), { ...panel, mode: 'amount' }), 'contribution');
-  assert.equal(effects.net, 0);
-  assert.equal(effects.offset, 100);
-  assert.equal(effects.netWithoutLargest, -100);
-  assert.deepEqual(effects.largestLoss, { segment: 'B', loss: 80, share: 0.8, ties: 1 });
 });
 
 test('Equal rates and constrained transfers retain actual limits instead of fabricated thresholds', async () => {

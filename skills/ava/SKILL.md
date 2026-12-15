@@ -39,7 +39,7 @@ ava schema "$id" > schema.json
 
 1. 从 schema 的 tableReference、columns 和方言说明确认对象。陌生数据先做[体检](references/sources.md#数据体检)。对照项目定义和 `ava semantic "$id"`，把[业务口径](references/semantic.md)写入查询。只追问无法核实且会改变判断的分歧。
 2. 普通查询用 `ava query "$id" --dsl @query.sql > result.json`。正式报告从首次关键查询起[保存证据](references/evidence.md)。分开检查来源覆盖与返回截断，按用户范围保留完整的可比数据。
-3. 解释与探索从可比较的全貌出发。用[扫描与算子](references/operators.md#开放探索)或[方法 SQL](references/analysis.md#分段使用)寻找会被汇总掩盖的差异。对照影响量和覆盖，注意与初步判断不合的对象、时段和缺席样本。
+3. 解释与探索从可比较的全貌出发。用[方法 SQL](references/analysis.md#分段使用)或[结果算子](references/operators.md)寻找会被汇总掩盖的差异。对照影响量和覆盖，注意与初步判断不合的对象、时段和缺席样本。
 4. **由结果决定下一步查什么。** 针对主发现，考虑最有力的另一种解释成立时会看到什么。数据允许就实际做[能区分两者的比较](references/playbooks/insight-discovery.md#由结果决定下一步查什么)。发现矛盾先核口径，再决定保留、限定或撤回判断。证据充分或继续查询已无法区分解释时收束。结果未齐先算[可行范围](references/statistics.md#结果尚未齐全)，交代哪项未知会改变答案。
 
 ## 交付

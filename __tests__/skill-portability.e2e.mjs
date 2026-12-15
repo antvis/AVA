@@ -1,52 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { plan } from '../skills/ava/scripts/plan.mjs';
 import { factText, resolveFact } from '../skills/ava/scripts/facts.mjs';
 import { projection, chartContext, transferView } from '../skills/ava/scripts/method.mjs';
 import { mix } from '../skills/ava/scripts/analyze.mjs';
 import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
-
-const inspect = (columns, sampleRows) => plan({ models: [{ name: 'input', columns, sampleRows }] })[0];
-const col = (name, role, type = 'INTEGER') => ({ name, type, role });
-
-test('declared roles survive misleading names, non-English columns and permutations', () => {
-  const columns = [
-    col('run id', 'period', 'VARCHAR'),
-    col('month', 'dimension'),
-    col('cohort_code', 'numerator'),
-    col('指標級別', 'denominator'),
-  ];
-  const row = { 'run id': '2024-05', month: 3, cohort_code: 11, 指標級別: 20 };
-  for (const schema of [columns, [...columns].reverse()]) {
-    const p = inspect(schema, [row]);
-    assert.deepEqual(p.mapping, {
-      mode: 'rate',
-      period: 'run id',
-      group: 'month',
-      numerator: 'cohort_code',
-      denominator: '指標級別',
-    });
-    const unsupported = inspect(schema, [{ ...row, cohort_code: 21 }]);
-    assert.equal(unsupported.mapping, undefined);
-    assert.equal(unsupported.sample.unsupportedRates, 1);
-  }
-  const plain = [col('period', undefined, 'VARCHAR'), col('experiment_duration', 'measure')];
-  assert.equal(inspect(plain).scene, 'series');
-  assert.equal(inspect(plain).mapping.value, 'experiment_duration');
-});
-
-test('ambiguous roles do not pick the first measure or silently fall back to an unrelated scan', () => {
-  const keys = [col('period', undefined, 'VARCHAR'), col('item', 'dimension')];
-  for (const candidates of [
-    [col('numerator'), col('conversions'), col('denominator')],
-    [col('a', 'numerator'), col('b', 'numerator'), col('c', 'denominator')],
-    [col('a', 'numerator'), col('b', 'denominator', 'VARCHAR')],
-    [col('a', 'numerator'), col('other', 'measure')],
-  ])
-    for (const list of [candidates, [...candidates].reverse()])
-      assert.equal(inspect([...keys, ...list]).mapping, undefined);
-});
 
 test('percentage points and unit conflicts do not depend on bracket width or source language', async () => {
   const f = { op: 'change', before: 'before', field: 'after' };
@@ -172,22 +130,4 @@ test('mixed keys that look identical in a report cannot become two distinct rank
     { k: '7', v: 5, ok_key: true },
   ];
   assert.throws(() => factText(rows, { op: 'rank', by: 'k', key: 7, field: 'v' }), /member/i);
-});
-
-test('multiple dates never silently select one as the observation window, and text diagnostics use values', () => {
-  const fields = [
-    col('recorded_on', undefined, 'DATE'),
-    col('archived_on', undefined, 'DATE'),
-    col('量', undefined, 'VARCHAR'),
-    col('price_code', 'dimension', 'VARCHAR'),
-  ];
-  for (const columns of [fields, [...fields].reverse()]) {
-    const p = inspect(columns, [
-      { recorded_on: '2019-03-07', archived_on: '2019-04-20', 量: '2.46', price_code: '003' },
-    ]);
-    assert.equal(p.period, undefined);
-    assert.equal(p.mapping, undefined);
-    assert.deepEqual(p.sample.numericText, ['量']);
-    assert.ok(!JSON.stringify(p).includes('2.46'));
-  }
 });

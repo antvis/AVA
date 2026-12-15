@@ -15,7 +15,7 @@ ava source @source.json > session.json
 
 先看 `ava schema` 的样例和类型。陌生文件可用 `ava profile "$id" --metrics row_count,null_count,distinct_count,min,max`。`--metrics` 替换默认统计项，省略时还包含 `top_values`、`mean`。每次计算有成本，大表优先在授权分区做聚合。
 
-用[样本画像](operators.md#开放探索)快速发现风险。sample.rows 只统计实际检查的至多 100 条输入，omittedRows 是提供给脚本但未检查的行数。calendar 按可识别的 ISO 年、月、日统计无效日期与样本首尾之间未见的期间。grid 对照样本中各组与各期的组合。没有出现的组合不代表真实缺失，回查完整业务日历和合格名单。unsafeNumeric 提示需要先核对数值精度或解析。
+样本可暴露重复键、无效日期和精度问题。用全量查询核实唯一性和可加性，对照业务日历与合格名单检查各组各期的覆盖。
 
 | 发现 | 回查来源 |
 | --- | --- |

@@ -7,7 +7,7 @@
 | 观察或疑点 | 有区分力的检验 | 如何取舍 |
 | --- | --- | --- |
 | 增速很高，绝对增量很小 | 对齐[比较期](../methods/trend/significant-change.md)，用 [series 或 increments](../operators.md) 区分基数、增量与加速度 | 换窗后方向反转就查[变点](../methods/trend/change-point.md)，分别回答全期与近期 |
-| 可加总量变动，或净变化接近零 | 用[变化贡献](../methods/contribution/change-contribution.md)分别核对增加额、减少额和净额。多期用[逐段比较](../operators.md#从扫描结果追查)找首尾看不到的抵消 | 止损看减少额份额。若两种分区都平稳但明细波动大，直接用[多维贡献](../methods/contribution/multidimensional-contribution.md)查交叉抵消，即使父组净额为零也可[下钻](../methods/contribution/recursive-drilldown.md) |
+| 可加总量变动，或净变化接近零 | 用[变化贡献](../methods/contribution/change-contribution.md)分别核对增加额、减少额和净额。多期用[逐期比较](../operators.md#逐期比较)找首尾看不到的抵消 | 止损看减少额份额。若两种分区都平稳但明细波动大，直接用[多维贡献](../methods/contribution/multidimensional-contribution.md)查交叉抵消，即使父组净额为零也可[下钻](../methods/contribution/recursive-drilldown.md) |
 | 头部集中，怀疑一次性事件 | 两期同时剔除同一组高影响对象，检查其余对象的规模与单位表现 | 结论翻转就报告依赖程度。仍有广泛变化时，按业务恒等式做[因素拆解](../methods/contribution/factor-decomposition.md) |
 | 实体名单改变 | 用稳定 ID 区分[新增、流失与存续](../methods/contribution/entry-exit-decomposition.md)，比较存续人群 | 新增组没有旧转化率时不能擅填零。单列共同支持范围及覆盖 |
 | 总体率与组内走势矛盾 | 用合计分子除以合计分母，按[结构效应](../methods/contribution/structural-effect.md)区分权重与组率 | 固定权重再算。组内效应仍大时追查对应组，结构主导时查分母流向。追查调流是否可行才转[机会评估](opportunity-discovery.md) |

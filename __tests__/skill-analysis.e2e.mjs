@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { DuckDBInstance } from '@duckdb/node-api';
 
 import { answer, change, impact, mix, series } from '../skills/ava/scripts/analyze.mjs';
-import { scan } from '../skills/ava/scripts/discover.mjs';
 import { checkEvidence } from '../skills/ava/scripts/evidence.mjs';
 
 const root = fileURLToPath(new URL('../skills/ava', import.meta.url));
@@ -88,18 +87,13 @@ test('matched excess preserves missing cells and does not assume zero for an emp
   assert.equal(impact(result({ segment: 'A', baseline: null, current: 1 }), 1).observedNet, null);
 });
 
-test('candidate discovery catches hidden movement and requires complete, unique input', () => {
-  const input = { metric: 'orders', period: 'month', group: 'shop', mode: 'amount', value: 'n' };
-  const table = result(
-    ...[100, 90, 80, 70].flatMap((a, i) =>
-      ['A', 'B'].map((shop) => ({ month: '2026-0' + (i + 1), shop, n: shop === 'A' ? a : 170 - a }))
-    )
-  );
-  const r = scan(table, input);
-  assert.ok(r.candidates.some((f) => f.kind === 'crossing' && f.firstObservedAhead === '2026-03'));
-  assert.throws(() => scan({ ...table, truncated: true }, input), /Truncated/);
-  assert.throws(() => scan(result(...table.data, table.data[0]), input), /duplicate/);
-  assert.throws(() => scan({ ...table, rowCount: 10 }, input), /Incomplete/);
+test('group comparisons reject truncated, incomplete or unchecked input', () => {
+  const table = result({ segment: 'A', baseline: 1, current: 2 });
+  const total = result({ baseline: 1, current: 2 });
+  assert.throws(() => change({ ...table, truncated: true }, total), /Truncated/);
+  assert.throws(() => change({ ...table, truncatedBy: 'bytes' }, total), /Truncated/);
+  assert.throws(() => change({ ...table, rowCount: 2 }, total), /Incomplete/);
+  assert.throws(() => change(result({ ...table.data[0], ok_group: false }), total), /ok_group/);
 });
 
 test('checked answer rejects hand-written digits, missing fields, false and unknown checks', () => {
