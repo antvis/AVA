@@ -9,11 +9,11 @@ Estimate additional successes conditional on attaining an established business t
 ## Data requirements
 
 - Use `segment_targets(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE)` with mutually exclusive segments from the same period. Define eligibility and success explicitly.
-- Require a positive denominator, successes between zero and the denominator, and targets in [0, 1]. Use confirmed business targets or comparable benchmarks. Preserve invalid statuses and segments that exceed the target.
+- Require a positive denominator, successes between zero and the denominator, and targets in [0, 1]. Use confirmed business targets or comparable benchmarks. If a target is missing, retain the observed rate and leave the rate gap and estimated additional successes null.
 
 ## Method
 
-Compute the observed rate from verified counts. Multiply the positive part of the target shortfall by the eligible count. For mutually exclusive peers, a leave-one-out benchmark is `(peer successes − segment successes) / (peer eligible count − segment eligible count)`. If the benchmark is unavailable, retain the observed rate and leave the gap and scenario estimates null.
+Compute the observed rate from verified counts. Multiply the positive part of the target shortfall by the eligible count. For mutually exclusive peers, a leave-one-out benchmark is `(peer successes − segment successes) / (peer eligible count − segment eligible count)`. Use `opportunity_status` to distinguish missing targets from invalid inputs and segments already at or above target.
 
 ## Limitations
 
@@ -39,10 +39,12 @@ WITH segment_targets AS (
   SELECT *, CASE WHEN valid_input THEN target_rate - observed_rate END AS rate_gap
   FROM checked
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_targets) AND valid_input) IS TRUE AS ok_target,
+SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_targets) AND observed_rate IS NOT NULL
+        AND (target_rate IS NULL OR valid_input)) IS TRUE AS ok_target,
        *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,
        CASE WHEN valid_input THEN 100.0 * rate_gap END AS gap_percentage_points,
-       CASE WHEN NOT valid_input THEN 'invalid_or_missing_input'
+       CASE WHEN target_rate IS NULL THEN 'missing_target'
+            WHEN NOT valid_input THEN 'invalid_input'
             WHEN rate_gap <= 0 THEN 'at_or_above_target'
             ELSE 'below_target_scenario' END AS opportunity_status
 FROM gaps

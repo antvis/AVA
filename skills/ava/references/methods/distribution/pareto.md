@@ -1,29 +1,17 @@
-# Pareto analysis
+# Pareto and long-tail analysis
 
-Quantify the share of a nonnegative additive total attributable to leading segments. Use it to assess dependence and prioritize investigation.
-
-## When to use
-
-Find the fewest segments needed to reach a specified cumulative share.
+Rank segments by amount in descending order and compute their cumulative share of the total. For a specified coverage target, identify the minimum number of segments needed to meet it and quantify the combined contribution of the remaining segments.
 
 ## Data requirements
 
-- Use `segment_facts(segment VARCHAR, amount DOUBLE)` with mutually exclusive, exhaustive segments and nonnegative, non-null, additive amounts.
-- Retain eligible zeros and unknown categories. Join to an authoritative entity roster to include entities without records. For negative net amounts, analyze signed changes.
-
-Use fixed-point decimals before grouping. The template supports eight decimal places and fails validation if conversion loses precision. For greater precision, convert the original amounts to integer minor units.
-
-## Method
-
-Aggregate by segment, rank deterministically, and compute cumulative amounts and the cumulative share of segments. Choose the cutoff for the decision at hand.
-
-## Limitations
-
-The curve depends on aggregation and coverage. Ties at the cutoff may require a business rule.
+- Bind `segment` to mutually exclusive, exhaustive groups. Bind `amount` to a nonnegative, non-null, additive measure in consistent units. Aggregate multiple rows per segment. To include inactive entities, verify the full roster and fill in confirmed zeros.
+- Set `head_share` to the requested coverage target as a fraction strictly between 0 and 1, such as 0.8. For a Pareto curve without a cutoff, pass `"head_share":"NULL"`. The query retains cumulative results and leaves the head and tail fields null.
+- The template supports eight decimal places for amounts and fourteen for the target share. If precision is insufficient or multiplication overflows, rescale the amounts and recompute. For negative net amounts, use [contribution to change](../contribution/change-contribution.md).
 
 ## SQL template
 
-Use DuckDB.
+DuckDB. Sort by amount in descending order and break ties by segment key in ascending order. Compare the cumulative amount through the preceding rank with the exact cutoff amount. This includes the first segment that reaches or exceeds the target in the head.
+
 ```sql
 WITH inputs AS (
   SELECT {{segment}} AS segment, {{amount}} AS raw_amount
@@ -31,42 +19,56 @@ WITH inputs AS (
 ), segment_facts AS (
   SELECT *, TRY_CAST(raw_amount::VARCHAR AS DECIMAL(38,8)) AS amount
   FROM inputs
+), params AS (
+  SELECT {{head_share}} AS raw_share, TRY_CAST(raw_share::VARCHAR AS DECIMAL(16,14)) AS head_share
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), ranked AS (
-  SELECT *, ROW_NUMBER() OVER (ORDER BY amount DESC, segment NULLS LAST) AS position,
+  SELECT *, ROW_NUMBER() OVER ranking AS position,
          COUNT(*) OVER () AS segment_count, SUM(amount) OVER () AS total_amount,
-         SUM(amount) OVER (
-           ORDER BY amount DESC, segment NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-         ) AS cumulative_amount
+         SUM(amount) OVER (ranking ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_amount
   FROM grouped
-), units AS (
-  SELECT *, NULLIF((total_amount * 100000000)::HUGEINT, 0) AS total_units
-  FROM ranked
+  WINDOW ranking AS (ORDER BY amount DESC, segment NULLS LAST)
+), thresholds AS (
+  SELECT *, TRY(total_amount * head_share) AS cutoff_amount,
+         TRY_CAST(cumulative_amount - amount AS DECIMAL(38,22)) AS preceding_amount,
+         NULLIF(REPLACE(total_amount::VARCHAR, '.', '')::HUGEINT, 0) AS total_units
+  FROM ranked CROSS JOIN params
+), labeled AS (
+  SELECT *, CASE WHEN head_share IS NOT NULL AND total_amount > 0
+                 THEN IF(preceding_amount < cutoff_amount, 'head', 'tail') END AS bucket
+  FROM thresholds
 )
-SELECT ((SELECT count(*) FILTER (WHERE (amount >= 0 AND amount = raw_amount) IS NOT TRUE) = 0 FROM segment_facts)
-             AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount) IS TRUE AS ok_positive_total,
-       * EXCLUDE (total_units), (amount * 100000000)::HUGEINT / total_units AS amount_share,
-       (cumulative_amount * 100000000)::HUGEINT / total_units AS cumulative_share,
-       position * 1.0 / segment_count AS cumulative_segment_share
-FROM units
+SELECT ((SELECT count(*) FROM segment_facts WHERE (amount >= 0 AND amount = raw_amount) IS NOT TRUE) = 0
+        AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount
+        AND (raw_share IS NULL OR (raw_share = head_share AND head_share > 0 AND head_share < 1
+             AND cutoff_amount IS NOT NULL AND preceding_amount IS NOT NULL))) IS TRUE AS ok_positive_total,
+       segment, position, segment_count, amount, total_amount, cumulative_amount,
+       REPLACE(amount::VARCHAR, '.', '')::HUGEINT / total_units AS amount_share,
+       REPLACE(cumulative_amount::VARCHAR, '.', '')::HUGEINT / total_units AS cumulative_share,
+       position * 1.0 / segment_count AS cumulative_segment_share, head_share, bucket,
+       CASE WHEN bucket IS NOT NULL THEN COUNT(*) OVER by_bucket END AS bucket_segments,
+       CASE WHEN bucket IS NOT NULL THEN SUM(amount) OVER by_bucket END AS bucket_amount,
+       REPLACE(bucket_amount::VARCHAR, '.', '')::HUGEINT / total_units AS bucket_amount_share
+FROM labeled
+WINDOW by_bucket AS (PARTITION BY bucket)
 ORDER BY position;
 ```
 
 ## Interpretation and validation
 
-Check the cumulative amounts at the first rank that meets the threshold and at the preceding rank. Compare fixed-point amounts directly, for example `cumulative_amount >= total_amount * 0.8` for 80%. Avoid filtering on rounded shares. If resources cover only some leading segments, recompute the share for the number you can serve. With adequate data, check whether the same segments remain in the top group next period.
+Verify that the final cumulative share equals 1. Reconcile totals and denominators before truncating the ranking for display. Use [concentration analysis](concentration.md) to assess dependence on a few entities.
 
-Reconcile totals independently before truncating the ranking. A zero total makes shares undefined. Break ties by label and explain this choice if it affects the decision. Concentration measures scale or dependence. Compute contributions to the level and to the change separately.
+### Contribution of the long tail
 
-## Further analysis
+The `head` bucket includes all segments through the first rank that meets the target. The `tail` bucket contains the remaining segments and may be empty. Each bucket’s segment count, total amount and share repeat on every member row. Use each summary once per bucket and reconcile both buckets to the overall totals. Report the target, the actual share covered and the first qualifying rank. Always classify segments using unrounded amounts.
 
-Measure dependence with [concentration analysis](concentration.md), examine the remainder with [long-tail analysis](long-tail.md), and decompose the between-period difference with [change attribution](../contribution/change-contribution.md).
+Test sensitivity to alternative, defensible cutoffs and to including all segments tied at the boundary in the head. If the conclusion changes, report the range of plausible outcomes. Assess costs and benefits separately using [input-output efficiency](../opportunity/input-output-efficiency.md).
 
 ## Report mapping
 
 ```ava-view
-{"type":"column","x":"segment","y":"amount","labels":{"segment":"Segment","amount":"Amount","cumulative_share":"Cumulative share (%)","cumulative_segment_share":"Cumulative share of segments (%)","amount_share":"Segment share (%)"},"scale100":["cumulative_share","cumulative_segment_share","amount_share"],"evidenceColumns":["cumulative_share"],"caption":"Segment totals in descending order","companions":[{"caption":"Cumulative contribution in rank order (%)","type":"line","x":"segment","y":"cumulative_share"}]}
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"Segment","amount":"Amount","cumulative_share":"Cumulative share (%)","cumulative_segment_share":"Cumulative share of segments (%)","amount_share":"Segment share (%)","head_share":"Target coverage (%)","bucket":"Head or tail","bucket_amount":"Bucket total","bucket_segments":"Segments in bucket","bucket_amount_share":"Bucket share (%)","position":"Rank","total_amount":"Overall total","segment_count":"Total segments","cumulative_amount":"Cumulative amount"},"scale100":["cumulative_share","cumulative_segment_share","amount_share","head_share","bucket_amount_share"],"evidenceColumns":["cumulative_share","bucket","bucket_amount_share"],"caption":"Segment totals in descending order","companions":[{"caption":"Cumulative contribution in rank order (%)","type":"line","x":"segment","y":"cumulative_share"}]}
 ```
 
 ## Chart design
@@ -187,4 +189,4 @@ Measure dependence with [concentration analysis](concentration.md), examine the 
   ]
 }
 ```
-Use `position` as the category and `amount_share × 100` as column height. Keep cumulative percentages on the same scale, hide their columns with `highlight`, and draw the cumulative curve with `path`. Highlight and annotate the first rank that reaches the target, showing the target with `thresholdY`. If displaying a subset, retain the full denominator, the crossing point, and gaps in the ranking. Explain omissions. When shares are undefined, tabulate amounts.
+Use `position` as the category and `amount_share × 100` as the column height. Keep cumulative percentages on the same scale, hide their columns with `highlight` and draw the cumulative curve with `path`. Only when a target is specified, mark it with `thresholdY` and use the first qualifying rank and its cumulative share to highlight and annotate the crossing. When displaying a subset, retain the full denominator, the crossing point and gaps in the ranking. Explain omissions. When shares are undefined, tabulate amounts.

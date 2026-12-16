@@ -65,7 +65,7 @@ ORDER BY sufficient_screening_support DESC, ABS(successes_relative_to_complement
 
 ## Interpretation and validation
 
-Freeze candidate rules from the discovery sample, then [left join the independent holdout](../../statistics.md#validating-a-frozen-shortlist). Retain unmatched rules, reversals, and cases with insufficient coverage. Report the full search space. Without a holdout, treat findings as hypotheses. Adjust for the full family of comparisons. Adjusting only selected candidates leaves selection bias unresolved.
+Fix the candidate definitions using the discovery sample, then [left join the independent holdout](../../statistics.md#validating-a-prespecified-set). Retain unmatched rules, reversals, and cases with insufficient coverage. Report the full search space. Without a holdout, treat findings as hypotheses. Adjust for the full family of comparisons. Adjusting only selected candidates leaves selection bias unresolved.
 
 Reconcile sample sizes and success counts for each candidate and its complement to population totals. Report minimum sample sizes. Before aggregating estimates, assign entities to mutually exclusive groups to avoid double counting.
 

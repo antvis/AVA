@@ -10,7 +10,7 @@ AVA uses session definitions for `analyze`, `translate` and `suggest`. `ava quer
 
 ## Make definitions testable
 
-For each key metric specify the unit of observation, eligibility, numerator, denominator, time attribution, units, source version and exceptions. In multi-turn reports retain material definitions in the source's `basis`. See [revisions](reports.md#follow-up-questions-and-revisions). For ambiguous fields, apply two plausible definitions to identical records and quantify both the difference and the number of reclassified entities. If the decision reverses, report both and confirm the definition.
+For each key metric specify the unit of observation, eligibility, numerator, denominator, time attribution, units, source version and exceptions. In multi-turn reports retain material definitions in the source's `basis`. See [revisions](validation.md#follow-up-questions-and-revisions). For ambiguous fields, apply two plausible definitions to identical records and quantify both the difference and the number of reclassified entities. If the decision reverses, report both and confirm the definition.
 
 Count rows on each side by candidate key. An inner join produces the product of left and right counts for each matching key. Itemize unmatched keys, multiple matches and associated amounts. For order-level metrics, aggregate multiple refunds per order before joining and reconciling net revenue. Use identical refund attribution and maturity windows for amounts and growth.
 
@@ -20,7 +20,7 @@ Distinguish totals, partitions and details by stable codes, hierarchy and source
 
 ## Reusable context
 
-With authorization, retain stable rules, a known result and provenance. Put fields and metrics in the model below. Document date semantics, exceptions and representative queries in the corresponding descriptions. Stop here if only consuming existing definitions.
+With authorization, retain stable rules, a known result and provenance. Put fields and metrics in the model below. Document date semantics, exceptions and representative queries in the corresponding descriptions. If the analysis only uses existing definitions, no further setup is required.
 
 ## JSON schema
 
@@ -74,7 +74,6 @@ Fields reference source columns. Dataset metrics may use logical fields. Model m
 
 For direct `query` execution, expand logical fields and expressions in SQL and specify joins explicitly.
 
-
 ```sql
 WITH eligible_orders AS (
   SELECT o.order_id, o.paid_at,
@@ -93,7 +92,6 @@ FROM eligible_orders
 GROUP BY 1, 2, 3
 ORDER BY 1, 2, 3;
 ```
-
 
 Verify customer key uniqueness before execution. Compare row counts and amounts across the join. If a new rule applies only to later periods, retain both definitions with their effective dates.
 
@@ -114,12 +112,12 @@ ava semantic "$id" --file semantic-candidate.json
 Calibrate the metric against a concrete decision. A lower refund rate could describe cash flow by refund date or mature refunds attributed to order cohorts. Calculate both for the same comparable cohort. If they diverge, quantify the difference and explain which decision each supports.
 
 - Record the business name, numerator, eligible denominator, unit, period roles and version. Divide aggregate counts for overall rates. For per-capita values distinguish active, registered and all eligible users.
-- Retain raw counts. Map baseline and current columns to [ordered comparison pairs](evidence.md#structured-facts). Derive values, units, axes and headers from the same result. A share and a success rate cannot form a time comparison even if expressed in the same units.
+- Retain raw counts. Map baseline and current columns to [ordered comparison pairs](evidence.md#express-claims-with-fact). Derive values, units, axes and headers from the same result. A share and a success rate cannot form a time comparison even if expressed in the same units.
 - When definitions change, compute both over an overlap window to separate the definition effect from comparable change. Without bridging data, mark a series break and avoid attributing the discontinuity to business activity.
 
 ## Joins and historical versions
 
-Distinguish snapshots, replacement corrections and incremental transactions. For full replacements, apply an as-of cutoff based on information available at decision time, select the latest version per business key, then filter status. Filtering active rows first can resurrect canceled records. Use separate cutoffs for each release. Today's final state cannot reconstruct an earlier decision.
+Distinguish snapshots, replacement corrections and incremental transactions. For full replacements, apply an as-of cutoff based on information available at decision time, select the latest version per business key, then filter status. Filtering for active status before selecting the latest version can incorrectly reinstate canceled records. Use separate cutoffs for each release. Today's final state cannot reconstruct an earlier decision.
 
 This DuckDB example assumes each revision in `changes` fully replaces its predecessor for the same `event_id`. Set the exclusive cutoff to midnight of the next day in the business time zone. `rank` preserves ties for review.
 

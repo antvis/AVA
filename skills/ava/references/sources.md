@@ -19,9 +19,9 @@ Samples can expose duplicate keys, invalid dates and precision loss. Verify uniq
 
 | Finding | Source checks |
 | --- | --- |
-| Missing data or order-of-magnitude shifts after parsing | Check sheet, header, delimiter, leading zeros in string IDs, numeric separators, currency and units. Retain raw values and quantify the parse failure rate and omitted volume |
+| Missing data or order-of-magnitude shifts after parsing | Check the worksheet, header, delimiter, leading zeros in string IDs, decimal and thousands separators, currency and units. Retain raw values and quantify the parse failure rate and omitted volume |
 | Repeated keys or mixed aggregation levels | Check duplicates by release, stable entity key, event and timestamp. Compare row counts, unmatched keys and amounts before and after joins. Reconcile each aggregation level separately |
-| Uneven time coverage | Distinguish selection event, reporting period and ingestion time. Check late arrivals, holidays, immature cohorts and gaps over comparable windows. Preserve the distinction between unknown, zero and inapplicable |
+| Uneven time coverage | Distinguish the event that determines eligibility from the reporting period and ingestion timestamp. Check late arrivals, holidays, immature cohorts and gaps over comparable windows. Preserve the distinction between unknown, zero and inapplicable |
 
 ## Query constraints
 

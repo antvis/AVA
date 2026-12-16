@@ -1,39 +1,50 @@
 # Analysis methods and assumptions
 
-Each reference includes a DuckDB template, GPT-Vis chart specification and interpretation guidelines. Read sections as needed. For known metrics, use the [result operators](operators.md) to check standardized query outputs.
+Select a method for the analytical question. Use SQL for aggregations and window comparisons that the data source can perform. Use the methods marked **script** for iterative computation, exact integer arithmetic or repeated scenario analysis on complete query results. For established metrics, verify the [population and grain](evidence.md#population-and-grain) directly.
 
 ## Method index
 
 | Analytical question | Methods |
 | --- | --- |
-| Has the trend changed in magnitude, persistence or direction? | [Material changes](methods/trend/significant-change.md) · [Sustained trends](methods/trend/sustained-trend.md) · [Trend divergence](methods/trend/trend-divergence.md) · [Change points](methods/trend/change-point.md) |
-| What accounts for a change in an amount or rate? | [Contribution analysis](methods/contribution/change-contribution.md) · [Multidimensional decomposition](methods/contribution/multidimensional-contribution.md) · [Recursive drill-down](methods/contribution/recursive-drilldown.md) · [Factor decomposition](methods/contribution/factor-decomposition.md) · [Composition effects](methods/contribution/structural-effect.md) · [Entry, exit and retention](methods/contribution/entry-exit-decomposition.md) |
-| Do leading contributors, the long tail or outliers dominate? | [Pareto analysis](methods/distribution/pareto.md) · [Concentration](methods/distribution/concentration.md) · [Long-tail contribution](methods/distribution/long-tail.md) · [Distribution analysis](methods/distribution/distribution-pattern.md) |
+| Do peaks and troughs recur at the same phase of a known cycle? | [Seasonal profiles](methods/trend/seasonal-profile.md) |
+| How do entities move between states, complete a sequence or return? | [Event transitions](methods/behavior/event-transitions.md) · [Ordered funnels](methods/opportunity/funnel-bottleneck.md) · [Cohort retention](methods/behavior/cohort-retention.md) |
+| Has the trend changed in magnitude, persistence or direction? | [Period-over-period changes](methods/trend/period-change.md) · [Material changes](methods/trend/significant-change.md) · [Sustained trends](methods/trend/sustained-trend.md) · [Trend divergence](methods/trend/trend-divergence.md) · [Change points](methods/trend/change-point.md) |
+| What accounts for changes in totals, increments or rates? | [Contribution analysis](methods/contribution/change-contribution.md) · [Changes in absolute growth](methods/contribution/increment-change.md) · [Multidimensional decomposition](methods/contribution/multidimensional-contribution.md) · [Recursive drill-down](methods/contribution/recursive-drilldown.md) · [Factor decomposition](methods/contribution/factor-decomposition.md) · [Composition effects](methods/contribution/structural-effect.md) · [Entry, exit and retention](methods/contribution/entry-exit-decomposition.md) |
+| Do leading contributors, the long tail or extreme values dominate? | [Pareto analysis and the long tail](methods/distribution/pareto.md) · [Concentration](methods/distribution/concentration.md) · [Distribution analysis](methods/distribution/distribution-pattern.md) |
 | How persistent and consequential is the deviation? | [Dynamic baseline](methods/anomaly/dynamic-baseline.md) · [Persistent anomalies](methods/anomaly/persistent-anomaly.md) · [Multidimensional anomalies](methods/anomaly/multidimensional-anomaly.md) · [Anomaly impact](methods/anomaly/anomaly-impact.md) |
-| Where is the shortfall relative to target? | [Quadrant analysis](methods/opportunity/quadrant-analysis.md) · [Benchmark gaps](methods/opportunity/benchmark-gap.md) · [Input-output efficiency](methods/opportunity/input-output-efficiency.md) · [Funnel bottlenecks](methods/opportunity/funnel-bottleneck.md) |
-| Which subgroups replicate out of sample? | [Subgroup discovery](methods/segment/subgroup-discovery.md) · [Segment lift](methods/segment/segment-lift.md) · [Segment stability](methods/segment/segment-stability.md) |
-| Does the association survive adjustment for scale and stratification? | [Correlation matrix](methods/association/correlation-matrix.md) · [Nonlinear association](methods/association/nonlinear-association.md) · [Stratified association](methods/association/stratified-association.md) · [Simpson's paradox](methods/association/simpsons-paradox.md) |
-| What improvement is feasible under explicit assumptions? | [Opportunity scenarios](methods/scenario/opportunity-impact.md) |
+| Where is the shortfall relative to target? | [Quadrant analysis](methods/opportunity/quadrant-analysis.md) · [Benchmark gaps](methods/opportunity/benchmark-gap.md) · [Input–output efficiency](methods/opportunity/input-output-efficiency.md) · [Funnel bottlenecks](methods/opportunity/funnel-bottleneck.md) |
+| Which subgroup differences replicate out of sample? | [Subgroup discovery](methods/segment/subgroup-discovery.md) · [Segment lift](methods/segment/segment-lift.md) · [Segment stability](methods/segment/segment-stability.md) |
+| Does the association persist after adjustment for scale and stratification? | [Correlation matrix](methods/association/correlation-matrix.md) · [Nonlinear association](methods/association/nonlinear-association.md) · [Stratified association](methods/association/stratified-association.md) · [Simpson's paradox](methods/association/simpsons-paradox.md) |
+| What improvement is feasible under explicit assumptions? | [Opportunity scenarios](methods/scenario/opportunity-impact.md) · [Fixed-total reallocation](methods/scenario/reallocation.md) **(script)** |
+| How do relative changes, drawdowns and recovery times compare across positive-valued series? | [Time series comparisons](methods/trend/trajectories.md) **(script)** |
+| How large is the rate difference, and could pending outcomes change the decision? | [Binary outcomes and rate differences](methods/statistics/binary-rates.md) **(script)** |
 
 ## Read a method in stages
 
-Use the path after `methods/` without `.md` as the method ID. Check applicability first, then inspect the calculation. Once results are available, read the validation and follow-up guidance.
+Review applicability and input requirements, then select the execution mode. Use the path after `methods/` without `.md` as the method ID. Set `S="$AVA_SKILL/scripts"`.
+
+**SQL methods.** Save the template parameters in `params.json`. The command generates DuckDB SQL for review. Run the query with the AVA CLI. For the period-over-period example below, first verify the source table, columns and calendar.
 
 ```sh
-m=contribution/structural-effect
-node "$S/method.mjs" "$m" rules
-node "$S/method.mjs" "$m" sql
-node "$S/method.mjs" "$m" sql params.json > measure.sql
-# Run measure.sql with AVA. For formal reports, start recording evidence here.
-node "$S/method.mjs" "$m" review
-node "$S/method.mjs" "$m" view
+node "$S/method.mjs" trend/period-change params.json > measure.sql
+ava query "$id" --dsl @measure.sql > result.json
 ```
 
-- Map source columns to required roles. Verify units, additivity, mutually exclusive groups and time granularity. Input names, order and encoding can vary. Preserve output aliases for operators and reports. Use task requirements, confirmed business rules or defensible scenarios for thresholds. When no threshold is justified, report the decision boundary and leave the choice open.
-- Pass a JSON object keyed by placeholder. Values must be reviewed SQL fragments or numbers. Single-quote SQL literals and quote identifiers for the dialect. Set `source_relation` to the fully qualified table reference from the schema or a scoped subquery. The script performs textual substitution. Never interpolate raw requests, cells or untrusted files. Review the generated read-only SQL before execution.
-- `view` provides the report mapping, unit conversions and permitted change comparisons for actual results. Reference it in the [report specification](reports.md#binding-method-results). Read `chart` for a native GPT-Vis example when selecting a chart manually. The [worked example](worked-example.md) covers parameters through report generation.
-- Persistent anomalies, stratified association, distribution analysis and trend divergence also expose `detail-sql` and `detail-view`. Use identical parameters for summaries and details, then reconcile samples, windows and aggregates. When adapting SQL to another dialect, retain aliases and independent checks. Do not claim literal template equivalence after editing.
-- For empty results distinguish ineligibility, missing data and execution errors. If assumptions fail, report only supported claims. For questions beyond the catalog, use custom read-only SQL or reproducible computations. Retain the snapshot, parameters, method rationale and independent checks.
+**Script methods.** Retrieve the complete raw counts or observations with the AVA CLI. Save calculation parameters separately in `params.json`. With `--input`, the command calls `analyze(result, params)` in the module alongside the method guide. This step runs without an active database session. The following example compares positive-valued time series.
+
+```sh
+node "$S/method.mjs" trend/trajectories params.json --input result.json
+```
+
+For reports, [record evidence](evidence.md) from the first material query. For SQL methods, bind the query to its template with `method`. For script methods, bind the original `queryId` and parameters as described in the method guide. The renderer recomputes the result. Manually entered estimates cannot serve as source evidence.
+
+### Query preparation and validation
+
+- Verify column mappings, units, additivity, mutually exclusive groups and time granularity. Base thresholds on the task, confirmed business rules or defensible scenarios. If no threshold is justified, report the decision boundary.
+- Replace each `{{parameter}}` with a reviewed SQL fragment or number. Single-quote SQL literals and quote identifiers for the dialect. Use the fully qualified table reference from the schema or a scoped subquery for `source_relation`. Never interpolate raw requests or cell contents. Review the read-only SQL before [execution and evidence capture](evidence.md).
+- To [bind method results](worked-example.md#binding-method-results), save the same substitutions in the source's `params`. Verification compares the generated SQL verbatim. Preserve the template except for parameter substitution. See the method's `ava-view` for report mappings. Bind edited SQL as a custom query and verify it independently. See the [worked example](worked-example.md).
+- Persistent anomalies, stratified association, distribution analysis and trend divergence also provide `detail-sql` and `detail-view`. Use identical parameters for summaries and details. Pass `--detail` to generate detail SQL, then reconcile samples, windows and aggregates.
+- For empty results, distinguish ineligibility, missing data and execution errors. If assumptions fail, limit the conclusion to what the evidence supports. For questions beyond the catalog, use custom read-only SQL or reproducible computations. Retain the snapshot, parameters, method rationale and independent checks.
 
 ## Scope of inference
 

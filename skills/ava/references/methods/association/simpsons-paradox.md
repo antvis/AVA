@@ -42,8 +42,8 @@ WITH stratum_rates AS (
          n_b / NULLIF(d_b, 0) - n_a / NULLIF(d_a, 0) AS stratum_difference
   FROM grouped
 ), summary AS (
-  SELECT *, SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0)
-              - SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_difference,
+  SELECT *, SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_rate_a,
+         SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0) AS overall_rate_b,
          d_a / NULLIF(SUM(d_a) OVER (), 0) AS weight_a,
          d_b / NULLIF(SUM(d_b) OVER (), 0) AS weight_b,
          (d_a + d_b) / NULLIF(SUM(d_a + d_b) OVER (), 0) AS pooled_weight,
@@ -56,7 +56,7 @@ SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
                      (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates)
          AND unsupported_strata = 0 AND p.exposure_a <> p.exposure_b
          AND abs(sum(pooled_weight) OVER () - 1) <= 1e-10) IS TRUE AS ok_support,
-       s.*, p.exposure_a, p.exposure_b,
+       s.*, p.exposure_a, p.exposure_b, overall_rate_b - overall_rate_a AS overall_difference,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
@@ -78,10 +78,10 @@ If standardization reverses the sign or attenuates the effect, map the two expos
 
 ## Report mapping
 
-Use a common axis for the aggregate and stratum-specific differences in the default bar chart. Place success counts and denominators beside key strata. Report standardized rates with their common weights. If showing a single stratum, give the aggregate separately to distinguish the two scopes.
+Plot each within-stratum rate difference alongside the overall difference. The overall difference uses counts pooled across strata and repeats as a benchmark in each row. Never sum these repeated values. Name the groups corresponding to `exposure_b` and `exposure_a` and state that the difference is B minus A. Report both overall rates and the success counts and denominators for key strata. When comparing standardized rates, explain that both groups use weights from the pooled eligible population.
 
 ```ava-view
-{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"Stratum","stratum_difference":"Between-group difference (pp)","overall_difference":"Overall difference (pp)","rate_a":"Group A rate (%)","rate_b":"Group B rate (%)","standardized_rate_a":"Group A standardized rate (%)","standardized_rate_b":"Group B standardized rate (%)","weight_a":"Weight in group A (%)","weight_b":"Weight in group B (%)","d_a":"Group A denominator","d_b":"Group B denominator","n_a":"Group A successes","n_b":"Group B successes"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]],"evidenceColumns":["rate_a","rate_b","d_a","d_b","weight_a","weight_b"],"companions":[{"caption":"Stratum weights by group (%)","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"Group A","weight_b":"Group B"},"series":["weight_a","weight_b"]},{"caption":"Within-stratum rates (%)","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"Group A","rate_b":"Group B"},"series":["rate_a","rate_b"]}]}
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"Stratum","stratum_difference":"Within-stratum difference (pp)","overall_difference":"Overall difference (pp)","rate_a":"Group A rate (%)","rate_b":"Group B rate (%)","standardized_rate_a":"Group A standardized rate (%)","standardized_rate_b":"Group B standardized rate (%)","weight_a":"Weight in group A (%)","weight_b":"Weight in group B (%)","d_a":"Group A denominator","d_b":"Group B denominator","n_a":"Group A successes","n_b":"Group B successes","exposure_a":"Group A","exposure_b":"Group B","overall_rate_a":"Group A overall rate (%)","overall_rate_b":"Group B overall rate (%)"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"],["overall_rate_a","overall_rate_b"]],"evidenceColumns":["exposure_a","exposure_b","n_a","d_a","n_b","d_b","rate_a","rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b","standardized_rate_a","standardized_rate_b"],"companions":[{"caption":"Stratum weights by group (%)","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"Group A","weight_b":"Group B"},"series":["weight_a","weight_b"]},{"caption":"Within-stratum rates (%)","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"Group A","rate_b":"Group B"},"series":["rate_a","rate_b"]}],"series":["stratum_difference","overall_difference"],"legend":{"stratum_difference":"Within stratum","overall_difference":"Overall"}}
 ```
 
 ## Chart design

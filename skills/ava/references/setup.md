@@ -20,20 +20,11 @@ ava query $datasetId --dsl "@query.sql" > result.json
 
 ## Sessions
 
+`ava source` starts a local background process. Subsequent commands communicate with it through interprocess communication (IPC). Even a single local file requires permission to start the process and open the local socket. If you encounter `listen EPERM`, check IPC permissions and run the session in an authorized environment that supports them.
+
+By default, `ava query` returns at most 200 rows or 1 MiB. For larger results, use `--max-rows 10000` and check for truncation under both limits.
+
 Use the same account and environment throughout a session. Read `datasetId` from the session JSON for subsequent calls. Sessions expire after 30 minutes of inactivity or on explicit disposal. If still authorized, reconnect, refresh the schema and reload applicable saved definitions. Distinguish session loss, client input errors and execution failures before retrying. Follow the environment's authorization rules for installations and upgrades.
-
-## In-process queries for local files
-
-If the CLI cannot create a local session, use the AVA SDK's DuckDB engine when `@antv/ava` resolves from the skill or task directory. This fallback supports one authorized local CSV, JSON, Parquet, Excel or SQLite file. Each invocation reopens the source. Verify the file version is unchanged. Disposal is automatic.
-
-```sh
-node "$AVA_SKILL/scripts/local.mjs" sales.csv > schema.json
-node "$AVA_SKILL/scripts/local.mjs" sales.csv query.sql > result.json
-# Pass a third argument to retain query evidence.
-node "$AVA_SKILL/scripts/local.mjs" sales.csv query.sql evidence > recorded.json
-```
-
-Read-only SQL returns up to 10,000 rows. Check for truncation. Use the CLI for remote databases, session semantics and multi-table joins.
 
 ## Optional model calls
 

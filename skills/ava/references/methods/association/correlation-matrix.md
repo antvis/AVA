@@ -58,7 +58,7 @@ ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, featur
 
 ## Interpretation and validation
 
-Check the effective sample for each coefficient. Restrict the analysis to common observations before comparing strengths. Align the two focal variables by observational unit and [check individual influence and first differences](../../operators.md#association-checks). When a finding depends on one excluded observation, verify it and report both estimates.
+Check the effective sample for each coefficient. Restrict the analysis to common observations before comparing strengths. Align the two focal variables by observational unit and [assess the influence of individual observations and examine first differences](../../playbooks/driver-analysis.md). When a finding depends on one excluded observation, verify it and report both estimates.
 
 Verify that every entity-feature pair appears exactly once. Report pairwise sample sizes, outliers and nonlinear patterns. Check whether candidate features measure the same behavior. Replicate important findings on independent data.
 

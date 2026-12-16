@@ -1,6 +1,6 @@
 # Contribution to change
 
-Decompose the change in an additive metric into signed contributions. Preserve both increases and decreases.
+Use an arithmetic decomposition to attribute the change in an additive metric to individual segments. Retain both increases and decreases.
 
 ## When to use
 

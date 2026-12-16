@@ -1,21 +1,5 @@
-#!/usr/bin/env node
 // Binary counts only. Separate incomplete-outcome bounds from sampling inference.
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { decimal, rateGapPP, rows, requireValue as check } from './analyze.mjs';
-
-const usage = `node statistics.mjs rate result.json
-  segment, successes, eligible
-node statistics.mjs independent result.json familySize [minimumPP]
-  also reference_successes, reference_eligible, optional sufficient_screening_support
-node statistics.mjs lift result.json familySize [minimumPP]
-  complete segment/segment-lift query result, one group versus its complement
-node statistics.mjs bounds result.json familySize minimumPP
-  independent mode count fields plus pending, reference_pending included in the denominators
-  returns possible final differences, without confidence levels or tests
-Each row needs passing ok_* checks. Use the entire pre-specified family. Intervals are pointwise 95%.`;
+import { decimal, displayNumber, rateGapPP, rows, requireValue as check } from '../../../scripts/result.mjs';
 
 function validateCounts(x, n) {
   check(Number.isSafeInteger(x) && Number.isSafeInteger(n) && 0 <= x && x <= n, 'Invalid binary counts.');
@@ -125,13 +109,22 @@ function bounds(row, minimumPP) {
   };
 }
 
-export function statistics(mode, result, familySize, minimumPP) {
-  check(['rate', 'independent', 'lift', 'bounds'].includes(mode), usage);
+export function analyze(result, options) {
+  check(
+    options &&
+      typeof options === 'object' &&
+      !Array.isArray(options) &&
+      Object.keys(options).every((k) => ['mode', 'familySize', 'minimumPP'].includes(k)),
+    'Supply statistics mode, familySize and optional minimumPP.'
+  );
+  const { mode, familySize, minimumPP } = options;
+  check(['rate', 'independent', 'lift', 'bounds'].includes(mode), 'Unknown statistics mode.');
   const input = rows(result);
   const single = mode === 'rate',
     lift = mode === 'lift';
-  if (single) check(familySize === undefined && minimumPP === undefined, usage);
-  else {
+  if (single) {
+    check(familySize === undefined && minimumPP === undefined, 'Rate mode takes no familySize or minimumPP.');
+  } else {
     check(familySize === input.length, 'Expected one row per planned comparison, including unsupported groups.');
     check(
       minimumPP === undefined || (Number.isFinite(minimumPP) && Math.abs(minimumPP) <= 100),
@@ -142,10 +135,6 @@ export function statistics(mode, result, familySize, minimumPP) {
   const successes = lift && input.reduce((s, r) => s + r.group_successes, 0);
   const seen = new Set();
   const data = input.map((row) => {
-    check(
-      Object.keys(row).some((k) => k.startsWith('ok_')),
-      'Require ok_* checks on each row.'
-    );
     const { segment, sufficient_screening_support: supported } = row;
     check(
       (Number.isSafeInteger(segment) || (typeof segment === 'string' && segment && segment.trim() === segment)) &&
@@ -216,39 +205,154 @@ export function statistics(mode, result, familySize, minimumPP) {
       status: fisherP === null ? 'test_unavailable' : 'estimated',
     };
   });
-  if (mode === 'bounds') return { sourceQueryId: result.queryId, mode, familySize, minimumPP, data };
+  if (mode === 'bounds') return { data };
   if (!single) holm(data);
   return {
-    sourceQueryId: result.queryId,
-    mode,
-    familySize,
-    minimumPP,
     interval: single ? 'Wilson 95% pointwise' : 'Newcombe 95% pointwise',
     test: single ? undefined : 'Fisher two-sided, Holm for equal rates',
     data,
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [mode, path, size, minimum, ...extra] = process.argv.slice(2);
-  try {
-    if (!mode || mode === '--help') process.stdout.write(usage + '\n');
-    else {
-      check(path && !extra.length && (minimum === undefined || minimum.trim()), usage);
-      const result = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
-      process.stdout.write(
-        JSON.stringify(
-          statistics(
-            mode,
-            result,
-            size === undefined ? undefined : Number(size),
-            minimum === undefined ? undefined : Number(minimum)
-          )
-        ) + '\n'
-      );
-    }
-  } catch (e) {
-    process.stderr.write(e.message + '\n');
-    process.exitCode = 1;
+// Keep the raw query and reconstruct all intervals before any selection or display rounding.
+export function inferenceView(result, options, review, source) {
+  const output = analyze(result, options);
+  const { mode, minimumPP } = options;
+  const single = mode === 'rate';
+  const labels = {
+    segment: 'Segment',
+    successes: 'Successes',
+    eligible: 'Eligible units',
+    ratePct: 'Success rate (%)',
+    lowPct: 'Pointwise 95% lower bound (%)',
+    highPct: 'Pointwise 95% upper bound (%)',
+    referenceSuccesses: 'Reference successes',
+    referenceEligible: 'Reference eligible units',
+    referenceRatePct: 'Reference rate (%)',
+    differencePP: 'Rate difference (pp)',
+    lowPP: 'Pointwise 95% lower bound (pp)',
+    highPP: 'Pointwise 95% upper bound (pp)',
+    fisherP: 'Two-sided Fisher exact p-value',
+    holmP: 'Holm-adjusted p-value',
+    status: 'Validation status',
+    intervalVsMinimum: 'Interval relative to the ' + minimumPP + ' pp threshold',
+  };
+  if (mode === 'bounds') {
+    const data = output.data.map((r) => ({
+      ...r,
+      ok_bounds: r.lowerPP >= -100 && r.lowerPP <= r.upperPP && r.upperPP <= 100,
+    }));
+    check(
+      data.every((r) => r.ok_bounds),
+      'Invalid outcome bounds.'
+    );
+    Object.assign(labels, {
+      pending: 'Pending outcomes',
+      referencePending: 'Reference pending outcomes',
+      lowerPP: 'Lower bound on final difference (pp)',
+      upperPP: 'Upper bound on final difference (pp)',
+      requiredIfNone: 'Additional successes needed if all pending reference outcomes are failures',
+      requiredIfAll: 'Additional successes needed if all pending reference outcomes are successes',
+      status: 'Rate difference of at least ' + minimumPP + ' pp',
+    });
+    const columns = [
+      'segment',
+      'lowerPP',
+      'upperPP',
+      'status',
+      'successes',
+      'eligible',
+      'pending',
+      'referenceSuccesses',
+      'referenceEligible',
+      'referencePending',
+      'requiredIfNone',
+      'requiredIfAll',
+    ];
+    const notice =
+      'Bounds use fixed denominators and both extremes for pending outcomes. A dash in a required count means too few outcomes remain.';
+    review.push({
+      source,
+      reason:
+        'Check that fixed denominators include pending outcomes and that each group can independently attain both extremes.',
+    });
+    return { data, labels, notice, changes: [], visual: { type: 'table', layout: 'fields', columns, decimals: 4 } };
   }
+  const columns = single
+    ? ['segment', 'successes', 'eligible', 'ratePct', 'lowPct', 'highPct', 'status']
+    : [
+        'segment',
+        'eligible',
+        'referenceEligible',
+        'differencePP',
+        'lowPP',
+        'highPP',
+        ...(minimumPP === undefined ? [] : ['intervalVsMinimum']),
+        'holmP',
+        'status',
+      ];
+  const status = {
+    estimated: 'Estimated',
+    insufficient_support: 'Insufficient sample size for inference',
+    no_denominator: 'No valid denominator',
+    test_unavailable: 'Test unavailable',
+  };
+  const comparison = { above: 'above', below: 'below', overlaps: 'includes' };
+  const data = output.data.map((r) => {
+    const observed = single ? r.ratePct : r.differencePP;
+    const lo = single ? r.lowPct : r.lowPP,
+      hi = single ? r.highPct : r.highPP;
+    const ok_interval =
+      lo === null
+        ? hi === null && ['insufficient_support', 'no_denominator'].includes(r.status)
+        : Number.isFinite(observed) && lo <= observed && observed <= hi && lo >= (single ? 0 : -100) && hi <= 100;
+    check(ok_interval, 'The confidence bounds do not bracket the observed effect.');
+    return {
+      ...r,
+      ok_interval,
+      sufficient_screening_support: r.status !== 'insufficient_support' && r.status !== 'no_denominator',
+      status: status[r.status],
+      ...(!single && { intervalVsMinimum: comparison[r.intervalVsMinimum] ?? null }),
+    };
+  });
+  review.push({
+    source,
+    interval: output.interval,
+    test: output.test,
+    reason:
+      'Verify independence, the reference group, selection criteria and planned comparisons. Pointwise intervals cannot establish intervention effects.',
+  });
+  const uncertain = output.data.filter((r) => r.intervalVsMinimum === 'overlaps').length;
+  const notice = uncertain
+    ? `In ${uncertain} of ${output.data.length} comparisons, the pointwise 95% confidence interval includes the ${minimumPP} pp threshold. These results do not establish that the threshold was exceeded.`
+    : '';
+  const visual = { type: 'table', layout: 'fields', columns, decimals: 4 };
+  const [y, low, high] = single ? ['ratePct', 'lowPct', 'highPct'] : ['differencePP', 'lowPP', 'highPP'];
+  if (data.length > 1 && data.every((r) => Number.isFinite(r[low]) && Number.isFinite(r[high]))) {
+    visual.companions = [
+      {
+        caption: single
+          ? 'Success rates with pointwise 95% confidence intervals'
+          : 'Rate differences with pointwise 95% confidence intervals',
+        type: 'interval',
+        x: 'segment',
+        y,
+        low,
+        high,
+      },
+    ];
+  }
+  return { data, labels, notice, changes: [], visual };
+}
+
+export function statisticalNote(r, fact, { mode, minimumPP }) {
+  if (mode === 'bounds') return ` A rate difference of at least ${minimumPP} pp is ${r.status} for this cohort.`;
+  if (fact.field !== 'differencePP' || r.lowPP === null) return '';
+  const precision = Math.max(2, fact.decimals ?? 2);
+  const low = displayNumber(r.lowPP, precision);
+  const high = displayNumber(r.highPP, precision);
+  const note = ` The pointwise 95% confidence interval runs from ${low} to ${high} pp.`;
+  if (minimumPP === undefined) return note;
+  const relation = r.intervalVsMinimum === 'includes' ? 'includes' : 'lies ' + r.intervalVsMinimum;
+  return note + ` The interval ${relation} the ${minimumPP} pp threshold.`;
 }

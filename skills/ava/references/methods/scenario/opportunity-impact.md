@@ -10,7 +10,7 @@ Compare conditional benefits and implementation scale across one or more specifi
 
 - Use one row per mutually exclusive target population in `opportunity_segments(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE, adoption_fraction DOUBLE, unit_benefit DOUBLE, unit_targeting_cost DOUBLE, fixed_cost DOUBLE)`.
 - Require positive eligible counts, valid success counts, and target rates and reach fractions in [0, 1]. Costs and benefits must be nonnegative and use a common currency. Apply a targeting cost per entity reached, a benefit per incremental success, and a fixed cost once per action.
-- Use confirmed assumptions about targets, reach, and unit economics. Validate feasibility separately.
+- Use confirmed assumptions about targets, reach, and unit economics. Validate feasibility separately. If any assumption is missing, `valid_scenario` is false. Retain the observed rate and exclude that scenario from the ranking.
 
 ## Method
 
@@ -42,11 +42,15 @@ WITH opportunity_segments AS (
                   THEN successes / eligible END AS observed_rate
   FROM opportunity_segments
 ), checked AS (
-  SELECT *, observed_rate IS NOT NULL AND ISFINITE(target_rate) IS TRUE
-         AND ISFINITE(adoption_fraction) IS TRUE AND ISFINITE(unit_benefit) IS TRUE
-         AND ISFINITE(unit_targeting_cost) IS TRUE AND ISFINITE(fixed_cost) IS TRUE
-         AND target_rate BETWEEN 0 AND 1 AND adoption_fraction BETWEEN 0 AND 1 AND unit_benefit >= 0
-         AND unit_targeting_cost >= 0 AND fixed_cost >= 0 AS valid_scenario
+  SELECT *, (observed_rate IS NOT NULL
+             AND (target_rate IS NULL OR target_rate BETWEEN 0 AND 1)
+             AND (adoption_fraction IS NULL OR adoption_fraction BETWEEN 0 AND 1)
+             AND (unit_benefit IS NULL OR (isfinite(unit_benefit) AND unit_benefit >= 0))
+             AND (unit_targeting_cost IS NULL OR (isfinite(unit_targeting_cost) AND unit_targeting_cost >= 0))
+             AND (fixed_cost IS NULL OR (isfinite(fixed_cost) AND fixed_cost >= 0))
+             AND count(*) OVER () = count(DISTINCT segment) OVER ()) IS TRUE AS ok_scenario,
+         ok_scenario AND target_rate IS NOT NULL AND adoption_fraction IS NOT NULL
+             AND unit_benefit IS NOT NULL AND unit_targeting_cost IS NOT NULL AND fixed_cost IS NOT NULL AS valid_scenario
   FROM observed
 ), amounts AS (
   SELECT *, CASE WHEN valid_scenario THEN eligible * adoption_fraction END AS targeted_entities,
@@ -56,8 +60,7 @@ WITH opportunity_segments AS (
               THEN GREATEST(target_rate - observed_rate, 0) * unit_benefit - unit_targeting_cost END AS unit_margin
   FROM checked
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM opportunity_segments) AND valid_scenario) IS TRUE AS ok_scenario,
-       *, CASE WHEN unit_margin > 0 THEN fixed_cost / (eligible * unit_margin) END AS break_even_fraction,
+SELECT *, CASE WHEN unit_margin > 0 THEN fixed_cost / (eligible * unit_margin) END AS break_even_fraction,
        additional_successes * unit_benefit AS scenario_benefit,
        CASE WHEN valid_scenario THEN targeted_entities * unit_targeting_cost + fixed_cost END AS scenario_cost,
        additional_successes * unit_benefit - targeted_entities * unit_targeting_cost - fixed_cost AS scenario_net_value
@@ -68,7 +71,7 @@ FROM amounts ORDER BY scenario_net_value DESC NULLS LAST, segment NULLS LAST;
 
 If marginal net value is nonpositive, expanding reach cannot yield a positive return and the break-even fraction does not apply. If required reach exceeds 100% or available capacity, break-even is infeasible under the stated assumptions. Combine scenarios only after accounting for shared costs once.
 
-Additional successes cannot exceed eligible nonsuccesses. If the target is at or below the observed rate, the gain is zero but costs can still accrue. Here `adoption_fraction` means the fraction reached. Aggregate only disjoint segments and count shared costs once. Test sensitivity with approved alternative assumptions.
+Additional successes cannot exceed the number of eligible entities without a success. If the target is at or below the observed rate, the gain is zero but costs can still accrue. Here `adoption_fraction` means the fraction reached. Aggregate only disjoint segments and count shared costs once. Test sensitivity with approved alternative assumptions.
 
 ## Further analysis
 

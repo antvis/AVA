@@ -6,14 +6,12 @@ import { basename, delimiter, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url';
 import { parseArgs, isDeepStrictEqual as equal } from 'node:util';
 
-import { verifyHTML } from './preflight.mjs';
-import { trajectoryViews } from './trajectories.mjs';
-import { auditScope, isSingleFact, resolveFact } from './facts.mjs';
-import { statistics } from './statistics.mjs';
-import { methodSQL, projection, transferView } from './method.mjs';
-import { answer, displayNumber, rows, requireValue as check } from './analyze.mjs';
-
-export { verifyHTML };
+import { auditScope, resolveFact } from './facts.mjs';
+import { methodSQL, projection } from './method.mjs';
+import { rows, requireValue as check } from './result.mjs';
+import { analyze as trajectoryViews } from '../references/methods/trend/trajectories.mjs';
+import { inferenceView, statisticalNote } from '../references/methods/statistics/binary-rates.mjs';
+import { transferView } from '../references/methods/scenario/reallocation.mjs';
 
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
@@ -110,17 +108,9 @@ export async function recordQuery(
   for (const id of [sourceId, snapshot])
     check(id === undefined || (text(id) && id === id.trim()), 'Expected a nonempty source or snapshot identifier.');
   const sql = await readFile(dsl, 'utf8');
-  check(sql.trim() && Buffer.byteLength(sql) <= 512 * 1024, 'DSL must be nonempty and at most 512 KiB.');
   const args = ['query', datasetId, '--dsl', '-'];
-  for (const [flag, value, limit] of [
-    ['--max-rows', maxRows, 10000],
-    ['--max-result-bytes', maxResultBytes, Infinity],
-  ]) {
-    if (value !== undefined) {
-      check(Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= limit, `Invalid ${flag}.`);
-      args.push(flag, String(value));
-    }
-  }
+  if (maxRows !== undefined) args.push('--max-rows', String(maxRows));
+  if (maxResultBytes !== undefined) args.push('--max-result-bytes', String(maxResultBytes));
   const directory = resolve(evidence);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const result = await invoke(args, sql);
@@ -149,7 +139,16 @@ export async function queryIndex(evidence) {
   for (const name of files) {
     const query = validateEvidence(await readJSON(join(directory, name)));
     check(name === `${query.queryId}.json`, 'Evidence filename does not match its queryId.');
-    queries.push(query);
+    const { queryId, source, snapshot, executedAt, result } = query;
+    queries.push({
+      queryId,
+      source,
+      snapshot,
+      executedAt,
+      columns: result.schema.map((c) => c.name),
+      returnedRows: result.data.length,
+      truncated: !!(result.truncated || result.truncatedBy),
+    });
   }
   return queries;
 }
@@ -179,7 +178,7 @@ function snapshotGuard(review) {
         review.push({
           source: record.source,
           snapshots: [otherLabel, label],
-          reason: 'Confirm metric definitions and cutoffs across versions.',
+          reason: 'Verify metric definitions and cutoff times across snapshots.',
         });
       } else {
         check(!label || !otherLabel || label === otherLabel, 'One snapshot has conflicting labels.');
@@ -196,147 +195,9 @@ function snapshotGuard(review) {
   };
 }
 
-// Keep the raw query and reconstruct all intervals before any selection or display rounding.
-function inferenceView(result, options, review, source) {
-  check(
-    object(options) && Object.keys(options).every((k) => ['mode', 'familySize', 'minimumPP'].includes(k)),
-    'Supply statistics mode, familySize and optional minimumPP.'
-  );
-  const { mode, familySize, minimumPP } = options;
-  const output = statistics(mode, result, familySize, minimumPP);
-  const single = mode === 'rate';
-  const labels = {
-    segment: 'Segment',
-    successes: 'Successes',
-    eligible: 'Eligible units',
-    ratePct: 'Success rate (%)',
-    lowPct: 'Pointwise 95% lower bound (%)',
-    highPct: 'Pointwise 95% upper bound (%)',
-    referenceSuccesses: 'Reference successes',
-    referenceEligible: 'Reference eligible units',
-    referenceRatePct: 'Reference rate (%)',
-    differencePP: 'Rate difference (pp)',
-    lowPP: 'Pointwise 95% lower bound (pp)',
-    highPP: 'Pointwise 95% upper bound (pp)',
-    fisherP: 'Two-sided Fisher exact p-value',
-    holmP: 'Holm-adjusted p-value',
-    status: 'Validation status',
-    intervalVsMinimum: 'Interval relative to the ' + minimumPP + ' pp threshold',
-  };
-  if (mode === 'bounds') {
-    const status = { guaranteed: 'guaranteed', impossible: 'impossible', unresolved: 'unresolved' };
-    const data = output.data.map((r) => ({
-      ...r,
-      ok_bounds: r.lowerPP >= -100 && r.lowerPP <= r.upperPP && r.upperPP <= 100,
-      status: status[r.status],
-    }));
-    check(
-      data.every((r) => r.ok_bounds),
-      'Invalid outcome bounds.'
-    );
-    Object.assign(labels, {
-      pending: 'Pending outcomes',
-      referencePending: 'Reference pending outcomes',
-      lowerPP: 'Lower bound on final difference (pp)',
-      upperPP: 'Upper bound on final difference (pp)',
-      requiredIfNone: 'Additional successes needed if all pending controls fail',
-      requiredIfAll: 'Additional successes needed if all pending controls succeed',
-      status: 'Improvement of at least ' + minimumPP + ' pp',
-    });
-    const columns = [
-      'segment',
-      'lowerPP',
-      'upperPP',
-      'status',
-      'successes',
-      'eligible',
-      'pending',
-      'referenceSuccesses',
-      'referenceEligible',
-      'referencePending',
-      'requiredIfNone',
-      'requiredIfAll',
-    ];
-    const notice =
-      'Bounds use fixed denominators and both extremes for pending outcomes. A dash in a required count means too few outcomes remain.';
-    review.push({
-      source,
-      reason:
-        'Check that fixed denominators include pending outcomes and that each group can independently attain both extremes.',
-    });
-    return { data, labels, notice, changes: [], visual: { type: 'table', layout: 'fields', columns, decimals: 4 } };
-  }
-  const columns = single
-    ? ['segment', 'successes', 'eligible', 'ratePct', 'lowPct', 'highPct', 'status']
-    : [
-        'segment',
-        'eligible',
-        'referenceEligible',
-        'differencePP',
-        'lowPP',
-        'highPP',
-        ...(minimumPP === undefined ? [] : ['intervalVsMinimum']),
-        'holmP',
-        'status',
-      ];
-  const status = {
-    estimated: 'Estimated',
-    insufficient_support: 'Insufficient sample size for inference',
-    no_denominator: 'No valid denominator',
-    test_unavailable: 'Test unavailable',
-  };
-  const comparison = { above: 'above', below: 'below', overlaps: 'at or across' };
-  const data = output.data.map((r) => {
-    const observed = single ? r.ratePct : r.differencePP;
-    const lo = single ? r.lowPct : r.lowPP,
-      hi = single ? r.highPct : r.highPP;
-    const ok_interval =
-      lo === null
-        ? hi === null && ['insufficient_support', 'no_denominator'].includes(r.status)
-        : Number.isFinite(observed) && lo <= observed && observed <= hi && lo >= (single ? 0 : -100) && hi <= 100;
-    check(ok_interval, 'The confidence bounds do not bracket the observed effect.');
-    return {
-      ...r,
-      ok_interval,
-      sufficient_screening_support: r.status !== 'insufficient_support' && r.status !== 'no_denominator',
-      status: status[r.status],
-      ...(!single && { intervalVsMinimum: comparison[r.intervalVsMinimum] ?? null }),
-    };
-  });
-  review.push({
-    source,
-    interval: output.interval,
-    test: output.test,
-    reason:
-      'Check independence, comparator, selection and planned comparisons. Pointwise intervals cannot establish intervention effects.',
-  });
-  const uncertain = output.data.filter((r) => r.intervalVsMinimum === 'overlaps').length;
-  const notice = uncertain
-    ? `The pointwise 95% confidence interval touches or crosses the ${minimumPP} pp threshold in ${uncertain} of ${output.data.length} comparisons. These results do not establish that the threshold was exceeded.`
-    : '';
-  const visual = { type: 'table', layout: 'fields', columns, decimals: 4 };
-  const [y, low, high] = single ? ['ratePct', 'lowPct', 'highPct'] : ['differencePP', 'lowPP', 'highPP'];
-  if (data.length > 1 && data.every((r) => Number.isFinite(r[low]) && Number.isFinite(r[high]))) {
-    visual.companions = [
-      {
-        caption: single
-          ? 'Success rates with pointwise 95% confidence intervals'
-          : 'Rate differences with pointwise 95% confidence intervals',
-        type: 'interval',
-        x: 'segment',
-        y,
-        low,
-        high,
-      },
-    ];
-  }
-  return { data, labels, notice, changes: [], visual };
-}
-
 // Named sources let a report reuse a single checked query in prose and visuals.
 // Views are recomputed from the stored result, never accepted as supplied chart arrays.
-export async function resolveEvidence(evidence, bindings, sources = {}, lang = 'en') {
-  const zh = /^zh(?:-|$)/i.test(lang);
+export async function resolveEvidence(evidence, bindings, sources) {
   check(text(evidence) && object(sources), 'Provide evidence directory and sources.');
   check(object(bindings) && Object.keys(bindings).length, 'Supply one or more named claims.');
   const queries = new Map(),
@@ -380,8 +241,8 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
       check(a.snapshot === b.snapshot, 'Population and measurements must use the same snapshot.');
       check(a.sql.trim() !== b.sql.trim(), 'Independently obtain the population.');
       auditScope(data, expected, scope);
-      const from = scope.view === 'metrics' ? 'series' : data.length === 1 ? 'member' : 'members';
-      audited.set(source, { by: scope.by, count: data.length, unit: from });
+      const unit = scope.view === 'metrics' ? 'series' : data.length === 1 ? 'member' : 'members';
+      audited.set(source, { by: scope.by, count: data.length, unit });
       return data;
     };
     if (view === undefined) return validated(result.data);
@@ -389,7 +250,11 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
       source && sources[source].trajectories && ['metrics', 'annual', 'monthly'].includes(view),
       'Unknown evidence view.'
     );
-    if (!views.has(source)) views.set(source, trajectoryViews(result, sources[source].trajectories, zh));
+    if (!views.has(source)) {
+      const series = trajectoryViews(result, sources[source].trajectories);
+      views.set(source, series);
+      review.push({ source, coverage: series.coverage });
+    }
     return validated(views.get(source)[view]);
   }
   // Reconcile original units first. Convert for text and graphics together, once.
@@ -410,17 +275,14 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
       return intervals.get(source);
     }
     if (view === 'transfer') {
-      const { decomposition, data: counts } = await project({ source });
-      const { scope, transfer } = sources[source];
       check(
-        decomposition &&
-          audited.has(source) &&
-          scope?.view === undefined &&
-          scope.by === 'segment' &&
-          ['n0', 'd0', 'n1', 'd1'].every((k) => scope.totals?.includes(k)),
-        'A transfer scenario requires independently reconciled counts by segment.'
+        text(source) && Object.hasOwn(sources, source) && binding.queryId === undefined,
+        'A transfer requires a named source.'
       );
-      return transferView(decomposition, transfer, counts);
+      const config = sources[source];
+      await project({ source });
+      check(audited.has(source), 'A transfer scenario requires independently reconciled counts by segment.');
+      return transferView(queries.get(config.queryId).result, config);
     }
     const data = await raw(binding);
     if (source === undefined || view !== undefined) {
@@ -466,86 +328,53 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
             'Recorded SQL does not match method parameters.'
           );
         }
-        const counts = config.scope?.totals;
-        const reference = ['n0', 'd0', 'n1', 'd1'].every((k) => counts?.includes(k))
-          ? queries.get(config.scope.queryId)?.result.data
-          : undefined;
-        projected.set(source, await projection(config, data, reference));
+        projected.set(source, await projection(config, data));
       }
     }
     return projected.get(source);
   }
   for (const [id, binding] of Object.entries(bindings)) {
     check(/^[a-z][a-z0-9_-]*$/i.test(id) && object(binding), 'Invalid claim ID or binding: ' + id);
-    check(!Object.hasOwn(binding, 'assert'), 'Use a structured fact instead of assert: ' + id);
+    const { source, view, fact } = binding;
     check(
-      Object.keys(binding).every((key) =>
-        ['queryId', 'source', 'view', 'text', 'rowIndex', 'decimals', 'fact'].includes(key)
-      ),
-      'Unknown claim field: ' + id
+      text(source) && object(fact) && Object.keys(binding).every((key) => ['source', 'view', 'fact'].includes(key)),
+      'Bind each claim to a named source and a structured fact: ' + id
     );
     const { data, labels, changes } = await project(binding);
     try {
-      if (Object.hasOwn(binding, 'fact')) {
+      const scope = sources[source].scope;
+      if (view === 'transfer') {
+        check(fact.op === 'value' && fact.by === undefined, 'Transfer exposes scenario values only.');
+      } else if (view === 'statistics') {
+        check(fact.op === 'value' && fact.by === 'segment', 'Select one segment and one statistical value.');
+      } else if (!['value', 'change', 'share'].includes(fact.op) || scope) {
         check(
-          object(binding.fact) &&
-            text(binding.source) &&
-            Object.keys(binding).every((k) => ['source', 'view', 'fact'].includes(k)),
-          'A structured fact cannot include a hand-written sentence or row index.'
+          scope && scope.view === view && (fact.by === undefined || scope.by === fact.by) && audited.has(source),
+          'Independently reconcile the member set before ranking.'
         );
-        const { fact, source, view } = binding;
-        const { op = 'value', by, field } = fact;
-        const { scope, snapshotLabel: version } = sources[source];
-        if (view === 'transfer') {
-          check(op === 'value' && by === undefined, 'Transfer exposes scenario values only.');
-        } else if (view === 'statistics') {
-          check(op === 'value' && by === 'segment', 'Select one segment and one statistical value.');
-        } else if (!isSingleFact(op) || scope) {
-          check(
-            scope && scope.view === view && (by === undefined || scope.by === by) && audited.has(source),
-            'Independently reconcile the member set before ranking.'
-          );
-        }
-        const metrics = view === 'metrics' ? views.get(source).definitions : undefined;
-        const resolved = resolveFact(data, fact, metrics, labels, changes, zh);
-        claimRows.set(id, resolved.rowIndex);
-        const prefix = version ? '[' + version + '] ' : '';
-        claims[id] = prefix + resolved.text;
-        if (resolved.emphasis)
-          emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
-        if (view === 'statistics') {
-          const r = data[resolved.rowIndex];
-          const { mode, minimumPP } = sources[source].statistics;
-          if (mode === 'bounds')
-            claims[id] += ` An improvement of at least ${minimumPP} pp is ${r.status} for this cohort.`;
-          else if (field === 'differencePP' && r.lowPP !== null) {
-            const precision = Math.max(2, fact.decimals ?? 2);
-            claims[id] +=
-              ' The pointwise 95% confidence interval runs from ' +
-              displayNumber(r.lowPP, precision) +
-              ' to ' +
-              displayNumber(r.highPP, precision) +
-              ' pp.';
-            if (minimumPP !== undefined)
-              claims[id] += ` The interval lies ${r.intervalVsMinimum} the ${minimumPP} pp threshold.`;
-          }
-        }
-        if (op === 'change' && !changes)
-          review.push({
-            claim: id,
-            fields: [fact.before, field],
-            reason: 'Verify metric identity and period order. The source does not declare changes.',
-          });
-      } else {
-        claims[id] = answer({ data }, binding.text, binding);
       }
+      const metrics = view === 'metrics' ? views.get(source).definitions : undefined;
+      const version = sources[source].snapshotLabel;
+      const resolved = resolveFact(data, fact, metrics, labels, changes);
+      claimRows.set(id, resolved.rowIndex);
+      const prefix = version ? '[' + version + '] ' : '';
+      claims[id] = prefix + resolved.text;
+      if (resolved.emphasis)
+        emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
+      if (view === 'statistics')
+        claims[id] += statisticalNote(data[resolved.rowIndex], fact, sources[source].statistics);
+      if (fact.op === 'change' && !changes)
+        review.push({
+          claim: id,
+          fields: [fact.before, fact.field],
+          reason: 'Verify the metric and period order. The source does not declare any change pairs.',
+        });
     } catch (error) {
       throw new Error(id + ': ' + error.message);
     }
   }
   return {
     claims,
-    zh,
     emphasis,
     claimRows,
     review,
@@ -557,189 +386,21 @@ export async function resolveEvidence(evidence, bindings, sources = {}, lang = '
   };
 }
 
-// Compare two small report specs without replaying any external query.
-async function revision(previous, next, evidence, claims) {
-  check(
-    object(previous?.sources) && object(previous?.claims) && object(next.sources),
-    'Use full report specs for revisions.'
-  );
-  const before = previous.sources,
-    after = next.sources;
-  const keys = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])];
-  const ids = (spec) => {
-    const bindings = [...Object.values(spec.sources), ...Object.values(spec.claims)];
-    for (const section of spec.sections ?? []) {
-      bindings.push(
-        section.visual,
-        ...(section.visuals ?? []),
-        ...(section.blocks ?? []).flatMap((b) => b.pair ?? [b.visual])
-      );
-    }
-    return new Set(bindings.flatMap((s) => [s?.queryId, s?.scope?.queryId]).filter(Boolean));
-  };
-  const oldQueries = ids(previous),
-    newQueries = ids(next);
-  const changedSources = keys(before, after).filter((k) => !equal(before[k], after[k]));
-  const changedBasis = new Set();
-  for (const name of changedSources) {
-    const a = before[name],
-      b = after[name];
-    if (a && b && a.basis !== b.basis) changedBasis.add(name);
-  }
-  for (const [name, b] of Object.entries(after)) {
-    if (b.detailOf && changedSources.includes(b.detailOf) && !changedSources.includes(name)) changedSources.push(name);
-  }
-  // Retiring a measurement also retires its aliases, direct visuals and linked evidence.
-  for (const [name, old] of Object.entries(before)) {
-    if (!changedBasis.has(name) && !changedBasis.has(old.detailOf)) continue;
-    check(
-      !newQueries.has(old.queryId) && !newQueries.has(old.scope?.queryId),
-      name + ': basis changed. Refresh all references to the old measurement, population and detail.'
-    );
-  }
-  const impacted = ({ source, view }) => {
-    if (!changedSources.includes(source)) return false;
-    if (view || !before[source] || !after[source] || after[source].detailOf) return true;
-    // Scenario-only changes leave the measured facts intact.
-    const measured = (config) =>
-      Object.fromEntries(
-        Object.entries(config).filter(([k]) => !['transfer', 'statistics', 'trajectories'].includes(k))
-      );
-    return !equal(measured(before[source]), measured(after[source]));
-  };
-  const changedClaims = keys(previous.claims, next.claims).filter(
-    (k) => !equal(previous.claims[k], next.claims[k]) || impacted(next.claims[k])
-  );
-  const affected = (v) =>
-    typeof v === 'string'
-      ? v.startsWith('@') && changedClaims.includes(v.slice(1))
-      : Array.isArray(v)
-      ? v.some(affected)
-      : object(v) && (impacted(v) || changedClaims.includes(v.claim) || Object.values(v).some(affected));
-  const header = ({ lang, title, subtitle, highlights, summary }) => [lang, title, subtitle, highlights, summary];
-  const changedHeader =
-    !equal(header(previous), header(next)) ||
-    affected(header(next)) ||
-    [...(next.highlights ?? []), ...(next.summary ?? [])].some((id) => changedClaims.includes(id));
-  const changedSections = [];
-  for (const [i, section] of (next.sections ?? []).entries()) {
-    if (
-      !equal(previous.sections?.[i], section) ||
-      section.claims?.some((k) => changedClaims.includes(k)) ||
-      affected(section)
-    )
-      changedSections.push(i + 1);
-  }
-  // Rebuild both statements from the local evidence. A retired query may
-  // already be unavailable. Never use its absence as proof of no change.
-  let supersededClaims = [];
-  if (changedClaims.some((id) => Object.hasOwn(previous.claims, id))) {
-    try {
-      const old = await resolveEvidence(evidence, previous.claims, previous.sources, previous.lang);
-      supersededClaims = changedClaims
-        .filter((id) => Object.hasOwn(old.claims, id) && old.claims[id] !== claims[id])
-        .map((id) => ({ id, previous: old.claims[id], current: claims[id] ?? null }));
-    } catch {
-      supersededClaims = null;
-    }
-  }
-  return {
-    supersededClaims,
-    newQueries: [...newQueries].filter((id) => !oldQueries.has(id)),
-    changedSources,
-    changedClaims,
-    changedHeader,
-    changedSections,
-  };
-}
-
-export async function checkEvidence({ evidence, spec, html, custom, runtime, previous }) {
-  check(text(spec), 'Supply --spec.');
-  if (custom !== undefined) {
-    check(
-      text(custom) && html === undefined && runtime === undefined,
-      'Use --custom alone instead of --html/--runtime.'
-    );
-  }
-  const specData = await readJSON(spec);
-  const full = object(specData?.claims) && object(specData?.sources);
-  const resolved = await resolveEvidence(
-    evidence,
-    full ? specData.claims : specData,
-    full ? specData.sources : {},
-    full ? specData.lang : undefined
-  );
-  const { claims } = resolved;
-  const info = {
-    ...(previous && { revision: await revision(await readJSON(previous), specData, evidence, claims) }),
-    claimCount: Object.keys(claims).length,
-    get scopes() {
-      return Object.fromEntries(resolved.audited);
-    },
-    get queryCount() {
-      return resolved.queryCount;
-    },
-    claims,
-  };
-  const artifact = custom ?? html;
-  const content = artifact ? await readFile(artifact, 'utf8') : undefined;
-  if (artifact) info.preflight = verifyHTML(content, claims);
-  if (!full) {
-    // Legacy templates certify quoted field values only. A relational statement needs structured evidence.
-    return {
-      verified: true,
-      coverage: 'bindings-only',
-      status: 'needs-review',
-      excluded: ['wording', 'charts', 'SQL semantics'],
-      ...info,
-    };
-  }
-  check(
-    Object.values(specData.claims).every((b) => b.fact),
-    'Full verification requires structured facts. Legacy sentences are drafts only.'
-  );
-  const checks = { records: 'matched', factCalculations: 'passed', artifact: 'not-checked' };
-  const review = resolved.review;
-  const audit = {
-    status: 'needs-review',
-    checks,
-    review,
-    excluded: ['input SQL semantics', 'business definitions', 'unstructured interpretation', 'browser rendering'],
-  };
-  if (custom) {
-    checks.artifact = 'quoted-text-only';
-    audit.excluded.push('custom markup and chart data');
-    return { coverage: 'facts-and-quoted-text', ...info, ...audit };
-  }
-  if (!html) return { coverage: 'facts-only', ...info, ...audit };
-  // Do not trust a checksum supplied by the artifact. Reconstruct markup, tables and chart data from evidence.
-  const { renderResolvedReport } = await import('./report.mjs');
-  const expected = await renderResolvedReport(specData, resolved, {
-    runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
-    review,
-  });
-  check(content === expected, 'Report differs from evidence. Rebuild with the same CLI and trusted runtime.');
-  checks.artifact = 'matched';
-  return { coverage: 'facts-and-rendered-artifact', ...info, ...audit };
-}
-
 const help = `AVA query evidence
   query <datasetId> --dsl query.sql --source sales --evidence directory [--snapshot version] [--max-rows 10000] [--max-result-bytes 1048576]
-  index --evidence directory
-  check --evidence directory --spec claims.json [--previous old-spec.json] [--html report.html [--runtime trusted-gpt-vis.umd.js] | --custom report.html]`;
+  index --evidence directory`;
 
 async function main([command, ...args]) {
-  if (!command || ['--help', '-h'].includes(command)) return process.stdout.write(help + '\n');
-  const flags = new Map([
-    ['query', ['dsl', 'source', 'snapshot', 'max-rows', 'max-result-bytes']],
-    ['index', []],
-    ['check', ['spec', 'previous', 'html', 'custom', 'runtime']],
-  ]);
-  check(flags.has(command), help);
+  if (!command || ['--help', '-h'].includes(command)) {
+    process.stdout.write(help + '\n');
+    return;
+  }
+  check(command === 'query' || command === 'index', help);
+  const flags = command === 'query' ? ['dsl', 'source', 'snapshot', 'max-rows', 'max-result-bytes'] : [];
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: Object.fromEntries(['evidence', ...flags.get(command)].map((key) => [key, { type: 'string' }])),
+    options: Object.fromEntries(['evidence', ...flags].map((key) => [key, { type: 'string' }])),
   });
   check(text(values.evidence) && positionals.length === (command === 'query' ? 1 : 0), help);
   if (command === 'query')
@@ -749,17 +410,7 @@ async function main([command, ...args]) {
       maxRows: values['max-rows'],
       maxResultBytes: values['max-result-bytes'],
     });
-  if (command === 'index')
-    return (await queryIndex(values.evidence)).map(({ queryId, source, snapshot, executedAt, result }) => ({
-      queryId,
-      source,
-      snapshot,
-      executedAt,
-      columns: result.schema.map((c) => c.name),
-      returnedRows: result.data.length,
-      truncated: !!(result.truncated || result.truncatedBy),
-    }));
-  return checkEvidence(values);
+  return queryIndex(values.evidence);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

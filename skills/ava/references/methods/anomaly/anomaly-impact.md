@@ -1,6 +1,6 @@
 # Anomaly impact analysis
 
-Measure the gap between observed and expected outcomes for each episode. Report shortfalls and offsetting excesses separately.
+Specify the baseline and measure the gap between observed and expected outcomes for each episode. Report shortfalls and offsetting excesses separately.
 
 ## When to use
 

@@ -1,4 +1,4 @@
-import { requireValue as check, sum } from './analyze.mjs';
+import { requireValue as check, sum } from '../result.mjs';
 
 // One checked row per part. Selecting one member would redefine the denominator.
 export function composition(spec, rows, cell) {

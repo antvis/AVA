@@ -1,6 +1,6 @@
 # Data visualization
 
-For formal reports, prefer [method views](reports.md#binding-method-results) bound to actual results. Identify the comparison the reader needs before choosing a chart. For a standalone chart, replace the sample data and annotations in the method’s “Chart design” section.
+In reports, bind charts to query results with a `visual` or `pair` entry in `blocks`. Reuse a [method view](worked-example.md#binding-method-results) when available. Identify the comparison the reader needs before choosing a chart. For a standalone chart, replace the sample data and annotations in the method’s “Chart design” section.
 
 ## Comparison scope
 
@@ -25,7 +25,13 @@ After the overview, identify the missing evidence before adding another chart or
 
 Use consistent names, colors, and category order to track entities across charts. Match units and scales for side-by-side comparisons of the same measure. Flag any period-specific reranking, magnification, or change of denominator where it occurs. On mobile, adjacent charts stack vertically. Refer to them by entity or measure so readers can identify them without spatial cues.
 
-State the verified finding in the chart title. Use the caption to locate evidence and the body to explain why it matters. Panels sharing a section heading may need only a measure and unit. When sharing a chart on its own, include the title and caption with the entity, time span, units, and benchmark. Place each chart with the relevant paragraph in the [report narrative](reports.md#organizing-the-argument).
+[Place each chart alongside the relevant discussion](reports.md#integrating-charts-and-text). Use side-by-side panels only when readers can compare them without an intervening explanation. If the first chart motivates a change of scope or scale in the second, present them in sequence and explain the change between them. Consider combining or removing a chart if readers can still make the same comparison without it.
+
+## Titles, captions, and annotations
+
+- **Titles.** State the main relationship visible in the data. For exploratory charts, identify the entities and measure being compared. If the section heading already states the finding, distinguish the views by their titles. Check that the evidence supports any causal claim or recommendation in a title and explain the reasoning in the text.
+- **Captions.** Supply context the plot cannot convey, such as scope, sample selection, denominators, and the source of reference lines. Explain error bars and shaded bands, distinguishing individual variation, estimation uncertainty, and scenario ranges. When sharing a chart independently, include the period, units, source, and material limitations. Make it clear which charts a shared note applies to.
+- **Annotations.** Identify a specific observation, interval, or difference. When readers need to compare two values, label both or give the difference and baseline. Use direct labels when comparing many entities. Move longer explanations to the caption so neighboring observations remain visible.
 
 ## Choosing a chart
 
@@ -47,11 +53,15 @@ node -e 'const config=require("./config.json"); console.log(JSON.stringify({char
 
 Use GPT-Vis `theme: "light"`, a white background, dark text, and neutral gridlines and references. For categorical series, assign ColorBrewer Set2 colors in legend order using `style.palette`. Keep entity colors stable across charts. Reorder the palette by entity when a panel omits or reorders groups. Use sequential scales for continuous quantities and diverging scales centered on the benchmark for signed deviations. Combine color with other cues to distinguish observations, baselines, and scenarios.
 
+Give the data and direct labels the strongest visual contrast. Subdue gridlines, borders, and backgrounds. Assign each accent color a specific meaning. For overlapping series, try different line styles, symbols, direct labels, or small multiples. Check light marks against the background and darken their outlines if necessary. Use consistent entity names and units in the narrative, legends, and annotations.
+
 ## Rendering requirements
 
-- **Renderer.** Validate supported `chartType` values with `ava viz` first. Prefer GPT-Vis for HTML reports and share one runtime across charts. Pass `type` directly for charts supported only by native GPT-Vis. Use [custom layouts or specialized renderers](#custom-html) when necessary for a key comparison.
+- **Render all charts with GPT-Vis.** In standard reports, `report.mjs` maps query columns to chart data and validates the result. For standalone charts and custom pages, run `ava viz` first for every supported `chartType`. Share one runtime across charts. If a chart type cannot convey the comparison accurately, choose a suitable alternative, split the view, or use a data table.
 - **Annotations.** Locate observations in line, area, column, bar, and scatter charts by source fields. For a single observation, prefer a `point` annotation with a leader line so text stays clear of the data. For multiple series, identify both the time or category and group. Pie charts and tables support `highlight`. Use native labels or captions for dual-axis charts, histograms, box plots, funnels, and Sankey diagrams. Recheck anchors after filtering and sorting. Move ambiguous labels outside the plot.
-- **Comparison integrity.** Start bar and column charts at zero. Disclose any zoomed line-chart range and break lines at missing observations. Apply downsampling only for display. Document the method and preserve key extrema. Compute first occurrences, extrema, and trends on the full range. Avoid collapsible controls below charts. If a chart cannot render, display its source table directly.
+- **Axes and scales.** Start bars and columns at zero and disclose the range of any zoomed line chart. Preserve irregular time intervals and break lines at missing observations. For measures with different units, prefer separate panels aligned on a common dimension. Explain the reference values and interpretation of log scales, indexed series, or dual axes. A crossover on different axes does not imply equal values.
+- **Comparison scope.** Downsample only for display. Document the method and preserve key peaks and troughs. Compute first occurrences, extrema, and trends on the complete series. Avoid collapsible controls below charts. If a chart fails to render, display its source table directly.
+- **Text alternatives.** Give each chart a concise accessible name. Convey the main relationship, key values, and exceptions in adjacent text, a caption, or a linked description. For exact values, provide a table with row and column headers and units. Make essential information accessible without hover interactions or color cues.
 
 ## Standalone charts
 
@@ -76,17 +86,17 @@ ava viz --spec @chart.json --output chart.html
 
 ## Previewing the output
 
-Open the final output in desktop and narrow viewports. Check runtime loading, canvas rendering, titles, legends, axes, units, overlaps, and annotation positions for every chart. Disconnect the network to verify offline dependencies and reopen the file after fixes. If preview is unavailable, state exactly what you verified.
+Open the final output in desktop and narrow viewports. For each chart, verify the series count and category or time coverage against the query results. Spot-check endpoints and key differences. A canvas that loads without runtime errors can still display incorrect data. Inspect titles, legends, axes, units, overlaps, and annotation positions. When panels stack vertically, check that readers can match each paragraph to its chart. Enlarge the text and check for clipped labels, minus signs, interval endpoints, and footnotes. Disconnect the network to test offline dependencies and fallback content. Reopen the file after fixes. If preview is unavailable, state exactly what you verified.
 
-Ignore annotations briefly and inspect other series for crossovers, persistent deviations, or offsetting changes that could alter the finding. [Check the underlying data](playbooks/insight-discovery.md#follow-up-on-visual-patterns) after ruling out artifacts from scaling, gaps, and downsampling.
+Temporarily ignore the annotations. Inspect other series for crossovers, persistent deviations, or offsetting changes that could alter the finding. Rule out artifacts from scaling, gaps, and downsampling, then [investigate material patterns in the underlying data](playbooks/insight-discovery.md#investigate-patterns-in-charts).
 
 In dashboards, label global and local filters, default scope, and empty states. Test filtering, reset, and linked interactions across charts. Before publication, verify access permissions for embedded records and live connections.
 
 ## Custom HTML
 
-For row-aligned charts and tables or chart groups of different widths, reuse validated charts in custom HTML and follow the [report layout](reports.md#report-layout). Give long time series and dense group comparisons a full row. Place complementary views side by side when each is intelligible independently. On narrow screens, stack them in the order of the argument.
+Use custom HTML only when the user explicitly requests it or when the [report specification](worked-example.md#report-specification) cannot accommodate the required layout or interaction. Follow the [report guidelines](reports.md) and retain query evidence. Standard `blocks` already support side-by-side comparisons, explanatory text, and reordered sections.
 
-Use inline SVG or a dedicated charting library for shared coordinates, estimate overlays, or precise control over leader lines. Derive points, lines, intervals, ticks, and annotations from verified results using a common coordinate mapping. Provide readable text descriptions and inspect labels and interval endpoints on narrow screens. Verify the data mapping and rendered output of each custom component separately.
+Render charts with GPT-Vis. Map every row to the native schema for its chart type. Use `time` and `value` for lines, `category` and `value` for bars, and `group` for grouped series. Do not pass the report specification’s `x`, `y`, or `series` mappings directly to the renderer or substitute hand-coded SVG, Canvas, or CSS for GPT-Vis charts. Keep the underlying table readable if rendering fails.
 
 This native example identifies a point by group and shows a target line. Preserve the fields of a validated configuration when embedding it. Keep a visible title and explanation outside the plot.
 
@@ -141,5 +151,5 @@ This native example identifies a point by group and shows a target line. Preserv
 ## Making selection criteria explicit
 
 - When an entity has multiple identifiers, anchor annotations by unique key and reference the same record in the caption. When highlighting the largest difference, include its denominator and eligibility criteria. Show raw values for undersampled entities without designating them as winners.
-- To convey a feasible range, show bounds and the threshold in the same units and on the same scale. Distinguish extreme scenarios for pending outcomes from sampling intervals. If the chart cannot bind the endpoints, include a [validation table](reports.md#statistical-validation) that preserves nulls and explains infeasible targets.
+- To convey a feasible range, show bounds and the threshold in the same units and on the same scale. Distinguish extreme scenarios for pending outcomes from sampling intervals. If the chart cannot bind the endpoints, include a [validation table](methods/statistics/binary-rates.md#report-mapping) that preserves nulls and explains infeasible targets.
 - For a composition decomposition, reconcile the initial value, contributions, and final value in a waterfall. For discrete reallocations, use a separate chart of gaps to target and a scenario table comparing the smallest feasible transfer with one fewer unit. Keep hypothetical results separate from observed time series.

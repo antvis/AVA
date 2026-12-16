@@ -62,7 +62,7 @@ Reconcile the total and sum of shares. Verify that shares use a 0–1 scale and 
 
 ## Further analysis
 
-Use [Pareto analysis](pareto.md) and [long-tail analysis](long-tail.md), then test whether the leading segments also account for the change.
+Use [Pareto and long-tail analysis](pareto.md), then test whether the leading segments also account for the change.
 
 ## Report mapping
 

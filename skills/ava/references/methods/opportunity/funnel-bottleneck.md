@@ -9,8 +9,8 @@ Measure sequential conversion and attrition in entry cohorts with complete follo
 ## Data requirements
 
 - Bind `user_id` to a unique key that follows each unit of analysis, such as a user, ticket, or device, across all stages. Bind `event_name` and `event_at` to the event type and timestamp.
-- The template covers three ordered stages. Enroll each entity at its first qualifying event within a left-closed, right-open entry window. Follow each entrant for `followup_days` calendar days, a positive integer. The `complete_before` cutoff must cover the entire cohort’s follow-up. At each subsequent stage, take the first qualifying event strictly after the prior stage. Use a reliable sequence key if events with identical timestamps need ordering.
-- Confirm cross-session eligibility, time limits, stage definitions, and inclusion criteria. Express the assumed absolute increase in conversion probability on a 0–1 scale.
+- The template covers three ordered stages. Enroll each entity at its first qualifying event within an entry window with an inclusive start and exclusive end. Follow each entrant for `followup_days` calendar days, a positive integer. The `complete_before` cutoff must cover the entire cohort’s follow-up. At each subsequent stage, take the first qualifying event strictly after the prior stage. Use a reliable sequence key if events with identical timestamps need ordering.
+- Confirm cross-session eligibility, time limits, stage definitions, and inclusion criteria. For observed conversion rates alone, bind `step_improvement` to the SQL expression `NULL`. To model a scenario, supply the assumed absolute increase in conversion probability on a 0–1 scale.
 
 ## Method
 
@@ -22,7 +22,7 @@ Branching paths and changes to downstream cohort composition require a different
 
 ## SQL template
 
-In DuckDB, specify the entry window, data completeness cutoff, positive follow-up duration, event sequence, and assumed increase in conversion.
+In DuckDB, specify the entry window, data completeness cutoff, positive follow-up duration, event sequence, and optional increase in conversion.
 ```sql
 WITH funnel_events AS (
   SELECT {{user_id}} AS user_id, {{event_name}} AS event_name,
@@ -54,21 +54,21 @@ WITH funnel_events AS (
     AND e.event_at >= p.entry_start AND e.event_at < p.entry_end
     AND p.cohort_status = 'mature'
   GROUP BY e.user_id
-), signups AS (
-  SELECT v.user_id, v.entered_at, MIN(e.event_at) AS signed_up_at
+), second_stage AS (
+  SELECT v.user_id, v.entered_at, MIN(e.event_at) AS second_at
   FROM entrants v CROSS JOIN params p
   LEFT JOIN funnel_events e ON e.user_id = v.user_id AND e.event_name = p.second_event
     AND e.event_at > v.entered_at AND e.event_at < v.entered_at + p.followup
   GROUP BY v.user_id, v.entered_at
-), purchases AS (
-  SELECT s.user_id, s.entered_at, s.signed_up_at, MIN(e.event_at) AS purchased_at
-  FROM signups s CROSS JOIN params p
+), final_stage AS (
+  SELECT s.user_id, s.entered_at, s.second_at, MIN(e.event_at) AS final_at
+  FROM second_stage s CROSS JOIN params p
   LEFT JOIN funnel_events e ON e.user_id = s.user_id AND e.event_name = p.final_event
-    AND e.event_at > s.signed_up_at AND e.event_at < s.entered_at + p.followup
-  GROUP BY s.user_id, s.entered_at, s.signed_up_at
+    AND e.event_at > s.second_at AND e.event_at < s.entered_at + p.followup
+  GROUP BY s.user_id, s.entered_at, s.second_at
 ), stage_counts AS (
-  SELECT COUNT(*) AS entry_n, COUNT(signed_up_at) AS second_n, COUNT(purchased_at) AS final_n
-  FROM purchases
+  SELECT COUNT(*) AS entry_n, COUNT(second_at) AS second_n, COUNT(final_at) AS final_n
+  FROM final_stage
 ), stages AS (
   SELECT 1 AS stage_order, p.entry_event AS stage, c.entry_n AS users
   FROM stage_counts c CROSS JOIN cohort p
@@ -88,7 +88,7 @@ WITH funnel_events AS (
   FROM compared
 )
 SELECT (p.cohort_status = 'mature' AND entry_users > 0 AND users BETWEEN 0 AND coalesce(previous_users, entry_users)
-             AND p.step_improvement BETWEEN 0 AND 1
+             AND (p.step_improvement IS NULL OR p.step_improvement BETWEEN 0 AND 1)
              AND count(DISTINCT stage) OVER () = count(*) OVER ()) IS TRUE AS ok_cohort,
        stage_order, stage,
        CASE WHEN p.cohort_status = 'mature' THEN users END AS users,

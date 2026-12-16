@@ -13,7 +13,7 @@ Compare efficiency or unit economics across mutually exclusive segments.
 
 ## Method
 
-Compute ROAS only for positive spend. Calculate profit and ROI using all costs in scope. Preserve separate statuses for incomplete costs and zero denominators.
+Compute ROAS when spend is positive and attributed revenue is known. If other costs are unknown, retain ROAS and leave profit and ROI null. Resolve missing spend or revenue before interpreting the results.
 
 ## Limitations
 
@@ -34,18 +34,20 @@ WITH inputs AS (
   FROM inputs
 ), costs AS (
   SELECT segment, spend, attributed_revenue, other_cost, spend + other_cost AS total_cost,
-         (spend = raw_spend AND attributed_revenue = raw_revenue AND other_cost = raw_other
-          AND spend >= 0 AND other_cost >= 0) IS TRUE AS complete_costs
+         (spend = raw_spend AND attributed_revenue = raw_revenue AND spend >= 0
+          AND (raw_other IS NULL OR (other_cost = raw_other AND other_cost >= 0))
+          AND count(*) OVER () = count(DISTINCT segment) OVER ()) IS TRUE AS ok_costs,
+         ok_costs AND other_cost IS NOT NULL AS complete_costs
   FROM segment_costs
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_costs) AND complete_costs) IS TRUE AS ok_costs,
-       *, CASE WHEN complete_costs AND spend > 0
+SELECT *, CASE WHEN ok_costs AND spend > 0
                THEN REPLACE(attributed_revenue::VARCHAR, '.', '')::HUGEINT / REPLACE(spend::VARCHAR, '.', '')::HUGEINT END AS roas,
        CASE WHEN complete_costs THEN attributed_revenue - total_cost END AS included_cost_profit,
        CASE WHEN complete_costs AND total_cost > 0
             THEN REPLACE((attributed_revenue - total_cost)::VARCHAR, '.', '')::HUGEINT
                  / REPLACE(total_cost::VARCHAR, '.', '')::HUGEINT END AS included_cost_roi,
-       CASE WHEN NOT COALESCE(complete_costs, FALSE) THEN 'incomplete_or_invalid_costs'
+       CASE WHEN NOT ok_costs THEN 'invalid_costs'
+            WHEN NOT complete_costs THEN 'missing_other_cost'
             WHEN total_cost = 0 THEN 'zero_cost_denominator' ELSE 'defined_under_supplied_cost_scope' END AS status
 FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 ```
@@ -62,7 +64,7 @@ Use [benchmark gap analysis](benchmark-gap.md) and [scenario analysis](../scenar
 
 ## Report mapping
 
-Compare ROAS by default. List losses by segment before the chart. Use the same currency unit for revenue, spend, other costs, and profit in the supporting table. Specify the currency and scope of included costs.
+Compare ROAS and profit after included costs side by side. For each segment with a negative `included_cost_profit`, report the segment name and the loss in the narrative. Use the same currency unit for revenue, spend, other costs, and profit in the supporting table. Specify the currency and scope of included costs.
 
 ```ava-view
 {"type":"bar","x":"segment","y":"roas","labels":{"segment":"Segment","roas":"ROAS (×)","included_cost_roi":"ROI on included costs (%)","included_cost_profit":"Profit after included costs","spend":"Ad spend","attributed_revenue":"Attributed revenue","other_cost":"Other costs"},"scale100":["included_cost_roi"],"evidenceColumns":["included_cost_profit","included_cost_roi","spend","attributed_revenue","other_cost"],"caption":"Revenue per unit of ad spend","companions":[{"caption":"Profit after included costs","type":"column","x":"segment","y":"included_cost_profit"}]}

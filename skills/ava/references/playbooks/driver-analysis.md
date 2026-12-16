@@ -1,8 +1,8 @@
 # Driver analysis
 
-Check for scale effects, selection bias, reverse causation and target leakage. Plot a scatter chart at a common grain and run [leave-one-out correlation checks](../operators.md#association-checks). When counts move together, normalize by exposure and check for mechanical correlation from a shared denominator.
+Check for scale effects, selection bias, reverse causation and target leakage. Plot paired observations at the same unit of analysis. Recompute the [correlation](../methods/association/correlation-matrix.md) after omitting each complete pair in turn and check for sign reversals. Leave the estimate null if fewer than three pairs remain or either variable is constant. When counts move together, normalize by exposure and check for mechanical correlation from a shared denominator.
 
-**Derive testable predictions.** If scale explains a gap, it should shrink among similarly sized entities with comparable coverage. Find matched entities with opposite outcomes. Verify denominators, timing and conditions, then test the pattern across the full comparison set. For time series compare levels and first differences. If only levels correlate, check trend and seasonality. When timing matters, use pre-outcome exposures and negative controls such as unaffected periods or populations.
+**Derive testable predictions.** If scale explains a gap, it should shrink among similarly sized entities with comparable coverage. Find matched entities with opposite outcomes. Verify denominators, timing and conditions, then test the pattern across the full comparison set. For time series compare levels and first differences. If only levels correlate, check trend and seasonality. When a mechanism predicts a specific temporal sequence, use pre-outcome exposures and negative controls such as unaffected periods or populations.
 
 Define the outcome, observation horizon and availability of each candidate factor. Determine whether the question concerns a metric identity or an observational association.
 
@@ -17,4 +17,4 @@ Report direction, magnitude, sample, scope, key counterexamples and the next tes
 
 For rollout, prespecify critical subgroups and adverse effects that would block expansion despite aggregate gains. Define pilot criteria for minimum practical benefit, insufficient evidence and stopping for local harm. Identify thresholds the decision-maker must supply.
 
-**Noncompliance.** Analyze randomized trials by intention to treat. Document crossover, dropout and nonadherence separately and check denominators. Self-selection confounds as-treated comparisons. For [pending outcomes](../statistics.md#pending-outcomes), identify which could change the decision. Assess sampling variability, target population differences and implementation conditions before generalizing.
+**Treatment assignment and actual exposure.** Analyze randomized trials by intention to treat. Document crossover, dropout and nonadherence separately and check denominators. Self-selection confounds as-treated comparisons. For [pending outcomes](../methods/statistics/binary-rates.md#pending-outcomes), identify which could change the decision. Assess sampling variability, target population differences and implementation conditions before generalizing.

@@ -9,11 +9,11 @@ Identify candidates and borderline cases quickly.
 ## Data requirements
 
 - Use one row per segment in `segment_performance(segment VARCHAR, volume DOUBLE, performance DOUBLE)`. Require finite, nonnegative volume and comparable performance definitions and denominators.
-- Define a cutoff and the preferred direction for each axis. Medians can serve as exploratory cutoffs. Business targets require independent justification.
+- Define a cutoff for each axis. Medians can serve as exploratory cutoffs. Business targets require independent justification.
 
 ## Method
 
-Classify valid segments using both thresholds. Assign equality to the high side and retain status flags for invalid cases. First confirm that high volume and low performance indicate an opportunity in this context.
+Classify valid segments using both thresholds. Assign equality to the high side and retain status flags for invalid cases. The labels “high” and “low” describe the position relative to the cutoff. Identify the preferred direction for each metric before evaluating performance. For example, shorter wait times and higher success rates both indicate improvement.
 
 ## Limitations
 
@@ -33,10 +33,10 @@ SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_performance) AND
        s.*, p.volume_cutoff, p.performance_cutoff,
        CASE WHEN ISFINITE(volume) IS NOT TRUE OR ISFINITE(performance) IS NOT TRUE
                   OR volume < 0 THEN 'invalid_input'
-            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'large_underperforming'
-            WHEN volume >= p.volume_cutoff THEN 'large_high_performing'
-            WHEN performance >= p.performance_cutoff THEN 'small_high_performing'
-            ELSE 'small_underperforming' END AS quadrant
+            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'High volume, low metric'
+            WHEN volume >= p.volume_cutoff THEN 'High volume, high metric'
+            WHEN performance >= p.performance_cutoff THEN 'Low volume, high metric'
+            ELSE 'Low volume, low metric' END AS quadrant
 FROM segment_performance s CROSS JOIN params p
 ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ```
@@ -54,7 +54,7 @@ Combine [benchmark gap analysis](benchmark-gap.md), [input–output efficiency](
 ## Report mapping
 
 ```ava-view
-{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"Performance","volume":"Volume","segment":"Entity","quadrant":"Quadrant","performance_cutoff":"Performance cutoff","volume_cutoff":"Volume cutoff"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
+{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"Metric value","volume":"Volume","segment":"Entity","quadrant":"Quadrant","performance_cutoff":"Metric cutoff","volume_cutoff":"Volume cutoff"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
 ```
 
 ## Chart design
