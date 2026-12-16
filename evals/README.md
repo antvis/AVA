@@ -1,95 +1,66 @@
-# 评测
+# AVA 评测
 
-评测 AVA 在不同执行方式、分析策略和 Skill 条件下的数据分析表现。已有结果统一见[站点评测文档](https://ava.antv.vision/documentation/reference/benchmarks/)。
+| 想比较什么 | 评测方式 | 环境 |
+| --- | --- | --- |
+| HTML 报告的分析、洞察和表达质量 | [Report Benchmark](report-bench/README.md) · Rubric 1.0 盲评 | Python 3.12、Docker、Node.js 22.13+、Chrome、多模态评审模型 |
+| Agent 使用和不使用 AVA Skill 的答题准确率 | [AVA Agent](ava-agent/README.md) | Node.js 24+、Docker |
+| 固定分析流程中 `direct` 和 `loop` 的答题准确率 | [AVA Workflow](ava-workflow/README.md) | Node.js 22.18+ |
 
-## 选择评测方式
+三种评测都从仓库根目录的 `.env` 读取生成模型配置。按 [配置示例](../.env.example) 填写 `OPENAI_MODEL`、`OPENAI_BASE_URL` 和 `OPENAI_API_KEY`。
 
-| 执行方式 | 说明 | 可比较的条件 | 环境要求 |
-| --- | --- | --- | --- |
-| [AVA Workflow](ava-workflow/README.md) | 按固定步骤加载数据、生成画像并分析 | `direct`、`loop` 策略 | Node.js 22.18+ |
-| [AVA Agent](ava-agent/README.md) | 由模型选择工具和执行步骤 | 使用／不使用 AVA Skill | Node.js 24+、Docker |
-
-目前支持 [Spider 2.0-Lite 的 SQLite 子集](spider2lite/README.md)（Workflow／Agent、官方结果评分）、[BIRD 开发集](BIRD/README.md)（Workflow／Agent、执行结果与 SQLite 参考结果比较）及 [DataBench](databench/README.md)。DataBench 用于评测表格问答的答案准确率。它提供两种数据版本：`databench-lite` 使用采样表，`databench` 使用完整表。
+报告评测请按 [Report Benchmark 指南](report-bench/README.md) 操作。下文以 DataBench 为例，介绍 Agent 和 Workflow 的答题评测。
 
 ## 准备环境
 
-以下命令均在仓库根目录执行。
+安装依赖、构建 AVA 并下载 [DataBench](databench/README.md)。
 
-安装依赖并构建 AVA：
-
-```bash
+```sh
 npm install
 npm run build
+node evals/databench/fetch.js
 ```
 
-运行 Agent 时，还需启动 Docker、安装 Agent 依赖并构建沙箱：
+使用 Agent 时，先启动 Docker，再构建沙箱。
 
-```bash
+```sh
 npm --prefix evals/ava-agent install
 npm --prefix evals/ava-agent run sandbox:build
 ```
 
-两种评测方式都直接使用仓库根目录 `.env` 中的模型配置，无需在评测子目录单独配置；进程环境变量和子目录 `.env` 不会覆盖这里的模型名、API key 和地址。
-
-```env
-OPENAI_API_KEY=your-api-key
-OPENAI_MODEL=your-model
-OPENAI_BASE_URL=https://your-provider.example.com/v1
-```
-
-以上三项均必填。更多配置见各执行方式的说明。
-
-下载评测数据（需要 `curl`，只需下载一次）：
-
-```bash
-node evals/databench/fetch.js
-```
-
 ## 运行评测
 
-通过执行对象和 `--benchmark` 选择评测组合：
+以下示例默认使用 DataBench Lite 的前 20 题。选择对应命令，做对照时保持模型和题目一致。
 
-```bash
-# 固定编排：direct 策略
-node evals/cli.js run ava-workflow --benchmark databench --strategy direct --limit 20
+```sh
+# Agent
+node evals/cli.js run ava-agent --benchmark databench --skill ava
+node evals/cli.js run ava-agent --benchmark databench --skill none
 
-# Agent：使用 AVA Skill
-node evals/cli.js run ava-agent --benchmark databench --skill ava --limit 20
-
-# Agent：BIRD 和 Spider2-Lite
-node evals/cli.js run ava-agent --benchmark bird --skill ava --limit 20
-node evals/cli.js run ava-agent --benchmark spider2lite --skill ava --limit 20
-
-# Agent：不使用 Skill
-node evals/cli.js run ava-agent --benchmark databench --skill none --limit 20
+# Workflow
+node evals/cli.js run ava-workflow --benchmark databench --strategy direct --output evals/ava-workflow/results/direct.csv
+node evals/cli.js run ava-workflow --benchmark databench --strategy loop --output evals/ava-workflow/results/loop.csv
 ```
 
-BIRD 和 Spider2-Lite 的数据准备、结果目录和评分方式见 [Agent 说明](ava-agent/README.md#bird-and-spider2-lite)。以下 CSV 说明适用于 DataBench。
-
-DataBench 默认使用 `databench-lite`。两种执行方式均支持以下选题参数：
-
-| 参数 | 说明 | 默认值 |
-| --- | --- | --- |
-| `--dataset` | `databench-lite` 或 `databench` | `databench-lite` |
-| `--suite` | 指定子集，如 `002_Titanic` | 不筛选 |
-| `--offset` | 筛选后跳过的题目数 | `0` |
-| `--limit` | 题目数量，`all` 表示全部 | `20` |
-
-比较结果时，保持模型、数据版本和题目范围一致。Workflow 更换模型或策略时，应通过 `--output` 指定新的 CSV 文件，避免复用已有答案。
-
-查看各自的完整参数，不调用模型：
-
-```bash
-node evals/cli.js run ava-workflow --benchmark databench --help
-node evals/cli.js run ava-agent --benchmark databench --help
-```
+| 选项 | 用法 |
+| --- | --- |
+| 数据版本 | `--dataset databench-lite` 使用采样表，`--dataset databench` 使用完整表 |
+| 题目范围 | `--suite 002_Titanic` 选子集，`--offset 20` 跳过前 20 题，`--limit all` 跑全部 |
+| SQL 评测 | 先按 [BIRD dev](BIRD/README.md) 或 [Spider2-Lite](spider2lite/README.md) 准备数据，再用 `--benchmark bird` 或 `--benchmark spider2lite` |
+| 完整参数 | 在运行命令末尾加 `--help`，不调用模型 |
 
 ## 查看结果
 
-- **Workflow**：终端显示本次选题的准确率，预测结果默认保存到 `evals/ava-workflow/results/<dataset>.csv`。复用同一文件可续跑，已有非空答案的题目会被跳过。
-- **Agent**：每次独立运行，最终预测结果保存到 `evals/ava-agent/results/<dataset>-<id>.csv`，字段与 Workflow 一致。运行中的结果位于 `.runs/<id>/predictions.csv`，详细报告位于该目录的 `.eve/evals/`；未完成的运行不生成最终结果文件。报告同时检查答案、工具调用及 Skill 加载；比较答案准确率时，应与这些执行检查区分开。
+| DataBench 结果 | 文件位置 | 复跑方式 |
+| --- | --- | --- |
+| Agent | `evals/ava-agent/results/<dataset>-<id>.csv` | 每次独立运行，过程记录见 `evals/ava-agent/.runs/<id>/.eve/evals/` |
+| Workflow | `evals/ava-workflow/results/<dataset>.csv` | 默认跳过已答题目。指定 `--output` 时以该路径为准 |
 
-两种预测 CSV 均可离线评分，无需再次调用模型：
+[站点评测结果](https://ava.antv.vision/documentation/reference/benchmarks/) · [已归档报告](reports/)
+
+<details>
+<summary>离线重算 DataBench 准确率</summary>
+
+两种方式的 CSV 都可以离线评分。将示例中的文件路径和元数据替换为实际值。
 
 ```bash
 node evals/cli.js score \
@@ -99,16 +70,23 @@ node evals/cli.js score \
   --output /tmp/databench-raw-rescored.json
 ```
 
-保留的评测报告位于 [`reports/`](reports/)，各条件的准确率、耗时和 token 用量统一在[站点评测文档](https://ava.antv.vision/documentation/reference/benchmarks/)维护。
+</details>
 
-报告文件名统一为 `YYYY-MM-DD-评测集-模型-评测条件.json`，适用于 `reports/` 及其子目录。评测集、模型和条件均用小写，单词以连字符连接；模型版本保留小数点。评测集使用 `databench`、`databench-lite`、`spider2lite`、`bird`，BIRD 子集使用 `bird-financial`、`bird-toxicology`；多模型汇总使用 `multi-model`。
+<details>
+<summary>归档报告的命名与字段要求</summary>
 
-日期优先保留已明确记录的评测日期，否则取执行开始日期，缺少执行时间的历史报告取报告记录日期；时间戳按北京时间（UTC+8）换算，离线重评或导出不改变原评测日期。条件按执行方式／引擎、策略、上下文、实验标识排列，保留 `replay`、`retry-merged`、`comparison`、`not-retained` 等影响解释的区别。例如 `2026-10-21-databench-glm-5.1-duckdb-direct-raw.json`、`2026-10-22-bird-toxicology-glm-5.1-direct-semantic-comparison.json`。
+文件名采用 `YYYY-MM-DD-评测集-模型-评测条件.json`，如 `2026-10-21-databench-glm-5.1-duckdb-direct-raw.json`。除版本号保留小数点外，各段用小写字母、数字和连字符。
 
-DataBench 报告保留评测时间、关键配置及 `summary` 中的评分、耗时和 token 用量；指标的 `passed` 和 `score` 共用 `summary.total`。不输出环境版本、分组统计或失败明细，保留历史统计精度。`provenance` 只保留执行方式（`execution`）、校准说明（`calibration`）、统计口径（`statistics`）和实验限制（`limitations`），不记录审计过程和文件清理历史。通过 `--metadata` 传入这些说明；旧的 `environment` 元数据仍可读取，但不写入报告。
+| 字段 | 规则 |
+| --- | --- |
+| 日期 | 优先用记录的评测日期，其次用执行开始日期，历史数据缺失时用报告日期。按北京时间换算，重评不改日期 |
+| 评测集 | `databench`、`databench-lite`、`spider2lite`、`bird`、`bird-financial`、`bird-toxicology` |
+| 模型与条件 | 多模型用 `multi-model`。条件按执行方式或引擎、策略、上下文、实验标识排列，保留 `replay`、`retry-merged`、`comparison`、`not-retained` 等区别 |
 
-BIRD 报告的逐题 `status` 表示评分结果，省去重复的二元 `score`（`passed` 为 1，其他状态为 0）。BIRD 对照报告同样省去状态对应的重复分数；选中运行若已完整列入 `runs` 或 `fullRunAttempts`，通过运行路径引用。
+归档报告保留评测配置、统计结果和影响解释的限制。哈希只存入本地清单和审计文件。
 
-Spider2-Lite 正式报告不输出 `items` 和 `errors`；逐题评分和执行明细保存在本地运行目录的 `report.json`、`records/` 中。
+- **DataBench** 保留时间、关键配置和 `summary` 中的评分、耗时、token 用量及历史精度。`passed` 和 `score` 共用 `summary.total`。省略环境版本、分组统计和失败明细。`--metadata` 传入的 `provenance` 仅保留 `execution`、`calibration`、`statistics`、`limitations`。旧 `environment` 字段只读。
+- **BIRD** 逐题用 `status` 表示得分，`passed` 计 1，其他计 0。对照报告也省略重复的二元 `score`，通过路径引用 `runs` 或 `fullRunAttempts` 中已有的运行。
+- **Spider2-Lite** 逐题明细留在本地 `report.json` 和 `records/`，归档时省略 `items` 和 `errors`。
 
-报告保留评测配置、统计结果及影响解释的实验限制，逐题明细按各评测集的约定保存。SHA-256 等校验信息仅保存在运行 manifest 和本地审计文件中，不写入报告。
+</details>

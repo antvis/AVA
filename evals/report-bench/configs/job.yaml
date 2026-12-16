@@ -1,0 +1,17 @@
+schema_version: 2
+job_name: reports
+jobs_dir: ./raw
+agents:
+  - name: terminus-2
+    kwargs:
+      record_terminal_session: false
+datasets:
+  - path: ./tasks
+environment:
+  type: docker
+verifier:
+  disable: true
+n_samples: 1
+n_concurrent_trials: 1
+retry:
+  max_retries: 0

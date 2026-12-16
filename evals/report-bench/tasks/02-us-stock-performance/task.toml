@@ -1,0 +1,14 @@
+schema_version = "1.4"
+artifacts = ["/app/report.html"]
+
+[task]
+name = "ava-report-bench/02-us-stock-performance"
+description = "四只美股与标普 500 的历史表现"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"
