@@ -1,0 +1,14 @@
+schema_version = "1.4"
+artifacts = ["/app/report.html"]
+
+[task]
+name = "ava-report-bench/03-canada-retail-prices"
+description = "加拿大各地日用品零售均价与地区差异"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"

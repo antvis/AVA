@@ -1,0 +1,8 @@
+[project]
+name = "ava-report-bench"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["harbor==0.28.0", "playwright>=1.50,<2", "PyYAML>=6,<7"]
+
+[tool.uv]
+package = false

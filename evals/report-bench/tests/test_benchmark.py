@@ -1,0 +1,152 @@
+import sys
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import collect
+import prepare
+import summary
+from anonymize import packet, pattern
+from common import ROOT, read_json, write_json
+from guides import report_guides
+from scoring import GATE_CAPS, WEIGHTS, validate_rating
+
+
+def rating():
+    return {
+        "reason": "Checked",
+        "criteria": {code: {"status": "Scored", "grade": 4, "evidence": "source",
+                            "rationale": "correct", "issues": []} for code in WEIGHTS},
+        "quality_gates": {code: {"triggered": False, "evidence": "verified"} for code in GATE_CAPS},
+    }
+
+
+class ScoringTest(unittest.TestCase):
+    def test_reweight_and_cap(self):
+        raw = rating()
+        raw["criteria"]["R4.4"].update(status="Not Applicable", grade=None)
+        raw["quality_gates"]["G02"]["triggered"] = True
+        out = validate_rating(raw, not_applicable=["R4.4"])
+        self.assertEqual(out["rubric_version"], "1.0")
+        self.assertEqual(out["raw_score"], 100)
+        self.assertEqual(out["dimensions"]["narrative"]["score"], 20)
+        self.assertEqual(out["score"], 49)
+
+    def test_unknown_and_missing_are_different(self):
+        raw = rating()
+        raw["criteria"]["R1.2"].update(status="Unverifiable", grade=None)
+        result = validate_rating(raw, not_applicable=[])
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["score_range"], [92, 100])
+        raw["criteria"]["R1.2"].update(status="Missing", grade=0)
+        self.assertEqual(validate_rating(raw, not_applicable=[])["score"], 92)
+
+    def test_reject_bad_grades(self):
+        raw = rating()
+        raw["criteria"]["R4.4"]["grade"] = True
+        with self.assertRaises(ValueError):
+            validate_rating(raw, not_applicable=[])
+        with self.assertRaises(ValueError):
+            validate_rating(rating(), not_applicable=["R4.4"])
+
+
+class PipelineTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.run_dir = Path(tmp.name) / "experiment"
+
+    def run_cli(self, module, *args):
+        with patch.object(sys, "argv", ["test", str(self.run_dir), *args]):
+            module.main()
+
+    def test_six_tasks(self):
+        self.run_cli(prepare, "--model", "openai/test")
+        tasks = read_json(self.run_dir / "plan.json")["tasks"]
+        self.assertEqual(list(name[:2] for name in tasks), ["01", "02", "03", "04", "05", "06"])
+        for name in tasks:
+            task = self.run_dir / "tasks" / name
+            self.assertEqual({p.name for p in task.iterdir()}, {"instruction.md", "environment", "task.toml"})
+            guides = report_guides([task / "environment/terminus-skills/ava"])
+            self.assertEqual(len(guides), 10)
+            prompt = (task / "instruction.md").read_text()
+            reference = tomllib.loads((ROOT / f"references/{name[:2]}.toml").read_text())
+            self.assertTrue(prompt.startswith(reference["question"].strip()))
+            self.assertNotIn(reference["reference"], prompt)
+            self.assertTrue(all(prompt.count(g.instruction) == 1 for g in guides))
+
+    def test_collect_and_detect_changes(self):
+        self.run_cli(prepare, "--model", "openai/test", "--cases", "01")
+        run = self.run_dir
+        task, = (run / "tasks").iterdir()
+        trial = run / "raw" / "reports" / (task.name + "__id")
+        (trial / "agent").mkdir(parents=True)
+        (trial / "artifacts/app").mkdir(parents=True)
+        write_json(trial / "result.json", {"task_name": task.name, "finished_at": "today",
+                                          "config": {"agent": {"model_name": "test"}}})
+        steps = [{"source": "user", "message": (task / "instruction.md").read_text()}, {"source": "agent"}]
+        write_json(trial / "agent/trajectory.json", {"steps": steps})
+        (trial / "artifacts/app/report.html").write_text("<p>AVA CLI: test</p>")
+        self.run_cli(collect)
+        self.assertIn(task.name, read_json(run / "collection.json")["accepted"])
+        review = packet(run, task.name, "<p>AVA CLI: test</p>", pattern("openai/test"))
+        self.assertNotIn("test", (review / "report.html.txt").read_text())
+        self.assertNotIn("AVA", (review / "report.html.txt").read_text())
+        with self.assertRaises(SystemExit):
+            self.run_cli(collect, "--strict")
+        steps[0]["message"] = "truncated"
+        write_json(trial / "agent/trajectory.json", {"steps": steps})
+        with self.assertRaises(SystemExit):
+            self.run_cli(collect)
+        self.assertIn("verification failed", read_json(run / "collection.json")["errors"][task.name])
+        with self.assertRaises(SystemExit):
+            self.run_cli(summary)
+        self.assertEqual(read_json(run / "summary.json")["errors"], 1)
+
+    def test_baseline_and_integrity(self):
+        self.run_cli(prepare, "--model", "openai/test", "--cases", "01", "--baseline")
+        task, = (self.run_dir / "tasks").iterdir()
+        self.assertFalse((task / "environment/terminus-skills").exists())
+        self.assertEqual((task / "instruction.md").read_text().strip(),
+                         (ROOT / "tasks" / task.name / "instruction.md").read_text().strip())
+        (task / "instruction.md").write_text("changed")
+        with self.assertRaises(ValueError):
+            collect.verify_files(task, read_json(self.run_dir / "plan.json")["tasks"][task.name])
+
+    def test_offline_recalculation(self):
+        import judge
+        from anonymize import fingerprint
+        from common import digest
+        run = self.run_dir
+        self.run_cli(prepare, "--model", "openai/test", "--cases", "01")
+        task, = (run / "tasks").iterdir()
+        dest = run / "reports" / task.name
+        dest.mkdir(parents=True)
+        html = "<p>Original</p>"
+        (dest / "report.html").write_text(html)
+        checksum = digest(dest / "report.html")
+        write_json(run / "collection.json", {"accepted": {task.name: {"sha256": checksum}}, "errors": {}})
+        review = packet(run, task.name, html, pattern("openai/test"))
+        write_json(run / "map.json", {task.name: {"id": review.name, "sha256": checksum, "files": fingerprint(review)}})
+        answer = rating()
+        answer["reason"] = "<script>danger</script>"
+        answer["criteria"]["R4.4"].update(status="Not Applicable", grade=None)
+        write_json(dest / "review.json", answer)
+        self.run_cli(judge, "--offline")
+        self.run_cli(summary)
+        self.assertNotIn("<script>", (run / "index.html").read_text())
+        self.assertEqual(read_json(run / "summary.json")["mean_score"], 100)
+        answer["criteria"]["R1.2"]["grade"] = 0
+        write_json(dest / "review.json", answer)
+        with self.assertRaises(ValueError):
+            self.run_cli(summary)
+        self.run_cli(judge, "--offline")
+        self.run_cli(summary)
+        self.assertEqual(read_json(run / "summary.json")["mean_score"], 92)
+        (review / "fields.md").write_text("changed evidence")
+        with self.assertRaises(ValueError):
+            self.run_cli(judge, "--offline")

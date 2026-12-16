@@ -1,0 +1,14 @@
+schema_version = "1.4"
+artifacts = ["/app/report.html"]
+
+[task]
+name = "ava-report-bench/06-beijing-air-quality"
+description = "北京十二个监测站的空气质量变化"
+
+[agent]
+
+[environment]
+workdir = "/app"
+cpus = 2
+memory_mb = 3072
+network_mode = "public"
