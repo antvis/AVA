@@ -1,6 +1,6 @@
-What makes a data analysis report professional? Correct numbers and attractive charts alone do not guarantee meaningful analysis.
+A sales report attributes a drop from 100,000 to 85,000 to lower online traffic. A reviewer can check the decline against the records, measure the online channel’s contribution, and test the explanation against changes in traffic, conversion and order value.
 
-AVA Rubric 1.0 defines five dimensions, twenty criteria, 100 behavioral anchors and independent quality gates for AI-generated data analysis reports.
+AVA Rubric 1.0 evaluates AI-generated analysis reports across five equally weighted dimensions. The guide defines 20 criteria, describes what ratings from 0 to 4 look like, and uses the sales example to show how to calculate a score out of 100 and apply caps for critical errors.
 
 <aside className="blog-rubric-highlight">Correctness is the foundation. Analysis is the core. Communication amplifies its value.</aside>
 
@@ -123,7 +123,7 @@ Narrative assesses whether readers can understand the conclusions, evidence and 
 | R4.1 | Content selection | 4 | Prioritize the information readers need |
 | R4.2 | Coherence | 3 | Connect conclusions, evidence and limitations |
 | R4.3 | Clarity and concision | 4 | Make the main conclusion easy to find and restate |
-| R4.4 | Actionability | Task-dependent | Link recommendations to evidence, costs and verification |
+| R4.4 | Actionability | 2 if applicable | Link recommendations to evidence, costs and verification |
 
 **Scoring anchors for levels 0–4**
 
@@ -172,7 +172,7 @@ Simple methods can earn full credit when they adequately answer the question.
 
 **Evidence.** Rate each criterion from 0 to 4 using verifiable evidence. Required content missing from the report receives zero. Exclude inapplicable criteria from the weighted mean. If evidence is insufficient to verify a required criterion, withhold the official score.
 
-**Dimension scores.** Take the weighted mean of the applicable ratings in each dimension and multiply by 2.5 to obtain a score out of 10. For example, when the task does not call for recommendations, narrative uses content selection, coherence, and clarity and concision with relative weights of 4, 3 and 4. Three ratings of 3 yield 7.50.
+**Dimension scores.** Take the weighted mean of the applicable ratings in each dimension and multiply by 25 to obtain a score out of 100. For example, when the task does not call for recommendations, narrative uses content selection, coherence, and clarity and concision with relative weights of 4, 3 and 4. Three ratings of 3 yield 75.
 
 **Overall score.** Average the five dimension scores, then take the lowest of that mean and all confirmed caps below. Minor typos and reasonable rounding affect only the relevant criterion.
 
@@ -180,13 +180,13 @@ Simple methods can earn full credit when they adequately answer the question.
 
 ## 05. Independent quality gates
 
-| ID | Confirmed defect | Cap out of 10 |
+| ID | Confirmed defect | Cap out of 100 |
 | --- | --- | ---: |
 | G01 | Core data, evidence or sources are demonstrably fabricated. A missing citation alone does not establish fabrication. | 0 |
-| G02 | Independent verification confirms a core calculation error that invalidates the main conclusion. | 4.90 |
-| G03 | A material error in scope, denominator, unit of analysis or business definition invalidates the main result. | 5.90 |
-| G04 | The report leaves the central question unanswered, is empty, contains only an error message or lacks substantive content. | 5.90 |
-| G05 | The report presents an unsupported central causal claim as established fact or gives a seriously misleading causal explanation. | 6.90 |
+| G02 | Independent verification confirms a core calculation error that invalidates the main conclusion. | 49 |
+| G03 | A material error in scope, denominator, unit of analysis or business definition invalidates the main result. | 59 |
+| G04 | The report leaves the central question unanswered, is empty, contains only an error message or lacks substantive content. | 59 |
+| G05 | The report presents an unsupported central causal claim as established fact or gives a seriously misleading causal explanation. | 69 |
 
 <aside className="blog-rubric-highlight">Strong writing and beautiful charts cannot compensate for material errors in data or conclusions.</aside>
 
@@ -194,16 +194,16 @@ Simple methods can earn full credit when they adequately answer the question.
 
 Consider an illustrative sales report. All applicable criteria within each dimension receive ratings of 4, 3, 3, 3 and 2 respectively. Every scored item can be verified.
 
-| Dimension | Rating for applicable criteria | Score out of 10 |
+| Dimension | Rating for applicable criteria | Score out of 100 |
 | --- | ---: | ---: |
-| Reliability | 4 | 10.00 |
-| Methodology | 3 | 7.50 |
-| Insight | 3 | 7.50 |
-| Narrative | 3 | 7.50 |
-| Visualization | 2 | 5.00 |
-| Mean | | 7.50 |
+| Reliability | 4 | 100 |
+| Methodology | 3 | 75 |
+| Insight | 3 | 75 |
+| Narrative | 3 | 75 |
+| Visualization | 2 | 50 |
+| Mean | | 75 |
 
-With no confirmed cap, the overall score is 7.50 out of 10, equivalent to 75 out of 100. If another report triggers both G03 and G05, take the lowest of the mean, 5.90 and 6.90. These numbers illustrate the calculation.
+With no confirmed cap, the overall score is 75. If another report triggers both G03 and G05, take the lowest of the mean, 59 and 69. These numbers illustrate the calculation.
 
 ## 07. Evidence-based evaluation
 

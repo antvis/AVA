@@ -508,3 +508,16 @@
 .blog-reading .eval-pair a:is(:hover, :focus-visible) img {
   border-color: var(--docs-link);
 }
+
+.eval-radars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.eval-radars svg {
+  width: 100%;
+  border: 1px solid var(--docs-border);
+  border-radius: var(--radius-chip);
+  fill: var(--docs-ink);
+}
