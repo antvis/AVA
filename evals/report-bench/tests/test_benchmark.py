@@ -69,17 +69,46 @@ class PipelineTest(unittest.TestCase):
         with patch.object(sys, "argv", ["test", str(self.run_dir), *args]):
             module.main()
 
-    def test_run_uses_only_root_model_config(self):
+    def stage_scripts(self):
         root = self.run_dir.parent
         bench = root / "evals/report-bench"
         scripts = bench / "scripts"
         scripts.mkdir(parents=True)
         shutil.copy(ROOT / "scripts/run.mjs", scripts)
+        shutil.copy(ROOT / "scripts/review.mjs", scripts)
         (scripts / "prepare.py").symlink_to(ROOT / "scripts/prepare.py")
         (bench.parent / "_shared").mkdir()
         shutil.copy(ROOT.parent / "_shared/model-env.js", bench.parent / "_shared")
         shutil.copy(ROOT.parent / "package.json", bench.parent)
-        (root / ".env").write_text("OPENAI_MODEL=test\nOPENAI_API_KEY=test-key\nOPENAI_BASE_URL=https://root.invalid/v1\n")
+        return root, bench, scripts
+
+    def test_api_judge_model_priority(self):
+        root, bench, scripts = self.stage_scripts()
+        for name in ("rubric.md", "reference.toml", "fields.md", "report.html.txt", "part-000.png"):
+            (bench / name).write_text("fixture")
+        mock = root / "mock.mjs"
+        mock.write_text("""globalThis.fetch = async (_, { body }) =>
+  Response.json({ choices: [{ message: { content: JSON.parse(body).model } }] });
+""")
+        base = "OPENAI_MODEL=generator\nOPENAI_API_KEY=test-key\nOPENAI_BASE_URL=https://root.invalid/v1\n"
+        for setting, override, expected in [
+            ("", "", "generator"),
+            ('OPENAI_JUDGE_MODEL="   "', "", "generator"),
+            ("OPENAI_JUDGE_MODEL=openai/vision", "", "vision"),
+            ("OPENAI_JUDGE_MODEL=vision", "override", "override"),
+        ]:
+            with self.subTest(setting=setting, override=override):
+                (root / ".env").write_text(base + setting)
+                result = subprocess.run(
+                    ["node", "--import", mock, scripts / "review.mjs", override, "part-000.png"],
+                    cwd=bench, env=dict(os.environ, OPENAI_JUDGE_MODEL="ignored"),
+                    input="review", text=True, capture_output=True, check=True,
+                )
+                self.assertEqual(json.loads(result.stdout), {"model": expected, "answer": expected})
+
+    def test_run_uses_only_root_model_config(self):
+        root, bench, scripts = self.stage_scripts()
+        (root / ".env").write_text("OPENAI_JUDGE_MODEL=vision\nOPENAI_MODEL=test\nOPENAI_API_KEY=test-key\nOPENAI_BASE_URL=https://root.invalid/v1\n")
         (bench / ".env").write_text("OPENAI_MODEL=wrong\nOPENAI_API_KEY=wrong\n")
         harbor = root / "harbor"
         harbor.write_text("""#!/bin/sh

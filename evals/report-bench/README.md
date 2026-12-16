@@ -8,7 +8,7 @@
 
 - 安装 uv、Python 3.12、Node.js 22.13+ 和 Chrome，启动支持 Compose 的 Docker。
 - 在仓库根目录的 `.env` 中填写 `OPENAI_MODEL`、`OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，见[配置示例](../../.env.example)。使用兼容 OpenAI 的接口，模型名无需加 `openai/`。
-- 默认用 `OPENAI_MODEL` 盲评。评审模型须支持 Chat Completions 图文输入和 JSON 文本输出。若生成模型只支持文本，在第 3 步用 `--model` 指定同一网关下的多模态模型。
+- 可选填 `OPENAI_JUDGE_MODEL` 指定同一网关的评审模型，留空时沿用 `OPENAI_MODEL`。评审模型须支持 Chat Completions 图文输入和 JSON 文本输出。
 
 从仓库根目录开始，在同一终端执行。
 
@@ -49,7 +49,7 @@ python scripts/summary.py "$RUN"
 echo "$RUN/index.html"
 ```
 
-对比不同生成模型时，在两次 `judge.py` 命令中都加 `--model <同一评审模型名>`。脚本会复用已有的 `review.json`，新评审的配置记录在 `judge.json`。
+比较多个生成模型时，固定 `OPENAI_JUDGE_MODEL`。单次指定的 `judge.py --model` 优先级最高。脚本会复用已有的 `review.json`，新评审的配置记录在 `judge.json`。
 
 打开 `index.html` 查看报告长图、评分理由和得分。分析可靠性、分析专业性、洞察质量、叙事表达和可视化表达各占 20 分。均分仅计入已评分报告，比较时请同时核对已评分数量和任务范围。明细见 `scores.csv` 和 `summary.json`。
 

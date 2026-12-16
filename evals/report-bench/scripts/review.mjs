@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { readModelEnv } from '../../_shared/model-env.js';
 
 const [requestedModel, ...images] = process.argv.slice(2);
-const config = readModelEnv(undefined, { quiet: true });
-const model = (requestedModel || config.OPENAI_MODEL).replace(/^openai\//, '');
+const config = readModelEnv(undefined, { quiet: true, judge: true });
+const model = (requestedModel?.trim() || config.OPENAI_MODEL).replace(/^openai\//, '');
 const content = ['reference.toml', 'fields.md', 'report.html.txt'].map(file => ({
   type: 'text', text: `${file}\n${readFileSync(file, 'utf8')}`,
 }));
