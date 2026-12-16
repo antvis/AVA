@@ -1,4 +1,5 @@
 import { Heading } from '../../../../mdx-components';
+import { methodLinks, skillHref } from '../../../../lib/analysis-skill';
 import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
 
 An analysis method answers a specific question with data. An analysis playbook organizes the methods needed to meet an objective and identifies the evidence each step should produce. Whether you are identifying changes, investigating causes, or comparing options, choose methods based on the question and what the available data can support.
@@ -9,14 +10,14 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
 
 | Question | Playbook | Where to start |
 | --- | --- | --- |
-| What patterns are worth investigating? | [Insight Discovery](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/insight-discovery.md) | Confirm scope and coverage, screen for movements or unusual structure, and validate the most important findings. [Distribution and concentration](#distribution), [Trends and changes](#trends) |
-| What accounts for an increase or decline? | [Change Attribution](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/change-attribution.md) | Confirm the total change, choose a decomposition that fits the metric, and drill into material groups. [Change attribution and decomposition](#attribution), [Trends and changes](#trends) |
-| Is recent performance outside its usual range? | [Anomaly Diagnosis](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/anomaly-diagnosis.md) | Check coverage, build a comparable baseline, find the affected periods and groups, and measure the gap. [Anomaly detection and diagnosis](#anomalies) |
-| Which customer groups behave differently? | [Segment Discovery](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/segment-discovery.md) | Define the outcome, screen groups by support and gap size, and validate in comparable periods or independent samples. [Segments and user behavior](#behavior) |
-| What factors are associated with retention or conversion? | [Driver Analysis](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/driver-analysis.md) | Check the metric definition and population mix, then compare linear, nonlinear, and stratified associations. [Associations and patterns](#relationships) |
+| What patterns are worth investigating? | <a href={skillHref('playbooks/insight-discovery.md')}>Insight Discovery</a> | Confirm scope and coverage, screen for movements or unusual structure, and validate the most important findings. [Distribution and concentration](#distribution), [Trends and changes](#trends) |
+| What accounts for an increase or decline? | <a href={skillHref('playbooks/change-attribution.md')}>Change Attribution</a> | Confirm the total change, choose a decomposition that fits the metric, and drill into material groups. [Change attribution and decomposition](#attribution), [Trends and changes](#trends) |
+| Is recent performance outside its usual range? | <a href={skillHref('playbooks/anomaly-diagnosis.md')}>Anomaly Diagnosis</a> | Check coverage, build a comparable baseline, find the affected periods and groups, and measure the gap. [Anomaly detection and diagnosis](#anomalies) |
+| Which customer groups behave differently? | <a href={skillHref('playbooks/segment-discovery.md')}>Segment Discovery</a> | Define the outcome, screen groups by support and gap size, and validate in comparable periods or independent samples. [Segments and user behavior](#behavior) |
+| What factors are associated with retention or conversion? | <a href={skillHref('playbooks/driver-analysis.md')}>Driver Analysis</a> | Check the metric definition and population mix, then compare linear, nonlinear, and stratified associations. [Associations and patterns](#relationships) |
 | What combinations or hidden groups appear in the data? | Pattern Mining | [Associations and patterns](#relationships) |
-| What routes do users take, and where do they drop out? | Behavior Analysis | [Segments and user behavior](#behavior), [Growth and conversion](#growth) |
-| Where could growth or efficiency improve? | [Opportunity Discovery](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/opportunity-discovery.md) | Define the eligible population, compare benchmarks or funnel performance, and estimate potential value under explicit assumptions. [Growth and conversion](#growth), [Scenarios and uncertainty](#scenarios) |
+| What routes do users take, and where do they drop out? | <a href={skillHref('playbooks/behavior-analysis.md')}>Behavior Analysis</a> | [Segments and user behavior](#behavior), [Growth and conversion](#growth) |
+| Where could growth or efficiency improve? | <a href={skillHref('playbooks/opportunity-discovery.md')}>Opportunity Discovery</a> | Define the eligible population, compare benchmarks or funnel performance, and estimate potential value under explicit assumptions. [Growth and conversion](#growth), [Scenarios and uncertainty](#scenarios) |
 | How much evidence is there for an observed difference? | Hypothesis Validation | [Statistical inference](#inference) |
 | What effect did a business change have? | Impact Evaluation | [Experiments and impact evaluation](#evaluation) |
 | What might future sales or demand look like? | Forecast Analysis | [Forecasting](#forecasting) |
@@ -33,7 +34,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Rank nonnegative amounts, calculate cumulative shares, and count how many entities reach a target share.",
       scenario: "How many top-selling products account for 80% of total sales?",
       tag: "Cumulative share",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md",
+      href: methodLinks.M11,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*bcMBQob-BoMAAAAAQNAAAAgAegfkAQ/original",
     },
     {
@@ -41,7 +42,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Measure concentration using top shares and the sum of squared shares (HHI).",
       scenario: "Are sales more reliant on a few customers than in the previous period?",
       tag: "Concentration",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md",
+      href: methodLinks.M12,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*kpbeTL4tABAAAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -49,7 +50,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Set a cutoff for the head of the distribution and total the number and value of remaining entities.",
       scenario: "How much do long-tail products contribute after excluding the top sellers?",
       tag: "Long tail",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md",
+      href: methodLinks.M13,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*S8fKS4tJ5VEAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -57,7 +58,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Use quantiles, the share of zeros, and binned counts to check for skew or long tails.",
       scenario: "Does the average hide skew, many zero values, or a long tail?",
       tag: "Distribution shape",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md",
+      href: methodLinks.M14,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*6a9_Tp19A04AAAAAQKAAAAgAegfkAQ/original",
     },
     {
@@ -77,7 +78,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare two complete, comparable periods and find movements that exceed a business threshold.",
       scenario: "Which movements between two complete, comparable periods are large enough to investigate?",
       tag: "Period comparison",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md",
+      href: methodLinks.M01,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5oPZRJcTeQAAAAAAQGAAAAgAegfkAQ/original",
     },
     {
@@ -85,7 +86,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare adjacent windows and find runs of meaningful movement in one direction.",
       scenario: "Has the recent rise or fall persisted over time?",
       tag: "Rolling windows",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md",
+      href: methodLinks.M02,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*9PUxS6kXvI8AAAAAQ5AAAAgAegfkAQ/original",
     },
     {
@@ -93,7 +94,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare the direction and slope of overall and group trends over the same period.",
       scenario: "Which regions, products, or channels follow a different trend from the overall metric?",
       tag: "Segment trends",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md",
+      href: methodLinks.M03,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-PHVSaJTU4QAAAAAQ2AAAAgAegfkAQ/original",
     },
     {
@@ -101,7 +102,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare averages across complete windows before and after candidate dates to locate a shift.",
       scenario: "Around what date did the metric shift from its previous level?",
       tag: "Time segmentation",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md",
+      href: methodLinks.M04,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*UH8uSbwGW7gAAAAARDAAAAgAegfkAQ/original",
     },
     {
@@ -109,6 +110,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Identify recurring cycles before interpreting changes or anomalies.",
       scenario: "Do sales fluctuate on a recurring weekday, monthly, or holiday cycle?",
       tag: "Seasonality",
+      href: skillHref('methods/trend/seasonal-profile.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*wSEuTpV-6bUAAAAAQRAAAAgAegfkAQ/original",
     },
     {
@@ -128,7 +130,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Construct a rolling reference range from comparable historical dates and measure departures from it.",
       scenario: "Was this Monday's order volume outside the typical range for recent Mondays?",
       tag: "Historical baseline",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md",
+      href: methodLinks.M15,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BJ4tTpFfpsUAAAAAQJAAAAgAegfkAQ/original",
     },
     {
@@ -136,7 +138,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Join adjacent same-direction departures into episodes and filter by minimum duration.",
       scenario: "Has order volume stayed below its daily baseline range for several consecutive days?",
       tag: "Anomaly episodes",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md",
+      href: methodLinks.M16,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mYsmT5aDg7oAAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -144,7 +146,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Calculate baseline gaps across disjoint intersections and compare unusualness with absolute impact.",
       scenario: "Which combinations of region and channel account for the unusual movement in orders?",
       tag: "Dimension intersections",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md",
+      href: methodLinks.M17,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*W7TNTKjktngAAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -152,7 +154,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Sum actual-to-baseline gaps across an episode, keeping shortfalls and excesses separate.",
       scenario: "How many fewer orders came in during the anomaly than the baseline would suggest?",
       tag: "Baseline gaps",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md",
+      href: methodLinks.M18,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*_ydnRqnLrK4AAAAAQGAAAAgAegfkAQ/original",
     },
     {
@@ -172,7 +174,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Calculate signed changes for disjoint groups and reconcile them to the overall change.",
       scenario: "How much did sales rise or fall in each region, and how do those changes add up to the total?",
       tag: "Group contributions",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md",
+      href: methodLinks.M05,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*g3QVR4iwWMkAAAAAQyAAAAgAegfkAQ/original",
     },
     {
@@ -180,7 +182,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Break down the same change by individual dimensions and their intersections to locate concentrated movements.",
       scenario: "Is the overall change concentrated in a particular region and channel combination?",
       tag: "Dimension intersections",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md",
+      href: methodLinks.M06,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ZCMbTJ4cl5QAAAAAQzAAAAgAegfkAQ/original",
     },
     {
@@ -188,7 +190,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Hold the parent population fixed, break it down by another dimension, and reconcile child changes to the parent.",
       scenario: "Within the region with the largest change, which channels account for it?",
       tag: "Hierarchical breakdown",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md",
+      href: methodLinks.M07,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xVBcR64wXhoAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -196,7 +198,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Break down a confirmed metric identity and allocate the interaction between two factors symmetrically.",
       scenario: "How much of the revenue change comes from units sold and realized price per unit?",
       tag: "Factor decomposition",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md",
+      href: methodLinks.M08,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*eQwsSo1Gaw0AAAAAQzAAAAgAegfkAQ/original",
     },
     {
@@ -204,7 +206,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Separate aggregate rate changes into within-group rate changes and changes in group weights.",
       scenario: "How much of the overall conversion change comes from shifts in group conversion rates and from changes in the traffic mix?",
       tag: "Weighted rates",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md",
+      href: methodLinks.M09,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*T61_R4UbkyEAAAAAQwAAAAgAegfkAQ/original",
     },
     {
@@ -212,7 +214,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Group entities by presence in each period and calculate the change from entrants, exits, and continuing entities.",
       scenario: "How much of the sales change comes from customers seen only this period, only in the baseline, or in both?",
       tag: "Entity turnover",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md",
+      href: methodLinks.M10,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Ky__Q6Wesq0AAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -239,7 +241,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Calculate pairwise Pearson correlations and keep the number of valid pairs used for each.",
       scenario: "Which numeric variables are linearly related to average order value, and which are highly correlated with each other?",
       tag: "Linear correlation",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md",
+      href: methodLinks.M26,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mPH5R5g6j_8AAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -247,7 +249,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Combine a scatterplot with binned outcomes to inspect thresholds, plateaus, or U-shaped relationships.",
       scenario: "Is there a threshold, plateau, or U-shaped pattern in how discounts relate to units sold?",
       tag: "Nonlinear relationships",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md",
+      href: methodLinks.M27,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*UIeCRYxSozQAAAAAQ1AAAAgAegfkAQ/original",
     },
     {
@@ -255,7 +257,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compute the direction and strength of an association within each stratum and across all observations.",
       scenario: "Does the relationship between discounts and units sold within regions match the overall relationship?",
       tag: "Stratified comparisons",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md",
+      href: methodLinks.M28,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*a0-CSq5qrewAAAAAQrAAAAgAegfkAQ/original",
     },
     {
@@ -263,7 +265,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare overall and stratum-level differences, then check the effect of composition using common weights.",
       scenario: "If A has a higher overall conversion rate than B, is the comparison reversed in every comparable customer group?",
       tag: "Aggregate reversal",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md",
+      href: methodLinks.M29,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*rJoDTb9OuGAAAAAAQ1AAAAgAegfkAQ/original",
     },
     {
@@ -311,7 +313,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Screen groups defined by meaningful attributes, compare outcomes, and validate findings on independent data.",
       scenario: "Among groups with enough observations, which user attributes identify unusually high or low conversion rates?",
       tag: "Attribute combinations",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md",
+      href: methodLinks.M23,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Bm8nT6IvOU4AAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -319,7 +321,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare a group rate with a named reference as a ratio and a percentage-point difference.",
       scenario: "How does a group's conversion rate compare with the reference as a multiple and in percentage points?",
       tag: "Relative difference",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md",
+      href: methodLinks.M24,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*om0HRZjJu10AAAAAQ0AAAAgAegfkAQ/original",
     },
     {
@@ -327,7 +329,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare a group against the same kind of reference across periods and track the gap.",
       scenario: "Does this group's conversion advantage hold across comparable periods?",
       tag: "Cross-period validation",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md",
+      href: methodLinks.M25,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xs3NTJvbqAsAAAAAQ9AAAAgAegfkAQ/original",
     },
     {
@@ -342,6 +344,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare lifecycle outcomes across groups that started at different times.",
       scenario: "Do users who joined in different months behave differently 30 days after signup?",
       tag: "Cohorts",
+      href: skillHref('methods/behavior/cohort-retention.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*9RqcTahL1RcAAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -370,6 +373,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Measure how entities move between lifecycle states.",
       scenario: "How often do trial users move into paid or inactive states?",
       tag: "State transitions",
+      href: skillHref('methods/behavior/event-transitions.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*kkvNQqF2YHMAAAAAQFAAAAgAegfkAQ/original",
     },
     {
@@ -396,7 +400,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Apply thresholds to two business metrics and identify quadrants worth investigating.",
       scenario: "Which high-value customer groups have low service coverage?",
       tag: "Metric-based screening",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md",
+      href: methodLinks.M19,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-D3PTJUqznAAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -404,7 +408,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Compare an observed rate with a target or peer benchmark and use the eligible population to size the gap.",
       scenario: "How many more people would convert in each region at the target rate and current traffic?",
       tag: "Benchmarking",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md",
+      href: methodLinks.M20,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*zEJRQaPT_D8AAAAARCAAAAgAegfkAQ/original",
     },
     {
@@ -412,7 +416,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Measure output per unit of input consistently and distinguish revenue return from profit-based return.",
       scenario: "Under the same accounting definitions, which channels bring in more revenue per dollar spent?",
       tag: "Unit efficiency",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md",
+      href: methodLinks.M21,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*aqkpT7pAYiwAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -420,7 +424,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Measure drop-off and conversion across ordered steps, then estimate how one-step improvements could affect completion.",
       scenario: "Where do the most people drop out between browsing and paying, and which step could yield more purchases if improved?",
       tag: "Conversion funnel",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md",
+      href: methodLinks.M22,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*2lpyTLO6zkkAAAAAQyAAAAgAegfkAQ/original",
     },
 ]} />
@@ -454,6 +458,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Assess differences in rates such as conversion or retention.",
       scenario: "How do conversion rates differ between the new and old pages?",
       tag: "Rates and proportions",
+      href: skillHref('methods/statistics/binary-rates.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*LYg9ToNsPpsAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -574,7 +579,7 @@ For an overview of common tasks and methods, see [A Framework for Data Analysis 
       description: "Estimate conditional net value given adoption, conversion improvement, unit benefit, and cost.",
       scenario: "What net benefit could an improvement bring given the assumed adoption rate, conversion gain, and implementation cost?",
       tag: "Potential value",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md",
+      href: methodLinks.M30,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mgGtQq9GjigAAAAAQGAAAAgAegfkAQ/original",
     },
     {
