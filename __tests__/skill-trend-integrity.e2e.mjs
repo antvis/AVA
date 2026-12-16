@@ -4,7 +4,7 @@ import test, { after, before } from 'node:test';
 import { DuckDBInstance } from '@duckdb/node-api';
 
 import { methodSQL, projection } from '../skills/ava/scripts/method.mjs';
-import { factText } from '../skills/ava/scripts/facts.mjs';
+import { resolveFact } from '../skills/ava/scripts/facts.mjs';
 
 let db, cx;
 before(async () => {
@@ -145,7 +145,7 @@ test('endpoint facts require the requested dates even if intermediate observatio
   const rows = await execute(await methodSQL(method, params));
   const { data, labels, changes } = await projection({ method }, rows);
   const fact = (key) =>
-    factText(
+    resolveFact(
       data,
       { op: 'change', by: 'series', key, before: 'first_value', field: 'last_value' },
       {},
@@ -166,7 +166,7 @@ test('endpoint facts require the requested dates even if intermediate observatio
     assert.equal(row.first_day.toISOString().slice(0, 10), '2026-01-01');
     assert.equal(row.last_day.toISOString().slice(0, 10), '2026-01-04');
     if (start === null || end === null) assert.throws(() => fact(key), /finite/);
-    else assert.match(fact(key), /10.*20/);
+    else assert.match(fact(key).text, /10.*20/);
   }
   const detail = await execute(await methodSQL(method, params, true));
   assert.ok(detail.filter((r) => r.series !== 'all').every((r) => r.ok_index === false));

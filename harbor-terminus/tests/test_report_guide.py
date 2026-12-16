@@ -29,6 +29,10 @@ class ReportGuideTests(unittest.IsolatedAsyncioTestCase):
         self.guide = self.skill / "references/reports.md"
         self.content = "# 数据报告\n\n[核验](validation.md)\n" + "示例\n" * 3000 + "文末要求\n"
         self.guide.write_text(self.content)
+        self.refs = self.guide.parent
+        (self.refs / "playbooks").mkdir()
+        for path in ("analysis.md", "validation.md", "playbooks/discovery.md", "playbooks/trend.md"):
+            (self.refs / path).write_text(f"# {path}\n\n独立的正文 {path}\n")
 
     async def local_prompt(self, skills):
         # Stop at the Harbor boundary and assemble the actual Task without Docker.
@@ -61,7 +65,31 @@ class ReportGuideTests(unittest.IsolatedAsyncioTestCase):
             self.assertLess(prompt.index("正文"), prompt.index(self.content))
             self.assertIn("snapshot/references/reports.md", prompt)
             self.assertIn(sha256(self.content.encode()).hexdigest(), prompt)
+            for path in snapshot.glob("references/**/*.md"):
+                self.assertEqual(prompt.count(path.read_text()), 1)
         self.assertEqual((self.case / "instruction.md").read_text(), "请生成报告。\n")
+
+    def test_playbook_catalog_tracks_additions_and_missing_targets(self):
+        target = self.refs / "playbooks/new.md"
+        target.write_text("新策略正文")
+        self.assertIn("ava/references/playbooks/new.md", [g.path for g in report_guides([self.skill])])
+        target.write_text("   ")
+        with self.assertRaisesRegex(ValueError, "Empty.*new.md"):
+            report_guides([self.skill])
+        target.unlink()
+        entry = self.skill / "SKILL.md"
+        entry.write_text(entry.read_text() + "[新策略](references/playbooks/new.md#用法)")
+        with self.assertRaisesRegex(ValueError, "Missing.*new.md"):
+            report_guides([self.skill])
+
+    def test_missing_catalog_or_external_target_fails(self):
+        for path in (self.refs / "playbooks").iterdir():
+            path.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing.*playbooks"):
+            report_guides([self.skill])
+        (self.refs / "playbooks/outside.md").symlink_to(self.case / "instruction.md")
+        with self.assertRaisesRegex(ValueError, "Missing.*outside.md"):
+            report_guides([self.skill])
 
     async def test_missing_guide_stops_before_launch(self):
         self.guide.unlink()
@@ -106,7 +134,8 @@ class ReportGuideTests(unittest.IsolatedAsyncioTestCase):
         self.write_trajectory(self.root, prompt)
         verify_report_guides(self.root, guides)
         self.assertEqual(json.loads(receipt.read_text()), {
-            "status": "verified", "sha256": [digest], "user_steps": [2],
+            "status": "verified", "files": [g.path for g in guides],
+            "sha256": [g.digest for g in guides], "user_steps": [2] * len(guides),
         })
         for removed in ("# 数据报告", "文末要求", "示例", digest, self.content):
             with self.subTest(removed=removed[:10]):
@@ -138,6 +167,23 @@ class ReportGuideTests(unittest.IsolatedAsyncioTestCase):
                     verify_report_guides(self.root, guides)
             receipt = json.loads((self.root / "report-guide.json").read_text())
             self.assertEqual(receipt["request_verified"], body == prompt)
+
+    def test_each_document_must_reach_first_request(self):
+        guides = report_guides([self.skill])
+        prompt = self.remote_prompt([self.skill])
+        self.write_trajectory(self.root, prompt)
+        request = self.root / "agent/episode-0/debug.json"
+        request.parent.mkdir()
+        for guide in guides:
+            with self.subTest(path=guide.path):
+                messages = [
+                    {"role": "user", "content": prompt.replace(guide.instruction, "")},
+                    {"role": "assistant", "content": "continue"},
+                    {"role": "user", "content": guide.instruction},
+                ]
+                request.write_text(json.dumps({"request": {"messages": messages}}))
+                with self.assertRaisesRegex(ValueError, guide.path):
+                    verify_report_guides(self.root, guides, require_request=True)
 
     async def test_local_missing_trajectory_keeps_artifact_and_blocks_return(self):
         directory = self.root / "trial"

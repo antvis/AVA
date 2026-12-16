@@ -5,8 +5,8 @@ import { DuckDBInstance } from '@duckdb/node-api';
 
 import { vizInputSchema } from '../lib/contracts/visualize.js';
 import { methodSQL, projection } from '../skills/ava/scripts/method.mjs';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
-import { summaryChart } from '../skills/ava/scripts/summary-views.mjs';
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
+import { summaryChart } from '../skills/ava/scripts/report/summary-views.mjs';
 
 import groupA from './helpers/ava-methods-a.mjs';
 import groupB from './helpers/ava-methods-b.mjs';
@@ -24,10 +24,6 @@ async function measure(t, method, overrides = {}) {
   const rows = reader
     .getRowObjectsJS()
     .map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, convert(v)])));
-  for (const row of rows) {
-    const flags = Object.keys(row).filter((k) => k.startsWith('ok_'));
-    assert.ok(flags.length && flags.every((k) => row[k] === true));
-  }
   return projection({ method }, rows);
 }
 
@@ -36,7 +32,7 @@ async function render(checked, options = {}) {
   const review = [];
   const visual = { source: 'checked', caption: '范围', ...options };
   const html = await renderResolvedReport(
-    { title: '对照', claims: {}, sections: [{ heading: '结果', visual }], sourceNote: '样本' },
+    { title: '对照', claims: {}, sections: [{ heading: '结果', blocks: [{ visual }] }], sourceNote: '样本' },
     { claims: {}, audited: new Map(), project: () => checked },
     {
       review,
@@ -149,7 +145,7 @@ test('dense quantiles reuse the complete visible table instead of duplicating it
   assert.ok(table.review.some((r) => r.display === 'table' && r.comparison === dense.visual.companions[0].caption));
 });
 
-test('crossing the grouped bar limit keeps all weights and rates in readable matrices', async (t) => {
+test('dense stratum comparisons keep the full SQL results in one table', async (t) => {
   const strata = (n) =>
     measure(t, 'association/simpsons-paradox', {
       source_relation: `(SELECT 'S'||i AS s, g,
@@ -164,22 +160,14 @@ test('crossing the grouped bar limit keeps all weights and rates in readable mat
     ['bar', 'bar', 'column']
   );
   const checked = await strata(10);
-  const { charts, html, review } = await render(checked, { mark: { x: '总体' } });
-  assert.equal(charts.length, 1);
-  assert.equal(charts[0].data.length, 11);
-  const matrices = [...html.matchAll(/<aside>(.*?)<\/aside>/gs)].map(([, body]) => {
-    assert.match(body, /分层 · %/);
-    assert.match(body, /A 组<\/th><th scope="col">B 组/);
-    return [...body.matchAll(/<tr><td>(.*?)<\/td><\/tr>/g)].map(([, row]) => row.split('</td><td>'));
-  });
-  assert.deepEqual(matrices, [
-    checked.data.map(({ stratum, weight_a, weight_b }) => [stratum, String(weight_a), String(weight_b)]),
-    checked.data.map(({ stratum, rate_a, rate_b }) => [stratum, String(rate_a), String(rate_b)]),
-  ]);
-  assert.deepEqual(
-    review.filter((r) => r.display === 'table' && r.reason.includes('过密')).map((r) => r.comparison),
-    checked.visual.companions.map((c) => c.caption)
-  );
+  const { charts, html, review } = await render(checked);
+  assert.deepEqual(charts, []);
+  assert.equal(html.match(/<table>/g).length, 1);
+  assert.match(html, /总体差（百分点）/);
+  assert.match(html, /A 组内权重（%）/);
+  assert.match(html, /B 组标准化率（%）/);
+  for (const row of checked.data) assert.ok(html.includes('<td>' + row.stratum + '</td>'));
+  assert.ok(review.some((r) => r.display === 'table' && r.reason.includes('过密')));
   const selected = await render(checked, { select: { by: 'stratum', key: 'S1' } });
   assert.doesNotMatch(selected.html, /<aside>|S10/);
   const large = await render(await strata(24));

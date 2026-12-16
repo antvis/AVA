@@ -9,11 +9,11 @@
 ## 数据要求
 
 - `segment_performance(segment VARCHAR, volume DOUBLE, performance DOUBLE)` 每组一行，规模有限且非负，绩效口径和分母可比。
-- 两轴界限和好坏方向明确。中位数可以作探索分界；目标值需要自己的依据。
+- 明确两轴分界。中位数可以作探索分界，目标值需要自己的依据。
 
 ## 分析逻辑
 
-按双阈值给有效分组归类，等于阈值归高侧，无效项留状态。先验证高规模低绩效场景的适用性。
+按双阈值给有效分组归类，等于阈值归高侧，无效项留状态。高低仅表示数值位置。解释优劣前先确认指标方向，例如等待时间和成功率的改善方向相反。
 
 ## 限制
 
@@ -33,10 +33,10 @@ SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_performance) AND
        s.*, p.volume_cutoff, p.performance_cutoff,
        CASE WHEN ISFINITE(volume) IS NOT TRUE OR ISFINITE(performance) IS NOT TRUE
                   OR volume < 0 THEN 'invalid_input'
-            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'large_underperforming'
-            WHEN volume >= p.volume_cutoff THEN 'large_high_performing'
-            WHEN performance >= p.performance_cutoff THEN 'small_high_performing'
-            ELSE 'small_underperforming' END AS quadrant
+            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN '规模高、指标低'
+            WHEN volume >= p.volume_cutoff THEN '规模高、指标高'
+            WHEN performance >= p.performance_cutoff THEN '规模低、指标高'
+            ELSE '规模低、指标低' END AS quadrant
 FROM segment_performance s CROSS JOIN params p
 ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ```
@@ -54,7 +54,7 @@ ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ## 报告映射
 
 ```ava-view
-{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"表现","volume":"规模","segment":"对象","quadrant":"象限","performance_cutoff":"表现分界","volume_cutoff":"规模分界"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
+{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"指标值","volume":"规模","segment":"对象","quadrant":"象限","performance_cutoff":"指标分界","volume_cutoff":"规模分界"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
 ```
 
 ## 图表表达

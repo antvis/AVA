@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { vizInputSchema } from '../lib/contracts/visualize.js';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 async function render(data, overrides) {
   const visual = { type: 'line', source: 'timeline', x: 't', y: 'v', caption: '观测值', ...overrides };
-  const spec = { title: '覆盖范围', sourceNote: '测试数据', claims: {}, sections: [{ heading: '全期对照', visual }] };
+  const spec = {
+    title: '覆盖范围',
+    sourceNote: '测试数据',
+    claims: {},
+    sections: [{ heading: '全期对照', blocks: [{ visual }] }],
+  };
   const project = () => ({ data, labels: {}, visual: {} });
   const review = [],
     charts = [];

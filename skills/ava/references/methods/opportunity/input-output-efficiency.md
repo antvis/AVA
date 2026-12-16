@@ -13,7 +13,7 @@
 
 ## 分析逻辑
 
-正投入才算 ROAS。ROI 和利润基于各项纳入成本，保留成本是否完整和分母为零的状态。
+投入为正、有归因收入就能算 ROAS。其他成本缺失时保留 ROAS，利润和 ROI 留空。投入或收入缺失需先核实。
 
 ## 限制
 
@@ -34,18 +34,20 @@ WITH inputs AS (
   FROM inputs
 ), costs AS (
   SELECT segment, spend, attributed_revenue, other_cost, spend + other_cost AS total_cost,
-         (spend = raw_spend AND attributed_revenue = raw_revenue AND other_cost = raw_other
-          AND spend >= 0 AND other_cost >= 0) IS TRUE AS complete_costs
+         (spend = raw_spend AND attributed_revenue = raw_revenue AND spend >= 0
+          AND (raw_other IS NULL OR (other_cost = raw_other AND other_cost >= 0))
+          AND count(*) OVER () = count(DISTINCT segment) OVER ()) IS TRUE AS ok_costs,
+         ok_costs AND other_cost IS NOT NULL AS complete_costs
   FROM segment_costs
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_costs) AND complete_costs) IS TRUE AS ok_costs,
-       *, CASE WHEN complete_costs AND spend > 0
+SELECT *, CASE WHEN ok_costs AND spend > 0
                THEN REPLACE(attributed_revenue::VARCHAR, '.', '')::HUGEINT / REPLACE(spend::VARCHAR, '.', '')::HUGEINT END AS roas,
        CASE WHEN complete_costs THEN attributed_revenue - total_cost END AS included_cost_profit,
        CASE WHEN complete_costs AND total_cost > 0
             THEN REPLACE((attributed_revenue - total_cost)::VARCHAR, '.', '')::HUGEINT
                  / REPLACE(total_cost::VARCHAR, '.', '')::HUGEINT END AS included_cost_roi,
-       CASE WHEN NOT COALESCE(complete_costs, FALSE) THEN 'incomplete_or_invalid_costs'
+       CASE WHEN NOT ok_costs THEN 'invalid_costs'
+            WHEN NOT complete_costs THEN 'missing_other_cost'
             WHEN total_cost = 0 THEN 'zero_cost_denominator' ELSE 'defined_under_supplied_cost_scope' END AS status
 FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 ```
@@ -62,7 +64,7 @@ FROM costs ORDER BY included_cost_profit DESC NULLS LAST, segment NULLS LAST;
 
 ## 报告映射
 
-默认图比较营收回报倍数，若有分组亏损，在图前列出其利润。底表用同一货币单位列收入、投放额、其他成本和利润。交付时注明币种及成本范围。
+并列比较营收回报倍数和纳入成本后的利润。若 included_cost_profit 小于零，在正文中指出对应分组和亏损额。底表用同一货币单位列收入、投放额、其他成本和利润。交付时注明币种及成本范围。
 
 ```ava-view
 {"type":"bar","x":"segment","y":"roas","labels":{"segment":"分组","roas":"广告支出回报倍数","included_cost_roi":"纳入成本的投资回报率（%）","included_cost_profit":"纳入成本后的利润","spend":"投放额","attributed_revenue":"归因收入","other_cost":"其他成本"},"scale100":["included_cost_roi"],"evidenceColumns":["included_cost_profit","included_cost_roi","spend","attributed_revenue","other_cost"],"caption":"每单位投入带来的收入","companions":[{"caption":"计入相关成本后的利润","type":"column","x":"segment","y":"included_cost_profit"}]}

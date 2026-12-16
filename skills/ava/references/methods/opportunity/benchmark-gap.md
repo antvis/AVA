@@ -9,7 +9,7 @@
 ## 数据要求
 
 - `segment_targets(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE)` 同期、互斥、资格与成功定义明确。
-- 分母正、成功数在 0 至分母内、目标在 0–1 内。目标来自确认的业务目标或可比参照。保留无效状态和超目标组。
+- 分母正、成功数在 0 至分母内、目标在 0–1 内。目标来自确认的业务目标或可比参照。缺目标时保留现状率，目标差距和新增量留空。
 
 ## 分析逻辑
 
@@ -39,10 +39,12 @@ WITH segment_targets AS (
   SELECT *, CASE WHEN valid_input THEN target_rate - observed_rate END AS rate_gap
   FROM checked
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_targets) AND valid_input) IS TRUE AS ok_target,
+SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_targets) AND observed_rate IS NOT NULL
+        AND (target_rate IS NULL OR valid_input)) IS TRUE AS ok_target,
        *, CASE WHEN valid_input THEN GREATEST(rate_gap, 0) * eligible END AS scenario_additional_successes,
        CASE WHEN valid_input THEN 100.0 * rate_gap END AS gap_percentage_points,
-       CASE WHEN NOT valid_input THEN 'invalid_or_missing_input'
+       CASE WHEN target_rate IS NULL THEN 'missing_target'
+            WHEN NOT valid_input THEN 'invalid_input'
             WHEN rate_gap <= 0 THEN 'at_or_above_target'
             ELSE 'below_target_scenario' END AS opportunity_status
 FROM gaps

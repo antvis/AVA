@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
-import { statistics } from '../skills/ava/scripts/statistics.mjs';
+import { analyze as statistics } from '../skills/ava/references/methods/statistics/binary-rates.mjs';
 import { methodSQL } from '../skills/ava/scripts/method.mjs';
 
 const root = fileURLToPath(new URL('../skills/ava', import.meta.url));
@@ -22,7 +20,7 @@ const pair = (segment, successes, eligible, reference_successes, reference_eligi
   reference_eligible,
   ok_members: true,
 });
-const run = (...data) => statistics('independent', { data }, data.length).data;
+const run = (...data) => statistics({ data }, { mode: 'independent', familySize: data.length }).data;
 
 test('Wilson score limits invert the binomial score, including 0 and n successes', () => {
   const data = [
@@ -32,7 +30,7 @@ test('Wilson score limits invert the binomial score, including 0 and n successes
     pair('empty', 0, 0),
     { ...pair('small', 1, 1), sufficient_screening_support: false },
   ];
-  const out = statistics('rate', { data });
+  const out = statistics({ data }, { mode: 'rate' });
   const [sample, none, all, empty, small] = out.data;
   close(sample.lowPct, 55.64541227024271);
   close(sample.highPct, 64.20210092052623);
@@ -54,7 +52,7 @@ test('Wilson score limits invert the binomial score, including 0 and n successes
 
 test('Newcombe difference, Fisher test and business threshold answer different questions', () => {
   const query = { data: [pair('target', 300, 500, 250, 500)] };
-  const contrast = (min) => statistics('independent', query, 1, min).data[0];
+  const contrast = (min) => statistics(query, { mode: 'independent', familySize: 1, minimumPP: min }).data[0];
   const r = contrast(5);
   assert.deepEqual([r.ratePct, r.referenceRatePct, r.differencePP], [60, 50, 10]);
   close(r.lowPP, 3.833697586881313);
@@ -126,7 +124,10 @@ test('Holm keeps planned comparisons, ties, non-estimable members and the origin
 test('statistics refuse biased handoffs, duplicate contrasts, invalid counts and unsafe sizes', () => {
   const row = pair('one', 3, 10, 4, 10);
   for (const problem of [{ truncated: true }, { truncatedBy: 'rows' }, { rowCount: 2 }]) {
-    assert.throws(() => statistics('independent', { data: [row], ...problem }, 1), /Truncated|Incomplete/);
+    assert.throws(
+      () => statistics({ data: [row], ...problem }, { mode: 'independent', familySize: 1 }),
+      /Truncated|Incomplete/
+    );
   }
   for (const change of [
     { ok_members: false },
@@ -140,11 +141,16 @@ test('statistics refuse biased handoffs, duplicate contrasts, invalid counts and
   ]) {
     assert.throws(() => run({ ...row, ...change }));
   }
-  assert.throws(() => run({ segment: 'A', eligible: 10, successes: 3 }), /ok_/);
+  const { ok_members, ...plain } = row;
+  assert.deepEqual(run(plain), run(row));
+  assert.throws(() => run({ ...plain, ok_check: null }), /ok_check/);
   assert.throws(() => run(row, row), /duplicate/);
-  assert.throws(() => statistics('independent', { data: [row] }, 2), /planned/);
-  assert.throws(() => statistics('independent', { data: [row] }, 1, -110), /threshold/);
-  assert.throws(() => statistics('paired', { data: [row] }, 1), /statistics/);
+  assert.throws(() => statistics({ data: [row] }, { mode: 'independent', familySize: 2 }), /planned/);
+  assert.throws(
+    () => statistics({ data: [row] }, { mode: 'independent', familySize: 1, minimumPP: -110 }),
+    /threshold/
+  );
+  assert.throws(() => statistics({ data: [row] }, { mode: 'paired', familySize: 1 }), /statistics/);
 });
 
 async function execute(t, sql) {
@@ -170,43 +176,34 @@ test('segment-lift actual SQL with insufficient support remains descriptive, no 
     minimum_support: 10,
   });
   const data = await execute(t, sql);
-  const result = statistics('lift', { data }, 3, 5);
+  const result = statistics({ data }, { mode: 'lift', familySize: 3, minimumPP: 5 });
   const r = result.data.find((x) => x.segment === 'A');
   assert.deepEqual([r.successes, r.eligible, r.referenceSuccesses, r.referenceEligible], [1, 1, 10, 100]);
   assert.deepEqual([r.differencePP, r.status, r.intervalVsMinimum, r.holmP], [90, 'insufficient_support', null, null]);
-  assert.throws(() => statistics('lift', { data: data.slice(0, 2) }, 2), /population/);
+  assert.throws(() => statistics({ data: data.slice(0, 2) }, { mode: 'lift', familySize: 2 }), /population/);
   const corrupted = structuredClone(data);
   corrupted[0].population_successes++;
-  assert.throws(() => statistics('lift', { data: corrupted }, 3), /population/);
+  assert.throws(() => statistics({ data: corrupted }, { mode: 'lift', familySize: 3 }), /population/);
 });
 
-test('published example produces checked raw counts and reproducible CLI output with source query ID', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'ava-statistics-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const doc = await readFile(join(root, 'references/statistics.md'), 'utf8');
+test('published example checks the full comparison family', async (t) => {
+  const doc = await readFile(join(root, 'references/methods/statistics/binary-rates.md'), 'utf8');
   const sql = doc.split('```sql\n')[1].split('\n```')[0];
   const data = await execute(t, sql);
-  const path = join(dir, 'rates.json');
-  await writeFile(path, JSON.stringify({ queryId: 'example', data }));
-  const cmd = (...args) =>
-    JSON.parse(
-      execFileSync(process.execPath, [join(root, 'scripts/statistics.mjs'), 'independent', path, ...args], {
-        encoding: 'utf8',
-        stdio: 'pipe',
-      })
-    );
-  const result = cmd('2', '5');
-  assert.equal(result.sourceQueryId, 'example');
+  const query = { data };
+  const result = statistics(query, { mode: 'independent', familySize: 2, minimumPP: 5 });
   assert.equal(result.data[0].intervalVsMinimum, 'overlaps');
   assert.equal(result.data[1].status, 'insufficient_support');
   close(result.data[0].holmP, 0.0036540152941316054);
-  assert.throws(() => cmd('2', ''));
-  assert.throws(() => cmd('1', '5'));
+  assert.throws(() => statistics(query, { mode: 'independent', familySize: 2, minimumPP: '' }), /threshold/);
+  assert.throws(() => statistics(query, { mode: 'independent', familySize: 1, minimumPP: 5 }), /planned/);
+  assert.throws(() => statistics(query, { mode: 'rate', familySize: 2 }), /familySize/);
 });
 
 test('bounds use fixed assignment counts, handle equality and never assume missing at random', () => {
   const row = { ...pair('x', 40, 100, 36, 100), pending: 10, reference_pending: 6 };
-  const at = (minimum, extra = {}) => statistics('bounds', { data: [{ ...row, ...extra }] }, 1, minimum).data[0];
+  const at = (minimum, extra = {}) =>
+    statistics({ data: [{ ...row, ...extra }] }, { mode: 'bounds', familySize: 1, minimumPP: minimum }).data[0];
   const r = at(8);
   assert.deepEqual([r.lowerPP, r.upperPP, r.requiredIfNone, r.requiredIfAll, r.status], [-2, 14, 4, 10, 'unresolved']);
   assert.equal(at(-2).status, 'guaranteed');

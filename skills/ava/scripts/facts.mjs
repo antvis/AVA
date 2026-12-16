@@ -1,7 +1,7 @@
 // Evidence statements are generated from measured columns, never inferred from prose.
 import { ok as check } from 'node:assert/strict';
 
-import { displayNumber, sum } from './analyze.mjs';
+import { displayNumber, rows, sum } from './result.mjs';
 
 const label = (s) => typeof s === 'string' && s.trim() && !s.startsWith('ok_');
 function read(row, field) {
@@ -14,11 +14,8 @@ function value(row, field) {
   return n;
 }
 function members(data, by) {
-  check(Array.isArray(data) && data.length, 'Empty population.');
   const index = new Map();
-  for (const row of data) {
-    const checks = Object.keys(row).filter((k) => k.startsWith('ok_'));
-    check(checks.length && checks.every((k) => row[k] === true), 'Require passing ok_* checks on every row.');
+  for (const row of rows({ data })) {
     const key = read(row, by);
     check(
       (typeof key === 'string' && key.trim() === key && key) || Number.isSafeInteger(key),
@@ -46,14 +43,11 @@ export function auditScope(data, reference, { by, totals = [] }) {
 }
 
 // Method results can repeat a window total. Never silently select the first group.
-export function sharedValue(rows, field) {
-  check(rows.length, 'Missing total.');
-  const first = value(rows[0], field);
-  for (const row of rows) {
-    const tests = Object.keys(row).filter((k) => k.startsWith('ok_'));
-    check(tests.length && tests.every((k) => row[k] === true), 'Require passing ok_* checks on every row.');
+export function sharedValue(data, field) {
+  rows({ data });
+  const first = value(data[0], field);
+  for (const row of data)
     check(value(row, field) === first, 'Select one entity or compute an explicit total for ' + field);
-  }
   return first;
 }
 
@@ -282,11 +276,11 @@ function describeFact(data, fact, definitions, labels, changes, choose, highligh
       data.every((r) => typeof r.sufficient_screening_support === 'boolean'),
       'Missing screening support.'
     );
-  const screened = gated && fact.population !== 'observed';
+  const screened = fact.population === 'eligible';
   const order = [...items]
     .filter(([, row]) => !screened || row.sufficient_screening_support)
     .map(([id, row]) => ({ id, row, x: value(row, field) }));
-  check(order.length >= 2, 'Need at least two comparable members with sufficient support.');
+  check(order.length >= 2, 'Need at least two comparable members after applying any support criteria.');
   const excluded = items.size - order.length;
   const range = excluded
     ? '在 ' + order.length + ' 个达标对象中（样本不足排除 ' + excluded + ' 个），'
@@ -342,8 +336,4 @@ export function resolveFact(data, fact, definitions = {}, labels = {}, changes) 
     emphasis,
     rowIndex: subjects.length === 1 ? data.indexOf(subjects[0]) : null,
   };
-}
-
-export function factText(...args) {
-  return resolveFact(...args).text;
 }

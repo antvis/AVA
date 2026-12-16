@@ -42,8 +42,8 @@ WITH stratum_rates AS (
          n_b / NULLIF(d_b, 0) - n_a / NULLIF(d_a, 0) AS stratum_difference
   FROM grouped
 ), summary AS (
-  SELECT *, SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0)
-              - SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_difference,
+  SELECT *, SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_rate_a,
+         SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0) AS overall_rate_b,
          d_a / NULLIF(SUM(d_a) OVER (), 0) AS weight_a,
          d_b / NULLIF(SUM(d_b) OVER (), 0) AS weight_b,
          (d_a + d_b) / NULLIF(SUM(d_a + d_b) OVER (), 0) AS pooled_weight,
@@ -56,7 +56,7 @@ SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
                      (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates)
          AND unsupported_strata = 0 AND p.exposure_a <> p.exposure_b
          AND abs(sum(pooled_weight) OVER () - 1) <= 1e-10) IS TRUE AS ok_support,
-       s.*, p.exposure_a, p.exposure_b,
+       s.*, p.exposure_a, p.exposure_b, overall_rate_b - overall_rate_a AS overall_difference,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
@@ -78,10 +78,10 @@ FROM summary s CROSS JOIN params p ORDER BY stratum NULLS LAST;
 
 ## 报告映射
 
-默认条形图将总体差和各层差放在同一坐标轴上。解释实测差距时就近给出关键层的成功数和分母。标准化结果与采用的共同权重一起说明。自选单层时另交代总体，避免把层内差异当作总体差异。
+每层并列展示层内差和总体差。总体差来自所有层的合计，每行重复同一参照值，不能相加。正文写明 exposure_b 减 exposure_a 的实际组名，列出两组总体率、关键层的成功数和分母。对照标准化率时说明共同权重来自两组合并后的样本。
 
 ```ava-view
-{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"组间差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）","d_a":"A 组分母","d_b":"B 组分母","n_a":"A 组成功数","n_b":"B 组成功数"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]],"evidenceColumns":["rate_a","rate_b","d_a","d_b","weight_a","weight_b"],"companions":[{"caption":"各层在两组中的权重（%）","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"A 组","weight_b":"B 组"},"series":["weight_a","weight_b"]},{"caption":"同一层内的比率（%）","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"A 组","rate_b":"B 组"},"series":["rate_a","rate_b"]}]}
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"层内差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）","d_a":"A 组分母","d_b":"B 组分母","n_a":"A 组成功数","n_b":"B 组成功数","exposure_a":"A 组","exposure_b":"B 组","overall_rate_a":"A 组总体率（%）","overall_rate_b":"B 组总体率（%）"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"],["overall_rate_a","overall_rate_b"]],"evidenceColumns":["exposure_a","exposure_b","n_a","d_a","n_b","d_b","rate_a","rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b","standardized_rate_a","standardized_rate_b"],"companions":[{"caption":"各层在两组中的权重（%）","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"A 组","weight_b":"B 组"},"series":["weight_a","weight_b"]},{"caption":"同一层内的比率（%）","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"A 组","rate_b":"B 组"},"series":["rate_a","rate_b"]}],"series":["stratum_difference","overall_difference"],"legend":{"stratum_difference":"层内差","overall_difference":"总体差"}}
 ```
 
 ## 图表表达

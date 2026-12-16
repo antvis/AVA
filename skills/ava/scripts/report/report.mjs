@@ -4,18 +4,20 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual as equal, parseArgs } from 'node:util';
 
-import { displayNumber, sum, requireValue as check } from './analyze.mjs';
-import { measureLabel, sharedValue, supportNotice } from './facts.mjs';
-import { chartContext } from './method.mjs';
+import { displayNumber, rows as checkRows, sum, requireValue as check } from '../result.mjs';
+import { measureLabel, sharedValue, supportNotice } from '../facts.mjs';
+import { resolveEvidence, runAVA, writeNew } from '../evidence.mjs';
 import { summaryChart } from './summary-views.mjs';
-import { intervalChart, intervalCSS } from './interval.mjs';
 import { composition } from './composition.mjs';
-import { resolveEvidence, runAVA, verifyHTML, writeNew } from './evidence.mjs';
+import { verifyHTML } from './preflight.mjs';
 
 const escape = (value) =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const label = (v) => typeof v === 'string' && v.trim();
+const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const readSpec = async (path) => JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
 // ColorBrewer Set2. Allocate once per report, then follow each chart's series order.
 const colors = ['#66C2A5', '#FC8D62', '#8DA0CB', '#E78AC3', '#A6D854', '#FFD92F', '#E5C494', '#B3B3B3'];
 function swatches(names, palette) {
@@ -42,40 +44,25 @@ function numeric(value, decimals = 2) {
 
 function table(headings, records, decimals = 2, highlight, vertical = false) {
   check(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid precision.');
-  const format = (value) =>
-    value === null
-      ? '—'
-      : typeof value === 'boolean'
-      ? value
-        ? '是'
-        : '否'
-      : typeof value === 'number'
-      ? numeric(value, decimals)
-      : escape(value);
+  const format = (value) => {
+    if (value === null) return '—';
+    if (typeof value === 'boolean') return value ? '是' : '否';
+    return typeof value === 'number' ? numeric(value, decimals) : escape(value);
+  };
   if (vertical) {
     records = headings.map((label, i) => [label, records[0][i]]);
     headings = ['项目', '结果'];
   }
-  return (
-    (vertical ? '<div class="fields">' : '<div class="scroll" tabindex="0">') +
-    '<table><thead><tr>' +
-    headings.map((h) => '<th scope="col">' + escape(h) + '</th>').join('') +
-    '</tr></thead><tbody>' +
-    records
-      .map(
-        (r, i) =>
-          '<tr>' +
-          r
-            .map((v, j) => {
-              const text = format(v);
-              return '<td>' + (highlight?.(i, j) ? '<mark>' + text + '</mark>' : text) + '</td>';
-            })
-            .join('') +
-          '</tr>'
-      )
-      .join('') +
-    '</tbody></table></div>'
-  );
+  const wrapper = vertical ? '<div class="fields">' : '<div class="scroll" tabindex="0">';
+  const header = headings.map((h) => `<th scope="col">${escape(h)}</th>`).join('');
+  const body = records.map((row, i) => {
+    const cells = row.map((value, j) => {
+      const text = format(value);
+      return highlight?.(i, j) ? `<td><mark>${text}</mark></td>` : `<td>${text}</td>`;
+    });
+    return `<tr>${cells.join('')}</tr>`;
+  });
+  return `${wrapper}<table><thead><tr>${header}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
 }
 
 function matrix(data, { xTitle, unit, decimals }, marked) {
@@ -151,6 +138,77 @@ function waterfall(spec, rows, name) {
   return { data: items, final };
 }
 
+function interval(spec, rows, name, after) {
+  const { x, y, low, high, adjusted, unit, decimals } = spec;
+  const allowed = 'type source queryId view caption x y low high adjusted unit decimals'.split(' ');
+  check(
+    Object.keys(spec).every((k) => allowed.includes(k)),
+    'Invalid interval option.'
+  );
+  const measures = [y, low, high, ...(adjusted === undefined ? [] : [adjusted])];
+  const fields = [x, ...measures];
+  check(new Set(fields).size === fields.length, 'Bind distinct interval fields.');
+  const labels = measures.map((k) => measureLabel(name(k)));
+  if (unit !== undefined) name(y, unit);
+  const common = unit ?? labels[0].unit;
+  check(
+    labels.every((l) => (l.unit ?? unit) === common),
+    'Interval endpoints and estimates must use the same unit.'
+  );
+
+  // GPT-Vis annotations do not extend the axes. Include every coordinate in the
+  // hidden bars, including adjusted estimates outside the observed intervals.
+  const dense = rows.length > 12;
+  const categories = new Set();
+  const records = [];
+  const points = rows.map((row) => {
+    const key = cell(row, x);
+    check(label(key) || Number.isSafeInteger(key), 'Missing or unsafe interval label.');
+    const category = String(key).trim();
+    check(!categories.has(category), 'Duplicate interval label.');
+    categories.add(category);
+    const values = measures.map((k) => cell(row, k));
+    const [estimate, a, b] = values;
+    check(values.every(Number.isFinite) && a <= estimate && estimate <= b, 'Invalid estimate or interval endpoints.');
+    if (after) {
+      // Keep distinct bounds readable even if the requested precision collapses them.
+      const shown = values.map((v) => numeric(v, decimals));
+      records.push([category, ...(new Set(shown).size === new Set(values).size ? shown : values.map(String))]);
+    }
+    return values.map((value) => ({ category, value }));
+  });
+  // Automatic comparisons already sit above the full statistics table.
+  const titles = labels.map((l) => (common ? l.name + '（' + common + '）' : l.name));
+  if (after) after.push(table([name(x), ...titles], records, decimals));
+  const annotations = [
+    { type: 'path', data: { value: 0 }, style: { stroke: '#64748b', lineWidth: 1, lineDash: [3, 3] } },
+    ...points.map(([, a, b]) => ({
+      type: 'path',
+      data: [a, b],
+      style: { stroke: '#549f98', lineWidth: dense ? 1.6 : 3, lineDash: [] },
+    })),
+  ];
+  const mark = (i, style) => annotations.push({ type: 'point', data: points.map((p) => p[i]), pulse: false, style });
+  mark(0, { fill: '#076d68', stroke: '#076d68', size: dense ? 2 : 4, lineWidth: 1 });
+  if (adjusted) mark(3, { fill: 'transparent', stroke: '#ac4b09', size: dense ? 3 : 7, lineWidth: 2 });
+  const config = {
+    type: dense ? 'column' : 'bar',
+    data: points.flat(),
+    theme: 'light',
+    label: false,
+    axisXTitle: name(x),
+    axisYTitle: titles[0],
+    style: { mark: { interval: { fillOpacity: 0, pointerEvents: 'none' } } },
+    annotations,
+  };
+  const legend =
+    '<span style="color:#076d68">●</span> ' +
+    escape(labels[0].name) +
+    '　<span style="color:#549f98">━</span> 区间' +
+    (adjusted ? '　<span style="color:#ac4b09">○</span> ' + escape(labels[3].name) : '');
+  return { config, legend };
+}
+
 async function plot(config, description, fallback, charts, validate) {
   const { type, data } = config;
   const checked = await validate({ chartType: type, config });
@@ -161,18 +219,9 @@ async function plot(config, description, fallback, charts, validate) {
   const id = 'chart-' + charts.length;
   charts.push({ ...checked.config, type });
   return (
-    '<div class="plot" role="img" aria-label="' +
-    escape(description) +
-    '" id="' +
-    id +
-    '" hidden aria-describedby="' +
-    id +
-    '-values"></div>' +
-    '<div class="fallback" id="' +
-    id +
-    '-values">' +
-    fallback +
-    '</div>'
+    `<div class="plot" role="img" aria-label="${escape(description)}" id="${id}"` +
+    ` hidden aria-describedby="${id}-values"></div>` +
+    `<div class="fallback" id="${id}-values">${fallback}</div>`
   );
 }
 
@@ -219,6 +268,24 @@ function calendarRows(rows, x, calendar) {
   return { ordered, gap: '按' + basis + '统计，' + gap };
 }
 
+function stackCount(data, seriesCount, stack, unit) {
+  const totals = new Map();
+  for (const item of data) {
+    const key = item.category ?? item.time;
+    check(item.value !== null && (stack !== 'percent' || item.value >= 0), 'Invalid stack value.');
+    totals.set(key, (totals.get(key) ?? 0) + item.value);
+  }
+  check(totals.size * seriesCount === data.length, 'Incomplete stack. Check missing group values.');
+  if (stack === 'percent') {
+    check(unit === '%' || unitOf(unit) === '%', 'Label the stacked measure as a percentage.');
+    check(
+      [...totals.values()].every((v) => Math.abs(v - 100) <= 1e-8),
+      'Percentage stacks must sum to 100 per category.'
+    );
+  }
+  return totals.size;
+}
+
 async function visual(request, projection, charts, palette, validate, review, after) {
   let { data: rows, labels, visual: defaults } = projection;
   const spec = request.type && defaults.type !== request.type ? { ...request } : { ...defaults, ...request };
@@ -231,10 +298,7 @@ async function visual(request, projection, charts, palette, validate, review, af
       );
     }
   }
-  check(
-    Array.isArray(rows) && rows.length && rows.every((r) => Object.keys(r).some((k) => k.startsWith('ok_'))),
-    'A visual requires checked rows with ok_*.'
-  );
+  checkRows({ data: rows });
   const fields = Object.keys(rows[0]).filter((k) => !k.startsWith('ok_'));
   const name = (k, title) => {
     cell(projection.data[0], k);
@@ -276,6 +340,10 @@ async function visual(request, projection, charts, palette, validate, review, af
   // an intentionally selected stratum with an aggregate over other rows.
   let evidenceColumns = [],
     notice = '';
+  const note = (reason) => {
+    review.push({ source: spec.source, reason });
+    return '<p>' + escape(reason) + '</p>';
+  };
   if (defaults.evidenceColumns) {
     const complete =
       (!spec.select || type === 'waterfall') &&
@@ -283,16 +351,6 @@ async function visual(request, projection, charts, palette, validate, review, af
       JSON.stringify(spec.series) === JSON.stringify(defaults.series);
     if (complete) {
       evidenceColumns = defaults.evidenceColumns;
-      const context = chartContext({ method: projection.method, data: rows }, decimals);
-      rows = context.data;
-      if (context.after) {
-        after.push('<p>' + escape(context.after) + '</p>');
-        review.push({ source: spec.source, reason: context.after });
-      }
-      if (context.note) {
-        notice = '<p>' + escape(context.note) + '</p>';
-        review.push({ source: spec.source, reason: context.note });
-      }
     } else {
       const omitted = defaults.evidenceColumns.map((k) => name(k));
       review.push({ source: spec.source, reason: '自选视图，请另行核对' + omitted.join('、') + '。' });
@@ -300,23 +358,23 @@ async function visual(request, projection, charts, palette, validate, review, af
   }
   if (projection.notice) notice += '<p>' + escape(projection.notice) + '</p>';
   const warning = after && supportNotice(rows, spec.select?.by ?? defaults.x);
-  if (warning) {
-    notice += '<p>' + escape(warning) + '</p>';
-    review.push({ source: spec.source, reason: warning });
-  }
-  const supportingTable = (keys) =>
-    table(
-      keys.map((k) => name(k)),
-      rows.map((r) => keys.map((k) => cell(r, k))),
-      decimals
-    );
+  if (warning) notice += note(warning);
+  const render = async (config, description, fallback) =>
+    notice + (await plot(config, description, fallback, charts, validate));
+  const fieldTable = (keys, { headers = keys.map((k) => name(k)), data = rows, highlight, vertical } = {}) => {
+    const records = data.map((r) => keys.map((k) => cell(r, k)));
+    return table(headers, records, decimals, highlight, vertical);
+  };
+  const showTable = (reason, output) => {
+    review.push({ source: spec.source, type, display: 'table', reason });
+    return notice + output;
+  };
   if (request.layout !== undefined)
     check(type === 'table' && ['fields', 'rows'].includes(request.layout), 'Choose fields or rows for a table layout.');
   if (spec.fallbackColumns && rows.some((r) => cell(r, x ?? spec.start) === null || cell(r, y ?? spec.end) === null)) {
     check(!spec.mark, 'Cannot anchor a mark on an incomplete projection.');
     const reason = type === 'waterfall' ? '存在未配对项，只能解释可配对部分' : '坐标缺失，核实各区间样本量';
-    review.push({ source: spec.source, type, display: 'table', reason });
-    return notice + supportingTable(spec.fallbackColumns);
+    return showTable(reason, fieldTable(spec.fallbackColumns));
   }
   if (spec.mark !== undefined)
     check(['line', 'area', 'bar', 'column', 'scatter'].includes(type), 'This chart cannot anchor a mark.');
@@ -326,11 +384,13 @@ async function visual(request, projection, charts, palette, validate, review, af
       'Use stack: amount or percent with a grouping field.'
     );
   if (type === 'interval') {
-    return notice + intervalChart(spec, rows, { name, cell, escape, numeric });
+    const { config, legend } = interval(spec, rows, name, after);
+    notice += '<p class="measure">' + legend + '</p>';
+    return render(config, config.axisXTitle + ' · ' + config.axisYTitle + '区间图', '估计值和区间上下界见下表。');
   }
   if (type === 'table' || (type === 'waterfall' && columns && rows.length > 1)) {
     if (type === 'waterfall' && evidenceColumns.length && request.columns === undefined)
-      return notice + supportingTable([...new Set([...columns, ...evidenceColumns])]);
+      return notice + fieldTable([...new Set([...columns, ...evidenceColumns])]);
     const keys = Array.isArray(columns) ? columns : Object.keys(columns ?? {});
     const headers = keys.map((k) => name(k, Array.isArray(columns) ? undefined : columns[k]));
     check(keys.length && new Set(headers).size === keys.length, 'Supply distinct table columns.');
@@ -338,16 +398,7 @@ async function visual(request, projection, charts, palette, validate, review, af
       request.layout === 'fields' ||
       (request.layout === undefined && !request.columns && defaults.layout === 'fields' && rows.length === 1);
     check(!vertical || rows.length === 1, 'The fields layout requires exactly one row.');
-    return (
-      notice +
-      table(
-        headers,
-        rows.map((r) => keys.map((k) => cell(r, k))),
-        decimals,
-        undefined,
-        vertical
-      )
-    );
+    return notice + fieldTable(keys, { headers, vertical });
   }
   if (type === 'waterfall') {
     if (!defaults.unit) {
@@ -382,17 +433,9 @@ async function visual(request, projection, charts, palette, validate, review, af
         ['项目', unit],
         data.map((d) => [d.category, d.isTotal ? final : d.value]),
         decimals
-      ) + (evidenceColumns.length ? supportingTable(evidenceColumns) : '');
-    return (
-      notice +
-      (await plot(
-        { type, data: axisData, theme: 'light', axisYTitle: unit, style: { palette: colors } },
-        unit,
-        fallback,
-        charts,
-        validate
-      ))
-    );
+      ) + (evidenceColumns.length ? fieldTable(evidenceColumns) : '');
+    const config = { type, data: axisData, theme: 'light', axisYTitle: unit, style: { palette: colors } };
+    return render(config, unit, fallback);
   }
   if (type === 'pie' || type === 'treemap') {
     const parts = composition(spec, rows, cell);
@@ -412,25 +455,8 @@ async function visual(request, projection, charts, palette, validate, review, af
         parts.data.map((d) => d.category ?? d.name),
         palette.groups
       );
-    if (!shades) {
-      review.push({
-        source: spec.source,
-        type,
-        display: 'table',
-        reason: tiny ? '过小的扇区会被标为零' : '不足以保持跨图同色',
-      });
-      return notice + fallback;
-    }
-    return (
-      notice +
-      (await plot(
-        { type, ...parts, theme: 'light', style: { palette: shades } },
-        xTitle + ' / ' + unit,
-        fallback,
-        charts,
-        validate
-      ))
-    );
+    if (!shades) return showTable(tiny ? '过小的扇区会被标为零' : '不足以保持跨图同色', fallback);
+    return render({ type, ...parts, theme: 'light', style: { palette: shades } }, xTitle + ' / ' + unit, fallback);
   }
   const wideRows = spec.series && (evidenceColumns.length || type !== 'line') ? rows : undefined;
   let seriesNames;
@@ -490,16 +516,7 @@ async function visual(request, projection, charts, palette, validate, review, af
       data.map((d, i) => [d.category, d.value, ...evidenceColumns.map((k) => cell(rows[i], k))]),
       decimals
     );
-    return (
-      notice +
-      (await plot(
-        { type, data, theme: 'light', style: { palette: colors } },
-        xTitle + ' / ' + unit,
-        fallback,
-        charts,
-        validate
-      ))
-    );
+    return render({ type, data, theme: 'light', style: { palette: colors } }, xTitle + ' / ' + unit, fallback);
   }
   check(
     ['line', 'area', 'bar', 'column', 'scatter'].includes(type),
@@ -577,38 +594,19 @@ async function visual(request, projection, charts, palette, validate, review, af
   const thresholdText = reference ? '<p>' + escape(reference.label) + '</p>' : '';
   const fallback =
     thresholdText +
-    table(
+    fieldTable(keys, {
       headers,
-      (wideRows ?? rows).map((r) => keys.map((k) => cell(r, k))),
-      decimals,
-      (i, j) =>
+      data: wideRows ?? rows,
+      highlight: (i, j) =>
         wideRows
           ? seriesNames.has(keys[j]) && marked.has(data[i * spec.series.length + spec.series.indexOf(keys[j])])
-          : marked.has(data[i]) && keys[j] === y
-    );
+          : marked.has(data[i]) && keys[j] === y,
+    });
   const bars = type === 'bar' || type === 'column';
-  let barCount = data.length;
-  if (spec.stack) {
-    const totals = new Map();
-    for (const item of data) {
-      const key = item.category ?? item.time;
-      check(item.value !== null && (spec.stack !== 'percent' || item.value >= 0), 'Invalid stack value.');
-      totals.set(key, (totals.get(key) ?? 0) + item.value);
-    }
-    check(totals.size * series.size === data.length, 'Incomplete stack. Check missing group values.');
-    barCount = totals.size;
-    if (spec.stack === 'percent') {
-      check(unit === '%' || unitOf(unit) === '%', 'Label the stacked measure as a percentage.');
-      check(
-        [...totals.values()].every((v) => Math.abs(v - 100) <= 1e-8),
-        'Percentage stacks must sum to 100 per category.'
-      );
-    }
-  }
+  const barCount = spec.stack ? stackCount(data, series.size, spec.stack, unit) : data.length;
   const asTable = (reason, output = fallback) => {
-    review.push({ source: spec.source, type, display: 'table', reason });
-    if (spec.calendar) notice += '<p>' + escape(reason) + '。下表保留已有观测。</p>';
-    return notice + output;
+    const gap = spec.calendar ? '<p>' + escape(reason) + '。下表保留已有观测。</p>' : '';
+    return showTable(reason, gap + output);
   };
   if (calendarGap) return asTable(calendarGap);
   if (missing && spec.calendar) {
@@ -678,7 +676,7 @@ async function visual(request, projection, charts, palette, validate, review, af
     });
   }
   if (reference) config.annotations = [reference, ...(config.annotations ?? [])];
-  return notice + (await plot(config, xTitle + ' / ' + unit, fallback, charts, validate));
+  return render(config, xTitle + ' / ' + unit, fallback);
 }
 
 // Enrich only a complete default projection. An explicit chart, selection or
@@ -707,7 +705,7 @@ async function visualSet(request, projected, charts, palette, validate, review, 
     for (const note of notes) review.push({ ...note, comparison: caption });
     // A plotted main view hides its fallback on success. Keep comparison matrices
     // visible in that case, but do not repeat a table that is already on the page.
-    if (charts.length > count || projection.visual.type === 'interval' || defaults.type !== 'table')
+    if (charts.length > count || defaults.type !== 'table')
       panels.push('<aside><p class="measure">' + escape(caption) + '</p>' + output + '</aside>');
   }
   if (!panels.length) return main;
@@ -739,7 +737,6 @@ section p{max-width:82ch}figure{margin-top:18px}figcaption{margin:0 0 12px}
 .plot[data-chart=pie]{width:100%;height:auto;aspect-ratio:1.5;max-height:410px}
 @media(min-width:850px){.comparison.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .plot{height:clamp(285px,46vw,410px);margin-bottom:8px}.scroll{overflow:auto;max-height:32rem;margin:10px 0}
-${intervalCSS}
 table{font-size:14px;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 14px;white-space:nowrap;text-align:right;border-bottom:1px solid #e9eef4}th{white-space:normal;line-height:1.45;min-width:6em;color:#456079;background:#f2f6fa;position:sticky;top:0}td:first-child,th:first-child{text-align:left;font-weight:600}
 mark{color:inherit;background:#d5f3e8;font-weight:650;padding:2px 5px;border-radius:4px}tbody tr:hover{background:#edf8f7}footer{padding:22px 0;overflow-wrap:anywhere}
 @media(max-width:600px){main{padding-top:20px}body{font-size:15px}h1{font-size:25px}li{padding-inline:9px}th,td{padding:7px 9px}section{padding:24px 0}}
@@ -772,6 +769,40 @@ export function mount(configs, doc = document, lib = window.GPTVis) {
   );
 }
 
+function checkSections(sections) {
+  check(Array.isArray(sections) && sections.length, 'Supply a nonempty sections array.');
+  for (const [i, section] of sections.entries()) {
+    const path = 'sections[' + i + ']';
+    check(
+      object(section) &&
+        Object.keys(section).every((key) => key === 'blocks' || key === 'heading') &&
+        (section.heading === undefined || label(section.heading)) &&
+        Array.isArray(section.blocks) &&
+        section.blocks.length,
+      path + ' requires nonempty blocks and accepts only an optional heading alongside them.'
+    );
+    for (const [j, block] of section.blocks.entries()) {
+      const at = path + '.blocks[' + j + ']';
+      const keys = object(block) ? Object.keys(block) : [];
+      check(
+        keys.length === 1 && ['claim', 'text', 'visual', 'pair'].includes(keys[0]),
+        'Expected one claim, text, visual or pair at ' + at
+      );
+      if ('claim' in block) check(label(block.claim), 'Expected a claim ID at ' + at);
+      if ('text' in block) {
+        const sentences = Array.isArray(block.text) ? block.text : [block.text];
+        check(sentences.length && sentences.every(label), 'Empty paragraph or invalid text at ' + at);
+      }
+      if ('visual' in block) check(object(block.visual), 'Expected a visual at ' + at);
+      if ('pair' in block)
+        check(
+          Array.isArray(block.pair) && block.pair.length === 2 && block.pair.every(object),
+          'Supply two visuals for a pair at ' + at
+        );
+    }
+  }
+}
+
 export async function renderResolvedReport(
   spec,
   { claims, claimRows, emphasis, project, audited },
@@ -779,41 +810,31 @@ export async function renderResolvedReport(
 ) {
   // Identify the installed guide before rendering. Only the runner can verify
   // that the complete text was also present in the model's initial message.
-  const guide = await readFile(new URL('../references/reports.md', import.meta.url));
+  const guide = await readFile(new URL('../../references/reports.md', import.meta.url));
   check(guide.toString('utf8').trim(), 'Empty AVA report guide: references/reports.md');
   const reportGuideSha256 = createHash('sha256').update(guide).digest('hex');
   const used = new Set(),
     charts = [],
     palettes = new Map();
-  const shown = new Set();
-  const claim = (id, inline = false) => {
+  const claim = (id) => {
     check(Object.hasOwn(claims, id), 'Unknown claim: ' + id);
     used.add(id);
-    // The same text can be meaningful for different source populations.
-    const { source, queryId, view } = spec.claims[id];
-    const key = JSON.stringify([source ?? queryId, view, claims[id]]);
-    if (!inline && shown.has(key)) return '';
-    shown.add(key);
     return escape(claims[id]);
   };
-  const structured = Object.values(spec.claims).every((b) => b.fact);
-  check(structured || Object.values(spec.claims).every((b) => !b.fact), 'Do not mix facts and draft sentences.');
-  const prose = (s, role, inline = false) => {
+  const prose = (s, role) => {
     check(label(s), 'Missing ' + role);
-    if (s.startsWith('@')) return claim(s.slice(1), inline);
+    if (s.startsWith('@')) return claim(s.slice(1));
     review.push({ role, text: s });
     return escape(s);
   };
-  check(
-    Array.isArray(spec.sections) && spec.sections.length && label(spec.sourceNote),
-    'Supply sections and sourceNote.'
-  );
+  checkSections(spec.sections);
+  check(label(spec.sourceNote), 'Supply sourceNote.');
   const wrap = (tag, text) => (text ? '<' + tag + '>' + text + '</' + tag + '>' : '');
   // Keep verified sentences intact and send surrounding prose for review.
   const paragraph = (text, at) => {
     if (!Array.isArray(text)) return prose(text, at + '.text');
     check(text.length, 'Empty paragraph at ' + at);
-    return text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']', true)).join('');
+    return text.map((sentence, index) => prose(sentence, at + '.text[' + index + ']')).join('');
   };
   const title = prose(spec.title, 'title');
   const subtitle = spec.subtitle ? prose(spec.subtitle, 'subtitle') : '';
@@ -823,8 +844,7 @@ export async function renderResolvedReport(
     .map((id) => {
       const parts = emphasis?.get(id);
       check(parts && claims[id].startsWith(parts.prefix + parts.shown), 'Highlights require verified value facts.');
-      const text = claim(id);
-      if (!text) return '';
+      used.add(id);
       const { prefix, shown } = parts;
       return (
         '<div>' +
@@ -848,7 +868,6 @@ export async function renderResolvedReport(
     .join('');
   const body = [
     '<header><h1>' + title + '</h1>',
-    structured ? '' : '<p>草稿 · 仅核对引用值，文字判断尚未完整核验。</p>',
     wrap('p', subtitle),
     indicators && '<div class="highlights">' + indicators + '</div>',
     wrap('ul', summary),
@@ -871,8 +890,8 @@ export async function renderResolvedReport(
         ref && id(ref) === id(v) && ref.view === v.view && (!ref.view || ref.source === v.source),
         'Caption requires the same query and view as its visual.'
       );
-      const index = ref.fact ? claimRows?.get(claimId) : ref.rowIndex ?? (projected.data.length === 1 ? 0 : null);
-      if (v.mark !== undefined && ref.fact) {
+      const index = claimRows?.get(claimId);
+      if (v.mark !== undefined) {
         check(ref.fact.op !== 'share', 'A share needs both counts. Put the share in the accompanying text.');
         check(
           ref.source === v.source && Number.isInteger(index),
@@ -903,49 +922,25 @@ export async function renderResolvedReport(
     const display = await visualSet(v, projected, charts, palettes.get(key), validate, review, after);
     const heading = figureTitle === undefined ? '' : prose(figureTitle, at + '.title');
     const description = prose(v.caption, at + '.caption');
-    const prefix = version && !(bound && description && structured) ? '【' + escape(version) + '】' : '';
+    const prefix = version && !bound ? '【' + escape(version) + '】' : '';
     const caption = wrap('strong', heading) + prefix + description;
     return '<figure>' + wrap('figcaption', caption) + display + after.join('') + '</figure>';
   };
   for (const [i, section] of spec.sections.entries()) {
     const path = 'sections[' + i + ']';
-    const heading = prose(section.heading, path + '.heading');
-    // The original claims/note/visuals shape remains the default reading order.
-    check(!section.visual || !section.visuals, 'Use visual or visuals.');
-    const visuals = section.visuals ?? (section.visual ? [section.visual] : []);
-    check(Array.isArray(visuals), 'Expected an array of visuals.');
-    if (section.blocks !== undefined) {
-      check(
-        Array.isArray(section.blocks) &&
-          section.blocks.length &&
-          !section.claims &&
-          !section.note &&
-          !section.visuals &&
-          !section.visual,
-        'Use blocks or the default section layout.'
-      );
-    }
-    const blocks = section.blocks ?? [
-      ...(section.claims ?? []).map((id) => ({ claim: id })),
-      ...(section.note ? [{ text: section.note }] : []),
-      ...visuals.map((v) => ({ visual: v })),
-    ];
+    const heading = section.heading === undefined ? '' : prose(section.heading, path + '.heading');
     const parts = [];
-    for (const [j, block] of blocks.entries()) {
+    for (const [j, block] of section.blocks.entries()) {
       const at = path + '.blocks[' + j + ']';
-      check(block && Object.keys(block).length === 1, 'Expected one claim, text or visual per block.');
-      if (block.claim) parts.push(wrap('p', claim(block.claim)));
-      else if (block.text) parts.push(wrap('p', paragraph(block.text, at)));
-      else if (block.pair !== undefined) {
-        check(Array.isArray(block.pair) && block.pair.length === 2, 'Supply two visuals for a pair.');
+      if ('claim' in block) parts.push(wrap('p', claim(block.claim)));
+      else if ('text' in block) parts.push(wrap('p', paragraph(block.text, at)));
+      else if ('pair' in block) {
         const left = await figure(block.pair[0], at + '.pair[0]');
         const right = await figure(block.pair[1], at + '.pair[1]');
         parts.push('<div class="comparison pair">' + left + right + '</div>');
       } else parts.push(await figure(block.visual, at + '.visual'));
     }
-    const content = parts.join('');
-    if (content || (heading && section.heading.startsWith('@')))
-      body.push(wrap('section', wrap('h2', heading) + content));
+    body.push(wrap('section', wrap('h2', heading) + parts.join('')));
   }
   const sourceNote = prose(spec.sourceNote, 'sourceNote');
   check(used.size === Object.keys(claims).length, 'Remove unused claims or show them in the report.');
@@ -985,22 +980,178 @@ export async function renderReport(spec, evidence, options = {}) {
   return renderResolvedReport(spec, await resolveEvidence(evidence, spec.claims, spec.sources), options);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [spec, evidence, out, runtime, ...rest] = process.argv.slice(2);
-  try {
+// Compare two small report specs without replaying any external query.
+async function revision(previous, next, evidence, claims) {
+  check(
+    object(previous?.sources) && object(previous?.claims) && object(next.sources),
+    'Use full report specs for revisions.'
+  );
+  if (previous.sections !== undefined) checkSections(previous.sections);
+  const before = previous.sources,
+    after = next.sources;
+  const keys = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])];
+  const ids = (spec) => {
+    const bindings = [...Object.values(spec.sources), ...Object.values(spec.claims)];
+    for (const { blocks } of spec.sections ?? []) {
+      for (const block of blocks) {
+        if (block.visual) bindings.push(block.visual);
+        if (block.pair) bindings.push(...block.pair);
+      }
+    }
+    return new Set(bindings.flatMap((s) => [s?.queryId, s?.scope?.queryId]).filter(Boolean));
+  };
+  const oldQueries = ids(previous),
+    newQueries = ids(next);
+  const changedSources = keys(before, after).filter((k) => !equal(before[k], after[k]));
+  const changedBasis = new Set();
+  for (const name of changedSources) {
+    const a = before[name],
+      b = after[name];
+    if (a && b && a.basis !== b.basis) changedBasis.add(name);
+  }
+  for (const [name, b] of Object.entries(after)) {
+    if (b.detailOf && changedSources.includes(b.detailOf) && !changedSources.includes(name)) changedSources.push(name);
+  }
+  // Retiring a measurement also retires its aliases, direct visuals and linked evidence.
+  for (const [name, old] of Object.entries(before)) {
+    if (!changedBasis.has(name) && !changedBasis.has(old.detailOf)) continue;
     check(
-      spec && evidence && out && !rest.length,
-      'Usage: report.mjs report.json evidence report.html [trusted-gpt-vis.umd.js]'
+      !newQueries.has(old.queryId) && !newQueries.has(old.scope?.queryId),
+      name + ': basis changed. Refresh all references to the old measurement, population and detail.'
     );
-    let preflight;
-    const html = await renderReport(JSON.parse(await readFile(spec, 'utf8')), evidence, {
-      runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
-      onPreflight: (result) => {
-        preflight = result;
-      },
+  }
+  const impacted = ({ source, view }) => {
+    if (!changedSources.includes(source)) return false;
+    if (view || !before[source] || !after[source] || after[source].detailOf) return true;
+    // Scenario-only changes leave the measured facts intact.
+    const measured = (config) =>
+      Object.fromEntries(
+        Object.entries(config).filter(([k]) => !['transfer', 'statistics', 'trajectories'].includes(k))
+      );
+    return !equal(measured(before[source]), measured(after[source]));
+  };
+  const changedClaims = keys(previous.claims, next.claims).filter(
+    (k) => !equal(previous.claims[k], next.claims[k]) || impacted(next.claims[k])
+  );
+  const affected = (v) =>
+    typeof v === 'string'
+      ? v.startsWith('@') && changedClaims.includes(v.slice(1))
+      : Array.isArray(v)
+      ? v.some(affected)
+      : object(v) && (impacted(v) || changedClaims.includes(v.claim) || Object.values(v).some(affected));
+  const header = ({ title, subtitle, highlights, summary }) => [title, subtitle, highlights, summary];
+  const changedHeader =
+    !equal(header(previous), header(next)) ||
+    affected(header(next)) ||
+    [...(next.highlights ?? []), ...(next.summary ?? [])].some((id) => changedClaims.includes(id));
+  const changedSections = [];
+  for (const [i, section] of (next.sections ?? []).entries()) {
+    if (!equal(previous.sections?.[i], section) || affected(section)) changedSections.push(i + 1);
+  }
+  // Rebuild both statements from the local evidence. A retired query may
+  // already be unavailable. Never use its absence as proof of no change.
+  let supersededClaims = [];
+  if (changedClaims.some((id) => Object.hasOwn(previous.claims, id))) {
+    try {
+      const old = await resolveEvidence(evidence, previous.claims, previous.sources);
+      supersededClaims = changedClaims
+        .filter((id) => Object.hasOwn(old.claims, id) && old.claims[id] !== claims[id])
+        .map((id) => ({ id, previous: old.claims[id], current: claims[id] ?? null }));
+    } catch {
+      supersededClaims = null;
+    }
+  }
+  return {
+    supersededClaims,
+    newQueries: [...newQueries].filter((id) => !oldQueries.has(id)),
+    changedSources,
+    changedClaims,
+    changedHeader,
+    changedSections,
+  };
+}
+
+export async function checkReport({ evidence, spec, html, custom, runtime, previous }) {
+  check(label(spec) && label(evidence), 'Supply --spec and --evidence.');
+  if (custom !== undefined)
+    check(
+      label(custom) && html === undefined && runtime === undefined,
+      'Use --custom alone instead of --html/--runtime.'
+    );
+  if (html !== undefined) check(label(html), 'Supply an HTML file.');
+  if (runtime !== undefined) check(html && label(runtime), 'Use --runtime with --html.');
+  if (previous !== undefined) check(label(previous), 'Supply a previous spec.');
+  const config = await readSpec(spec);
+  check(object(config?.claims) && object(config.sources), 'Expected a spec with sources and claims.');
+  if (!html && config.sections !== undefined) checkSections(config.sections);
+  const resolved = await resolveEvidence(evidence, config.claims, config.sources);
+  const { claims, review } = resolved;
+  const audit = {
+    status: 'needs-review',
+    coverage: 'facts-only',
+    checks: { records: 'matched', factCalculations: 'passed', artifact: 'not-checked' },
+    review,
+    excluded: ['input SQL semantics', 'business definitions', 'unstructured interpretation', 'browser rendering'],
+  };
+  if (html || custom) {
+    const content = await readFile(html ?? custom, 'utf8');
+    audit.preflight = verifyHTML(content, claims);
+    if (custom) {
+      audit.coverage = 'facts-and-quoted-text';
+      audit.checks.artifact = 'quoted-text-only';
+      audit.excluded.push('custom markup and chart data');
+    } else {
+      // Rebuild from trusted evidence, including table cells and chart data.
+      const expected = await renderResolvedReport(config, resolved, {
+        runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
+        review,
+      });
+      check(content === expected, 'Report differs from evidence. Rebuild with the same CLI and trusted runtime.');
+      audit.coverage = 'facts-and-rendered-artifact';
+      audit.checks.artifact = 'matched';
+    }
+  }
+  if (previous) audit.revision = await revision(await readSpec(previous), config, evidence, claims);
+  // A visual may refer to an additional query or population.
+  return {
+    ...audit,
+    claims,
+    claimCount: Object.keys(claims).length,
+    scopes: Object.fromEntries(resolved.audited),
+    queryCount: resolved.queryCount,
+  };
+}
+
+const usage = `Usage: node report/report.mjs report.json evidence report.html [trusted-gpt-vis.umd.js]
+       node report/report.mjs check --evidence directory --spec report.json [--previous old-spec.json] [--html report.html [--runtime trusted-gpt-vis.umd.js] | --custom report.html]`;
+
+async function main(args) {
+  if (args[0] === 'check') {
+    const { values } = parseArgs({
+      args: args.slice(1),
+      options: Object.fromEntries(
+        ['evidence', 'spec', 'previous', 'html', 'custom', 'runtime'].map((k) => [k, { type: 'string' }])
+      ),
     });
-    await writeNew(out, html);
-    process.stdout.write(JSON.stringify({ output: resolve(out), bytes: Buffer.byteLength(html), preflight }) + '\n');
+    return checkReport(values);
+  }
+  const [spec, evidence, out, runtime, ...rest] = args;
+  check(spec && evidence && out && !rest.length, usage);
+  let preflight;
+  const html = await renderReport(await readSpec(spec), evidence, {
+    runtime: runtime ? await readFile(runtime, 'utf8') : undefined,
+    onPreflight: (result) => {
+      preflight = result;
+    },
+  });
+  await writeNew(out, html);
+  return { output: resolve(out), bytes: Buffer.byteLength(html), preflight };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    if (['--help', '-h'].includes(process.argv[2])) process.stdout.write(usage + '\n');
+    else process.stdout.write(JSON.stringify(await main(process.argv.slice(2))) + '\n');
   } catch (error) {
     process.stderr.write(error.message + '\n');
     process.exitCode = 1;

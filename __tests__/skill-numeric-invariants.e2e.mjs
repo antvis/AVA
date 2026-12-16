@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
-import { trajectoryViews } from '../skills/ava/scripts/trajectories.mjs';
-import { change, impact, series, increments, sum, mix, transfer } from '../skills/ava/scripts/analyze.mjs';
+import { analyze as trajectoryViews } from '../skills/ava/references/methods/trend/trajectories.mjs';
+import { sum } from '../skills/ava/scripts/result.mjs';
+import { analyze as transfer } from '../skills/ava/references/methods/scenario/reallocation.mjs';
+import { auditScope } from '../skills/ava/scripts/facts.mjs';
 import { methodSQL } from '../skills/ava/scripts/method.mjs';
 
 let db, cx;
@@ -80,7 +82,10 @@ test('SQL contribution preserves gross movement when equal changes cancel', asyn
     rows.map((r) => r.delta).sort((a, b) => a - b),
     [-0.2, 0.2]
   );
-  assert.deepEqual([rows[0].gross_gains, rows[0].gross_losses], [0.2, 0.2]);
+  assert.deepEqual([rows[0].gross_gains, rows[0].gross_losses, rows[0].absolute_movement], [0.2, 0.2, 0.4]);
+  // A rounded upstream total disagrees with the exact group offsets.
+  const reference = ['A', 'B'].map((segment) => ({ segment, baseline_total: 0.1 + 0.2, ok_sum: true }));
+  assert.throws(() => auditScope(rows, reference, { by: 'segment', totals: ['baseline_total'] }), /Reconciliation/);
 });
 
 test('decimal sums retain a small remainder in either order', () => {
@@ -88,34 +93,36 @@ test('decimal sums retain a small remainder in either order', () => {
   assert.equal(sum([1, -1, 1e-20]), 1e-20);
 });
 
-test('direct change, matched impact and series operators use the same decimal differences', () => {
-  const table = {
-    data: [
-      { segment: 'A', baseline: 0.1, current: 0.3 },
-      { segment: 'B', baseline: 0.2, current: 0 },
-    ],
-  };
-  const contributions = change(table, { data: [{ baseline: 0.3, current: 0.3 }] });
-  assert.deepEqual([contributions.net, contributions.gains, contributions.losses], [0, 0.2, 0.2]);
-  assert.equal(impact(table, 2).fullNet, 0);
-  // A rounded upstream total disagrees with the exact group offsets. No net shares are defensible.
-  assert.throws(() => change(table, { data: [{ baseline: 0.1 + 0.2, current: 0.3 }] }), /reconcile net/);
-  const values = [0.1, 0.2, 0.3];
-  const timeline = series({ data: values.map((value, index) => ({ index, key: index, value })) }, values.length);
-  assert.deepEqual(
-    timeline.highDelta.map((r) => r.key),
-    [1, 2]
-  );
-  const points = { start: 0.1, middle: 0.2, end: 0.3 };
-  assert.equal(increments({ data: [{ segment: 'A', ...points }] }, { data: [points] }).difference, 0);
+test('SQL matched impact preserves cancelling decimal gaps', async () => {
+  const [row] = await query('anomaly/anomaly-impact', {
+    source_relation: "(VALUES (1,'A',0.1,0.3),(1,'B',0.2,0)) t(e,c,b,v)",
+    episode_id: 'e',
+    cell_id: 'c',
+    expected: 'b',
+    observed: 'v',
+  });
+  assert.ok(row.ok_unique && row.ok_balance);
+  assert.deepEqual([row.net_gap, row.baseline_excess, row.baseline_shortfall], [0, 0.2, 0.2]);
+});
+
+test('SQL equal decimal gains produce zero change in consecutive increments', async () => {
+  const [row] = await query('contribution/increment-change', {
+    source_relation: "(VALUES (0,'A',0.1),(1,'A',0.2),(2,'A',0.3)) t(p,g,v)",
+    period: 'p',
+    segment: 'g',
+    amount: 'v',
+    start_period: 0,
+    middle_period: 1,
+    end_period: 2,
+  });
+  assert.ok(row.ok_balance);
+  assert.deepEqual([row.earlier_gain, row.later_gain, row.contribution, row.gain_change], [0.1, 0.1, 0, 0]);
 });
 
 function discrete(counts) {
-  const data = counts.map(([segment, n1, d1]) => ({ segment, n0: n1, d0: d1, n1, d1 }));
-  const total = Object.fromEntries(['n0', 'd0', 'n1', 'd1'].map((f) => [f, data.reduce((s, r) => s + r[f], 0)]));
-  const result = mix({ data }, { data: [total] });
+  const data = counts.map(([segment, n1, d1]) => ({ segment, n1, d1 }));
   return (target, capacity, raw = data) =>
-    transfer(result, { from: 'search', to: 'app', target, capacity, discrete: true }, raw);
+    transfer({ data: raw }, { from: 'search', to: 'app', target, capacity, discrete: true });
 }
 
 test('whole visits require 217 transfers and a receiver capped at 41% can only accept 210', () => {
@@ -158,7 +165,7 @@ test('whole-unit capacity rounds down, honors the donor and never forces an unfa
   assert.equal(plan(0.5, 1).requiredUnits, 20);
   assert.equal(plan(0.51, 1).attainable, false);
   assert.throws(() => plan(0.3, 0.01), /capacity/);
-  assert.throws(() => plan(0.3, 1, []), /counts/);
+  assert.throws(() => plan(0.3, 1, []), /nonempty/);
   assert.throws(
     () =>
       discrete([
@@ -206,14 +213,24 @@ test('whole-unit thresholds agree with independent enumeration over all small co
   assert.equal(comparisons, 2744);
 });
 
+test('continuous transfers can meet the target exactly when moving the last third', () => {
+  const data = [
+    { segment: 'A', n0: 0, d0: 1, n1: 0, d1: 1 },
+    { segment: 'B', n0: 1, d0: 2, n1: 1, d1: 2 },
+  ];
+  const options = { from: 'A', to: 'B', target: 0.5 };
+  assert.throws(() => transfer({ data: data.slice(0, 1) }, options), /distinct/);
+  const plan = transfer({ data }, options);
+  assert.deepEqual([plan.attainable, plan.maxRatePct, plan.requiredSharePct], [true, 50, 100]);
+});
+
 test('continuous shares keep the exact capacity threshold separate from whole visits', () => {
   const data = [
     { segment: 'A', d0: 10, n0: 10, d1: 10, n1: 10 },
     { segment: 'B', d0: 90, n0: 27, d1: 90, n1: 27 },
   ];
-  const result = mix({ data }, { data: [{ d0: 100, n0: 37, d1: 100, n1: 37 }] });
   const plan = (target, capacity, discrete = false) =>
-    transfer(result, { from: 'B', to: 'A', target, capacity, discrete }, data);
+    transfer({ data }, { from: 'B', to: 'A', target, capacity, discrete });
   assert.equal(plan(0.7900000000001, 0.7).attainable, false);
   assert.equal(plan(0.79, 0.7).attainable, true);
   assert.equal(plan(0.79, 0.6999999999999).attainable, false);

@@ -10,7 +10,7 @@
 
 - `opportunity_segments(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE, adoption_fraction DOUBLE, unit_benefit DOUBLE, unit_targeting_cost DOUBLE, fixed_cost DOUBLE)` 每个互斥行动人群一行。
 - 合格量正、成功数合法，目标与覆盖在 0–1，收益成本非负且同币种。每个触达对象承担单位触达成本，每个额外成功贡献单位收益，固定成本每个行动一次。
-- 目标、覆盖与经济参数用已经确认的假设，另作可达性验证。
+- 目标、覆盖与经济参数用已经确认的假设，另作可达性验证。任一假设缺失时 valid_scenario 为 false，只保留现状，不进入情景排序。
 
 ## 分析逻辑
 
@@ -36,11 +36,15 @@ WITH opportunity_segments AS (
                   THEN successes / eligible END AS observed_rate
   FROM opportunity_segments
 ), checked AS (
-  SELECT *, observed_rate IS NOT NULL AND ISFINITE(target_rate) IS TRUE
-         AND ISFINITE(adoption_fraction) IS TRUE AND ISFINITE(unit_benefit) IS TRUE
-         AND ISFINITE(unit_targeting_cost) IS TRUE AND ISFINITE(fixed_cost) IS TRUE
-         AND target_rate BETWEEN 0 AND 1 AND adoption_fraction BETWEEN 0 AND 1 AND unit_benefit >= 0
-         AND unit_targeting_cost >= 0 AND fixed_cost >= 0 AS valid_scenario
+  SELECT *, (observed_rate IS NOT NULL
+             AND (target_rate IS NULL OR target_rate BETWEEN 0 AND 1)
+             AND (adoption_fraction IS NULL OR adoption_fraction BETWEEN 0 AND 1)
+             AND (unit_benefit IS NULL OR (isfinite(unit_benefit) AND unit_benefit >= 0))
+             AND (unit_targeting_cost IS NULL OR (isfinite(unit_targeting_cost) AND unit_targeting_cost >= 0))
+             AND (fixed_cost IS NULL OR (isfinite(fixed_cost) AND fixed_cost >= 0))
+             AND count(*) OVER () = count(DISTINCT segment) OVER ()) IS TRUE AS ok_scenario,
+         ok_scenario AND target_rate IS NOT NULL AND adoption_fraction IS NOT NULL
+             AND unit_benefit IS NOT NULL AND unit_targeting_cost IS NOT NULL AND fixed_cost IS NOT NULL AS valid_scenario
   FROM observed
 ), amounts AS (
   SELECT *, CASE WHEN valid_scenario THEN eligible * adoption_fraction END AS targeted_entities,
@@ -50,8 +54,7 @@ WITH opportunity_segments AS (
               THEN GREATEST(target_rate - observed_rate, 0) * unit_benefit - unit_targeting_cost END AS unit_margin
   FROM checked
 )
-SELECT ((SELECT count(*) = count(DISTINCT segment) FROM opportunity_segments) AND valid_scenario) IS TRUE AS ok_scenario,
-       *, CASE WHEN unit_margin > 0 THEN fixed_cost / (eligible * unit_margin) END AS break_even_fraction,
+SELECT *, CASE WHEN unit_margin > 0 THEN fixed_cost / (eligible * unit_margin) END AS break_even_fraction,
        additional_successes * unit_benefit AS scenario_benefit,
        CASE WHEN valid_scenario THEN targeted_entities * unit_targeting_cost + fixed_cost END AS scenario_cost,
        additional_successes * unit_benefit - targeted_entities * unit_targeting_cost - fixed_cost AS scenario_net_value

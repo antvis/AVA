@@ -62,7 +62,7 @@ FROM metrics ORDER BY position;
 
 ## 后续分析
 
-查看[帕累托](pareto.md)和[长尾价值](long-tail.md)，再评估头部是否也解释了变化。
+查看[帕累托与长尾](pareto.md)，再评估头部是否也解释了变化。
 
 ## 报告映射
 

@@ -25,7 +25,7 @@ const methods = {
   M10: ['contribution/entry-exit-decomposition', 'Entry/Exit Decomposition / 新增流失存量分解'],
   M11: ['distribution/pareto', 'Pareto Analysis / 帕累托分析'],
   M12: ['distribution/concentration', 'Concentration / 集中度分析'],
-  M13: ['distribution/long-tail', 'Long-tail Value / 长尾价值分析'],
+  M13: ['distribution/pareto', 'Long-tail Value / 长尾价值分析'],
   M14: ['distribution/distribution-pattern', 'Distribution Patterns / 特殊分布分析'],
   M15: ['anomaly/dynamic-baseline', 'Dynamic Baseline / 动态基线异常检测'],
   M16: ['anomaly/persistent-anomaly', 'Persistent Anomaly / 持续异常分析'],

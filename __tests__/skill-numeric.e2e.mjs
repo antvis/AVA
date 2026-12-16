@@ -29,15 +29,14 @@ async function query(name, params, valid = true) {
   return rows;
 }
 
-function distribution(values, head = undefined, valid = true) {
-  const pareto = head === undefined;
+function distribution(values, head = 'NULL', valid = true) {
   return query(
-    pareto ? 'distribution/pareto' : 'distribution/long-tail',
+    'distribution/pareto',
     {
       segment: 'g',
       amount: 'v::DOUBLE',
       source_relation: '(VALUES ' + values + ') t(g,v)',
-      ...(pareto ? {} : { head_share: head }),
+      head_share: head,
     },
     valid
   );
@@ -55,9 +54,14 @@ test('Long-tail and Pareto agree on the inclusive cutoff across unit and row-ord
     );
     const pareto = await distribution(data);
     assert.equal(pareto[0].cumulative_share, 0.8);
+    assert.ok(
+      pareto.every((r) =>
+        [r.head_share, r.bucket, r.bucket_amount, r.bucket_segments, r.bucket_amount_share].every((v) => v === null)
+      )
+    );
     assert.deepEqual(
       pareto.map((r) => r.cumulative_share),
-      rows.map((r) => r.cumulative_amount_share)
+      rows.map((r) => r.cumulative_share)
     );
   }
 });
@@ -84,7 +88,11 @@ test('A genuine change near the head cutoff still matters, equal amounts use sta
     );
   }
   await distribution("('A',4.12e16), ('B',1.03e16)", 0.8, false);
-  await distribution("('A',4), ('B',1)", '0.800000000000001', false);
+  for (const invalid of ['0.800000000000001', 0, 1, 1.2, -0.2]) await distribution("('A',4), ('B',1)", invalid, false);
+  const full = await distribution("('A',4), ('B',1)", 0.9);
+  assert.ok(full.every((r) => r.bucket === 'head' && r.bucket_amount_share === 1));
+  const large = await distribution("('A',4.12e16), ('B',1.03e16)");
+  assert.equal(large[0].cumulative_share, 0.8);
   for (const head of [0.8, undefined]) {
     for (const input of ["('A',NULL),('B',1)", "('A',0),('B',0)", "('A',1e-20),('B',1)"])
       await distribution(input, head, false);

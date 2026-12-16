@@ -8,7 +8,7 @@ from pathlib import Path
 from .reporting import write_json
 
 
-SCRIPT = Path(__file__).resolve().parents[3] / "skills/ava/scripts/preflight.mjs"
+SCRIPT = Path(__file__).resolve().parents[3] / "skills/ava/scripts/report/preflight.mjs"
 
 
 async def review_html(report: Path) -> str:

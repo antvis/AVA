@@ -1,6 +1,8 @@
 # 证据与核验
 
-从首个关键查询起保存证据。用同一个数据集快照，分别计算目标度量和独立总体。保留真实布尔检查 `ok_*`，覆盖粒度、资格和口径。画图的查询保留用户范围内所有可比对象和时期，从中定位要引用的事实。不要为了强调榜首或峰值就用 `LIMIT 1` 或筛掉其余观测。无需重复执行同一查询。
+HTML 报告从首个关键查询起使用 `evidence.mjs query`。它调用 AVA 执行查询，同时写入记录。结果中的 `data` 用于分析，`queryId` 用于生成报告。
+
+用同一个数据集快照，分别计算目标度量和独立总体。前缀 `ok_*` 保留给整批都必须通过的布尔检查，如唯一性或对账。普通字段重命名后再查。单项缺少可选参数时保留可用观测，写明状态，缺少依据的衍生值留空。省略检查列时仍可引用结果。提供的检查列须逐行返回 true，失败或为空会中止核验。不要用常量代替检查。画图的查询保留用户范围内所有可比对象和时期，从中定位要引用的事实。不要为了强调榜首或峰值就用 `LIMIT 1` 或筛掉其余观测。无需重复执行同一查询。
 
 ```sh
 node "$S/evidence.mjs" query "$id" --dsl measure.sql --source orders --evidence proof --max-rows 10000 > result.json
@@ -8,15 +10,15 @@ node "$S/evidence.mjs" query "$id" --dsl population.sql --source orders --eviden
 node "$S/evidence.mjs" index --evidence proof
 ```
 
-会话受限时用[进程内查询](setup.md#本地文件的进程内查询)。证据仅内部留存，输入不要带凭证。两个 queryId 及其绑定见[报告配置](reports.md)。
+证据仅内部留存，输入不要带凭证。两个 queryId 及其绑定见[报告配置](worked-example.md#报告配置)。
 
 ## 快照与版本
 
-同一逻辑源沿用同一个 `--source` 名，跨查询保持快照一致。数据库有可验证的源版本时，在 query 命令中传 `--snapshot v42` 并将版本约束实际落实到查询或上游冻结表。该参数记录来源版本，不能冻结数据库。未提供时按会话 ID 初筛，同一会话中的不同查询仍可能读到更新。scope 和 detailOf 必须与主查询使用同一数据集和快照。
+同一逻辑源沿用同一个 `--source` 名。不同目录的同名文件若代表不同来源，分别命名。跨查询使用同一份固定的文件副本，重要交付保留原始快照。
 
-进程内文件查询使用规范路径摘要识别来源，以文件元数据比对查询前后的版本。新版记录可区分不同目录的同名文件。旧记录按来源名识别。元数据不能代替内容归档，重要交付保留原始快照。
+有可核实的版本时，在 `evidence.mjs query` 中传 `--snapshot v42` 记录版本。该参数不会冻结数据，数据库查询仍需限定版本或使用上游冻结表。未提供时按会话 ID 初筛，同一会话中的不同查询仍可能读到更新。scope 和 detailOf 必须与主查询使用同一数据集和快照。
 
-同源不同快照默认拒绝混用。确需比较两个版本时，给两份命名来源分别加 `"snapshotLabel":"初报"` 和 `"snapshotLabel":"复报"` 等不同标签，正文和图注随引用展示。对照版本的口径、时区和范围仍需复核。修订时使用[前后版本检查](reports.md#追问与修订)。
+同源不同快照默认拒绝混用。确需比较两个版本时，给两份命名来源分别加 `"snapshotLabel":"初报"` 和 `"snapshotLabel":"复报"` 等不同标签，正文和图注随引用展示。对照版本的口径、时区和范围仍需复核。修订时使用[前后版本检查](validation.md#追问与修订)。
 
 ## 总体与粒度
 
@@ -46,19 +48,14 @@ value、change 与 share 用 by 和 key 选择一个对象。只有全行一致�
 
 字段名或 labels 的末尾可用中英文括号标出单位，例如 `产量（kg）` 或 `Yield (%)`。百分率按 0 到 100 展示，变化按百分点报告。只有方法中列明 scale100 的字段自动乘 100，自定义查询需先统一尺度。精度不足时提高 decimals，变化基数非正时只报告绝对变化。涉及统计推断、原因或建议的文字另行复核。
 
-## 核验范围
+派生指标沿用原始查询。各参数和引用方式见[多序列比较](methods/trend/trajectories.md)、[二元率与率差](methods/statistics/binary-rates.md)和[固定总量再分配](methods/scenario/reallocation.md)。脚本计算结果可以用于探索，报告从留存的原始数据复算。
 
-按[报告命令](reports.md#生成-html)检查。使用生成时同版 AVA 和运行时，查看返回的 `coverage` 和 `excluded`。
-
-| coverage | 验证范围 |
-| --- | --- |
-| `facts-and-rendered-artifact` | 从留存记录重建整页，比对正文、表格、图表配置和嵌入脚本。来源、业务解释及浏览器显示仍需[复核](validation.md) |
-| `facts-and-quoted-text` | 自写 HTML 使用 `--custom report.html` 替代 `--html report.html`。复算 fact，核对生成的引用原文是否在静态正文中。页面其他内容和图表仍需另查 |
-| `facts-only` | 只传 `--spec` 和 `--evidence`，校验结构化判断。适用于定制页面及其他交付格式 |
-| `bindings-only` | 旧版 claims.json 仅核对引用值。例如 `{"total":{"queryId":"Q","text":"合计 {{total}} 笔。"}}`。多行按确定排序指定从零开始的 `rowIndex`。旧文本报告需要迁移到 fact 才能核验整页 |
+[成品复核](validation.md#交付前自动核验)说明怎样用 sources 和 claims 核对事实、引用或完整报告。
 
 ## 排名与样本资格
 
-先以 scope 独立核对完整成员，再决定候选资格。查询返回布尔 sufficient_screening_support 时，argmax、argmin、rank 和 topn 默认只排达标对象，至少需要两个。字段必须逐行存在。自定义查询可将已确认的筛选条件命名为 sufficient_screening_support，本组和对照样本量分别命名为 group_n、reference_n，原始列名不受限制。保留对照与未达标记录，不要在 SQL 中先删掉小组。需要描述全部观察值时在 fact 显式指定 `"population":"observed"`，同时报告样本限制。资格门槛不代表统计显著。
+先以 scope 独立核对完整成员。argmax、argmin、rank 和 topn 默认描述全部观测。只排样本达标对象时，在 fact 中指定 `"population":"eligible"`，至少需要两个达标对象。保留未达标记录及其对照分母。
+
+使用样本门槛时，查询逐行返回布尔列 sufficient_screening_support，本组和对照样本量可分别命名为 group_n、reference_n。描述全部观测时保留小样本提示。样本达标不等于统计显著。
 
 图标题或图注引用 @事实时，图表和事实共用查询与视图。select 必须指向该记录，可用不同键定位。加 mark 时采用同一来源的单点事实，须命中该行和指标，宽表还核对系列。多点中至少有一处对应事实。并列、总体或跨对象判断放在全体视图旁的正文中。手写文字另行核对。

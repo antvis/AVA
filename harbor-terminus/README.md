@@ -72,8 +72,9 @@ AKernel 每批使用一个原生 Ant-Harbor Job。CLI 默认每 3 秒轮询 Tria
 
 - `datasets/dataset.toml` 列出 Task ID。题目目录就在 `datasets/` 下。可选 `jobs/research-cases.toml` 运行带 AVA Skill 的版本，或用 `jobs/compare-skill.toml` 比较两种版本。
 - 每个 Task 提供 `instruction.md`、`task.toml` 和 Docker 环境。任务产物统一为 `/app/report.html`。可在任务根目录的 `judge-input.toml` 填写 `question` 和 `reference`。
-- AVA 组在本地和 AKernel 都会把当前技能的 `references/reports.md` 全文和 SHA-256 写入首轮指令。文件缺失或为空时停止准备该任务。收件时核对 `agent/trajectory.json`，要求首个模型步骤之前的用户消息完整包含这段指令。AKernel 还必须在首轮模型请求 `agent/episode-0/debug.json` 的用户消息中逐字匹配同一份规范。本地运行若有该日志也会复核。所需记录缺失、截断或后补均按执行错误处理，保留原始产物，不进入评分。原始试验目录的 `report-guide.json` 记录核验结果。此检查只确认首轮提供全文，不能证明模型遵守了所有要求。无技能和其他技能组不加载这份规范。
-- 使用仓库内的 `skills/ava/scripts/preflight.mjs` 和本机 Node.js ≥22.13 对各组 HTML 做同样的静态检查。`--execute-only` 也会保存 `preflight.json`。`blocked` 表示存在明确错误，`needs-review` 仍需复核，`unavailable` 表示工具未能运行。
+- AVA 组在本地和 AKernel 都会把报告规范（`reports.md`）、方法索引（`analysis.md`）、复核说明（`validation.md`）及 `references/playbooks/` 下全部 Markdown 文件的正文和 SHA-256 放入首轮指令。策略按问题选用，具体方法按需读取。策略目录为空、技能入口引用的策略缺失，或必读文件为空、越出技能目录时停止准备任务。
+- 收件时逐份核对 `agent/trajectory.json` 首个模型步骤前的用户消息。AKernel 还必须在 `agent/episode-0/debug.json` 中逐字匹配首轮模型请求，本地存在该日志时同样复核。任一份正文缺失、截断或仅在后续补读，均保留原始产物，记录执行错误并排除评分。`report-guide.json` 中的 `files`、`sha256` 和 `user_steps` 按相同顺序记录文件、摘要和命中步骤。核验只能证明内容送达。更改首轮文档范围会改变评测输入，应与历史批次分开统计。无技能和其他技能组不注入这些文档。
+- 使用仓库内的 `skills/ava/scripts/report/preflight.mjs` 和本机 Node.js ≥22.13 对各组 HTML 做同样的静态检查。`--execute-only` 也会保存 `preflight.json`。`blocked` 表示存在明确错误，`needs-review` 仍需复核，`unavailable` 表示工具未能运行。
 - `configs/capture.toml` 设置截图视口。截图器执行报告脚本并加载 HTTPS CDN 资源，等待图表渲染后截图。`rendering-review.json` 记录空图、资源加载失败、裁切或溢出等疑点。两份质量检查结果都只供复核，不传给评审模型，不据此过滤报告或改分。
 - `runs/<run-id>/<variant>/<dataset-id>/<task-id>/` 保存 HTML、截图、评分 JSON 和单条用例状态。AKernel 日志集中在运行目录的批次下。运行根目录的 `report.json` 按数据集和变体汇总平均分与错误数。
 

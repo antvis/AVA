@@ -24,13 +24,14 @@
 
 | 已确认的数据结构 | 首轮比较 | 追查与反证 |
 | --- | --- | --- |
-| 时间序列 | 当前与长期是否同向。关心增长时再比较[增量和增速](../methods/trend/significant-change.md) | 看[持续趋势](../methods/trend/sustained-trend.md)、[转折](../methods/trend/change-point.md)和基数。核实首尾完整性及缺期 |
-| 实体 × 时间 | [逐期比较](../operators.md#逐期比较)各组变化，核对方向与持续时间 | [拆解](change-attribution.md)全期与近期贡献。排名或交叉在完整观测上计算，核对并列、反复交叉、成员进出与覆盖 |
-| 同频正水平序列 | 统一基期比较相对变化，区分各自峰谷和共同窗口 | 换起点与近期窗口。下降深度与恢复时间分开排名。联动使用逐期变化，检查量纲、调整口径和未恢复对象 |
+| 时间序列 | 当前与长期是否同向。关心增长时再比较[增量和增速](../methods/trend/period-change.md) | 看[持续趋势](../methods/trend/sustained-trend.md)、[转折](../methods/trend/change-point.md)和基数。核实首尾完整性及缺期。若存在已知日历节律，比较[季节性](../methods/trend/seasonal-profile.md)是否跨期复现 |
+| 实体 × 时间 | [逐期比较](change-attribution.md#逐期比较)各组变化，核对方向与持续时间 | [拆解](change-attribution.md)全期与近期贡献。排名或交叉在完整观测上计算，核对并列、反复交叉、成员进出与覆盖 |
+| 同频正水平序列 | [统一基期比较相对变化](../methods/trend/trajectories.md)，区分各自峰谷和共同窗口 | 换起点与近期窗口。下降深度与恢复时间分开排名。联动使用逐期变化，检查量纲、调整口径和未恢复对象 |
+| 有序事件 | 按[行为分析](behavior-analysis.md)核对对象边界和事件顺序，比较各事件的覆盖与后续去向 | 目标步骤明确时再算漏斗。跨期可追踪同一对象时再查留存 |
 | 多阶段或嵌套记录 | 按各日期角色分别查范围、缺失和分期覆盖，确认样本由什么事件选入 | 比较成熟批次或等长观察窗。分开各阶段金额、匹配比例和异常贡献，换阈值复算。空列表保留未知，展开前后核对唯一键与总额 |
 | 实体 × 类别频数 | [规模与集中度](../methods/distribution/concentration.md)、构成和相对期望的偏离 | 复算行内份额与加权总体。按规模分层，去除高影响点后再看[关联](driver-analysis.md)。缺少暴露量时仅陈述记录量和构成，ID 不推导时空关系 |
 | 事件或成功率 | 明确资格分母、重复计数、删失、样本和观察窗 | 对照总量与等权、组内与结构效应。复验名单先看[群体发现](segment-discovery.md) |
-| 其他截面 | [分布特征](../methods/distribution/distribution-pattern.md)、[帕累托](../methods/distribution/pareto.md)与[长尾](../methods/distribution/long-tail.md) | 比较典型值和极端值，检查分母与选择偏差 |
+| 其他截面 | [分布特征](../methods/distribution/distribution-pattern.md)、[帕累托与长尾](../methods/distribution/pareto.md) | 比较典型值和极端值，检查分母与选择偏差 |
 
 大幅偏离先查[基线与异常](anomaly-diagnosis.md)。比较多个窗口或人群后才发现亮点时，保留尝试范围，做[独立复验或多重校正](../statistics.md)。无明显差异时，说明已排查的范围和剩余不确定性。
 

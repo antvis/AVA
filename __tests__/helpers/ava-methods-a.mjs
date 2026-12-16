@@ -15,6 +15,98 @@ const event = {
 
 export default [
   {
+    name: 'behavior/event-transitions',
+    params: {
+      path_id: 'p',
+      position: 'i',
+      state: 'x',
+      source_relation: "(VALUES (1,1,'A'),(1,2,'A'),(1,3,'B'),(2,1,'A'),(2,2,'B'),(3,1,'C')) t(p,i,x)",
+    },
+    bad: { position: '1' },
+    verify(rows) {
+      assert.deepEqual(
+        rows.map((r) => [r.state_from, r.state_to, r.transitions, r.paths_with_pair]),
+        [
+          ['A', 'B', 2, 2],
+          ['A', 'A', 1, 1],
+        ]
+      );
+      const [first] = rows;
+      assert.deepEqual([first.paths_total, first.paths_changing, first.pairs_total, first.outgoing], [3, 2, 3, 3]);
+      close(first.transition_rate, 2 / 3);
+    },
+  },
+  {
+    name: 'behavior/cohort-retention',
+    params: {
+      entity: 'id',
+      period: 'p',
+      is_entry: 'en',
+      is_return: 'ret',
+      last_complete: 3,
+      horizon: 3,
+      source_relation:
+        "(VALUES ('a',1,true,false),('a',2,true,true),('a',2,false,true),('b',1,true,false),('c',3,true,false),('c',4,false,true),('d',3,true,false)) t(id,p,en,ret)",
+    },
+    bad: { period: 'p+0.4' },
+    verify(rows) {
+      assert.deepEqual(
+        rows.map((r) => [r.cohort, r.age, r.cohort_size, r.returning_members, r.retention]),
+        [
+          [1, 1, 2, 1, 0.5],
+          [1, 2, 2, 0, 0],
+          [1, 3, 2, null, null],
+          [3, 1, 2, null, null],
+          [3, 2, 2, null, null],
+          [3, 3, 2, null, null],
+        ]
+      );
+    },
+  },
+  {
+    name: 'trend/seasonal-profile',
+    params: {
+      series: 'g',
+      cycle: 'p',
+      slot: 'i',
+      value: 'v',
+      slots: 2,
+      source_relation:
+        "(VALUES ('A',1,1,2),('A',1,2,6),('A',2,1,6),('A',2,2,8),('A',3,1,100),('A',3,2,NULL)) t(g,p,i,v)",
+    },
+    bad: { slot: '1' },
+    verify(rows) {
+      assert.deepEqual(
+        rows.map((r) => [r.phase, r.observed_cycles, r.complete_cycles, r.mean_value, r.mean_deviation, r.above_mean]),
+        [
+          [1, 3, 2, 4, -1.5, 0],
+          [2, 3, 2, 7, 1.5, 2],
+        ]
+      );
+    },
+  },
+  {
+    name: 'trend/period-change',
+    params: {
+      source_relation: "(VALUES ('A',2024,12),('A',2023,10),('A',2025,9)) t(g,p,v)",
+      series: 'g',
+      period: 'p',
+      value: 'v',
+      start_period: 2023,
+      end_period: 2025,
+    },
+    bad: { source_relation: "(VALUES ('A',2023,10),('A',2023,12)) t(g,p,v)" },
+    verify: (data) =>
+      assert.deepEqual(
+        data.map((r) => [r.period, r.increment, r.growth_pct]),
+        [
+          ['2023', null, null],
+          ['2024', 2, 20],
+          ['2025', -3, -25],
+        ]
+      ),
+  },
+  {
     name: 'anomaly/anomaly-impact',
     params: {
       episode_id: 'e',

@@ -1,38 +1,49 @@
 # 分析方法与适用条件
 
-每个方法文件包含 DuckDB 模板、GPT-Vis 图表配置和解读边界。按需分段读取。已有口径时，可直接用[计算算子](operators.md)核算标准化结果。
+按问题选方法。能在数据源完成的聚合和窗口比较优先用 SQL。需要在完整查询结果上进行迭代、精确整数计算或多次情景复算时，用标为「脚本」的方法。已有口径时，直接核对[总体与粒度](evidence.md#总体与粒度)。
 
 ## 分析方法
 
 | 要判定什么 | 方法 |
 | --- | --- |
-| 增量、持续性、分化还是转折 | [显著变化](methods/trend/significant-change.md) · [持续趋势](methods/trend/sustained-trend.md) · [趋势分化](methods/trend/trend-divergence.md) · [变点](methods/trend/change-point.md) |
-| 金额或比率变化如何拆解 | [变化贡献](methods/contribution/change-contribution.md) · [多维贡献](methods/contribution/multidimensional-contribution.md) · [递归下钻](methods/contribution/recursive-drilldown.md) · [因素拆解](methods/contribution/factor-decomposition.md) · [结构效应](methods/contribution/structural-effect.md) · [新增、流失与存续](methods/contribution/entry-exit-decomposition.md) |
-| 是否集中在头部、长尾或极端值 | [帕累托](methods/distribution/pareto.md) · [集中度](methods/distribution/concentration.md) · [长尾价值](methods/distribution/long-tail.md) · [分布特征](methods/distribution/distribution-pattern.md) |
+| 已知周期内的高低位置能否跨周期复现 | [季节性分析](methods/trend/seasonal-profile.md) |
+| 对象如何流转、按指定步骤完成或返回 | [相邻事件转移](methods/behavior/event-transitions.md) · [有序漏斗](methods/opportunity/funnel-bottleneck.md) · [同期群留存](methods/behavior/cohort-retention.md) |
+| 增量、持续性、分化还是转折 | [逐期变化](methods/trend/period-change.md) · [显著变化](methods/trend/significant-change.md) · [持续趋势](methods/trend/sustained-trend.md) · [趋势分化](methods/trend/trend-divergence.md) · [变点](methods/trend/change-point.md) |
+| 总量、增量或比率变化如何拆解 | [变化贡献](methods/contribution/change-contribution.md) · [两段增量变化](methods/contribution/increment-change.md) · [多维贡献](methods/contribution/multidimensional-contribution.md) · [递归下钻](methods/contribution/recursive-drilldown.md) · [因素拆解](methods/contribution/factor-decomposition.md) · [结构效应](methods/contribution/structural-effect.md) · [新增、流失与存续](methods/contribution/entry-exit-decomposition.md) |
+| 是否集中在头部、长尾或极端值 | [帕累托与长尾](methods/distribution/pareto.md) · [集中度](methods/distribution/concentration.md) · [分布特征](methods/distribution/distribution-pattern.md) |
 | 偏离是否持续、影响多大 | [动态基线](methods/anomaly/dynamic-baseline.md) · [持续异常](methods/anomaly/persistent-anomaly.md) · [多维异常](methods/anomaly/multidimensional-anomaly.md) · [异常影响](methods/anomaly/anomaly-impact.md) |
 | 相对目标的差距在哪 | [四象限](methods/opportunity/quadrant-analysis.md) · [对标缺口](methods/opportunity/benchmark-gap.md) · [投入产出效率](methods/opportunity/input-output-efficiency.md) · [漏斗瓶颈](methods/opportunity/funnel-bottleneck.md) |
 | 哪些群体能在独立样本复现 | [子群体发现](methods/segment/subgroup-discovery.md) · [群体提升幅度](methods/segment/segment-lift.md) · [群体稳定性](methods/segment/segment-stability.md) |
 | 控制规模和分层后关系是否仍在 | [相关矩阵](methods/association/correlation-matrix.md) · [非线性关联](methods/association/nonlinear-association.md) · [分层关联](methods/association/stratified-association.md) · [辛普森悖论](methods/association/simpsons-paradox.md) |
-| 在明确假设下能改善多少 | [机会影响情景](methods/scenario/opportunity-impact.md) |
+| 在明确假设下能改善多少 | [机会影响情景](methods/scenario/opportunity-impact.md) · [固定总量再分配](methods/scenario/reallocation.md)（脚本） |
+| 多条正值序列的变化、回撤与恢复如何比较 | [多序列比较](methods/trend/trajectories.md)（脚本） |
+| 二元结果的率差有多大，未结算结果会改变判断吗 | [二元率与率差](methods/statistics/binary-rates.md)（脚本） |
 
 ## 分段使用
 
-方法 ID 是上表链接中 methods/ 后的相对路径，省去 .md。只取当前需要的部分。先确认适用性，再看计算，拿到结果后读复验与下一问。
+先读适用条件和输入要求，再按方法选择执行方式。方法 ID 是上表链接中 `methods/` 后的相对路径，省去 `.md`。将 `S` 设为 `"$AVA_SKILL/scripts"`。
+
+**SQL 方法**。把模板参数写入 params.json。命令只生成 DuckDB 查询，检查后用 AVA CLI 执行。以逐期变化为例，先在数据源中核实表名、字段和日历。
 
 ```sh
-m=contribution/structural-effect
-node "$S/method.mjs" "$m" rules
-node "$S/method.mjs" "$m" sql
-node "$S/method.mjs" "$m" sql params.json > measure.sql
-# 用 AVA 执行 measure.sql，正式报告从此步留存证据
-node "$S/method.mjs" "$m" review
-node "$S/method.mjs" "$m" view
+node "$S/method.mjs" trend/period-change params.json > measure.sql
+ava query "$id" --dsl @measure.sql > result.json
 ```
 
-- 先将业务字段映射到方法需要的角色，核实单位、可加性、分组互斥性与时间粒度。输入列名、排列和编码可变，保留结果别名供算子及报告使用。门槛来自任务、已确认的业务规则或有依据的情景。没有依据时报告临界条件，避免把示例值当成规则。
-- 参数是按占位符命名的 JSON 对象，值为审核过的 SQL 片段或数字。字符串常量要带 SQL 单引号，列名按方言引用。source_relation 用 schema 的完整表引用或已限定范围的子查询。脚本只做文本替换，不能把用户原文、单元格或不可信文件直接拼入。执行前检查生成的只读 SQL。
-- `view` 给出实际结果的报告映射、单位换算和允许的变化比较。用[报告配置](reports.md#绑定方法结果)直接引用。`chart` 是原生 GPT-Vis 示例，手工选图时才读。[完整示例](worked-example.md)演示从参数到报告。
-- 持续异常、分层关联、分布特征、趋势分化另有 `detail-sql` 和 `detail-view`。同一份参数分别取汇总和明细，核对样本、窗口及汇总值。其他方言需要改写时保留别名和独立验证，改写后的 SQL 不声明与模板逐字相同。
+**脚本方法**。先用 AVA CLI 取得完整的原始计数或观测，把计算参数另存为 params.json。加 `--input` 后，命令调用方法说明旁同名脚本的 `analyze(result, params)`。无需数据库会话。例如比较多条正值序列。
+
+```sh
+node "$S/method.mjs" trend/trajectories params.json --input result.json
+```
+
+正式报告从取数时就[留存证据](evidence.md)。SQL 的 `method` 绑定模板和查询，脚本按各方法说明绑定原始 queryId 和参数，渲染时复算。不要把手填的计算结果当作原始证据。
+
+### 取数与核对
+
+- 核实字段、单位、可加性、分组互斥性与时间粒度。门槛来自任务、已确认的业务规则或有依据的情景。没有依据时报告临界条件。
+- 用审核过的 SQL 片段或数字替换模板中的 `{{参数名}}`。字符串常量带 SQL 单引号，列名按方言引用。source_relation 用 schema 的完整表引用或已限定范围的子查询。不要直接拼接用户原文或单元格内容。检查只读 SQL 后再[查询并留存证据](evidence.md)。
+- 需要[绑定方法结果](worked-example.md#绑定方法结果)时，将同一组替换值保存在来源的 `params` 中。除占位符替换外保留模板原文，核验时会逐字比对。报告映射见方法文件的 `ava-view`。改写过的 SQL 按普通查询绑定，保留独立验证。参见[完整示例](worked-example.md)。
+- 持续异常、分层关联、分布特征、趋势分化另有 `detail-sql` 和 `detail-view`。用同一组参数分别取汇总和明细，生成明细 SQL 时加 `--detail`，核对样本、窗口及汇总值。
 - 空结果先区分无合格对象、缺测与查询失败。条件不满足时保留仍成立的较窄结论。库外问题可以另写只读 SQL 或可复现计算，保留快照、参数、方法选择和独立对照。
 
 ## 方法边界

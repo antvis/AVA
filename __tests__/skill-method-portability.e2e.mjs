@@ -4,8 +4,10 @@ import test, { after, before } from 'node:test';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
-import { chartContext, methodSQL, projection } from '../skills/ava/scripts/method.mjs';
+import { methodSQL, projection } from '../skills/ava/scripts/method.mjs';
 
+import { rows as checkedRows } from '../skills/ava/scripts/result.mjs';
+import { resolveFact } from '../skills/ava/scripts/facts.mjs';
 import groupA from './helpers/ava-methods-a.mjs';
 import groupB from './helpers/ava-methods-b.mjs';
 
@@ -68,6 +70,71 @@ test('two exposure roles keep the actual category keys even after reversal', asy
   }
 });
 
+test('unobserved paths and incomplete cycles do not invent transitions or seasonal peaks', async () => {
+  const transitions = groupA.find((f) => f.name === 'behavior/event-transitions');
+  const pathRows = await query(transitions.name, {
+    ...transitions.params,
+    source_relation: "(VALUES (1,1,'A'),(2,1,'B')) t(p,i,x)",
+  });
+  assert.deepEqual(pathRows, []);
+  const seasonal = groupA.find((f) => f.name === 'trend/seasonal-profile');
+  const data = await query(seasonal.name, {
+    ...seasonal.params,
+    source_relation: "(VALUES ('A',1,1,10),('A',2,2,12),('B',1,1,0),('B',1,2,4)) t(g,p,i,v)",
+  });
+  assert.deepEqual(
+    checkedRows({ data }).map((r) => [r.entity, r.phase, r.complete_cycles, r.mean_value]),
+    [
+      ['A', 1, 0, null],
+      ['A', 2, 0, null],
+      ['B', 1, 1, 0],
+      ['B', 2, 1, 4],
+    ]
+  );
+  const retention = groupA.find((f) => f.name === 'behavior/cohort-retention');
+  const invalid = await query(retention.name, { ...retention.params, is_return: 'NULL' });
+  assert.throws(() => checkedRows({ data: invalid }), /ok_events/);
+});
+
+test('partial assumptions preserve observations without authorizing incomplete comparisons', async () => {
+  const run = async (name, overrides) => {
+    const { params } = [...groupA, ...groupB].find((f) => f.name === name);
+    const data = await query(name, { ...params, ...overrides });
+    return checkedRows({ data });
+  };
+  const funnel = await run('opportunity/funnel-bottleneck', { step_improvement: 'NULL' });
+  assert.deepEqual(
+    funnel.map((r) => [r.users, r.scenario_additional_completions]),
+    [
+      [3, null],
+      [2, null],
+      [1, null],
+    ]
+  );
+  await assert.rejects(run('opportunity/funnel-bottleneck', { step_improvement: '-0.1' }), /ok_cohort/);
+  const gap = await run('opportunity/benchmark-gap', { target_rate: "CASE WHEN g='A' THEN goal END" });
+  assert.ok(Math.abs(gap[0].scenario_additional_successes - 8) < 1e-10);
+  assert.equal(gap[1].observed_rate, 0.8);
+  assert.equal(gap[1].scenario_additional_successes, null);
+  assert.throws(() => resolveFact(gap, { op: 'argmax', by: 'segment', field: 'scenario_additional_successes' }));
+  const scenario = {
+    source_relation:
+      "(VALUES ('X',100,40,0.6,0.5,10,1,20),('Y',100,45,0.6,0.5,10,1,NULL)) t(s,d,n,target,adoption,benefit,cost,fixed)",
+  };
+  const [x, y] = await run('scenario/opportunity-impact', scenario);
+  assert.ok(Math.abs(x.scenario_net_value - 30) < 1e-10);
+  assert.deepEqual([y.valid_scenario, y.observed_rate, y.scenario_net_value], [false, 0.45, null]);
+  await assert.rejects(
+    run('scenario/opportunity-impact', { ...scenario, unit_benefit: "CASE WHEN s='Y' THEN -1 ELSE benefit END" }),
+    /ok_scenario/
+  );
+  const [a, b] = await run('opportunity/input-output-efficiency', { other_cost: 'NULLIF(c,8)' });
+  assert.equal(a.included_cost_profit, 2);
+  assert.deepEqual([b.complete_costs, b.roas, b.included_cost_profit, b.included_cost_roi], [false, 6, null, null]);
+  await assert.rejects(run('opportunity/benchmark-gap', { target_rate: 'NULL', eligible: '0' }), /ok_target/);
+  await assert.rejects(run('opportunity/input-output-efficiency', { other_cost: 'NULL', spend: '-s' }), /ok_costs/);
+});
+
 test('equal amounts have the same concentration rank and profit sign across accounting scales', async () => {
   for (const scale of [1, 10, 10000]) {
     const amounts = {
@@ -77,7 +144,7 @@ test('equal amounts have the same concentration rank and profit sign across acco
         "(VALUES ('Z'," + 0.1 * scale + "),('A'," + 0.3 * scale + "),('Z'," + 0.2 * scale + ')) t(sensor,reading)',
     };
     const concentration = await query('distribution/concentration', { ...amounts, top_n: 1 });
-    const pareto = await query('distribution/pareto', amounts);
+    const pareto = await query('distribution/pareto', { ...amounts, head_share: 'NULL' });
     assert.deepEqual(
       concentration.map((r) => r.segment),
       pareto.map((r) => r.segment)
@@ -95,7 +162,6 @@ test('equal amounts have the same concentration rank and profit sign across acco
       [rows[0].ok_costs, rows[0].included_cost_profit, rows[0].included_cost_roi, rows[0].roas],
       [true, 0, 0, 3]
     );
-    assert.equal(chartContext(await projection({ method }, rows)).note, undefined);
   }
 });
 

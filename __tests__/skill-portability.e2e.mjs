@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { factText, resolveFact } from '../skills/ava/scripts/facts.mjs';
-import { projection, chartContext, transferView } from '../skills/ava/scripts/method.mjs';
-import { mix } from '../skills/ava/scripts/analyze.mjs';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+import { resolveFact } from '../skills/ava/scripts/facts.mjs';
+import { projection } from '../skills/ava/scripts/method.mjs';
+import { transferView } from '../skills/ava/references/methods/scenario/reallocation.mjs';
+
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 test('percentage points and unit conflicts do not depend on bracket width or source language', async () => {
   const f = { op: 'change', before: 'before', field: 'after' };
@@ -13,11 +14,11 @@ test('percentage points and unit conflicts do not depend on bracket width or sou
     ['Before (%)', 'After (%)'],
     ['初期（％）', '終了 (%)'],
   ]) {
-    const text = factText(rows, f, {}, { before, after });
+    const text = resolveFact(rows, f, {}, { before, after }).text;
     assert.match(text, /5%.*7%.*2 个百分点/);
     assert.doesNotMatch(text, /40%/);
   }
-  assert.throws(() => factText(rows, f, {}, { before: 'Old (kg)', after: 'New (g)' }), /same units/);
+  assert.throws(() => resolveFact(rows, f, {}, { before: 'Old (kg)', after: 'New (g)' }), /same units/);
   const p = await projection({ labels: { before: 'first', after: 'second' } }, rows);
   assert.equal(p.data[0].before, 5);
 });
@@ -58,40 +59,15 @@ test('fixed-rate reallocations preserve quantities under relabeling, with option
     ['β', 7, 10],
     ['other', 4, 10],
   ].map(([segment, n1, d1]) => ({ segment, n0: n1, d0: d1, n1, d1 }));
-  const result = mix({ data: counts }, { data: [{ n0: 14, d0: 30, n1: 14, d1: 30 }] });
   const options = { from: 'α', to: 'β', target: 0.5, capacity: 0.6, discrete: true };
-  const plain = transferView(result, options, counts);
-  const material = transferView(result, { ...options, unit: '件' }, [...counts].reverse());
+  const scope = { by: 'segment', totals: ['n1', 'd1'] };
+  const plain = transferView({ data: counts }, { scope, transfer: options });
+  const material = transferView({ data: [...counts].reverse() }, { scope, transfer: { ...options, unit: '件' } });
   assert.deepEqual(material.data, plain.data);
   assert.equal(material.data[0].requiredUnits, 3);
   assert.doesNotMatch(JSON.stringify(plain.labels), /流量|（次）/);
   assert.match(material.labels.requiredUnits, /件/);
-  assert.throws(() => transferView(result, { ...options, unit: '%' }, counts), /unit/);
-});
-
-test('comparison notes use actual role values, not example groups', () => {
-  const rows = [
-    {
-      stratum: 'Z',
-      n_a: 1,
-      d_a: 4,
-      n_b: 2,
-      d_b: 4,
-      overall_difference: 25,
-      standardized_rate_a: 25,
-      standardized_rate_b: 50,
-      exposure_a: '工程',
-      exposure_b: '运维',
-      ok_rates: true,
-    },
-  ];
-  const context = chartContext({ method: 'association/simpsons-paradox', data: rows }, 2);
-  assert.match(context.note, /运维.*减.*工程/);
-  assert.throws(
-    () =>
-      chartContext({ method: 'association/simpsons-paradox', data: [...rows, { ...rows[0], exposure_b: '其他' }] }, 2),
-    /role/
-  );
+  assert.throws(() => transferView({ data: counts }, { scope, transfer: { ...options, unit: '%' } }), /unit/);
 });
 
 async function display(data, visual) {
@@ -99,7 +75,7 @@ async function display(data, visual) {
     {
       title: '核算',
       claims: {},
-      sections: [{ heading: '证据', visual: { source: 'x', caption: '结果', ...visual } }],
+      sections: [{ heading: '证据', blocks: [{ visual: { source: 'x', caption: '结果', ...visual } }] }],
       sourceNote: '复算',
     },
     { claims: {}, project: async () => ({ data, labels: {}, visual: {} }), audited: new Map() },
@@ -129,5 +105,5 @@ test('mixed keys that look identical in a report cannot become two distinct rank
     { k: 7, v: 3, ok_key: true },
     { k: '7', v: 5, ok_key: true },
   ];
-  assert.throws(() => factText(rows, { op: 'rank', by: 'k', key: 7, field: 'v' }), /member/i);
+  assert.throws(() => resolveFact(rows, { op: 'rank', by: 'k', key: 7, field: 'v' }), /member/i);
 });

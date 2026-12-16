@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { vizInputSchema } from '../lib/contracts/visualize.js';
-import { composition } from '../skills/ava/scripts/composition.mjs';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+import { composition } from '../skills/ava/scripts/report/composition.mjs';
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 const pie = { type: 'pie', x: 'key', y: 'amount' };
 const partition = (...pairs) => pairs.map(([key, amount]) => ({ key, amount, ok_partition: true }));
@@ -12,9 +12,9 @@ const input = partition(['A', 1.25], [2, 3.75]);
 async function draw(data, ...specs) {
   const charts = [],
     review = [];
-  const visuals = specs.map((s) => ({ source: 'sample', caption: '各组构成', ...pie, ...s }));
+  const blocks = specs.map((s) => ({ visual: { source: 'sample', caption: '各组构成', ...pie, ...s } }));
   const html = await renderResolvedReport(
-    { title: '构成', sourceNote: '合成数据', claims: {}, sections: [{ heading: '分组', visuals }] },
+    { title: '构成', sourceNote: '合成数据', claims: {}, sections: [{ heading: '分组', blocks }] },
     {
       claims: {},
       audited: new Map(),

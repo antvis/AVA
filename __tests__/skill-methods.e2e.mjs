@@ -1,25 +1,108 @@
 // Execute the published templates. Use the same validator as the built CLI, without spawning it per plot.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { DuckDBInstance } from '@duckdb/node-api';
 
 import { vizInputSchema } from '../lib/contracts/visualize.js';
-import { methodSQL, methodPart } from '../skills/ava/scripts/method.mjs';
+import { methodSQL } from '../skills/ava/scripts/method.mjs';
 import { recordQuery, resolveEvidence } from '../skills/ava/scripts/evidence.mjs';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 import groupA from './helpers/ava-methods-a.mjs';
 import groupB from './helpers/ava-methods-b.mjs';
 
 const fixtures = [...groupA, ...groupB];
 const methods = new URL('../skills/ava/references/methods/', import.meta.url);
-test('each documented method has a tested fixture', async () => {
+const scriptCases = [
+  {
+    name: 'trend/trajectories',
+    params: { period: 'year', measures: ['a', 'b'], window: 1 },
+    data: [10, 12, 15].map((a, i) => ({ year: 2020 + i, a, b: 20 })),
+    verify: (result) =>
+      assert.deepEqual(
+        result.metrics.map((r) => r.totalPct),
+        [50, 0]
+      ),
+  },
+  {
+    name: 'scenario/reallocation',
+    params: { from: 'B', to: 'A', target: 0.83, capacity: 0.8, discrete: true },
+    data: [
+      { segment: 'A', n1: 10, d1: 10 },
+      { segment: 'B', n1: 27, d1: 90 },
+    ],
+    verify: (result) => assert.equal(result.requiredUnits, 66),
+  },
+  {
+    name: 'statistics/binary-rates',
+    params: { mode: 'rate' },
+    data: [{ segment: 's', successes: 4, eligible: 10 }],
+    verify: (result) => assert.equal(result.data[0].ratePct, 40),
+  },
+];
+test('every published method has an indexed document and an executable fixture', async () => {
   const files = (await readdir(methods, { recursive: true })).filter((p) => p.endsWith('.md'));
-  assert.deepEqual(fixtures.map((f) => f.name + '.md').sort(), files.map((p) => p.replaceAll('\\', '/')).sort());
+  const expected = [...fixtures, ...scriptCases].map((f) => f.name + '.md').sort();
+  assert.deepEqual(expected, files.map((p) => p.replaceAll('\\', '/')).sort());
+  const index = await readFile(new URL('../analysis.md', methods), 'utf8');
+  for (const file of expected) assert.ok(index.includes('(methods/' + file + ')'), file);
+});
+
+test('the method command prepares SQL or computes from a checked AVA result', async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'ava-method-cli-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const command = fileURLToPath(new URL('../skills/ava/scripts/method.mjs', import.meta.url));
+  const run = (name, ...args) =>
+    spawnSync(process.execPath, [command, name, 'params.json', ...args], { cwd, encoding: 'utf8' });
+  const write = (file, value) => writeFile(join(cwd, file), JSON.stringify(value));
+  const sql = fixtures.find((f) => f.detail);
+  await write('params.json', sql.params);
+  for (const detail of [false, true]) {
+    const out = run(sql.name, ...(detail ? ['--detail'] : []));
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(out.stdout.trim(), await methodSQL(sql.name, sql.params, detail));
+  }
+  for (const { name, params, data, verify } of scriptCases) {
+    await write('params.json', params);
+    await write('result.json', { data });
+    const out = run(name, '--input', 'result.json');
+    assert.equal(out.status, 0, out.stderr);
+    verify(JSON.parse(out.stdout));
+    await write('result.json', { data, truncated: true });
+    assert.match(run(name, '--input', 'result.json').stderr, /Truncated/);
+  }
+  assert.match(run('../scripts/result', '--input', 'result.json').stderr, /category\/method/);
+  assert.match(run(sql.name, '--detail', '--input', 'result.json').stderr, /Usage/);
+});
+
+test('a single snapshot suffices for reallocation after independent reconciliation', async (t) => {
+  const evidence = await mkdtemp(join(tmpdir(), 'ava-reallocation-'));
+  t.after(() => rm(evidence, { recursive: true, force: true }));
+  const { data, params: transfer } = scriptCases.find((f) => f.name === 'scenario/reallocation');
+  async function save(name, values) {
+    const dsl = join(evidence, name + '.sql');
+    await writeFile(dsl, 'SELECT * FROM ' + name);
+    return (
+      await recordQuery({ dsl, evidence, source: 'input', datasetId: 'test' }, async () => ({
+        data: values,
+        schema: Object.keys(values[0]).map((name) => ({ name })),
+      }))
+    ).queryId;
+  }
+  const scope = { queryId: await save('counts', data), by: 'segment', totals: ['n1', 'd1'] };
+  const sources = { x: { queryId: await save('results', data), scope, transfer } };
+  const claims = { threshold: { source: 'x', view: 'transfer', fact: { op: 'value', field: 'requiredUnits' } } };
+  assert.match((await resolveEvidence(evidence, claims, sources)).claims.threshold, /66/);
+  scope.queryId = await save('wrong', [data[0], { ...data[1], n1: 28 }]);
+  await assert.rejects(resolveEvidence(evidence, claims, sources), /Reconciliation/);
+  scope.totals = ['d1'];
+  await assert.rejects(resolveEvidence(evidence, claims, sources), /reconciled/);
 });
 
 async function execute(cx, sql) {
@@ -39,7 +122,7 @@ for (const f of fixtures)
       await rm(evidence, { recursive: true, force: true });
     });
     const sources = {},
-      visuals = [];
+      blocks = [];
     const measure = async (source, detail = false) => {
       const sql = await methodSQL(f.name, f.params, detail);
       const data = await execute(cx, sql);
@@ -56,7 +139,7 @@ for (const f of fixtures)
         schema: Object.keys(data[0]).map((name) => ({ name })),
       }));
       sources[source] = { queryId, ...(detail ? { detailOf: 'main' } : { method: f.name, params: f.params }) };
-      visuals.push({ source, caption: source });
+      blocks.push({ visual: { source, caption: source } });
       return data;
     };
     const data = await measure('main');
@@ -76,7 +159,7 @@ for (const f of fixtures)
     assert.ok(field, 'No unambiguous numeric fact');
     const fact = { op: 'value', field, ...(by ? { by, key: data[0][by] } : {}) };
     const claims = { result: { source: 'main', fact } };
-    const spec = { title: '@result', sources, claims, sections: [{ heading: f.name, visuals }], sourceNote: 'fixture' };
+    const spec = { title: '@result', sources, claims, sections: [{ heading: f.name, blocks }], sourceNote: 'fixture' };
     const plotted = [];
     const validate = (chart) => {
       plotted.push(chart.chartType);
@@ -90,12 +173,14 @@ for (const f of fixtures)
       (html.match(/class="plot"[^>]+hidden aria-describedby="chart-\d+-values"/g) ?? []).length,
       plotted.length
     );
-    const view = JSON.parse(await methodPart(f.name, 'view'));
+    const doc = (await readFile(new URL(f.name + '.md', methods), 'utf8')).replaceAll(/\r\n/g, '\n');
+    const example = (kind) => JSON.parse(doc.split('```' + kind + '\n')[1].split('\n```')[0]);
+    const view = example('ava-view');
     const types = [view.type];
     // These two fixtures have only one event or one pair. A comparison requires more.
     if (!['anomaly/persistent-anomaly', 'association/correlation-matrix'].includes(f.name))
       types.push(...(view.companions ?? []).map((c) => c.type));
-    if (f.detail) types.push(JSON.parse(await methodPart(f.name, 'detail-view')).type);
+    if (f.detail) types.push(example('detail-view').type);
     assert.deepEqual(
       plotted,
       types.filter((type) => type !== 'table')
@@ -107,7 +192,7 @@ for (const f of fixtures)
         /Detail SQL/
       );
     }
-    const examples = JSON.parse((await methodPart(f.name, 'chart')).split('```gpt-vis\n')[1].split('\n```')[0]);
+    const examples = example('gpt-vis');
     for (const config of [examples].flat()) vizInputSchema.parse({ chartType: config.type, config });
   });
 
@@ -196,7 +281,7 @@ test('checked counts, periods, units and capacity stay consistent across facts a
     const charts = [];
     const visual = { source: 'mix', view: 'transfer', caption: '调整方案', ...override };
     const html = await renderResolvedReport(
-      { title: '容量', claims: {}, sections: [{ heading: '临界值', visual }], sourceNote: '样本' },
+      { title: '容量', claims: {}, sections: [{ heading: '临界值', blocks: [{ visual }] }], sourceNote: '样本' },
       { claims: {}, project: resolved.project, audited: resolved.audited },
       {
         validate: (cfg) => {
@@ -277,7 +362,7 @@ test('an empty bin stays visible in a table without inventing a scatter point', 
   const html = await renderResolvedReport(
     {
       title: '分布',
-      sections: [{ heading: '检查覆盖', visual: { source: 'a', caption: '分箱' } }],
+      sections: [{ heading: '检查覆盖', blocks: [{ visual: { source: 'a', caption: '分箱' } }] }],
       claims: {},
       sourceNote: '样本',
     },
@@ -297,7 +382,12 @@ test('stacked charts preserve complete groups, amount units and percentage total
   ].map(([period, channel, value]) => ({ period, channel, value, ok_counts: true }));
   const render = (type, stack, data, unit) => {
     const visual = { type, stack, x: 'period', y: 'value', group: 'channel', caption: '分渠道', source: 'sales' };
-    const spec = { title: '渠道构成', sourceNote: '合成样本', claims: {}, sections: [{ heading: '季度变化', visual }] };
+    const spec = {
+      title: '渠道构成',
+      sourceNote: '合成样本',
+      claims: {},
+      sections: [{ heading: '季度变化', blocks: [{ visual }] }],
+    };
     const project = () => ({ data, labels: { value: '指标（' + unit + '）' }, visual: {} });
     const validate = (chart) => {
       assert.equal(chart.config.stack, true);

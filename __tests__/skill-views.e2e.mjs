@@ -6,7 +6,7 @@ import { DuckDBInstance } from '@duckdb/node-api';
 
 import { vizInputSchema } from '../lib/contracts/visualize.js';
 import { methodSQL, projection } from '../skills/ava/scripts/method.mjs';
-import { renderResolvedReport } from '../skills/ava/scripts/report.mjs';
+import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 import groupA from './helpers/ava-methods-a.mjs';
 import groupB from './helpers/ava-methods-b.mjs';
@@ -32,17 +32,13 @@ async function run(t, method, source_relation, detail = false) {
         ])
       )
     );
-  for (const r of rows) {
-    const checks = Object.keys(r).filter((k) => k.startsWith('ok_'));
-    assert.ok(checks.length && checks.every((k) => r[k] === true));
-  }
   const projected = await projection({ method, detail }, rows);
   return async (override = {}) => {
     const charts = [],
       review = [];
     const visual = { source: 'checked', caption: '结果', ...override };
     const html = await renderResolvedReport(
-      { title: '对照', sourceNote: '样本', claims: {}, sections: [{ heading: '结果', visual }] },
+      { title: '对照', sourceNote: '样本', claims: {}, sections: [{ heading: '结果', blocks: [{ visual }] }] },
       { claims: {}, project: () => projected, audited: new Map() },
       {
         review,
@@ -94,61 +90,63 @@ test('Lift shows both denominators and calls out a misleading 1/1 before the cha
   assert.ok(compact.review.some((r) => r.reason?.includes('样本')));
 });
 
-test('Simpson reversal charts the observed overall gap once and keeps the strata, rates, support and weights', async (t) => {
+test('Simpson compares each stratum with the SQL aggregate and retains the actual counts and weights', async (t) => {
   const render = await run(t, 'association/simpsons-paradox');
-  const { charts, table, note, figure } = await render();
+  const { charts, table } = await render();
   assert.deepEqual(
-    charts[0].data.map((d) => [d.category, d.value]),
+    charts.map((c) => c.type),
+    ['bar', 'bar', 'column']
+  );
+  assert.deepEqual(
+    charts[0].data.map((d) => [d.category, d.group, d.value]),
     [
-      ['总体', -46],
-      ['X', 10],
-      ['Y', 10],
+      ['X', '层内差', 10],
+      ['X', '总体差', -46],
+      ['Y', '层内差', 10],
+      ['Y', '总体差', -46],
     ]
   );
   assert.deepEqual(table.slice(1), [
-    ['总体', '-46', '83', '37', '100', '100', '100', '100'],
-    ['X', '10', '90', '100', '90', '10', '90', '10'],
-    ['Y', '10', '20', '30', '10', '90', '10', '90'],
+    ['X', '10', '-46', 'a', 'b', '81', '90', '10', '10', '90', '100', '90', '10', '83', '37', '55', '65'],
+    ['Y', '10', '-46', 'a', 'b', '2', '10', '27', '90', '20', '30', '10', '90', '83', '37', '55', '65'],
   ]);
-  assert.doesNotMatch(note, /标准化/);
-  assert.match(figure, /chart-2-values.*81\/90.*10\/10.*标准化.*各占一半.*55%.*65%/s);
-  // The aggregate is a valid anchor on the main chart only. Both comparisons
-  // still show the underlying strata, where the sign of the difference flips.
-  const marked = await render({ mark: { x: '总体' } });
-  assert.equal(marked.charts.length, 3);
-  assert.deepEqual(marked.charts[0].annotations[0].data, charts[0].data[0]);
-  assert.deepEqual(marked.charts[0].data, charts[0].data);
+  const marked = await render({ mark: { x: 'X', group: '层内差' } });
   assert.deepEqual(marked.charts.slice(1), charts.slice(1));
   const single = await render({ select: { by: 'stratum', key: 'X' } });
   assert.equal(single.charts.length, 1);
-  assert.deepEqual(
-    single.charts[0].data.map((d) => d.category),
-    ['X']
-  );
-  assert.doesNotMatch(single.figure, /标准化|81\/90/);
-  assert.equal((await render()).charts[0].data.length, 3);
+  assert.ok(single.charts[0].data.every((d) => d.category === 'X'));
+  assert.doesNotMatch(single.figure, /标准化/);
 });
 
-test('An observed stratum named 总体 cannot overwrite the aggregate, even with unequal sample sizes', async (t) => {
+test('a stratum named 总体 stays distinct from the overall difference series', async (t) => {
   const render = await run(
     t,
     'association/simpsons-paradox',
     "(VALUES ('总体','a',1,2),('总体','b',1,2),('Y','a',1,3),('Y','b',3,6)) t(s,g,n,d)"
   );
   const { charts, table } = await render();
-  assert.equal(new Set(charts[0].data.map((d) => d.category)).size, 3);
-  assert.deepEqual(table[1].slice(1), ['10', '40', '50', '5', '8', '100', '100']);
+  assert.deepEqual(
+    charts[0].data.filter((d) => d.category === '总体').map((d) => d.value),
+    [0, 10]
+  );
+  assert.deepEqual(table[1].slice(13, 15), ['40', '50']);
 });
 
 test('ROAS keeps the profit reversal visible and preserves the cost basis and zeros', async (t) => {
   const render = await run(t, 'opportunity/input-output-efficiency');
-  const { charts, table, note, review } = await render();
+  const { charts, table, note } = await render();
   assert.deepEqual(
     charts[0].data.map((d) => d.value),
     [5, 6]
   );
-  assert.match(note, /亏损.*B.*-3|B.*-3.*亏损/);
-  assert.ok(review.some((r) => r.reason?.includes('亏损')));
+  assert.deepEqual(
+    charts[1].data.map((d) => [d.category, d.value]),
+    [
+      ['A', 2],
+      ['B', -3],
+    ]
+  );
+  assert.doesNotMatch(note, /亏损/);
   assert.deepEqual(table[1], ['A', '5', '2', '25', '2', '10', '6']);
   assert.deepEqual(table[2], ['B', '6', '-3', '-33.33', '1', '6', '8']);
   const alternative = await render({ y: 'included_cost_profit' });
@@ -289,11 +287,13 @@ test('screening decisions, missing observations and cumulative thresholds surviv
   assert.deepEqual(stability.find((r) => r[1] === 'A').slice(-3), ['10', '10', 'consistently_above']);
   const distribution = await rows('distribution/distribution-pattern');
   assert.deepEqual(distribution[0], ['A', '2', '1', '-0.9', '-0.5', '-0.1', '50']);
-  const tail = await rows('distribution/long-tail');
-  assert.deepEqual(tail.at(-1).slice(-3), ['C', 'tail', '10']);
   const pareto = await rows('distribution/pareto');
   assert.deepEqual(
-    pareto.map((row) => row.at(-1)),
-    ['60', '90', '100']
+    pareto.map((row) => row.slice(-3)),
+    [
+      ['60', 'head', '90'],
+      ['90', 'head', '90'],
+      ['100', 'tail', '10'],
+    ]
   );
 });

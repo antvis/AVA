@@ -1,29 +1,17 @@
-# 帕累托分析
+# 帕累托与长尾分析
 
-找少数分组占非负可加总量的多少，观察依赖与排查优先级。
-
-## 适用场景
-
-回答前多少组累积达到某个份额。
+按分组规模从大到小计算累计份额。已知覆盖目标时，找出至少需要多少组，以及其余长尾合计有多大。
 
 ## 数据要求
 
-- `segment_facts(segment VARCHAR, amount DOUBLE)`，在互斥完整分组内取非空非负可加量。
-- 合格零值和未知分类保留。若需计入无事实实体，连接权威实体全集。负净额使用带符号变化。
-
-金额在分组前以十进制定点数计算。模板支持小数点后 8 位，转换失真时检查失败。更高精度时从原始数据换用整数最小单位。
-
-## 分析逻辑
-
-汇总、确定性排序，计算累计金额和累计分组份额；阈值是任务设定。
-
-## 限制
-
-分组粒度与覆盖会改变曲线。并列恰在边界时可能需要业务规则。
+- segment 是互斥且完整的分组，amount 是同单位、非空、非负的可加量。同组多行先汇总。若要计入无活动对象，先核对实体全集，再补已确认的零值。
+- head_share 是任务指定的头部覆盖比例，严格介于 0 和 1 之间，例如 0.8。只看帕累托分布时将参数写成 `"head_share":"NULL"`，保留累计结果，分桶相关列留空。
+- 金额支持小数点后 8 位，比例支持 14 位。超出精度或乘积溢出时调整计量单位后重算。负净额改用[变化贡献](../contribution/change-contribution.md)。
 
 ## SQL 模板
 
-DuckDB。
+DuckDB。金额降序，同额按组键升序。用前一位的累计金额和精确分界比较，首次达到目标的组仍在头部。
+
 ```sql
 WITH inputs AS (
   SELECT {{segment}} AS segment, {{amount}} AS raw_amount
@@ -31,42 +19,56 @@ WITH inputs AS (
 ), segment_facts AS (
   SELECT *, TRY_CAST(raw_amount::VARCHAR AS DECIMAL(38,8)) AS amount
   FROM inputs
+), params AS (
+  SELECT {{head_share}} AS raw_share, TRY_CAST(raw_share::VARCHAR AS DECIMAL(16,14)) AS head_share
 ), grouped AS (
   SELECT segment, SUM(amount) AS amount FROM segment_facts GROUP BY segment
 ), ranked AS (
-  SELECT *, ROW_NUMBER() OVER (ORDER BY amount DESC, segment NULLS LAST) AS position,
+  SELECT *, ROW_NUMBER() OVER ranking AS position,
          COUNT(*) OVER () AS segment_count, SUM(amount) OVER () AS total_amount,
-         SUM(amount) OVER (
-           ORDER BY amount DESC, segment NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-         ) AS cumulative_amount
+         SUM(amount) OVER (ranking ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_amount
   FROM grouped
-), units AS (
-  SELECT *, NULLIF((total_amount * 100000000)::HUGEINT, 0) AS total_units
-  FROM ranked
+  WINDOW ranking AS (ORDER BY amount DESC, segment NULLS LAST)
+), thresholds AS (
+  SELECT *, TRY(total_amount * head_share) AS cutoff_amount,
+         TRY_CAST(cumulative_amount - amount AS DECIMAL(38,22)) AS preceding_amount,
+         NULLIF(REPLACE(total_amount::VARCHAR, '.', '')::HUGEINT, 0) AS total_units
+  FROM ranked CROSS JOIN params
+), labeled AS (
+  SELECT *, CASE WHEN head_share IS NOT NULL AND total_amount > 0
+                 THEN IF(preceding_amount < cutoff_amount, 'head', 'tail') END AS bucket
+  FROM thresholds
 )
-SELECT ((SELECT count(*) FILTER (WHERE (amount >= 0 AND amount = raw_amount) IS NOT TRUE) = 0 FROM segment_facts)
-             AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount) IS TRUE AS ok_positive_total,
-       * EXCLUDE (total_units), (amount * 100000000)::HUGEINT / total_units AS amount_share,
-       (cumulative_amount * 100000000)::HUGEINT / total_units AS cumulative_share,
-       position * 1.0 / segment_count AS cumulative_segment_share
-FROM units
+SELECT ((SELECT count(*) FROM segment_facts WHERE (amount >= 0 AND amount = raw_amount) IS NOT TRUE) = 0
+        AND total_amount > 0 AND cumulative_amount BETWEEN 0 AND total_amount
+        AND (raw_share IS NULL OR (raw_share = head_share AND head_share > 0 AND head_share < 1
+             AND cutoff_amount IS NOT NULL AND preceding_amount IS NOT NULL))) IS TRUE AS ok_positive_total,
+       segment, position, segment_count, amount, total_amount, cumulative_amount,
+       REPLACE(amount::VARCHAR, '.', '')::HUGEINT / total_units AS amount_share,
+       REPLACE(cumulative_amount::VARCHAR, '.', '')::HUGEINT / total_units AS cumulative_share,
+       position * 1.0 / segment_count AS cumulative_segment_share, head_share, bucket,
+       CASE WHEN bucket IS NOT NULL THEN COUNT(*) OVER by_bucket END AS bucket_segments,
+       CASE WHEN bucket IS NOT NULL THEN SUM(amount) OVER by_bucket END AS bucket_amount,
+       REPLACE(bucket_amount::VARCHAR, '.', '')::HUGEINT / total_units AS bucket_amount_share
+FROM labeled
+WINDOW by_bucket AS (PARTITION BY bucket)
 ORDER BY position;
 ```
 
 ## 判读与复验
 
-检查首次达标及前一位的累计金额。按指定阈值判断时，用定点金额比较 `cumulative_amount >= total_amount * 0.8`（以 80% 为例），不要对显示份额取整后筛选。若资源只够覆盖部分头部，按实际可服务组数重算可覆盖份额。数量足够时再核实下期名单是否稳定。
+累计份额最后一行应为 1。截取展示前核对总量与分母。要衡量对少数对象的依赖，可再看[集中度](concentration.md)。
 
-截取前独立对账，总量零时份额未定义。并列按标签排序，阈值边界有业务影响时说明。集中度解读为规模或依赖，贡献存量与贡献变化分别计算。
+### 长尾价值
 
-## 后续分析
+head 是头部，tail 是余下的分组。每个桶的组数、金额和份额在成员行上重复，按桶只取一次。核对头尾合计，尾部可能为空。报告分界、实际覆盖份额和首次达标位置。不要用四舍五入后的份额决定归属。
 
-[集中度](concentration.md)量化依赖，[长尾价值](long-tail.md)查看余量，[变化贡献](../contribution/change-contribution.md)解释两期差值。
+换用有依据的分界，并将边界同额对象整批划入头部复算。若结论改变，说明可行范围。服务成本和收益另查[投入产出效率](../opportunity/input-output-efficiency.md)。
 
 ## 报告映射
 
 ```ava-view
-{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"分组份额（%）"},"scale100":["cumulative_share","cumulative_segment_share","amount_share"],"evidenceColumns":["cumulative_share"],"caption":"各组规模，按降序排列","companions":[{"caption":"按相同顺序累计的贡献（%）","type":"line","x":"segment","y":"cumulative_share"}]}
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"分组份额（%）","head_share":"头部分界（%）","bucket":"头尾归属","bucket_amount":"桶内总量","bucket_segments":"桶内组数","bucket_amount_share":"分桶份额（%）","position":"名次","total_amount":"总体规模","segment_count":"总组数","cumulative_amount":"累计规模"},"scale100":["cumulative_share","cumulative_segment_share","amount_share","head_share","bucket_amount_share"],"evidenceColumns":["cumulative_share","bucket","bucket_amount_share"],"caption":"各组规模，按降序排列","companions":[{"caption":"按相同顺序累计的贡献（%）","type":"line","x":"segment","y":"cumulative_share"}]}
 ```
 
 ## 图表表达
@@ -187,4 +189,4 @@ ORDER BY position;
   ]
 }
 ```
-按 `position` 作类目，柱为 `amount_share × 100`。将累计值留在比例尺度中，用 `highlight` 隐藏其柱并以 `path` 绘累计曲线。首个达到阈值的位置与累计值驱动高亮、`thresholdY` 和标注。截取展示仍用完整分母，保留交叉点并说明省略项；省略的排名间隔在图上保留。份额未定义时用量值表。
+按 `position` 作类目，柱为 `amount_share × 100`。将累计值留在比例尺度中，用 `highlight` 隐藏其柱并以 `path` 绘累计曲线。仅在已指定阈值时用首次达标的位置与累计值驱动高亮、`thresholdY` 和标注。截取展示仍用完整分母，保留交叉点并说明省略项；省略的排名间隔在图上保留。份额未定义时用量值表。

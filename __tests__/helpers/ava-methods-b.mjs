@@ -37,6 +37,23 @@ export default [
     },
   },
   {
+    name: 'contribution/increment-change',
+    params: {
+      period: 'p',
+      segment: 'g',
+      amount: 'v',
+      start_period: 0,
+      middle_period: 1,
+      end_period: 2,
+      ...data('p,g,v', "(0,'甲',10),(1,'甲',30),(2,'甲',35),(0,'乙',10),(1,'乙',20),(2,'乙',35)"),
+    },
+    bad: { amount: "CASE WHEN g='甲' AND p=1 THEN NULL ELSE v END" },
+    verify([a, b]) {
+      assert.deepEqual([a.segment, a.contribution, b.contribution], ['甲', -15, 5]);
+      assert.deepEqual([a.earlier_total, a.later_total, a.gain_change], [30, 20, -10]);
+    },
+  },
+  {
     name: 'contribution/multidimensional-contribution',
     params: { ...transactions, region: 'r', channel: 'g' },
     bad: { amount: "CASE WHEN g='B' THEN NULL ELSE v END" },
@@ -110,20 +127,8 @@ export default [
     },
   },
   {
-    name: 'distribution/long-tail',
-    params: { ...segments, head_share: '0.75' },
-    bad: { head_share: '1.2' },
-    verify(rows) {
-      assert.deepEqual(
-        rows.map((r) => r.bucket),
-        ['head', 'head', 'tail']
-      );
-      close(rows[2].bucket_amount_share, 0.1);
-    },
-  },
-  {
     name: 'distribution/pareto',
-    params: segments,
+    params: { ...segments, head_share: '0.75' },
     bad: { amount: 'v-2' },
     verify(rows) {
       assert.deepEqual(
@@ -131,6 +136,15 @@ export default [
         [6, 9, 10]
       );
       close(rows[2].cumulative_share, 1);
+      assert.deepEqual(
+        rows.map((r) => [r.bucket, r.bucket_segments, r.bucket_amount]),
+        [
+          ['head', 2, 9],
+          ['head', 2, 9],
+          ['tail', 1, 1],
+        ]
+      );
+      close(rows[2].bucket_amount_share, 0.1);
     },
   },
   {
@@ -215,7 +229,7 @@ export default [
       attributed_revenue: 'v',
       ...data('g,s,c,v', "('A',2,6,10), ('B',1,8,6)"),
     },
-    bad: { other_cost: 'NULLIF(c,8)' },
+    bad: { other_cost: '-c' },
     verify([a, b]) {
       assert.deepEqual([a.included_cost_profit, b.included_cost_profit], [2, -3]);
       close(a.included_cost_roi, 0.25);
@@ -236,7 +250,7 @@ export default [
     verify(rows) {
       assert.deepEqual(
         rows.map((r) => r.quadrant),
-        ['large_underperforming', 'small_high_performing']
+        ['规模高、指标低', '规模低、指标高']
       );
     },
   },

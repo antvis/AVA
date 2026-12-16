@@ -4,9 +4,9 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { checkEvidence, recordQuery } from '../skills/ava/scripts/evidence.mjs';
-import { renderReport } from '../skills/ava/scripts/report.mjs';
-import { factText } from '../skills/ava/scripts/facts.mjs';
+import { recordQuery } from '../skills/ava/scripts/evidence.mjs';
+import { checkReport, renderReport } from '../skills/ava/scripts/report/report.mjs';
+import { resolveFact } from '../skills/ava/scripts/facts.mjs';
 
 async function setup(t, data, by) {
   const evidence = await mkdtemp(join(tmpdir(), 'ava-identity-'));
@@ -44,13 +44,13 @@ async function setup(t, data, by) {
     title: '核对',
     sources: { sales },
     claims: { claim: { source: 'sales' } },
-    sections: [{ heading: '明细', visual }],
+    sections: [{ heading: '明细', blocks: [{ visual }] }],
     sourceNote: '合成数据',
   };
   const run = async (fact) => {
     spec.claims.claim.fact = fact;
     const html = await renderReport(spec, evidence);
-    const result = await checkEvidence({
+    const result = await checkReport({
       evidence,
       html: await save('report.html', html),
       spec: await save('spec.json', JSON.stringify(spec)),
@@ -136,39 +136,46 @@ const small = [
   { segment: 'C', group_n: 50, reference_n: 51, gap: -1.76, sufficient_screening_support: true, ok_scope: true },
 ];
 const max = { op: 'argmax', by: 'segment', field: 'gap' };
-test('ranking retains full reconciliation but only qualifies supported members and preserves ties', async (t) => {
+test('a support flag warns about small samples without silently changing the ranking', () => {
+  const ranked = resolveFact(small, max).text;
+  assert.match(ranked, /A.*90/);
+  assert.match(ranked, /本组 1.*对照 100.*仅供描述/);
+  assert.equal(ranked, resolveFact(small, { ...max, population: 'observed' }).text);
+});
+test('explicitly screening candidates retains full reconciliation and preserves ties', async (t) => {
+  const eligible = { ...max, population: 'eligible' };
   const { spec, run } = await setup(t, small, 'segment');
-  spec.sections = [{ heading: '筛选', claims: ['claim'] }];
-  const { claims, scopes } = await run(max);
+  spec.sections = [{ heading: '筛选', blocks: [{ claim: 'claim' }] }];
+  const { claims, scopes } = await run(eligible);
   assert.equal(scopes.sales.count, 3);
   assert.match(claims.claim, /B、C.*并列/);
   assert.match(claims.claim, /样本不足.*1/);
   assert.ok(!claims.claim.includes('90'));
-  assert.throws(() => factText(small, { ...max, op: 'rank', key: 'A' }), /support/i);
+  assert.throws(() => resolveFact(small, { ...eligible, op: 'rank', key: 'A' }), /support/i);
   assert.throws(
     () =>
-      factText(
+      resolveFact(
         small.map((r) => ({ ...r, sufficient_screening_support: false })),
-        max
+        eligible
       ),
     /support/i
   );
-  assert.throws(() => factText([...small, { segment: 'D', gap: 25, ok_scope: true }], max), /support/i);
+  assert.throws(() => resolveFact([...small, { segment: 'D', gap: 25, ok_scope: true }], eligible), /support/i);
 });
 test('observed ranks are marked as descriptive together with the unsupported member and both denominators', () => {
   for (const op of ['rank', 'topn', 'argmax']) {
-    const result = factText(small, {
+    const result = resolveFact(small, {
       ...max,
       op,
       population: 'observed',
       ...(op === 'rank' ? { key: 'A' } : op === 'topn' ? { n: 1 } : {}),
-    });
+    }).text;
     assert.match(result, /A.*90/);
     assert.match(result, /本组 1.*对照 100.*仅供描述/);
   }
-  assert.match(factText(small, { ...max, op: 'value', key: 'A' }), /本组 1.*对照 100.*仅供描述/);
+  assert.match(resolveFact(small, { ...max, op: 'value', key: 'A' }).text, /本组 1.*对照 100.*仅供描述/);
   assert.throws(
-    () => factText(shops, { op: 'argmax', field: 'sales', by: 'code', population: 'eligible' }),
+    () => resolveFact(shops, { op: 'argmax', field: 'sales', by: 'code', population: 'eligible' }),
     /support/i
   );
 });
@@ -189,7 +196,7 @@ test('a statistical summary carries its decision limit even without a table', as
   const { spec, run } = await setup(t, counts);
   spec.sources.sales.statistics = { mode: 'independent', familySize: 1, minimumPP: 5 };
   spec.claims.claim.view = 'statistics';
-  spec.sections = [{ heading: '复验', claims: ['claim'] }];
+  spec.sections = [{ heading: '复验', blocks: [{ claim: 'claim' }] }];
   const { claims } = await run({ op: 'value', by: 'segment', key: '北', field: 'differencePP' });
   assert.match(claims.claim, /10 个百分点.*95%.*3.83.*16.06.*5 个百分点/);
 });
@@ -273,6 +280,25 @@ test('titles, highlights and milestone callouts reuse verified observations on b
   await assert.rejects(run(fact), /verified value/i);
 });
 
+test('series reports retain calendar coverage without requiring synthetic check columns', async (t) => {
+  const { spec, visual, run } = await setup(t, [
+    { year: 2020, A: 12, B: 24 },
+    { year: 2021, A: 18, B: 20 },
+    { year: 2023, A: 24, B: 12 },
+  ]);
+  spec.sources.sales.trajectories = { period: 'year', measures: ['A', 'B'] };
+  spec.claims.claim.view = 'metrics';
+  visual.view = 'metrics';
+  visual.columns = ['entity', 'totalPct'];
+  const { review, html, checks } = await run({ op: 'value', by: 'entity', key: 'A', field: 'totalPct' });
+  assert.equal(checks.artifact, 'matched');
+  assert.match(html, /全期累计变化率/);
+  const series = review.filter((item) => item.source === 'sales' && item.coverage);
+  assert.equal(series.length, 1);
+  assert.equal(series[0].coverage.gaps, 1);
+  assert.equal(series[0].coverage.observations, 3);
+});
+
 test('multi-group statistical reports put fully supported intervals next to the original counts', async (t) => {
   const { spec, run } = await setup(t, [
     { segment: '甲', successes: 55, eligible: 120, ok_counts: true },
@@ -281,11 +307,13 @@ test('multi-group statistical reports put fully supported intervals next to the 
   spec.sources.sales.statistics = { mode: 'rate' };
   spec.claims.claim.view = 'statistics';
   const visual = { source: 'sales', view: 'statistics', caption: '各组使用独立样本' };
-  spec.sections = [{ heading: '抽样区间', claims: ['claim'], visual }];
+  spec.sections = [{ heading: '抽样区间', blocks: [{ claim: 'claim' }, { visual }] }];
   const fact = { op: 'value', by: 'segment', key: '甲', field: 'ratePct' };
   const { html, checks } = await run(fact);
-  assert.match(html, /逐项 95% 置信区间.*<svg.*<table>.*120.*98/s);
+  assert.match(html, /逐项 95% 置信区间.*class="plot".*<table>.*120.*98/s);
+  assert.equal(html.match(/<table>/g).length, 1);
+  assert.match(html, /"type":"path".*"type":"point"/s);
   assert.equal(checks.artifact, 'matched');
   visual.type = 'table';
-  assert.doesNotMatch((await run(fact)).html, /<svg/);
+  assert.doesNotMatch((await run(fact)).html, /class="plot"|GPTVis/);
 });

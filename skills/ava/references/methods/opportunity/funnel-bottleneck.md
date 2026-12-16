@@ -10,7 +10,7 @@
 
 - `user_id` 绑定贯穿各阶段的唯一对象键，如用户、工单或设备。用 `event_name` 和 `event_at` 绑定事件名和时刻，明确观察单位。
 - 模板针对三个有序阶段。按左闭右开进入窗内首次合格事件入组，跟踪 `followup_days` 个自然日（正整数）。`complete_before` 须覆盖全组跟踪期。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
-- 确认是否允许跨会话、等待上限、环节和资格。假定改进的转化绝对量在 0–1 内。
+- 确认是否允许跨会话、等待上限、环节和资格。只看实际转化时将 step_improvement 绑定为 SQL 表达式 `NULL`。测算情景时传入 0–1 的转化率绝对增量。
 
 ## 分析逻辑
 
@@ -54,21 +54,21 @@ WITH funnel_events AS (
     AND e.event_at >= p.entry_start AND e.event_at < p.entry_end
     AND p.cohort_status = 'mature'
   GROUP BY e.user_id
-), signups AS (
-  SELECT v.user_id, v.entered_at, MIN(e.event_at) AS signed_up_at
+), second_stage AS (
+  SELECT v.user_id, v.entered_at, MIN(e.event_at) AS second_at
   FROM entrants v CROSS JOIN params p
   LEFT JOIN funnel_events e ON e.user_id = v.user_id AND e.event_name = p.second_event
     AND e.event_at > v.entered_at AND e.event_at < v.entered_at + p.followup
   GROUP BY v.user_id, v.entered_at
-), purchases AS (
-  SELECT s.user_id, s.entered_at, s.signed_up_at, MIN(e.event_at) AS purchased_at
-  FROM signups s CROSS JOIN params p
+), final_stage AS (
+  SELECT s.user_id, s.entered_at, s.second_at, MIN(e.event_at) AS final_at
+  FROM second_stage s CROSS JOIN params p
   LEFT JOIN funnel_events e ON e.user_id = s.user_id AND e.event_name = p.final_event
-    AND e.event_at > s.signed_up_at AND e.event_at < s.entered_at + p.followup
-  GROUP BY s.user_id, s.entered_at, s.signed_up_at
+    AND e.event_at > s.second_at AND e.event_at < s.entered_at + p.followup
+  GROUP BY s.user_id, s.entered_at, s.second_at
 ), stage_counts AS (
-  SELECT COUNT(*) AS entry_n, COUNT(signed_up_at) AS second_n, COUNT(purchased_at) AS final_n
-  FROM purchases
+  SELECT COUNT(*) AS entry_n, COUNT(second_at) AS second_n, COUNT(final_at) AS final_n
+  FROM final_stage
 ), stages AS (
   SELECT 1 AS stage_order, p.entry_event AS stage, c.entry_n AS users
   FROM stage_counts c CROSS JOIN cohort p
@@ -88,7 +88,7 @@ WITH funnel_events AS (
   FROM compared
 )
 SELECT (p.cohort_status = 'mature' AND entry_users > 0 AND users BETWEEN 0 AND coalesce(previous_users, entry_users)
-             AND p.step_improvement BETWEEN 0 AND 1
+             AND (p.step_improvement IS NULL OR p.step_improvement BETWEEN 0 AND 1)
              AND count(DISTINCT stage) OVER () = count(*) OVER ()) IS TRUE AS ok_cohort,
        stage_order, stage,
        CASE WHEN p.cohort_status = 'mature' THEN users END AS users,

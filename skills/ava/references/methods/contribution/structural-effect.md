@@ -80,6 +80,9 @@ ORDER BY segment NULLS LAST;
 
 ## 报告映射
 
+报告使用[计数复核脚本](structural-effect.mjs)独立核对 SQL 的比率、权重和贡献。若还要估算分配方案，按需使用[固定总量再分配](../scenario/reallocation.md)。
+
+
 ```ava-view
 {"type":"waterfall","start":"baseline_overall_rate","end":"current_overall_rate","labels":{"baseline_overall_rate":"基期总体率（%）","current_overall_rate":"本期总体率（%）","total_within_effect":"组内变化（个百分点）","total_mix_effect":"结构影响（个百分点）","overall_rate_change":"总体变化（个百分点）","segment":"分组","r0":"基期比率（%）","r1":"本期比率（%）","w0":"基期权重（%）","w1":"本期权重（%）","fixed_weight_rate":"基期权重下的本期总体率（%）","n0":"基期成功数","n1":"本期成功数","d0":"基期合格数","d1":"本期合格数","within_effect":"该组组内贡献（个百分点）","mix_effect":"该组结构贡献（个百分点）"},"steps":["total_within_effect","total_mix_effect"],"axisLabels":{"基期总体率（%）":"基期","组内变化（个百分点）":"组内","结构影响（个百分点）":"结构","本期总体率（%）":"本期"},"unit":"比率（%），变动以百分点计","scale100":["baseline_overall_rate","current_overall_rate","total_within_effect","total_mix_effect","overall_rate_change","r0","r1","w0","w1","fixed_weight_rate","within_effect","mix_effect"],"optional":["fixed_weight_rate"],"changes":[["baseline_overall_rate","current_overall_rate"],["w0","w1"],["r0","r1"],["n0","n1"],["d0","d1"]],"evidenceColumns":["segment","d0","d1","r0","r1","w0","w1"],"companions":[{"caption":"各组在总体中的权重（%）","type":"bar","x":"segment","y":"w0","legend":{"w0":"基期","w1":"本期"},"series":["w0","w1"]},{"caption":"各组自身的比率（%）","type":"column","x":"segment","y":"r0","legend":{"r0":"基期","r1":"本期"},"series":["r0","r1"]}]}
 ```
