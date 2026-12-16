@@ -1,0 +1,103 @@
+{
+  "data": [
+    {
+      "request_id": "req_202608_11297",
+      "prompt_tokens": 7369,
+      "completion_tokens": 392,
+      "single_req_effective_tokens": 7761,
+      "ttft_ms": 1503.34,
+      "final_status": "ok",
+      "attempt_no": 1,
+      "attempt_status": "failed",
+      "failure_reason": "kv_cache_oom",
+      "attempt_gpu_ms": 1258.41,
+      "attempt_billed_tokens": 7394
+    },
+    {
+      "request_id": "req_202608_11297",
+      "prompt_tokens": 7369,
+      "completion_tokens": 392,
+      "single_req_effective_tokens": 7761,
+      "ttft_ms": 1503.34,
+      "final_status": "ok",
+      "attempt_no": 2,
+      "attempt_status": "failed",
+      "failure_reason": "kv_cache_oom",
+      "attempt_gpu_ms": 1512.19,
+      "attempt_billed_tokens": 7401
+    },
+    {
+      "request_id": "req_202608_11297",
+      "prompt_tokens": 7369,
+      "completion_tokens": 392,
+      "single_req_effective_tokens": 7761,
+      "ttft_ms": 1503.34,
+      "final_status": "ok",
+      "attempt_no": 3,
+      "attempt_status": "failed",
+      "failure_reason": "kv_cache_oom",
+      "attempt_gpu_ms": 1165.59,
+      "attempt_billed_tokens": 7385
+    },
+    {
+      "request_id": "req_202608_11297",
+      "prompt_tokens": 7369,
+      "completion_tokens": 392,
+      "single_req_effective_tokens": 7761,
+      "ttft_ms": 1503.34,
+      "final_status": "ok",
+      "attempt_no": 4,
+      "attempt_status": "ok",
+      "failure_reason": "none",
+      "attempt_gpu_ms": 18891.57,
+      "attempt_billed_tokens": 7761
+    }
+  ],
+  "schema": [
+    {
+      "name": "request_id",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "prompt_tokens",
+      "type": "BIGINT"
+    },
+    {
+      "name": "completion_tokens",
+      "type": "BIGINT"
+    },
+    {
+      "name": "single_req_effective_tokens",
+      "type": "BIGINT"
+    },
+    {
+      "name": "ttft_ms",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "final_status",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "attempt_no",
+      "type": "BIGINT"
+    },
+    {
+      "name": "attempt_status",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "failure_reason",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "attempt_gpu_ms",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "attempt_billed_tokens",
+      "type": "BIGINT"
+    }
+  ],
+  "rowCount": 4
+}
