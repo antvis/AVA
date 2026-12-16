@@ -1,6 +1,8 @@
-# Evidence capture and verification
+# 证据与核验
 
-Start recording evidence with the first material query. Use a common snapshot for the target metric and an independently derived reference population. Include substantive Boolean `ok_*` checks for grain, eligibility and metric definitions. Retain all comparable entities and periods in scope for charts and select facts from that result. Avoid `LIMIT 1` or filtering out other observations to highlight a leader or peak. Reuse the same query result.
+HTML 报告从首个关键查询起使用 `evidence.mjs query`。它调用 AVA 执行查询，同时写入记录。结果中的 `data` 用于分析，`queryId` 用于生成报告。
+
+用同一个数据集快照，分别计算目标度量和独立总体。前缀 `ok_*` 保留给整批都必须通过的布尔检查，如唯一性或对账。普通字段重命名后再查。单项缺少可选参数时保留可用观测，写明状态，缺少依据的衍生值留空。省略检查列时仍可引用结果。提供的检查列须逐行返回 true，失败或为空会中止核验。不要用常量代替检查。画图的查询保留用户范围内所有可比对象和时期，从中定位要引用的事实。不要为了强调榜首或峰值就用 `LIMIT 1` 或筛掉其余观测。无需重复执行同一查询。
 
 ```sh
 node "$S/evidence.mjs" query "$id" --dsl measure.sql --source orders --evidence proof --max-rows 10000 > result.json
@@ -8,57 +10,52 @@ node "$S/evidence.mjs" query "$id" --dsl population.sql --source orders --eviden
 node "$S/evidence.mjs" index --evidence proof
 ```
 
-For restricted sessions use [in-process queries](setup.md#in-process-queries-for-local-files). Keep evidence internal and exclude credentials. See the [report specification](reports.md) for binding both query IDs.
+证据仅内部留存，输入不要带凭证。两个 queryId 及其绑定见[报告配置](worked-example.md#报告配置)。
 
-## Snapshots and versions
+## 快照与版本
 
-Reuse the same `--source` name for a logical source and maintain snapshot consistency. If the database exposes a verifiable version, pass `--snapshot v42` to the query command and enforce the version in SQL or a frozen upstream table. The flag records provenance only. Without a version, session identity provides a preliminary check. Queries in one session can still see updates. `scope` and `detailOf` must match the main query's dataset and snapshot.
+同一逻辑源沿用同一个 `--source` 名。不同目录的同名文件若代表不同来源，分别命名。跨查询使用同一份固定的文件副本，重要交付保留原始快照。
 
-In-process queries identify files by a digest of the canonical path and compare metadata before and after execution. New records distinguish identically named files in different directories. Legacy records use the source name. Archive the original snapshot for important deliverables because metadata cannot reconstruct its contents.
+有可核实的版本时，在 `evidence.mjs query` 中传 `--snapshot v42` 记录版本。该参数不会冻结数据，数据库查询仍需限定版本或使用上游冻结表。未提供时按会话 ID 初筛，同一会话中的不同查询仍可能读到更新。scope 和 detailOf 必须与主查询使用同一数据集和快照。
 
-Mixing snapshots of one source is rejected by default. For deliberate version comparisons, give each named source a distinct label such as `"snapshotLabel":"Preliminary"` and `"snapshotLabel":"Revised"`. Labels accompany references in text and captions. Check definitions, time zones and scope across versions. For revisions use the [version comparison checks](reports.md#follow-up-questions-and-revisions).
+同源不同快照默认拒绝混用。确需比较两个版本时，给两份命名来源分别加 `"snapshotLabel":"初报"` 和 `"snapshotLabel":"复报"` 等不同标签，正文和图注随引用展示。对照版本的口径、时区和范围仍需复核。修订时使用[前后版本检查](validation.md#追问与修订)。
 
-## Population and grain
+## 总体与粒度
 
-- `scope.by` is a unique key shared by both results. Match key types and avoid composite key collisions. Derive the reference population from a full roster or base table independently of the filters, joins or ranking under review. Compare key sets as well as counts.
-- In `scope.totals` list additive measures to reconcile per member. Recompute them from raw facts at the target grain before joining. Prefer integer minor currency units for exact comparison. Omitting these columns checks membership only. SQL text alone cannot establish independent queries or validate the population definition.
-- For many-to-many joins aggregate each side by analysis unit first. Count unmatched, duplicate and partially paired observations. Fill gaps with zero only when supported by source data.
-- Align definitions and timestamps for observational comparisons. For experiments, forecasting and prioritization, prespecify available features, cutoff, observation window and independent validation set. Split by entity or pair to prevent leakage. Report coverage, benefits, costs, misses and alternative rules. Preserve uncertainty where evidence is limited.
+- `scope.by` 是两份结果共有的唯一成员键，键类型保持一致。复合键应无碰撞。总体取自完整名单或基表，避免复用待检查的过滤、联表或排名逻辑。核对两边的键集合，不能仅比较行数。
+- `scope.totals` 填需要逐个成员核对的可加度量。联表前从原始事实表按目标粒度重算。金额优先用整数最小单位，保证数值精确可比。未指定列时仅核对成员。核验器无法从 SQL 文本证明总体定义或查询独立性。
+- 多对多关系先按分析单位分别聚合，再联表。保留未匹配、重复和部分配对的数量。缺项只在有来源证明时填零。
+- 观察性对比先统一口径和时点。实验、预测与优先名单先固定可用字段、截止日、观察期和独立复验集。重复实体按主体或配对单位切分，避免将未来结果用于选人。交代覆盖、收益与代价、未命中和替代规则。没有可靠证据时保留不确定性。
 
-## Structured facts
+## 用 fact 表达判断
 
-For a single aggregate, bind the result field with `{"source":"orders","fact":{"field":"Sales (USD)"}}`. For one member, add `by` and `key`. Omit both only for a single row or a total identical across all rows. The default operation is `value`.
+键、指标和比较条件来自查询。将单位写入列名，如 `销售额（元）`。方法模板保持原始单位，按 `ava-view.scale100` 统一转换一次。自定义查询的百分数换算到 0 至 100，列名加 `（%）`。两列百分数相减输出百分点。不要手写对象、排名或方向。以下例子中的字段都应能在结果中找到。
 
-Use an explicit `op` for a calculation or comparison. Reconcile the full population with an independent `scope` for comparisons across members or periods.
-
-| Claim | Example `fact` |
+| 判断 | fact 示例 |
 | --- | --- |
-| One member | `{"field":"Sales (USD)","by":"Region","key":"North"}` |
-| Share and threshold | `{"op":"share","field":"Participants (people)","denominator":"Population (people)","threshold":50,"decimals":2}`. Use nonnegative integer counts in matching units with a positive denominator at least as large as the numerator. Optional `threshold` is an integer percentage from 0 to 100. Compare raw counts. Increase `decimals` if rounding masks a difference |
-| Within-entity change | `{"op":"change","by":"Region","key":"North","before":"Prior sales (USD)","field":"Current sales (USD)"}` |
-| Extremum, rank or top N | `{"op":"argmax","by":"Region","field":"Sales (USD)"}`. Use `argmin` for minima, `rank` with `key` or `topn` with `n`. Use competition ranking and retain all ties at an extremum or cutoff |
-| Conditional count, universal or unique match | `{"op":"count","by":"Region","field":"Actual","against":"Target","test":"gt"}`. Alternatives include `all`, `unique` or `compare` with a `key`. Tests include `gt`, `gte`, `lt`, `lte` and `eq` |
-| First crossing or strict monotonicity | `{"op":"cross","by":"Month","order":"Calendar month index","field":"Actual","against":"Target","test":"gt"}`. For `trend` omit `against`. Use `gt` for increases or `lt` for decreases. Sort by a real calendar index. Duplicate or missing periods invalidate the claim. Row numbers conceal gaps |
+| 单值 | `{"op":"value","by":"区域","key":"北区","field":"销售额（元）"}` |
+| 占比与阈值 | `{"op":"share","field":"参与人数（人）","denominator":"总人数（人）","threshold":50,"decimals":2}`。用同单位的非负整数计数，分母为正且不小于分子。可选 threshold 为 0 到 100 的整数百分数。按原始计数比较，显示精度掩盖差异时提高 decimals |
+| 同一对象两期变化 | `{"op":"change","by":"区域","key":"北区","before":"上期销售额（元）","field":"本期销售额（元）"}` |
+| 极值、名次、前 N | `{"op":"argmax","by":"区域","field":"销售额（元）"}`。最小用 argmin，rank 指定 key，topn 指定 n。并列名次用竞赛排名，极值或截点并列时列出全部并列对象 |
+| 条件计数、全部、唯一 | `{"op":"count","by":"区域","field":"实际","against":"目标","test":"gt"}`。可换 all、unique 或指定 key 的 compare。test 可取 gt、gte、lt、lte、eq |
+| 首次交叉、逐期单调 | `{"op":"cross","by":"月份","order":"连续月序","field":"实际","against":"目标","test":"gt"}`。trend 省去 against。gt 上升，lt 下降。按声明的真实日历索引排序。重复或缺期时不判定，不能用行号抹平 |
 
-- **Change over time.** A method's `changes` lists permitted `[baseline, current]` field pairs for the same metric and definition. For an explicit reverse comparison swap both fields, set `"reverse":true` and disclose direction. Use `compare` for meaningful contrasts between different measures in matching units.
-- **Custom sources.** Declare `"changes":[["Prior sales (USD)","Current sales (USD)"]]` on the source. Legacy configurations without a declaration check only arithmetic and explicit units. Unverified pairs appear in `review`. Method-defined pairs cannot be overridden.
-- **Method parameters.** Set source `params` to the complete parameter object used to generate SQL. Verification regenerates and compares SQL using the same method version. For dialect-specific edits omit `params` and verify independently. Check that the chosen method and parameters fit the business question.
+value、change 与 share 用 by 和 key 选择一个对象。只有全行一致的窗口结果或单行汇总可以同时省略二者。跨对象或按多行顺序判断需要独立 scope。
 
-Use ASCII or full-width parentheses at the end of field names or labels for units, such as `Production (kg)` or `Yield (%)`. Display rates on a 0–100 scale and changes in pp. Only fields listed in a method's `scale100` are automatically multiplied by 100. Normalize custom outputs first. Increase `decimals` when needed and report only absolute change for nonpositive baselines. Review inference, causality and recommendations separately.
+- **同指标变化**。方法的 `changes` 列出允许的 [基期字段, 本期字段]。只比较相同指标和口径。显式反向比较要交换两个字段并加 `"reverse":true`，展示时注明方向。不同度量间有业务意义的同单位对照用 compare，避免写成时期变化。
+- **自定义来源**。在来源里声明 `"changes":[["上期销售额（元）","本期销售额（元）"]]`。旧配置没有声明时只检查算术与已注明的单位，未核实的字段对进入 review。不能覆盖方法内置的比较对。
+- **方法参数**。来源的 `params` 可绑定生成 SQL 时使用的完整参数对象。核验时用同版方法重建并比对 SQL。若因方言手工改写，省略 params 并独立核对。方法及声明的参数仍可能选错，核验不保证业务含义。
 
-## Verification coverage
+字段名或 labels 的末尾可用中英文括号标出单位，例如 `产量（kg）` 或 `Yield (%)`。百分率按 0 到 100 展示，变化按百分点报告。只有方法中列明 scale100 的字段自动乘 100，自定义查询需先统一尺度。精度不足时提高 decimals，变化基数非正时只报告绝对变化。涉及统计推断、原因或建议的文字另行复核。
 
-Use the [report commands](reports.md#generating-html) with the same AVA version and runtime used for generation. Inspect `coverage` and `excluded`.
+派生指标沿用原始查询。各参数和引用方式见[多序列比较](methods/trend/trajectories.md)、[二元率与率差](methods/statistics/binary-rates.md)和[固定总量再分配](methods/scenario/reallocation.md)。脚本计算结果可以用于探索，报告从留存的原始数据复算。
 
-| `coverage` | What the verifier checks |
-| --- | --- |
-| `facts-and-rendered-artifact` | Rebuilds the page from retained records and compares text, tables, chart configurations and embedded scripts. [Review](validation.md) source data, interpretation and browser rendering separately |
-| `facts-and-quoted-text` | For custom HTML replace `--html report.html` with `--custom report.html`. Recomputes facts and checks for exact quotes in the static body. Review other content and charts separately |
-| `facts-only` | Pass only `--spec` and `--evidence` to check structured claims for custom pages or other formats |
-| `bindings-only` | Legacy `claims.json` checks quoted values only. For example, `{"total":{"queryId":"Q","text":"Total of {{total}} orders."}}`. For multiple rows use deterministic ordering and a zero-based `rowIndex`. Use structured `fact` bindings for comparisons and full-page verification. Legacy `assert` arrays are unsupported |
+[成品复核](validation.md#交付前自动核验)说明怎样用 sources 和 claims 核对事实、引用或完整报告。
 
-## Ranking eligibility
+## 排名与样本资格
 
-Verify full membership with an independent `scope` before screening. When the query returns Boolean `sufficient_screening_support`, `argmax`, `argmin`, `rank` and `topn` rank eligible members by default and require at least two. Supply the flag on every row. Alias custom eligibility rules as `sufficient_screening_support` and sample sizes as `group_n` and `reference_n`. Keep the reference population and all groups that fail the screening criteria in the original SQL result. For a descriptive ranking of all observations, set `"population":"observed"` in `fact` and disclose sample limitations. Eligibility does not imply statistical significance.
+先以 scope 独立核对完整成员。argmax、argmin、rank 和 topn 默认描述全部观测。只排样本达标对象时，在 fact 中指定 `"population":"eligible"`，至少需要两个达标对象。保留未达标记录及其对照分母。
 
-When a chart title or caption cites `@claim`, the fact and chart must use the same query and view. `select` must identify the same record, possibly via another key. A `mark` needs a single-point fact from the same source matching the row, metric and, for wide tables, series. At least one of multiple marks must match. Discuss ties, totals and cross-member claims in prose beside the full view. Check handwritten text separately.
+使用样本门槛时，查询逐行返回布尔列 sufficient_screening_support，本组和对照样本量可分别命名为 group_n、reference_n。描述全部观测时保留小样本提示。样本达标不等于统计显著。
+
+图标题或图注引用 @事实时，图表和事实共用查询与视图。select 必须指向该记录，可用不同键定位。加 mark 时采用同一来源的单点事实，须命中该行和指标，宽表还核对系列。多点中至少有一处对应事实。并列、总体或跨对象判断放在全体视图旁的正文中。手写文字另行核对。

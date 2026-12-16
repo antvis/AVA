@@ -1,169 +1,115 @@
-# Data analysis reports
+# 数据报告
 
-## Organizing the argument
+## 从第一次查询开始
 
-Write a short answer for the reader before choosing charts. Lead with the finding, the magnitude of its impact, and the main explanation or limitation. If the question remains open, state what the evidence rules out and what additional observation would resolve it.
+**常规 HTML 报告必须由 `report.mjs` 生成，图表统一使用 GPT-Vis。** 首次分析查询前，先依据数据说明和[分析策略](../SKILL.md#从问题出发)确定要比较什么。开放探索先读[主动洞察](playbooks/insight-discovery.md)和[方法索引](analysis.md#分析方法)，再读[报告配置](worked-example.md#报告配置)与[证据查询](evidence.md)。分开读取各节，确认正文完整。
 
-**State the answer in the title.** Put the main conclusion in the report title, supporting findings in section headings, and the most informative contrast in each standalone chart title. Readers who skim the titles should be able to summarize the conclusion and its support. Use concrete subjects and verbs. Include an effect size, benchmark, or qualifying condition when it matters. Avoid questions, method names, and generic headings such as “Trend analysis” or “Root causes.” State what the evidence cannot establish. Distinguish associations from causal effects and scenarios from commitments.
-
-**Use the reader’s questions to order the findings.** A reader might ask where a problem arose. After checking the data, write “Only after-sales support added to the backlog. Every other queue shrank.” If hours worked are missing, write “The records cannot establish how many more staff we need.” Put metric definitions, legends, and reading instructions in subtitles or captions. Retain only the analytical steps that affect the conclusion. Stop where the evidence ends.
-
-| Reader’s question | How to connect the findings |
-| --- | --- |
-| Why did the metric change? | Start with the discrepancy that needs explaining. Identify positive and offsetting contributions, then test explanations by holding relevant factors constant. Distinguish the arithmetic decomposition from the underlying business drivers that remain unknown. |
-| Should we be concerned? | Show the expected range and the impact of the deviation. Address potential undercoverage or random variation immediately with checks on completeness, persistence, or independent replication. |
-| Which groups deserve attention? | Pair each difference with the number of people affected. Show the strongest counterexample or performance on a holdout sample so the reader can judge whether the ranking is robust. |
-| What action should we take? | Give the best option under the known constraints and its cost. Identify the assumption that could change the choice and explain how to test it. A descriptive question can end with an explanation. |
-
-**Keep the comparisons visible and explain the key differences in prose.** For the backlog example, plot the net change in every queue and highlight after-sales support. If other queues offset part of the increase, explain why the overall net change understates the shortfall in after-sales support. A staffing decision also requires comparing outstanding work hours with available staff time. Include supporting prose for each group of charts. Charts that establish one point can share a paragraph.
-
-**Keep assumptions next to estimates.** In the [channel example](worked-example.md), both channels improved while the aggregate conversion rate fell. Show the observed rate gap and the shift in traffic mix first. Then quantify the composition effect. “At current channel conversion rates, retaining the baseline traffic mix would yield a 93% conversion rate, 56 percentage points above the observed 37%.”
-
-**Make the opening of a long report self-contained.** State the conclusion in the title and specify the period and scope in the subtitle. The summary should convey the magnitude, what the evidence suggests, and which limitation could change the decision. Pair complementary figures in metric cards, such as actual and benchmark values, or total loss and the share attributable to its largest contributor. Develop the supporting evidence in the body. Omit the cards and summary when a short paragraph suffices.
-
-Add a chart only if it reveals a new comparison. Avoid filler such as “As the chart shows” and repetition across titles, captions, and paragraphs. Put shared sources, coverage, and definitions at the end. State any limitation that could reverse a conclusion next to that conclusion.
-
-## Report layout
-
-Follow the user’s format and style preferences. By default, use a responsive single column with dark text on white. On desktop, use 30–36 px for the main title, 18–22 px for section headings, 15–16 px for body text, and slightly smaller text for data notes. Establish hierarchy with font weight, white space, and fine rules. Reserve a subtle gradient for one focal point and keep text dark. Reduce margins on small screens and confine horizontal scrolling to wide tables. Single-row transfer and statistics views default to a vertical layout so readers can see thresholds and bounds together. Any single-row table can use `"layout":"fields"` for vertical display. Multirow tables remain horizontal. For a single row, use `"layout":"rows"` or specify only `columns` to retain a horizontal table.
-
-Use short sentences or metric cards with periods and units for a few figures. Place the primary chart next to its finding. Show complementary views side by side on wide screens and sequentially on narrow ones. Provide a compact inline table when readers need exact values. Avoid expand buttons and duplicate tables below charts. Follow the [default chart style](visualization.md#default-chart-style) for consistent colors. Keep the same sequence of evidence in Markdown, documents, and custom pages, placing images and captions with the relevant paragraphs.
-
-## Metrics and definitions
-
-Use the same query result for each occurrence of a fact in titles, text, and charts. Define units, comparisons, and denominators at first use. Show raw counts alongside key rates. If one outcome could change a ranking, explain its sensitivity to small samples. Use consistent entity names and precision. Distinguish percentages from percentage points, absolute changes from growth rates, and observations from intervals. Convert units programmatically. Increase precision around ties or thresholds. Cite sources for external explanations.
-
-## Generating HTML
-
-Read this guide in full before writing HTML or a report generator. State the main conclusion, magnitude, and conditions first. Then choose charts that make the relevant differences and counterexamples visible for each finding.
-
-Build `report.json` from [recorded queries](evidence.md). Set the top-level `lang` to the requested language, for example `"lang":"zh-CN"` for Chinese. English is the default. Use the same language for headings, captions, units and field labels. Check generated labels and notices in the rendered page. Revise the spec and rebuild from evidence to preserve verification.
-
-In this example, Q aggregates sales by region after a join and sorts the rows by descending sales. P aggregates the original transactions independently. Substitute the actual `queryId` values.
-
-```json
-{
-  "title":"@leader",
-  "sources":{"sales":{"queryId":"Q","scope":{"queryId":"P","by":"Region","totals":["Sales (USD)"]}}},
-  "claims":{"leader":{"source":"sales","fact":{"op":"argmax","by":"Region","field":"Sales (USD)"}}},
-  "subtitle":"Completed orders by calendar month",
-  "sections":[{
-    "heading":"The regional sales lead leaves per-store performance unresolved",
-    "blocks":[
-      {"text":"Total sales identify the largest regional contributor. The number of stores in each region also affects that ranking."},
-      {"visual":{"source":"sales","type":"bar","x":"Region","y":"Sales (USD)","xTitle":"Region","unit":"USD","caption":"Regions are ranked by sales over the same settlement period."}},
-      {"text":"Before adopting another region’s operating practices, compare sales per store among stores of similar size with the same number of trading days."}
-    ]
-  }],
-  "sourceNote":"Internal order records. Refunds are recognized in the period when the funds arrive."
-}
-```
+将 `AVA_SKILL` 指向本技能目录，`id` 取自 AVA 会话。把示例中的 SQL 文件、来源名和输出路径换成实际值。
 
 ```sh
-node "$S/report.mjs" report.json proof report.html
-node "$S/evidence.mjs" check --evidence proof --spec report.json --html report.html
+S="$AVA_SKILL/scripts"
+node "$S/evidence.mjs" query "$id" --dsl query.sql --source sales --evidence proof > result.json
 ```
 
-`report.mjs` runs checks before writing and stops on confirmed errors. For custom HTML, run `node "$S/preflight.mjs" report.html`. If structured evidence is available, also run the command above with `--custom` in place of `--html` to verify quoted claims. Substitute the actual file paths. Follow the [automated checks](validation.md#automated-checks) to resolve warnings and inspect the rendered page in a browser.
+每次关键查询沿用同一证据目录，使用返回的 `data` 分析，把 `queryId` 绑定到 `report.json` 的 `sources`。已有普通查询结果时，在同一快照上补跑报告所需的查询。用 `claims` 定义关键事实，按阅读顺序将 `text`、`claim`、`visual` 或 `pair` 写入每节的 `blocks`。脚本负责排版和绘图。用配置调整内容，保留可重建的成品。
 
-- **References.** List claim IDs in a section’s `claims`. Use `@claimId` in titles, notes, or captions. Generate quantitative statements with [fact](evidence.md#structured-facts) and explain implications and actions in prose. Put dates and versions in `subtitle` or `sourceNote`.
-- **Summary.** The optional `summary` array accepts claim IDs and the same `text` paragraphs used in the body. For example, `"summary":[{"text":["@leader","Store counts vary by region, so sales per store require a separate calculation."]}]`. Interpretations appear in `review`. When `changedHeader` flags a title, summary, or metric card during revision, check that the prior explanation still holds.
-- **Key metrics.** To compare magnitudes at a glance, define a value claim such as `"total":{"source":"sales","fact":{"field":"Total (USD)"}}` in `claims` and add `"highlights":["total"]` at the top level. Use metric labels that identify the period and unit. Values update with the evidence. Use the summary to explain the difference without repeating the cards.
-- **Sequence.** Prefer `blocks` to interleave `{"claim":"leader"}`, `{"text":"…"}`, and `{"visual":{…}}`. Write the surrounding paragraphs first and insert the chart where it resolves a question. Simple sections may instead present `claims`, `note`, and `visual` or `visuals` in order. Use one structure per section.
-- **Paragraphs.** Combine a complete verified statement and its interpretation with `{"text":["@leader","The number of stores in each region also influences this ranking."]}`. Explicit references retain their exact text. Avoid repetition with the summary and verify explanations against the evidence.
-- **Verification.** Write to a new output path. For offline rendering, append the path to a trusted local GPT-Vis UMD bundle to the generation command and use `--runtime` with that same file during verification. Inspect `coverage`, `review`, and `excluded` before [manual review](validation.md).
+只有用户明确要求自定义页面，或必要的交互和布局超出脚本能力时，才按[自定义 HTML](visualization.md#自定义-html)交付。选择自定义页面仍须留存证据、使用 GPT-Vis 并按本规范复核。
 
-## Binding method results
+## 组织内容
 
-For a source that declares `method`, specifying only `source` and `caption` uses the method’s default mapping. Its `companions` provide complementary views of the same result, such as net contributions alongside both periods’ totals. Adding `mark` to a main chart that supports annotations preserves companion views. Explicit chart types, row filters, or column selections display only the requested content. To insert an explanation between charts, specify the type and fields for each chart in separate `blocks`, as in the [runnable channel example](worked-example.md). If data are missing or categories are too dense, check which charts remain visible and revise the text accordingly.
+先明确读者要判断什么、已经知道什么。按读者理解结论所需的顺序组织材料，省去无关的探索过程。开头直接回答主要问题，交代对象、时期、比较基准、差异有多大，以及最可能改变结论的限制。证据不足时，先给出仍能确定的部分。
 
-When a method needs two levels of aggregation, record both queries. For example, use these sources for a table of persistent anomaly episodes and a daily time series.
+主标题点明核心发现或报告范围。长报告的摘要应能单独读懂，保留关键数值、依据和适用条件。短报告可以直接进入正文，只有一个问题时常常几段话就够了。
 
-```json
-{
-  "events":{"method":"anomaly/persistent-anomaly","queryId":"Q","params":{"source_relation":"data","day":"d","value":"actual","baseline":"expected","screening_flag":"flag","minimum_run":2}},
-  "days":{"queryId":"D","detailOf":"events"}
-}
-```
+## 篇章结构
 
-Run the [method command](analysis.md#read-a-method-in-stages) with `sql` and `detail-sql` using the same `params.json`. Replace Q and D with actual query IDs. Provide `source` and `caption` for each visual. The verifier checks the dataset and SQL parameters across queries. Also check data refreshes, date boundaries, grouping, and totals. If no episode qualifies, query coverage and episode counts independently. Never invent an event to populate a chart.
+先试着用一句话回答主问题，再看读者要接受这个回答，还需要理解哪些事实、排除哪些解释。把相互依赖的判断放在一起。换到另一个能独立回答的问题，或读者需要快速定位一组内容时，再分节。节标题写出判断或提出本节会回答的问题。章节的数量、名称和顺序由材料决定。
 
-## Statistical validation
+**多项发现怎样组织**取决于它们之间的关系。同一份报告可以结合几种写法。
 
-For pending binary outcomes, use `"statistics":{"mode":"bounds","familySize":1,"minimumPP":8}` and `"view":"statistics"`. Reference `lowerPP`, `upperPP`, or the number of additional successes required. Read the [count requirements](statistics.md#pending-outcomes) first. In the summary, distinguish targets the current cohort is guaranteed to meet, may still meet, or cannot meet. For complete outcomes, `differencePP` facts include individual intervals and, when specified, the position of each interval relative to the threshold.
-
-After verifying the [counts and validation design](statistics.md), build the view from the original query. Add `"statistics":{"mode":"independent","familySize":2,"minimumPP":5}` to the relevant entry in `sources`. For a single proportion, use only `{"mode":"rate"}`. To compare each segment with its complement, use `lift` with the full number of planned comparisons. The view recalculates the entire comparison family before selecting items for display. Supply raw counts. The template does not accept manually entered intervals or p-values. In this example, the observed rate difference for A exceeds the threshold but its interval straddles it. Rewrite the title and explanation to reflect the actual results.
-
-```json
-{
-  "title":"Group A’s observed advantage may fall short of the target",
-  "sources":{"test":{"queryId":"Q","statistics":{"mode":"independent","familySize":2,"minimumPP":5}}},
-  "claims":{"observed":{"source":"test","view":"statistics","fact":{"field":"differencePP","by":"segment","key":"A"}}},
-  "summary":["observed"],
-  "sections":[{"heading":"The interval includes effects below the business threshold","note":"The sample shows a gap, but the underlying difference could fall short of the requirement. Validate it independently before rollout.","visual":{"source":"test","view":"statistics","caption":"Compare each interval with the threshold. The adjusted p-values test equality of the two rates."}}],
-  "sourceNote":"Based on independent binary outcomes. Small samples support descriptive comparisons only."
-}
-```
-
-Replace Q with the count query’s `queryId`. Use `lowPP` and `highPP` for rate differences, or `lowPct` and `highPct` for one rate. With complete estimates for multiple groups, the default view places a dot-and-interval plot before the counts table. If endpoints are missing, it retains the original table and status. Avoid claiming that a target is assured when the interval crosses its threshold. Observational differences cannot establish the benefit of an intervention.
-
-## Combining charts
-
-When several types of evidence support one claim, keep them close together. In each `visual`, use `title` for the finding and `caption` for units, benchmarks, or sample details. Both can reference facts. Stack long time series vertically with matching windows, granularity, ordering, and endpoints. Pair two short, independently readable charts or a chart and table in `blocks`. On narrow screens they appear in array order. Here both estimates come from the same cohort and have been independently recalculated.
-
-```json
-{"pair":[
-  {"source":"groups","type":"scatter","x":"Sample size","y":"Difference (pp)","name":"Entity","title":"Groups of similar size show both positive and negative differences","caption":"Each point represents one eligible entity."},
-  {"source":"groups","type":"scatter","x":"Sample size","y":"Standard error (pp)","name":"Entity","title":"Some small samples yield less precise estimates","caption":"The vertical axis shows uncertainty for the same entities."}
-]}
-```
-
-For the same grouping field, assign colors by category name across charts. Give different fields representing the same dimension a shared `colorScope`. Use separate scopes when identical field names have different meanings. Use [custom HTML](visualization.md#custom-html) for exact scale alignment, shared coordinates, or specialized overlays.
-
-## Selecting data for display
-
-First establish the [comparison scope](visualization.md#comparison-scope). `fact.key` can reference a single row while `visual.mark` highlights it in the full chart. For example, reference Tuesday’s online order count in the text and plot every channel for the entire week. Use `visual.select` only when the chart should isolate one record.
-
-Method tables use `evidenceColumns` to retain denominators, support flags, and other checks. If a chart fails to load, its table appears in place. State consequential denominators, small sample sizes, and limitations in the body. When selecting a subset or changing the chart type, measure, or grouping, inspect `review` and preserve the necessary population comparison. A caption that references `@claimId` should share the chart’s query and view. Explain comparisons across sources in a separate paragraph and verify the selected entities.
-
-| Visual | Field mapping |
+| 发现之间的关系 | 怎样安排材料 |
 | --- | --- |
-| Trends and comparisons | `line`, `area`, `column`, `bar`, and `scatter` take `x`, `y`, and optional `group`. For wide-format lines and grouped columns or bars, list numeric columns with the same units in `series` and point `y` to one of them. For long-format grouped columns, bars, and areas, use `stack` with `amount` or `percent`. For `percent`, each category totals 100. |
-| Composition | For `pie` and `treemap`, map mutually exclusive, exhaustive categories to `x` and nonnegative additive values to `y`. Add `"innerRadius":0.6` for a donut chart. The report renderer supports one treemap level. Check the denominator and scope, and remove total rows. Use bars for close shares. |
-| Calendar coverage | For regularly spaced `line`, `area`, and `column` charts, declare `"calendar":{"unit":"day","start":"2026-01-01","end":"2026-01-31"}`. Use YYYY-MM-DD for `day` and `week`, anchoring weeks on the same weekday, YYYY-MM for `month`, and YYYY for `year`. Without explicit boundaries, checks cover only the observed range and cannot detect missing periods outside it. Verify expected dates separately for irregular sampling. |
-| Highlights | For a caption referencing a unique observation, use `"caption":"@peak","mark":true` to locate it automatically. For manual placement, use `"mark":{"x":"Tuesday","group":"Online"}`. Omit `group` for a single series. For multiple points use an array, such as `"mark":[true,{"x":"Friday","group":"Online","note":"Retest"}]`. Preserve the original types of `x` and group values. The renderer retrieves numeric values. Review `note` manually. |
-| Reference lines | Unstacked `line`, `area`, `column`, and `scatter` views accept `"reference":"Target (s)"`. The column must contain a constant value and have the same explicit unit as the `y` label. Use a separate series for a time-varying baseline. |
-| Dot-and-interval plots | Use `"type":"interval","x":"Group","y":"Estimate (s)","low":"Lower bound (s)","high":"Upper bound (s)"`. Optionally bind `adjusted` to adjusted estimates in the same units. Use one unique key per group. Rows appear in query order. Explain the interval type, confidence level, and independent sampling unit in the caption. The built-in SVG uses zero as the reference. Ratios and other reference values require a custom chart. |
-| Waterfalls and funnels | A `waterfall` takes `start`, `end`, and signed `steps` (prefix subtractions with `-`), or row-level contributions from `x` and `y`. A `funnel` takes `x`, `y`, and a consecutive stage index in `order`. Keep each decomposition within one entity. To select one episode, use `"select":{"by":"episode_id","key":1}`. |
-| Exact values | For a `table`, specify `columns` as an array to use declared field labels. For custom headings, supply a field-to-heading object and keep field meanings and units unambiguous. |
-| Multiple series | Configure [trajectories](operators.md#multiple-time-series) on the source. Set `view` to `metrics`, `monthly`, or `annual` in claims and visuals. For derived metric comparisons, match `scope.view` to the claim’s `view`. |
+| 共同支持一个判断 | 围绕判断合并叙述，先给最有说服力的证据，再说明其余证据补足了什么。同一批数据的不同表达算一次依据 |
+| 一项发现引出下一问 | 先交代已知结果和仍有疑问的部分。下一项分析从这个疑问出发，说明结果怎样缩小了解释范围 |
+| 总体趋势中有重要例外 | 把例外放在总体判断附近，交代它覆盖多少对象、影响多大，以及原判断在哪些范围仍成立 |
+| 几种解释相互竞争 | 并置最能区分它们的证据，比较各自能解释和解释不了的现象。尚无法区分时说明还缺哪项信息 |
+| 各自回答不同问题 | 按读者的决策顺序或影响大小安排。需要排优先级时给出可比的尺度，无法直接比较就分别交代影响 |
 
-The renderer first hides value labels on crowded single-series time columns and stacked charts. If comparisons remain too dense, it retains a matrix or the full visible table. When a declared calendar has gaps, the report flags them and displays the available records. Check `review` and align the narrative with the rendered result.
+收尾时把各项发现合起来，说明对最初问题可以下多强的判断。证据方向不同时，分清哪些分歧能由范围、口径或假设解释，哪些仍未解决。需要建议时说明取舍、适用条件和验证办法。最后一段已经回答问题，就在这里结束。结尾不引入未经正文说明的新主张。
 
-## Traffic reallocation
+## 文字的连贯性
 
-Traffic is the denominator volume available for redistribution among groups. This scenario models a one-way transfer at fixed total volume and fixed group rates. If marginal traffic performs differently, model existing and incremental volume separately.
+**让句子接得上。** 每段围绕一个读者关心的问题展开。先点明对象和比较关系，再用必要的数字交代差异及其含义。下一句承接刚提到的对象或结果，引出新信息。关系紧密的短句可以合成一段，长句中混有多个判断时分开解释。并列数字多到需要来回找对应关系时，改用表格。不要把几条自动生成的事实句直接拼成正文。
 
-For example, add `"transfer":{"from":"B","to":"A","target":0.83,"capacity":0.8}` to a structural-effect source. The `scope` query must independently reconcile `n0`, `d0`, `n1`, and `d1` by `segment`. The `target` is the minimum overall rate. The `capacity` is the receiving group’s maximum final traffic share and defaults to 1. Hold total traffic, current group rates, and all other groups’ shares constant. Transfer only in the specified direction.
+同一对象和指标沿用同一称呼。首次出现的术语用读者熟悉的语言解释。若“这项变化”“前者”可能指向多个对象，直接写出名称。用“因此”前检查前文是否足以推出后一句，用“但”时说清哪项预期被改变。
 
-Use `"view":"transfer"` for scenario comparisons or `value` facts. If a transfer is needed and improvement is possible, the continuous view shows a target line and the discrete view compares feasible allocations with the target. `slopePP` gives the change in overall rate per percentage point of traffic transferred. `maxRatePct` is the highest feasible rate, `shiftPP` the minimum transfer in percentage points, and `requiredSharePct` the required final share of the receiving group. If the target is already met, `shiftPP` is zero. If the target is infeasible, the last two fields are null. Report the upper bound and constraints and preserve the nulls. Confirm the target, capacity, and expected performance at scale with the business owner.
+**让下一步分析有来由。** 换指标、分组、时间窗或分母时，交代前一项结果还解释不了什么，以及新的比较怎样帮助分辨。得到结果后回到原问题，说明原判断得到支持、需要限定还是应当修正。独立发现可以另起一节。精简时先删重复报数和空泛的过渡语，保留比较理由、关键反例和回应前文的句子。
 
-For indivisible units, add `"discrete":true` to `transfer` and use raw integer counts. Supply a count unit such as `"unit":"items"` or omit it for neutral wording. The unit affects display only. Check `availableUnits` before reading `requiredUnits`, `rateAtRequiredPct`, and `rateBeforeRequiredPct`. If the original allocation already meets the target, zero transfers are required and the result for one fewer unit is null. If the target is infeasible, report `maxRatePct` and the capacity constraint.
-
-## Follow-up questions and revisions
-
-Reuse source names from the previous version. For sources likely to change, add a concise `basis` such as “Paid orders in the East region by payment month, net of refunds within 30 days.” Exclude raw records and credentials.
-
-| Requested change | What to update |
+| 读者关心什么 | 怎样推进解释 |
 | --- | --- |
-| Colors, narrative, layout, or display precision | Reuse evidence, rebuild, and preview the output. |
-| Capacity, business threshold, or statistical display | Change only the relevant scenario or statistical parameters. Recalculate from raw counts and reassess the conclusion. |
-| Metric, filter, denominator, or time window | Update `basis`. Rerun affected queries, population totals, and detail queries. Retain independent sources. |
-| Data refresh | Refresh all linked queries from the same snapshot together. Use [version labels](evidence.md#snapshots-and-versions) when explicitly comparing releases. |
+| 为什么变了 | 从最需要解释的差异切入。可加总的指标先查各部分的增减和抵消，再用可比条件下的结果检验解释。各部分贡献多少与变化为何发生要分别回答 |
+| 是否值得警惕 | 先交代正常范围和这次偏离的后果。读者若会怀疑是漏采或偶然波动，就紧接着给覆盖、持续性或独立复验的结果 |
+| 谁更值得关注 | 把差异幅度和覆盖范围放在一起。交代最强反例或换一批样本后的表现，读者才能判断优先级是否可靠 |
+| 该采取什么行动 | 给出在已知约束下的选择和代价。说明哪项假设一变就要换方案，建议紧跟验证办法。只问现象时可以止于解释 |
+
+## 图文衔接
+
+把图表放在读者需要核对证据的地方。正文讲清推理，跳过图表仍能读懂结论和依据。图表让读者看见比较关系，连同图题和图注应能独立读懂。
+
+- **引出比较**。正文或节标题先说明为什么要看这张图、要比较哪些对象或哪个参照。把“如下图所示”换成具体的比较目的。
+- **帮助读图**。图题点出主要发现或比较内容。图注补足读图所需的范围、单位、分母、基准和特殊标记。直接在关键点附近标注转折、例外或差额。图题、图注和正文各自补充信息，避免重复同一句话。
+- **解释结果**。从图中选出最能改变判断的差异，说明量级、含义和限制。若图中存在明显反例，说明它是否改变总体判断。还有未决问题时，再引出下一项证据。
+
+这些作用可以由相邻文字共同完成。简单图表一句话就能交代清楚时，不必在图前图后各写一段。同一问题的几张图可以共用引言和解释，逐图说明各自补充了什么。跨段引用用图号或明确的对象和指标，避免依赖“左图”“上图”等位置。
+
+**衔接示意**。以下数字仅用于说明写法。图前从已知结果引出一个需要看分布才能回答的问题。
+
+> 这批学员的平均成绩从 70 分升至 72 分。这 2 分的提升有多普遍？
+
+这里可以放一张个人成绩变化的分布图，以零为参照。图注交代只比较两次都参加测验的 100 人。图后回到均分变化的含义。
+
+> 100 人中有 90 人的成绩没有变化，另外 10 人平均提高了 20 分。正是这 10 人的进步，把整组的平均成绩拉高了 2 分。
+
+## 视觉表达
+
+先确定读者需要看清的关系，再选[图型与标注](visualization.md#问题与视觉表达)。少量数值直接写进正文。需要逐项查数或精确核对时用表格，表头标单位，数值对齐，缺失和零分开表示。
+
+| 读者要看清的关系 | 优先采用的表达 | 保留的参照 |
+| --- | --- | --- |
+| 时间变化、转折与持续性 | 折线或按期排列的柱图 | 真实时间间隔、完整比较窗口、缺期和口径变化 |
+| 对象间的大小与差距 | 共用尺度的条形图或点图 | 自然顺序或有目的的排序、基准与并列项 |
+| 整体构成与变化来源 | 构成条形图、带方向的贡献图 | 总体分母、正负方向、合计与未覆盖部分 |
+| 分布与关联 | 直方图、箱线图或散点图 | 样本量、离散程度、密集区域和极端观测 |
+
+柱条的长度表示大小时从零起算。跨图直接比较同一指标时统一单位、尺度和对象顺序。放大局部、改变基准或截取范围时显著说明。突出重点时仍要看得见其余对象和相反证据。区间、估计和情景要有明确标识，解释不确定性是否足以改变结论。
+
+颜色的含义在全文保持一致。用标签、线型或形状辅助区分，确保去掉颜色或无法悬停时仍能读懂。关键图表配可读的文字说明，交代主要关系和必要数值。需要逐项核对时提供可访问的数据表。
+
+## 报告样式
+
+用户指定的格式和风格优先。AVA 的 HTML 报告默认采用白底深字的单栏流式布局。桌面主标题 30–36 px、节标题 18–22 px、正文 15–16 px，数据说明稍小。用字重、留白和细线分层。使用浅色渐变时只强调一处重点，保持深色文字。窄屏缩小边距，宽表在局部横向滚动。
+
+**用间距表达关系。** 让同一判断、图表和说明靠近，换问题时留出更明显的空白。标题贴近下文，分页时避免标题单独落在页尾，尽量让图题、图表和关键图注同页。指标卡注明时期、单位和比较基准。
+
+**按阅读难度安排图文。** 先让读者看清主要差异，再按需展开明细。需要来回比对的图表就近排，宽屏可并排，窄屏按论证顺序排列。读完复杂图表后，用一两句话说清最重要的结果，让读者带着这个认识进入下一项比较。连续几屏都是图时，检查哪些可以合看、哪些只是重复。连续几屏都是文字时，检查哪些比较用一张图或表更容易看清。
+
+图表过密时减少次要标注、拆分视图或改用表格，避免缩小文字挤进页面。图表下方不堆放重复数据表。配色和标注见[图表样式](visualization.md#默认图表样式)。
+
+## 数字与口径
+
+编写 `report.json` 前读[按判断复核](validation.md#按判断复核)，独立复算主结论。把准备写进标题和摘要的判断还原成可检验的比较。用查询或脚本得到比较双方、差值和方向，检查实际入选的对象及其数量。解释超出证据时，写明仍成立的范围。
+
+同一事实在标题、正文和图表中共用查询结果。首次出现时明确单位、比较对象和分母。关键比率旁给出原始计数。若一次成败便能改变排名，写清差距对小样本的敏感性。统一实体名和展示精度，区分百分比与百分点、增量与增速、期数与间隔。用程序换算单位，遇到并列或接近阈值时增加精度。外部解释附来源。
+
+交代数据来源、覆盖范围、截止时间和影响解读的处理方法。共用口径可集中列在末尾，局部筛选、缺测、尚未结束的统计期和定义变化要在相关判断附近说明。区分观测、推算和假设。相关性只能支持关联描述，声称因果需要相应的研究设计和证据。
+
+## 生成与复核
 
 ```sh
-node "$S/report.mjs" next.json proof next.html
-node "$S/evidence.mjs" check --evidence proof --previous report.json --spec next.json --html next.html
+node "$S/report/report.mjs" report.json proof report.html
+node "$S/report/report.mjs" check --evidence proof --spec report.json --html report.html
 ```
 
-`revision` lists newly referenced queries, affected sources and facts, and section numbers to reread in the new version. `supersededClaims` compares old and new claim text. A null `current` means a claim was removed. A null list means the prior evidence could not be recomputed and needs a separate check. Inspect `changedClaims` even when a definition changes without a change in the displayed value. When `basis` changes under a stable source name, also update references to the old query, population, and details in other aliases and charts. The verifier compares declared dependencies and cannot infer undeclared changes in business definitions from prose. Review every title, summary, and recommendation, especially those based on retracted findings.
+核对 `coverage` 为 `facts-and-rendered-artifact` 且 `checks.artifact` 为 `matched`。这只确认成品与证据配置一致。对照独立复算结果，逐句检查最终标题、摘要、正文和图注中的判断，尤其留意修改后沿用的旧解释。有错误时回到证据或配置修正，用新路径重建。不要改写生成的 HTML 或以静态检查替代整页核验。
+
+交付前按[成品复核](validation.md)检查最终文件。[分别读正文、看图表，再合起来读](validation.md#从头读一遍)。实际打开页面，对照查询结果逐图确认系列、范围和关键读数，检查宽窄屏和图表加载失败时的可读性。无法预览时明确说明尚未核验的部分。

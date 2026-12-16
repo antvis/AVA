@@ -1,27 +1,27 @@
-# Simpson’s paradox
+# 辛普森悖论检查
 
-Check whether the aggregate success rate difference (B minus A) has the opposite sign to the difference in every comparable stratum.
+检查总体 B 减 A 的成功率方向，是否与每个可比层内方向严格相反。
 
-## When to use
+## 适用场景
 
-Investigate two-group comparisons that may depend on stratum weights and population composition.
+发现受权重和构成影响的二组对比。
 
-## Data requirements
+## 数据要求
 
-- `stratum_rates(stratum VARCHAR, exposure VARCHAR, successes DOUBLE, eligible DOUBLE)` uses a common scope, exhaustive and mutually exclusive strata, and two group labels A and B.
-- Require non-null counts with `0 <= successes <= eligible` and positive denominators for both groups in each stratum. Leave the reversal unclassified if common support is missing. Exposure labels identify comparison groups only.
+- `stratum_rates(stratum VARCHAR, exposure VARCHAR, successes DOUBLE, eligible DOUBLE)`，统一范围、互斥完整分层、A 和 B 两个对比标签。
+- 计数非空、`0 <= successes <= eligible`，每层两组分母都为正。缺少共同支持时保留未分类状态。暴露标签仅供对比。
 
-## Method
+## 分析逻辑
 
-Compute stratum-specific and aggregate rate differences and the stratum weights in each group. Flag a strict reversal only if every stratum-specific difference has the same nonzero sign and the aggregate difference has the opposite sign. For direct standardization, apply common weights to both groups. The example uses the pooled eligible population. Withhold adjusted rates if any stratum lacks comparability.
+先求各层和总体的率差与两组的层权重。每层差值非零且同方向、总体反向时才标严格反转。标准化时两组共用一套权重（示例用合并合格人群）；某层不可比则不产出调整率。
 
-## Limitations
+## 限制
 
-A strict reversal requires common support and consistent within-stratum signs. Causal adjustment requires independent justification from the study design.
+严格判定依赖共同支持与同方向。因果调整要有独立设计依据。
 
-## SQL template
+## SQL 模板
 
-DuckDB. Bind `exposure_a` and `exposure_b` to two distinct group keys. Retain the original keys and calculate differences as B minus A.
+DuckDB。用 exposure_a、exposure_b 绑定两个不同的实际组键。结果保留原键，差值按 B 减 A。
 ```sql
 WITH stratum_rates AS (
   SELECT {{stratum}} AS stratum, {{exposure}} AS exposure, {{successes}} AS successes,
@@ -42,8 +42,8 @@ WITH stratum_rates AS (
          n_b / NULLIF(d_b, 0) - n_a / NULLIF(d_a, 0) AS stratum_difference
   FROM grouped
 ), summary AS (
-  SELECT *, SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0)
-              - SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_difference,
+  SELECT *, SUM(n_a) OVER () / NULLIF(SUM(d_a) OVER (), 0) AS overall_rate_a,
+         SUM(n_b) OVER () / NULLIF(SUM(d_b) OVER (), 0) AS overall_rate_b,
          d_a / NULLIF(SUM(d_a) OVER (), 0) AS weight_a,
          d_b / NULLIF(SUM(d_b) OVER (), 0) AS weight_b,
          (d_a + d_b) / NULLIF(SUM(d_a + d_b) OVER (), 0) AS pooled_weight,
@@ -56,7 +56,7 @@ SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
                      (successes BETWEEN 0 AND eligible AND eligible >= 0) IS NOT TRUE) = 0 FROM stratum_rates)
          AND unsupported_strata = 0 AND p.exposure_a <> p.exposure_b
          AND abs(sum(pooled_weight) OVER () - 1) <= 1e-10) IS TRUE AS ok_support,
-       s.*, p.exposure_a, p.exposure_b,
+       s.*, p.exposure_a, p.exposure_b, overall_rate_b - overall_rate_a AS overall_difference,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_a) OVER () END AS standardized_rate_a,
        CASE WHEN unsupported_strata = 0 THEN SUM(pooled_weight * rate_b) OVER () END AS standardized_rate_b,
        CASE WHEN unsupported_strata > 0 THEN 'undefined_support'
@@ -66,82 +66,82 @@ SELECT ((SELECT count(*) FILTER (WHERE stratum IS NULL OR exposure IS NULL OR
 FROM summary s CROSS JOIN params p ORDER BY stratum NULLS LAST;
 ```
 
-## Interpretation and validation
+## 判读与复验
 
-If the aggregate and stratum-specific differences have opposite signs, compare them with the standardized difference under common weights. List strata without common support separately.
+整体和各层方向相反时对照统一权重后的差值。缺少共同支持的层单列。
 
-Reconcile numerators and denominators independently. Explain the aggregate difference using stratum weights and within-stratum rates. For small strata critical to a reversal, hold denominators fixed and switch one success to a failure or vice versa where feasible. Recompute to detect ties or mixed signs. This is a sensitivity analysis of count perturbations. Assess whether exposure or outcome can influence stratum assignment. Identify the standard population and verify that its weights sum to one. [Background on Simpson’s paradox](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
+独立对账分子分母，用权重与层内差解释总体。若严格反转取决于小样本层，固定分母，把一次成功改为失败或反向调整一次，在计数允许的范围内复算，检查是否变为持平或方向混合。该检验只说明结论对计数变化的敏感性。检查分层是否受结果或暴露影响，标准化明确参考人群且权重和为一。[辛普森悖论资料](https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf)
 
-## Further analysis
+## 后续分析
 
-If standardization reverses the sign or attenuates the effect, map the two exposure labels to the periods in a [rate decomposition](../contribution/structural-effect.md) to verify within-group and composition effects. If stratum-specific signs differ, report the heterogeneity alongside any adjusted rate.
+标准化后方向反转或效应缩小时，将 exposure 当作两期标签交给[结构效应](../contribution/structural-effect.md)，核实组内与构成项。若各层本身异向，报告异质性，避免用单一调整率替代各层判断。
 
-## Report mapping
+## 报告映射
 
-Use a common axis for the aggregate and stratum-specific differences in the default bar chart. Place success counts and denominators beside key strata. Report standardized rates with their common weights. If showing a single stratum, give the aggregate separately to distinguish the two scopes.
+每层并列展示层内差和总体差。总体差来自所有层的合计，每行重复同一参照值，不能相加。正文写明 exposure_b 减 exposure_a 的实际组名，列出两组总体率、关键层的成功数和分母。对照标准化率时说明共同权重来自两组合并后的样本。
 
 ```ava-view
-{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"Stratum","stratum_difference":"Between-group difference (pp)","overall_difference":"Overall difference (pp)","rate_a":"Group A rate (%)","rate_b":"Group B rate (%)","standardized_rate_a":"Group A standardized rate (%)","standardized_rate_b":"Group B standardized rate (%)","weight_a":"Weight in group A (%)","weight_b":"Weight in group B (%)","d_a":"Group A denominator","d_b":"Group B denominator","n_a":"Group A successes","n_b":"Group B successes"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"]],"evidenceColumns":["rate_a","rate_b","d_a","d_b","weight_a","weight_b"],"companions":[{"caption":"Stratum weights by group (%)","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"Group A","weight_b":"Group B"},"series":["weight_a","weight_b"]},{"caption":"Within-stratum rates (%)","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"Group A","rate_b":"Group B"},"series":["rate_a","rate_b"]}]}
+{"type":"bar","x":"stratum","y":"stratum_difference","labels":{"stratum":"分层","stratum_difference":"层内差（百分点）","overall_difference":"总体差（百分点）","rate_a":"A 组率（%）","rate_b":"B 组率（%）","standardized_rate_a":"A 组标准化率（%）","standardized_rate_b":"B 组标准化率（%）","weight_a":"A 组内权重（%）","weight_b":"B 组内权重（%）","d_a":"A 组分母","d_b":"B 组分母","n_a":"A 组成功数","n_b":"B 组成功数","exposure_a":"A 组","exposure_b":"B 组","overall_rate_a":"A 组总体率（%）","overall_rate_b":"B 组总体率（%）"},"scale100":["stratum_difference","overall_difference","rate_a","rate_b","standardized_rate_a","standardized_rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b"],"changes":[["rate_a","rate_b"],["standardized_rate_a","standardized_rate_b"],["weight_a","weight_b"],["overall_rate_a","overall_rate_b"]],"evidenceColumns":["exposure_a","exposure_b","n_a","d_a","n_b","d_b","rate_a","rate_b","weight_a","weight_b","overall_rate_a","overall_rate_b","standardized_rate_a","standardized_rate_b"],"companions":[{"caption":"各层在两组中的权重（%）","type":"bar","x":"stratum","y":"weight_a","legend":{"weight_a":"A 组","weight_b":"B 组"},"series":["weight_a","weight_b"]},{"caption":"同一层内的比率（%）","type":"column","x":"stratum","y":"rate_a","legend":{"rate_a":"A 组","rate_b":"B 组"},"series":["rate_a","rate_b"]}],"series":["stratum_difference","overall_difference"],"legend":{"stratum_difference":"层内差","overall_difference":"总体差"}}
 ```
 
-## Chart design
+## 图表表达
 
 ```gpt-vis
 [
   {
     "type": "bar",
     "data": [
-      {"category": "Overall", "value": 74},
-      {"category": "Overall", "value": 33.8},
-      {"category": "Low intent", "value": 20},
-      {"category": "Low intent", "value": 28},
-      {"category": "High intent", "value": 80},
-      {"category": "High intent", "value": 86}
+      {"category": "整体", "value": 74},
+      {"category": "整体", "value": 33.8},
+      {"category": "低意向", "value": 20},
+      {"category": "低意向", "value": 28},
+      {"category": "高意向", "value": 80},
+      {"category": "高意向", "value": 86}
     ],
-    "axisYTitle": "Conversion rate (%)",
+    "axisYTitle": "转化率（%）",
     "label": false,
     "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
     "annotations": [
       {
         "type": "path",
-        "data": [{"category": "Overall", "value": 74}, {"category": "Overall", "value": 33.8}],
+        "data": [{"category": "整体", "value": 74}, {"category": "整体", "value": 33.8}],
         "style": {"stroke": "#6a7586"}
       },
       {
         "type": "path",
-        "data": [{"category": "Low intent", "value": 20}, {"category": "Low intent", "value": 28}],
+        "data": [{"category": "低意向", "value": 20}, {"category": "低意向", "value": 28}],
         "style": {"stroke": "#6a7586"}
       },
       {
         "type": "path",
-        "data": [{"category": "High intent", "value": 80}, {"category": "High intent", "value": 86}],
+        "data": [{"category": "高意向", "value": 80}, {"category": "高意向", "value": 86}],
         "style": {"stroke": "#6a7586"}
       },
       {
         "type": "point",
-        "data": [{"category": "Overall", "value": 74}, {"category": "Low intent", "value": 20}, {"category": "High intent", "value": 80}],
+        "data": [{"category": "整体", "value": 74}, {"category": "低意向", "value": 20}, {"category": "高意向", "value": 80}],
         "pulse": false,
         "style": {"fill": "#225ba7", "stroke": "#225ba7"}
       },
       {
         "type": "point",
-        "data": [{"category": "Overall", "value": 33.8}, {"category": "Low intent", "value": 28}, {"category": "High intent", "value": 86}],
+        "data": [{"category": "整体", "value": 33.8}, {"category": "低意向", "value": 28}, {"category": "高意向", "value": 86}],
         "pulse": false,
         "style": {"fill": "#b82b70", "stroke": "#b82b70"}
       }
     ],
-    "title": "Variant B converts better in both strata but worse overall",
-    "subtitle": "Blue denotes variant A and pink denotes variant B."
+    "title": "方案 B 在两层的转化率都更高，总体却更低",
+    "subtitle": "蓝色代表方案 A，粉色代表方案 B"
   },
   {
     "type": "table",
-    "title": "Low-intent users account for 90% of B and only 10% of A",
+    "title": "方案 B 的低意向样本占九成，方案 A 仅占一成",
     "data": [
-      {"Intent level": "Overall", "A conversion rate / n": "74% / 1000", "B conversion rate / n": "33.8% / 1000"},
-      {"Intent level": "Low intent", "A conversion rate / n": "20% / 100", "B conversion rate / n": "28% / 900"},
-      {"Intent level": "High intent", "A conversion rate / n": "80% / 900", "B conversion rate / n": "86% / 100"}
+      {"意向层": "整体", "A：转化率 / n": "74% / 1000", "B：转化率 / n": "33.8% / 1000"},
+      {"意向层": "低意向", "A：转化率 / n": "20% / 100", "B：转化率 / n": "28% / 900"},
+      {"意向层": "高意向", "A：转化率 / n": "80% / 900", "B：转化率 / n": "86% / 100"}
     ]
   }
 ]
 ```
-Use transparent bars for the aggregate and stratum-specific A and B values (`rate × 100`) to establish a shared percentage axis. Assign a consistent color to each group’s `point` marks. Connect only complete pairs with `path`. Tabulate both rates and denominators overall and by stratum. Separate observed and standardized rates and describe the result using `reversal_status`.
+透明条形填总体和分层内 A、B 的 `rate × 100` 设定共同百分比坐标；每组用稳定颜色画 `point`，有完整对才用 `path` 相连。表列总体与各层的两率及分母；分别呈现观测率和标准化率，按 `reversal_status` 陈述。

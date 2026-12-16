@@ -1,30 +1,30 @@
-# Opportunity discovery
+# 机会发现
 
-Define the objective, eligible targets for intervention, time horizon, budget or capacity, and cost of failure. Estimate the observed gap, attainable improvement in the reachable population, and net benefit after costs separately. Without a comparable benchmark, report current performance and what remains to be validated.
+先确定决策目标、可行动对象、时间窗、预算或容量及失败成本。观察差距、可触达的改善、扣除成本后的净收益各自算清。没有可比参照时只报告现状与需要验证的条件。
 
-## Choose a comparison
+## 选择比较
 
-- **Identify candidates.** Use [quadrant analysis](../methods/opportunity/quadrant-analysis.md) or [Pareto analysis](../methods/distribution/pareto.md) to identify mismatches between scale and performance. Check whether the [long tail](../methods/distribution/long-tail.md) accounts for a larger aggregate opportunity. [Validate outcome-based shortlists independently](segment-discovery.md).
-- **Estimate the gap.** Use [benchmark gap analysis](../methods/opportunity/benchmark-gap.md) to check eligibility, denominators, task difficulty, and room for improvement. For multistage processes, align entry criteria and follow-up in a [funnel analysis](../methods/opportunity/funnel-bottleneck.md). Recompute how much of each stage’s gain would survive downstream attrition. The stage with the highest drop-off may yield a smaller gain in final completions.
-- **Allocate resources.** Use [input–output efficiency](../methods/opportunity/input-output-efficiency.md) to check cost and benefit windows. Historical average returns cannot establish the marginal return on new investment. Use [scenario analysis](../methods/scenario/opportunity-impact.md) to distinguish reach, marginal net value, and fixed costs.
+- **找对象**。用[四象限](../methods/opportunity/quadrant-analysis.md)定位规模与指标的差异，用[帕累托与长尾](../methods/distribution/pareto.md)比较头尾合计规模。按结果筛选出的名单先做[独立复验](segment-discovery.md)。
+- **判断缺口**。用[对标差距](../methods/opportunity/benchmark-gap.md)核对可比资格、分母、任务难度和达标空间。阶段性过程用[漏斗](../methods/opportunity/funnel-bottleneck.md)对齐入组与随访，重算到最终结果的传导损耗。中途流失最多的环节未必最值得干预。
+- **决定投入**。用[投入产出效率](../methods/opportunity/input-output-efficiency.md)核对成本和收益窗口。历史平均回报不能直接外推新增投入。用[机会情景](../methods/scenario/opportunity-impact.md)区分可触达率、边际净值与固定成本。
 
-## Identify the intervention population
+## 谁实际受到干预
 
-Establish the untreated baseline for the intended recipients. Multiply the segment’s average gap by the number reached only if outreach is random or representative, and state that assumption. If targeting depends on risk, willingness, or cost, estimate baseline performance and incremental gains for the **reachable subset**. When scaling changes the population mix, estimate marginal benefits by expansion tier. If subset data are missing, report a sensitivity range or decision threshold and identify the missing evidence. For a pilot with an independent control group, compare the [confidence interval for the rate difference](../statistics.md#independent-binomial-proportions) with the break-even threshold. Check whether a conservative estimate of the benefit covers the investment.
+先确定受益人的未干预基线。随机或可代表地覆盖一部分时，才可把组平均差距乘以覆盖量，并说明该假设。若按风险、意愿或成本选择对象，改在**实际可触达子集**上计算基线和增益。扩量会改变人群时按档位计算边际收益。没有子集数据时给敏感性区间或决策翻转点，提示还缺哪一项证据。试点有独立对照时，用[率差区间](../methods/statistics/binary-rates.md#独立二项率)与盈亏平衡门槛比较，核实保守收益能否覆盖投入。
 
-## Identify conditions that change the recommendation
+## 找到建议会改变的条件
 
-**Reproduce the baseline first.** If outcomes depend on ordering, shared capacity, eligibility, or waiting times, reconstruct the baseline under the original rules. Then vary only the conditions affected by the proposal. Compare paired outcomes at the actual unit of decision. Identify units that account for most costs or gains and look for similarly sized units with different returns.
+**先重放已有结果。** 如果结果取决于顺序、共享容量、资格或等待，先用原规则还原基准，再只替换方案改变的条件。按实际决策单元配对比较，查成本或收益集中于哪些单元，以及规模相近却收益不同的反例。
 
-**Test the robustness of the advantage.** Compute the preferred option’s net advantage over the runner-up. If the margin is narrow, hold the time horizon, fixed costs, and resource constraints constant. Substitute a plausible adverse outcome for each comparable unit in turn. Report the ranges and thresholds at which a single change reverses the ranking. Even a middle-ranked contributor can be decisive. With independent, additive effects, compare the potential loss of advantage in each unit with the total net advantage. Equality implies a tie. If effects interact, recompute the entire scenario. Even when no single change reverses the ranking, test plausible joint shocks. Historical frequencies alone cannot establish future probabilities.
+**检查优势能承受多大偏差。** 算出优选方案相对次优方案的净优势。若优势有限，在相同期限、固定成本和资源约束下，逐一把可比单元换成有依据的不利情形。列出单独变化就能改选的范围与临界值，注意贡献居中的单元也可能决定成败。可加且独立时，只需将各单元可能损失的优势与总净优势比较，等于时为持平。存在相互影响时重算整个方案。单项变化均未翻转，仍要考虑可同时发生的共同冲击。历史频次不能直接当作未来概率。
 
-| Constraint | Reproducible check |
+| 约束 | 可复算检验 |
 | --- | --- |
-| Only one option can use the resource | For each option compute `net benefit(K) = min(K, reachable volume) × marginal net value per unit − fixed cost`. Split the capacity range at each saturation point. Within each interval, solve for the capacity `K` at which the options have equal net benefit. Keep only solutions in that interval and compare with no investment. For indivisible resources, check neighboring integers and report ties. |
-| Several options can receive resources | Check overlapping populations and shared costs. Allocate in descending order of net benefit per resource unit only if unit returns are constant, allocations are divisible, and there is no minimum commitment. For indivisible packages or mutually exclusive options, compare feasible combinations. |
-| Resource shares can change within a fixed total | Use [composition effects](../methods/contribution/structural-effect.md) and [traffic reallocation](../reports.md#traffic-reallocation) to find the threshold share under fixed segment rates. Recompute with conservative rates after expansion and check totals, costs, and capacity. |
-| Assumptions are uncertain | Recompute with defensible lower and upper bounds. If rankings reverse, identify the switching conditions and the most valuable additional evidence. If the target is infeasible, report the upper bound and shortfall. |
+| 同一资源只能投向一处 | 逐项算 `净收益(K) = min(K, 可覆盖量) × 单位边际净值 − 固定成本`。用各项饱和点分段，段内求两方案净收益相等的 K。只保留落在该段的交点，与不投入比较。资源不可分时验证临界点上下两个整数，写明并列 |
+| 可同时投入多处 | 核实覆盖重叠与共享成本。单位收益恒定、可拆分且无启动门槛时才按单位资源净收益依次分配。存在整包或互斥条件时比较可行组合 |
+| 调整可分配总量的构成 | 用[结构效应](../methods/contribution/structural-effect.md)与[流量情景](../methods/scenario/reallocation.md)求固定组率下的临界份额。替换为扩量后的保守组率再算，检查总量、成本与容量 |
+| 假设不稳 | 用有依据的上下界重算。排序会翻转时给出切换条件和最值得补的数据。目标超出可行范围时说明上限与缺口 |
 
-With nonpositive marginal net value and nonnegative fixed costs, increasing volume cannot improve net benefit. If only an observational gap is known, specify a pilot, control group, observation period, and stopping criteria. Avoid promising realized gains. Stop subdividing when the same choice dominates across the constraints and plausible assumptions.
+若边际净值非正且固定成本非负，加量无法改善净收益。若只有观察差距，给出试点、对照、观察期和停止条件，不承诺兑现。约束和合理假设下同一选择始终占优时，停止细分。
 
-**Find the smallest feasible adjustment.** Check capacity and demand at executable increments and compare options on both sides of the threshold. For a one-way transfer with fixed segment rates and a conserved total, use the `discrete` option in [traffic reallocation](../reports.md#traffic-reallocation). If marginal effects vary with scale, re-estimate them for the affected portion and verify the assumptions.
+**最小可行调整**。按实际可执行步长校验容量和需求，比较临界点两侧的方案。固定组率、总量守恒且单向转移时，可用[分配情景](../methods/scenario/reallocation.md)中的 discrete 选项。若边际效果随规模变化，只对受影响的部分重估并核实假设。

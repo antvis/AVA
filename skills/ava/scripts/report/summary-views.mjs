@@ -1,6 +1,6 @@
 // A method may show a comparison alongside its full support table. Work only
 // with projected fields so display units, missing values and row checks survive.
-export function summaryChart({ visual, data, labels, method }, mapping = visual.companions?.[0]) {
+export function summaryChart({ visual, data, labels }, mapping = visual.companions?.[0]) {
   if (!mapping) return null;
   const { caption, where = {}, exclude = {}, keys, ...chart } = mapping;
   const filters = Object.entries(where);
@@ -34,13 +34,9 @@ export function summaryChart({ visual, data, labels, method }, mapping = visual.
     if (dense || rows.some((r) => r[chart.y] === 0))
       return {
         caption,
-        projection: { visual: { type: 'table', columns: [chart.x, chart.y] }, data: rows, labels, method },
-        fallback: {
-          type: chart.type,
-          display: 'table',
-          reason: dense ? 'Too many slices or long labels' : 'Zero shares are invisible in pie charts',
-        },
+        projection: { visual: { type: 'table', columns: [chart.x, chart.y] }, data: rows, labels },
+        fallback: { type: chart.type, display: 'table', reason: dense ? '扇区过多或标签过长' : '零份额在饼图中不可见' },
       };
   }
-  return { caption, projection: { visual: chart, data: rows, labels, method } };
+  return { caption, projection: { visual: chart, data: rows, labels } };
 }

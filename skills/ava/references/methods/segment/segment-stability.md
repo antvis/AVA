@@ -1,27 +1,27 @@
-# Segment stability analysis
+# 群体稳定性分析
 
-Assess whether a segment’s performance relative to its peers persists across comparable periods. Retain coverage information for each period.
+在多个可比时期检查相对同类参照的表现是否持续，保留每期有效覆盖。
 
-## When to use
+## 适用场景
 
-Check whether a previously observed segment difference depends on a particular month.
+验证先前发现的群体差异是否依赖特定月份。
 
-## Data requirements
+## 数据要求
 
-- Use `segment_period_rates(period_start DATE, segment VARCHAR, successes DOUBLE, eligible DOUBLE)` with one row per expected month and mutually exclusive segment. Keep segment definitions and outcome windows fixed. For confirmed empty segments, set both counts to zero. Leave unknowns null.
-- Fix the rules before validation. Use month starts as the inclusive start and exclusive end of the validation window. Count successes and eligible entities as integers in the same units. Successes must lie between zero and the denominator. Require positive minimum denominators on both sides and at least two validation periods. Express the materiality threshold as a proportion with up to 14 decimal places.
+- `segment_period_rates(period_start DATE, segment VARCHAR, successes DOUBLE, eligible DOUBLE)` 每个预计月份及互斥组一行。保持规则与结果观察窗，已确认空组计两个零，未知留空。
+- 月初界定左闭右开的验证窗，验证前固定规则。成功数与分母按同一单位计数，均为整数，成功数在 0 至分母内。两侧最小分母为正，至少两个验证期，实质差阈值以比率小数设置（最多 14 位小数）。
 
-## Method
+## 分析逻辑
 
-Align all segments to the monthly calendar. Compute rates for each segment and its complement. Classify a gap as stable only if every expected month has sufficient support and all monthly differences have the same sign, are nonzero, and meet or exceed the threshold in absolute value. Compare the exact difference of the two count ratios to the fixed-point threshold by cross-multiplication to prevent floating-point subtraction from changing the classification.
+把全集对齐到每月，分别算群体与剩余人群率。所有预期月份均有支持，且每期率差方向相同、非零、绝对值达到阈值（含等号）才判稳定。用原始计数通分后与定点阈值交叉相乘，避免两个浮点比率相减改变判断。
 
-## Limitations
+## 限制
 
-Repeated observations of the same entity can be correlated. Stable gaps can coexist with changes in membership and composition. Examine a fixed cohort or track transitions using stable identifiers.
+相同实体跨期观测相关。稳定差可伴随成员和构成变化，可用固定队列或稳定 ID 的流动查看。
 
-## SQL template
+## SQL 模板
 
-In DuckDB, set `minimum_support`, `minimum_periods`, `minimum_gap`, and the date range.
+DuckDB。设置 `minimum_support`、`minimum_periods`、`minimum_gap` 和时间范围。
 ```sql
 WITH segment_period_rates AS (
   SELECT CAST({{period_start}} AS DATE) AS period_start, {{segment}} AS segment,
@@ -92,55 +92,55 @@ FROM repetitions r CROSS JOIN params p
 ORDER BY segment NULLS LAST, period_start;
 ```
 
-## Interpretation and validation
+## 判读与复验
 
-Check that the gap consistently exceeds or equals the materiality threshold in the same direction. A zero gap is a tie. Repeat the analysis on a fixed cohort of eligible entities. If the direction changes, first examine shifts in composition due to entry and exit.
+检查差异是否达到实质阈值并具有一致方向，零差不算胜出。再固定同一批合格主体复验，若方向改变，先解释进入和退出造成的构成变化。
 
-Reconcile each month’s segment denominators and successes to population totals. Check separately for expected segments missing from every month. Count each segment’s stability status once. When the complement is unknown, the segment rate can still be shown, but the comparison is unavailable for that period.
+按月对账各组分母、成功数与全集，另查从未出现的应有组。组状态只用一次。补集未知时该期无法比较，组自身率仍可呈现。
 
-## Further analysis
+## 后续分析
 
-Combine [segment lift](segment-lift.md), [stratified association](../association/stratified-association.md), and [entry–exit decomposition](../contribution/entry-exit-decomposition.md).
+结合[群体提升](segment-lift.md)、[分层关联](../association/stratified-association.md)和[进出分解](../contribution/entry-exit-decomposition.md)。
 
-## Report mapping
+## 报告映射
 
 ```ava-view
-{"type":"line","x":"period_start","y":"rate_gap","labels":{"period_start":"Month","rate_gap":"Rate gap vs. reference (pp)","segment":"Segment","segment_rate":"Segment success rate (%)","reference_rate":"Reference success rate (%)","eligible":"Segment sample size","reference_eligible":"Reference sample size","stability_status":"Stability over time"},"group":"segment","scale100":["rate_gap","segment_rate","reference_rate"],"evidenceColumns":["eligible","reference_eligible","stability_status"]}
+{"type":"line","x":"period_start","y":"rate_gap","labels":{"period_start":"月份","rate_gap":"相对对照组的差距（个百分点）","segment":"群体","segment_rate":"群体成功率（%）","reference_rate":"对照组成功率（%）","eligible":"群体样本量","reference_eligible":"对照组样本量","stability_status":"跨期稳定性"},"group":"segment","scale100":["rate_gap","segment_rate","reference_rate"],"evidenceColumns":["eligible","reference_eligible","stability_status"]}
 ```
 
-## Chart design
+## 图表表达
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": "Jun", "value": 1.2, "group": "Regular members"},
-    {"time": "Jun", "value": 6.2, "group": "New members"},
-    {"time": "Jun", "value": -28.5, "group": "Dormant members"},
-    {"time": "Jun", "value": 15.2, "group": "Frequent members"},
-    {"time": "Jul", "value": 2.5, "group": "Regular members"},
-    {"time": "Jul", "value": -4.1, "group": "New members"},
-    {"time": "Jul", "value": -19.6, "group": "Dormant members"},
-    {"time": "Jul", "value": 17.2, "group": "Frequent members"},
-    {"time": "Aug", "value": 6.8, "group": "Regular members"},
-    {"time": "Aug", "value": -8.1, "group": "New members"},
-    {"time": "Aug", "value": -26.7, "group": "Dormant members"},
-    {"time": "Aug", "value": 22, "group": "Frequent members"},
-    {"time": "Sep", "value": 1.6, "group": "Regular members"},
-    {"time": "Sep", "value": 0.6, "group": "New members"},
-    {"time": "Sep", "value": -26, "group": "Dormant members"},
-    {"time": "Sep", "value": 18.5, "group": "Frequent members"},
-    {"time": "Oct", "value": 1.2, "group": "Regular members"},
-    {"time": "Oct", "value": 4.8, "group": "New members"},
-    {"time": "Oct", "value": -24.5, "group": "Dormant members"},
-    {"time": "Oct", "value": 13.3, "group": "Frequent members"},
-    {"time": "Nov", "value": 5.7, "group": "Regular members"},
-    {"time": "Nov", "value": -6.2, "group": "New members"},
-    {"time": "Nov", "value": -25.1, "group": "Dormant members"},
-    {"time": "Nov", "value": 19.9, "group": "Frequent members"}
+    {"time": "6 月", "value": 1.2, "group": "常规会员"},
+    {"time": "6 月", "value": 6.2, "group": "新注册"},
+    {"time": "6 月", "value": -28.5, "group": "沉睡会员"},
+    {"time": "6 月", "value": 15.2, "group": "高频会员"},
+    {"time": "7 月", "value": 2.5, "group": "常规会员"},
+    {"time": "7 月", "value": -4.1, "group": "新注册"},
+    {"time": "7 月", "value": -19.6, "group": "沉睡会员"},
+    {"time": "7 月", "value": 17.2, "group": "高频会员"},
+    {"time": "8 月", "value": 6.8, "group": "常规会员"},
+    {"time": "8 月", "value": -8.1, "group": "新注册"},
+    {"time": "8 月", "value": -26.7, "group": "沉睡会员"},
+    {"time": "8 月", "value": 22, "group": "高频会员"},
+    {"time": "9 月", "value": 1.6, "group": "常规会员"},
+    {"time": "9 月", "value": 0.6, "group": "新注册"},
+    {"time": "9 月", "value": -26, "group": "沉睡会员"},
+    {"time": "9 月", "value": 18.5, "group": "高频会员"},
+    {"time": "10 月", "value": 1.2, "group": "常规会员"},
+    {"time": "10 月", "value": 4.8, "group": "新注册"},
+    {"time": "10 月", "value": -24.5, "group": "沉睡会员"},
+    {"time": "10 月", "value": 13.3, "group": "高频会员"},
+    {"time": "11 月", "value": 5.7, "group": "常规会员"},
+    {"time": "11 月", "value": -6.2, "group": "新注册"},
+    {"time": "11 月", "value": -25.1, "group": "沉睡会员"},
+    {"time": "11 月", "value": 19.9, "group": "高频会员"}
   ],
-  "axisYTitle": "Renewal rate gap vs. other members (pp)",
-  "annotations": [{"type": "rangeY", "range": [-2, 2], "label": "Immaterial gap within ±2 pp"}]
+  "axisYTitle": "相对其余会员的续订率差（百分点）",
+  "annotations": [{"type": "rangeY", "range": [-2, 2], "label": "无实质差异区 ±2 pp"}]
 }
 ```
-Map `period_start` to `time`, `segment` to `group`, and `rate_gap × 100` to `value`. Sort chronologically and shade the symmetric interval bounded by ±`minimum_gap × 100` with `rangeY`. Break lines at missing periods, keep each segment’s color consistent, and retain the coverage table. Inspect the observed direction because `varies_or_small` covers small differences and other patterns.
+`period_start → time`、`segment → group`、`rate_gap × 100 → value`，按真实日期排序，以 `minimum_gap × 100` 的正负对称界限绘 `rangeY`。缺期断线并沿用同实体色，保留覆盖表。`varies_or_small` 包含小变动和其他状态，需看实际方向。

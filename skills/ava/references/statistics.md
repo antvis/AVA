@@ -1,84 +1,28 @@
-# Statistical validation
+# 统计复验
 
-For a historical census, report the numerator, denominator, effect size and coverage directly. Before generalizing to another sample, a future period or an intervention, identify competing explanations. Prespecify the independent unit, contrast direction, primary outcome, comparator, minimum practically important difference, and sample size or stopping rule. Prefer a cohort untouched by screening.
+描述已覆盖的历史全集时直接报告分子、分母、效应和覆盖。若要把观察推广到其他样本、未来或干预结果，先明确需要区分的解释。分析前固定独立单位、比较方向、主指标、对照、最低有用差异、样本量或停止规则。优先用未参与筛选的批次。
 
-## Assess the study design
+## 先判断数据是否支持推断
 
-| Data or question | Validation strategy |
+| 数据或问题 | 有区分力的复验 |
 | --- | --- |
-| Two disjoint groups with one independent binary outcome per person | Estimate the rate difference and interval as below. Confirm complete follow-up, consistent eligibility and a common probability model within each group. Include raw counts for small samples or zero successes. Intervals are approximate |
-| Paired outcomes, repeated device measurements or cluster assignment by school | For paired binary outcomes count discordant pairs and use McNemar's test or a paired bootstrap. Analyze cluster designs at the unit of assignment. Resample intact clusters and disclose when few independent clusters are available |
-| Observational differences and intervention effects | Check intervention eligibility, baseline risk and common support. Qualify conclusions if standardization eliminates the gap. For randomized trials check allocation ratios, attrition and contamination. Estimate by intention to treat. For difference-in-differences assess parallel trends, anticipation and concurrent shocks. Test placebo dates before treatment |
-| Monitoring or forecasting | Split features and labels by their availability at each forecast origin. Use rolling-origin backtesting with mature training labels and a seasonal baseline at the same horizon. Report errors by window and prediction interval coverage. Use temporal blocks for dependent periods. Prespecify a sequential design for repeated interim analyses |
+| 两组互斥，每人独立、一次二元结果 | 按[独立二项率](methods/statistics/binary-rates.md#独立二项率)核对率差和区间。先确认观察窗成熟，分母一致且组内有共同的概率模型。小样本或零成功时同时列原始计数，区间为近似值 |
+| 同一人前后、设备重复、学校整群分配 | 二元配对看发生改变的两类人数，按配对做 McNemar 检验或按对重采样。整群设计按分配单位分析，按群重采样时保留群内全部记录。独立群过少时披露局限 |
+| 观察性差异与干预收益 | 先核实谁能被干预、暴露前难度和共同支持。标准化后差距消失就收窄解释。随机试验核对分配比例、失访和污染，按原分组估计。差分中的差分要评估平行趋势、提前反应和同期冲击，用干预前的假日期检验解释 |
+| 连续跟踪或预测 | 特征和标签均按当时可见性切分。滚动起点回测，训练标签必须已成熟，比较同预测跨度的季节性基线。报告分窗误差和预测区间覆盖。相关时段用时间块复验。重复查看同一试验需预定序贯设计 |
 
-Reporting only winners after repeated screening inflates estimates. Freeze the shortlist and compare on independent data. Label results exploratory if no independent sample exists. Document all metrics, subgroups and windows tried for the same decision. Multiplicity adjustment cannot repair selection bias, confounding or leakage.
+多次尝试后只保留胜出对象，会夸大估计。先冻结名单，再在独立样本比较。若缺少独立样本，明确探索性质。列出所有同一决策下尝试的指标、群体和窗口。多重校正无法修复选择偏差、混杂和数据泄漏。
 
-## Independent binomial proportions
+二元结果的输入、区间计算、待定边界与报告示例见[二元率与率差](methods/statistics/binary-rates.md)。选择对象时还需区分发现和复验样本。
 
-Use AVA results with passing Boolean `ok_*` checks, unique `segment` values and integer counts. Exclude paired, weighted or repeated observations and comparisons of a group against a total that includes it.
+## 冻结名单复验
 
-```sh
-node "$S/statistics.mjs" rate rates.json
-node "$S/statistics.mjs" independent rates.json 2 5
-node "$S/statistics.mjs" lift lift.json 3
-```
+要从多个候选中选出值得继续跟进的对象，先把主张写成可检验的差异。区分“对先前的高值对象再测一次”和“同一规则能选出新的高值对象”。前者应跟踪原对象，后者应在未见过的独立主体上复验。不要分别取两期前列再比较。
 
-- `rate` reads `successes` and `eligible` and returns a success rate and [Wilson interval](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) in percent.
-- `independent` also reads `reference_successes` and `reference_eligible`. It calculates each group's rate minus the reference rate and a [Newcombe interval](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html) in percentage points (pp). `lift` accepts the full [segment lift](methods/segment/segment-lift.md) result and compares each group with its complement.
-- For the last two commands, the first argument after the result file is the prespecified family size. It must equal the row count, including comparisons below the support threshold. The optional second argument is the practical threshold in pp. `intervalVsMinimum` is `above` or `below` for intervals strictly on one side and `overlaps` if the interval touches or crosses the threshold. It is unset without a threshold.
-- Intervals are two-sided, pointwise 95% intervals. Simultaneous coverage is not guaranteed. `fisherP` uses a [two-sided Fisher exact test](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html) conditional on fixed margins. `holmP` applies the [Holm adjustment](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html) across the planned family. Both test a zero difference. Interpret the practical threshold separately. Exact tests and approximate intervals can disagree. For confirmatory claims across multiple thresholds, calculate simultaneous intervals separately.
-- A zero denominator returns `no_denominator`. A false prespecified `sufficient_screening_support` returns `insufficient_support` and retains the observed difference without an interval or test. Extreme tail underflow or more than one million recurrence weights for a table yields `test_unavailable`. The interval remains available. Never treat a missing p-value as zero. `estimated` indicates computation only.
+下面的 DuckDB 查询用于第二种情形。每个主体只有一次二元结果，按预先确定的规则与互斥补集比较。用已有表或 CTE 准备两份输入。
 
-## Runnable example
-
-Two prespecified comparisons share one independent control group. Assume at least 10 people per group and a minimum useful improvement of 5 pp. Save this DuckDB query as `rates.sql`. Replace the example with eligible unit records for actual use.
-
-```sql
-WITH outcomes AS (
-  SELECT id, CASE WHEN id <= 500 THEN 'A' WHEN id = 501 THEN 'B' ELSE 'C' END AS segment,
-         id <= 300 OR id BETWEEN 501 AND 751 AS success
-  FROM range(1, 1002) t(id)
-), counts AS (
-  SELECT segment, count(*) AS eligible, count(*) FILTER (WHERE success) AS successes
-  FROM outcomes GROUP BY segment
-)
-SELECT g.*, c.successes AS reference_successes, c.eligible AS reference_eligible,
-       g.eligible >= 10 AND c.eligible >= 10 AS sufficient_screening_support,
-       (SELECT count(*) = count(DISTINCT id) AND count(*) = count(success)
-               AND count(*) = count(segment) FROM outcomes) AS ok_units
-FROM counts g CROSS JOIN counts c
-WHERE g.segment <> 'C' AND c.segment = 'C' ORDER BY g.segment
-```
-
-```sh
-node "$S/evidence.mjs" query "$id" --dsl rates.sql --source cohort --evidence proof > rates.json
-node "$S/statistics.mjs" independent rates.json 2 5 > intervals.json
-```
-
-Group A has 300/500 successes versus 250/500, a difference of +10 pp with a 95% interval of approximately +3.83 to +16.06 pp. The Holm-adjusted p-value is about 0.00365. The interval still includes 5 pp. Report group B's 1/1 without prioritizing it. When the input contains `queryId` the output links back through `sourceQueryId`. Use the [statistical view](reports.md#statistical-validation) to recompute from retained counts and preserve intervals, comparators and eligibility.
-
-## Pending outcomes
-
-Confirm fixed denominators, at most one success per unit and independently attainable extremes for both groups. A complete-case rate answers a different question. Retain original assignments. Add `pending` and `reference_pending` to the `independent` counts. Include them in eligible totals and exclude them from confirmed successes. Reconcile counts, check nonnegative known failures and verify disjoint membership before running the command.
-
-```sh
-node "$S/statistics.mjs" bounds counts.json 1 8
-```
-
-Here 1 is the number of planned comparisons and 8 is the minimum improvement in pp. With 40 successes and 10 pending among 100 in the focal group versus 36 successes and 6 pending among 100 controls, the final difference ranges from −2 to +14 pp. If k more controls succeed, the focal group needs at least 4+k more successes. For unequal denominators calculate the required total from the target difference and final reference rate, round up, subtract confirmed successes and floor at zero.
-
-- `lowerPP` and `upperPP` bound this cohort's final difference. `guaranteed` means the lower bound meets the target, `impossible` means the upper bound falls short and `unresolved` requires more outcomes. Equality meets the threshold.
-- `requiredIfNone` and `requiredIfAll` count additional focal successes needed if all pending controls fail or all succeed, respectively. Null means too few pending outcomes remain. [Reuse counts](reports.md#follow-up-questions-and-revisions) when varying thresholds.
-- These are deterministic bounds with no confidence level. Generalization requires separate statistical validation. For variable denominators, shared outcomes or joint capacity constraints, enumerate jointly feasible states before combining extremes.
-
-## Validating a frozen shortlist
-
-Define a testable contrast before selecting candidates. To remeasure previous high performers follow the same entities. To validate a rule for finding new high performers use unseen independent entities. Selecting the leaders separately in each period biases the comparison.
-
-This DuckDB query addresses rule validation. Each unit contributes one binary outcome. Compare each prespecified group with its disjoint complement. Prepare two tables or CTEs.
-
-- `units(unit_id, held_out, group_key, success)` contains the complete eligible population. Validate raw encodings before converting `held_out` and `success` to Booleans. Split by independent unit and screen only where `held_out` is false. Match the types of group keys and rule names and preserve meaningful leading zeros.
-- `frozen(segment, minimum_support)` contains rule names and minimum denominators for both holdout groups, fixed before accessing outcomes. The example matches group names. For compound rules, add frozen parameters to `frozen` and replace `hit`. Use only information available at selection time. Keep nonselected units in `units` for the complement.
+- `units(unit_id, held_out, group_key, success)` 是完整合格名单。held_out 和 success 为布尔值，原始编码先验证取值再转换。先按独立主体切分，只用 held_out 为假的部分筛选。组键与规则名采用相同类型，保留有意义的前导零。
+- `frozen(segment, minimum_support)` 是查留出结果前固定的规则名和留出两侧的最小分母。示例以组名相等定义命中。复合条件可将已冻结的参数加入 frozen，替换 hit 表达式。规则只能依赖当时已知的属性。未入选的对象也保留在 units 中参与补集。
 
 ```sql
 WITH classified AS (
@@ -114,4 +58,4 @@ SELECT * EXCLUDE (complete),
 FROM counts ORDER BY segment
 ```
 
-Run `statistics.mjs independent` on the complete result with the frozen list length as the family size. Compare `discovery_gap_pp` with holdout `differencePP`, intervals and support by `segment`. Retain rules with no matches or insufficient support in the family. `ok_split` cannot restore independence after peeking. Check cutoff dates, entity assignment and the frozen record. Never relabel a unit to reuse it across splits. Avoid adding benefits across overlapping rules.
+将来源的 `statistics.mode` 设为 `independent`，`familySize` 取冻结名单长度。按 segment 对照 discovery_gap_pp 与留出的 differencePP、区间和支持量。验证未命中和支持不足的规则仍占原比较名额。若留出前已看过结果，无法靠 ok_split 恢复独立性。核对切分日期、主体归属与冻结记录，禁止把同一主体换个编号后跨集使用。候选规则重叠时不能相加估计收益。

@@ -1,5 +1,5 @@
 // Positive level series on a common calendar. No inferred frequency or benchmark.
-import { rows, requireValue as check, sum, rateGapPP } from './analyze.mjs';
+import { rows, requireValue as check, sum, rateGapPP } from '../../../scripts/result.mjs';
 
 const pct = (end, start) => rateGapPP(1, 1, end, start);
 function centered(values) {
@@ -28,7 +28,7 @@ function decline(values) {
   return { peak, bottom, depth, recovery };
 }
 
-export function trajectoryViews(result, { period, measures, benchmark, window, periodsPerYear }, zh = false) {
+export function analyze(result, { period, measures, benchmark, window, periodsPerYear }) {
   const data = [...rows(result)];
   check(
     Array.isArray(measures) &&
@@ -63,12 +63,7 @@ export function trajectoryViews(result, { period, measures, benchmark, window, p
     size === 10 ? Date.parse(d) / 86400000 : size === 7 ? Number(d.slice(0, 4)) * 12 + Number(d.slice(5)) : Number(d);
   const gaps = dates.slice(1).filter((d, i) => ordinal(d) !== ordinal(dates[i]) + 1).length;
   const calendar = gaps
-    ? {
-        gaps,
-        basis: 'observed',
-        warning:
-          'Observations span gaps in the calendar. Check the expected frequency before interpreting volatility and time windows.',
-      }
+    ? { gaps, basis: 'observed', warning: '观测间隔跨越日历缺期。先核实应有日历，再解释波动与观察窗。' }
     : { gaps };
   const raw = new Map(
     measures.map((key) => {
@@ -87,7 +82,7 @@ export function trajectoryViews(result, { period, measures, benchmark, window, p
     common = ref?.dd;
   const monthly = [],
     annual = [];
-  const observations = window ?? Math.floor(last / 2);
+  const recentStart = window !== undefined && window <= last ? last - window : null;
   const metrics = measures.map((entity) => {
     const { values, dd, changes } = raw.get(entity);
     const variance = dot(changes, changes);
@@ -114,7 +109,7 @@ export function trajectoryViews(result, { period, measures, benchmark, window, p
     return {
       entity,
       totalPct: pct(values[last], values[0]),
-      recentPct: last >= observations ? pct(values[last], values[last - observations]) : null,
+      recentPct: recentStart === null ? null : pct(values[last], values[recentStart]),
       volatilityPct: Math.sqrt((variance / (last - 1)) * (periodsPerYear ?? 1)),
       drawdownPct: dd?.depth ?? 0,
       peak: dd ? dates[dd.peak] : null,
@@ -135,46 +130,31 @@ export function trajectoryViews(result, { period, measures, benchmark, window, p
     observations: data.length,
     changePairs: last,
     periodsPerYear,
-    recentStart: dates[last - observations] ?? null,
-    window: observations,
+    recentStart: recentStart === null ? null : dates[recentStart],
+    window,
     benchmark,
     commonStart: common ? dates[common.peak] : null,
     commonEnd: common ? dates[common.bottom] : null,
   };
-  // Only propagate checks that actually came from the input query.
-  const checked = data.every((r) => Object.keys(r).some((k) => k.startsWith('ok_')));
   for (const table of [metrics, monthly, annual]) {
     for (const row of table) {
       check(
         Object.values(row).every((v) => typeof v !== 'number' || Number.isFinite(v)),
         'Nonfinite series statistic.'
       );
-      if (checked) row.ok_input = true;
     }
   }
   // Keep names and units with the formulas so a report cannot relabel one metric as another.
-  const definitions = zh
-    ? {
-        totalPct: ['全期累计变化率', '%'],
-        recentPct: [`近 ${observations} 个观测间隔的变化率`, '%'],
-        volatilityPct: [periodsPerYear ? '年化波动率' : '逐期变化率的标准差', '%'],
-        drawdownPct: ['最大回撤', '%'],
-        recoveryDays: ['收复前高用时', ' 天'],
-        recoverySteps: ['收复前高所需的间隔数', ' 个观测间隔'],
-        reboundSteps: ['从谷底回升至前高所需的间隔数', ' 个观测间隔'],
-        commonPct: ['基准下行区间内的变化率', '%'],
-        correlation: ['与基准变化率的相关系数', ''],
-      }
-    : {
-        totalPct: ['Cumulative change', '%'],
-        recentPct: [`Change over the last ${observations} observation intervals`, '%'],
-        volatilityPct: [periodsPerYear ? 'Annualized volatility' : 'Standard deviation of period returns', '%'],
-        drawdownPct: ['Maximum drawdown', '%'],
-        recoveryDays: ['Time to regain the prior peak', ' days'],
-        recoverySteps: ['Time from peak to recovery', ' observation intervals'],
-        reboundSteps: ['Time from trough to recovery', ' observation intervals'],
-        commonPct: ['Change during the benchmark drawdown', '%'],
-        correlation: ['Correlation with benchmark returns', ''],
-      };
+  const definitions = {
+    totalPct: ['全期累计变化率', '%'],
+    recentPct: [window ? `近 ${window} 个观测间隔的变化率` : '近期变化率', '%'],
+    volatilityPct: [periodsPerYear ? '年化波动率' : '逐期变化率的标准差', '%'],
+    drawdownPct: ['峰谷区间变化率', '%'],
+    recoveryDays: ['收复前高用时', ' 天'],
+    recoverySteps: ['收复前高所需的间隔数', ' 个观测间隔'],
+    reboundSteps: ['从谷底回升至前高所需的间隔数', ' 个观测间隔'],
+    commonPct: ['基准下行区间内的变化率', '%'],
+    correlation: ['与基准变化率的相关系数', ''],
+  };
   return { metrics, monthly, annual, coverage, definitions };
 }

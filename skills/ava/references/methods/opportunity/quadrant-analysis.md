@@ -1,27 +1,27 @@
-# Quadrant analysis
+# 四象限机会分析
 
-Screen candidates on two decision criteria, such as high volume with low coverage or high spend with low output.
+用两个决策轴筛选值得调查的候选，例如规模高覆盖低、投入高产出低。
 
-## When to use
+## 适用场景
 
-Identify candidates and borderline cases quickly.
+快速识别候选和边界例外。
 
-## Data requirements
+## 数据要求
 
-- Use one row per segment in `segment_performance(segment VARCHAR, volume DOUBLE, performance DOUBLE)`. Require finite, nonnegative volume and comparable performance definitions and denominators.
-- Define a cutoff and the preferred direction for each axis. Medians can serve as exploratory cutoffs. Business targets require independent justification.
+- `segment_performance(segment VARCHAR, volume DOUBLE, performance DOUBLE)` 每组一行，规模有限且非负，绩效口径和分母可比。
+- 明确两轴分界。中位数可以作探索分界，目标值需要自己的依据。
 
-## Method
+## 分析逻辑
 
-Classify valid segments using both thresholds. Assign equality to the high side and retain status flags for invalid cases. First confirm that high volume and low performance indicate an opportunity in this context.
+按双阈值给有效分组归类，等于阈值归高侧，无效项留状态。高低仅表示数值位置。解释优劣前先确认指标方向，例如等待时间和成功率的改善方向相反。
 
-## Limitations
+## 限制
 
-Small threshold changes may reclassify borderline cases. Account for uncertainty and implementation constraints before acting.
+阈值轻微变化可能把边界项划到另一象限；行动还要看不确定性和实施约束。
 
-## SQL template
+## SQL 模板
 
-In DuckDB, express each threshold in the units of its axis. The example uses a proportion for performance.
+DuckDB。两阈值分别使用对应轴单位；示例绩效轴为比率小数。
 ```sql
 WITH segment_performance AS (
   SELECT {{segment}} AS segment, {{volume}} AS volume, {{performance}} AS performance
@@ -33,45 +33,45 @@ SELECT ((SELECT count(*) = count(DISTINCT segment) FROM segment_performance) AND
        s.*, p.volume_cutoff, p.performance_cutoff,
        CASE WHEN ISFINITE(volume) IS NOT TRUE OR ISFINITE(performance) IS NOT TRUE
                   OR volume < 0 THEN 'invalid_input'
-            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN 'large_underperforming'
-            WHEN volume >= p.volume_cutoff THEN 'large_high_performing'
-            WHEN performance >= p.performance_cutoff THEN 'small_high_performing'
-            ELSE 'small_underperforming' END AS quadrant
+            WHEN volume >= p.volume_cutoff AND performance < p.performance_cutoff THEN '规模高、指标低'
+            WHEN volume >= p.volume_cutoff THEN '规模高、指标高'
+            WHEN performance >= p.performance_cutoff THEN '规模低、指标高'
+            ELSE '规模低、指标低' END AS quadrant
 FROM segment_performance s CROSS JOIN params p
 ORDER BY volume DESC NULLS LAST, segment NULLS LAST;
 ```
 
-## Interpretation and validation
+## 判读与复验
 
-Vary the cutoffs within the measurement error or plausible target range. List segments that switch quadrants. If small shifts change resource priorities, rank candidates by a continuous estimate of potential gains and inspect the raw numerators and denominators.
+按测量误差或目标范围移动分割线，单列跨象限的临界对象。若资源排序依赖微小的阈值差，用连续的可改善规模排序，并回看原始分子与分母。
 
-Verify uniqueness, denominators, and metric definitions. Inspect values near the thresholds, differences in case mix, and whether small segments can scale.
+核对唯一、分母与口径；检查界限附近的连续值、人群难度与小群体的可扩展性。
 
-## Further analysis
+## 后续分析
 
-Combine [benchmark gap analysis](benchmark-gap.md), [input–output efficiency](input-output-efficiency.md), and [scenario analysis](../scenario/opportunity-impact.md).
+结合[基准差距](benchmark-gap.md)、[投入产出](input-output-efficiency.md)和[机会情景](../scenario/opportunity-impact.md)。
 
-## Report mapping
+## 报告映射
 
 ```ava-view
-{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"Performance","volume":"Volume","segment":"Entity","quadrant":"Quadrant","performance_cutoff":"Performance cutoff","volume_cutoff":"Volume cutoff"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
+{"type":"scatter","x":"performance","y":"volume","labels":{"performance":"指标值","volume":"规模","segment":"对象","quadrant":"象限","performance_cutoff":"指标分界","volume_cutoff":"规模分界"},"group":"quadrant","name":"segment","evidenceColumns":["performance_cutoff","volume_cutoff"]}
 ```
 
-## Chart design
+## 图表表达
 
 ```gpt-vis
 {
   "type": "scatter",
-  "axisXTitle": "90-day net contribution per customer (CNY)",
-  "axisYTitle": "Customers reached (%)",
+  "axisXTitle": "90 天客均净贡献（元）",
+  "axisYTitle": "已覆盖客户（%）",
   "data": [
-    {"name": "High-potential returning customers", "x": 870, "y": 23, "count": 1450, "group": "Priority outreach"},
-    {"name": "Dormant high spenders", "x": 722, "y": 18, "count": 950, "group": "Priority outreach"},
-    {"name": "Regular members", "x": 420, "y": 45, "count": 2100, "group": "Other segments"},
-    {"name": "Promotion visitors", "x": 233, "y": 16, "count": 2900, "group": "Other segments"},
-    {"name": "First-time buyers", "x": 655, "y": 55, "count": 1300, "group": "Other segments"},
-    {"name": "Occasional repeat buyers", "x": 488, "y": 31, "count": 1800, "group": "Other segments"},
-    {"name": "Core members", "x": 1012, "y": 73, "count": 700, "group": "Other segments"}
+    {"name": "高潜老客", "x": 870, "y": 23, "count": 1450, "group": "待优先覆盖"},
+    {"name": "沉睡高额", "x": 722, "y": 18, "count": 950, "group": "待优先覆盖"},
+    {"name": "常规会员", "x": 420, "y": 45, "count": 2100, "group": "其他群体"},
+    {"name": "促销访客", "x": 233, "y": 16, "count": 2900, "group": "其他群体"},
+    {"name": "新付费", "x": 655, "y": 55, "count": 1300, "group": "其他群体"},
+    {"name": "轻度复购", "x": 488, "y": 31, "count": 1800, "group": "其他群体"},
+    {"name": "核心会员", "x": 1012, "y": 73, "count": 700, "group": "其他群体"}
   ],
   "style": {
     "palette": ["#a66000", "#225ba7"]
@@ -80,11 +80,11 @@ Combine [benchmark gap analysis](benchmark-gap.md), [input–output efficiency](
     {
       "type": "quadrant",
       "data": {"x": 600, "y": 40},
-      "labels": {"topLeft": "", "topRight": "", "bottomLeft": "", "bottomRight": "High value · low reach"}
+      "labels": {"topLeft": "", "topRight": "", "bottomLeft": "", "bottomRight": "高价值 · 低覆盖"}
     },
-    {"type": "point", "pulse": false, "data": {"x": 870, "y": 23}, "label": "High-potential returnees · 1,450"},
-    {"type": "point", "pulse": false, "data": {"x": 722, "y": 18}, "label": "Dormant high spenders · 950"}
+    {"type": "point", "pulse": false, "data": {"x": 870, "y": 23}, "label": "高潜老客 · 1,450 人"},
+    {"type": "point", "pulse": false, "data": {"x": 722, "y": 18}, "label": "沉睡高额 · 950 人"}
   ]
 }
 ```
-Bind numeric `x` and `y` for every valid entity. Set the thresholds and business labels in `quadrant`. Use color and a few annotations to emphasize the target quadrant. Keep other quadrants and borderline points visible for comparison and list unknowns in the evidence table. For bubbles encoding counts by area, scale the radius by the square root of the count. Verify that every entity has a mark.
+绑定所有有效对象的数值 `x`、`y`，在 `quadrant` 用对应阈值与业务标签。用组色和少量标注突出目标象限，保留其他象限和临界点作对照。未知项留在证据表。需要用气泡面积表达计数时，半径按计数的平方根缩放，核对每个对象都有对应标记。

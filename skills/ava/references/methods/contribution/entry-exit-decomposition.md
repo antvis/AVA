@@ -1,27 +1,27 @@
-# Entry, exit and continuing-entity decomposition
+# 新增流失存量分解
 
-Decompose the change in an additive metric into contributions from entities observed in the current period only, the baseline only, or both periods.
+将可加指标的变化分为仅本期出现、仅基期出现和两期都出现的实体贡献。
 
-## When to use
+## 适用场景
 
-Analyze entries, exits and changes among continuing users, stores, products or accounts.
+检查用户、门店、产品或账户的流入流出与持续对象的变化。
 
-## Data requirements
+## 数据要求
 
-- `entity_facts(period VARCHAR, entity_id VARCHAR, amount DOUBLE)` spans two complete, comparable periods. Require stable, non-null entity identifiers and non-null additive amounts.
-- Count an entity as present if it has at least one qualifying record, including zero-amount records. Confirm that absence means no qualifying activity. Define presence in each window separately from lifecycle status.
+- `entity_facts(period VARCHAR, entity_id VARCHAR, amount DOUBLE)`：完整可比两期，实体键稳定且非空，金额非空可加。
+- 至少一个合格记录就算有出现，包含金额为零的记录。确认缺席代表没有合格活动；两窗出现状态和生命周期定义分别确认。
 
-## Method
+## 分析逻辑
 
-Aggregate by entity within each period, classify by presence and sum signed differences. Total change equals the current-only amount minus the baseline-only amount plus the change among continuing entities.
+先分别汇总实体，再按出现情况分类并汇总带符号差值。仅本期值减仅基期值，加持续对象差值，为整体变化。
 
-## Limitations
+## 限制
 
-Late reporting and identifier changes can create spurious entries and exits. Lifecycle classification usually requires a longer history.
+迟报和 ID 变化会制造假进出；生命周期通常需要更长历史。
 
-## SQL template
+## SQL 模板
 
-DuckDB.
+DuckDB。
 ```sql
 WITH entity_facts AS (
   SELECT CASE {{period}} WHEN {{baseline_period}} THEN 'baseline'
@@ -69,37 +69,37 @@ SELECT ((SELECT count(*) FILTER (WHERE (entity_id IS NOT NULL AND amount = raw_a
 FROM complete c CROSS JOIN totals t
 ORDER BY step_order;
 ```
-Return all three classes and verify that zero is appropriate for empty classes. For a single summary row, use one filtered aggregate per class, such as `MAX(entities) FILTER (WHERE population_class = 'current_only') AS entry_n`. Use the same result for charts and summaries.
+固定返回三类，核实空类使用零。若需单行汇总，可用 `MAX(entities) FILTER (WHERE population_class = 'current_only') AS entry_n` 一类一次，图和摘要引用同一结果。
 
-## Interpretation and validation
+## 判读与复验
 
-If both entries and exits rise, check for identifier migrations. Extend the lookback period to distinguish first appearances from reactivation. With only two periods, use “current only” and “baseline only”.
+若新增与退出同时升高，先查标识迁移，再延长回看窗区分首次出现与沉默后回归。仅有两期时用“本期独有”和“基期独有”。
 
-Reconcile class counts to the union of entities and amounts to independent period totals. An entity with a negative contribution can raise the total when it exits. Verify eligibility and the required lookback before describing acquisition or churn.
+对齐类人数与并集、数值与两期独立总量。退出负贡献实体可能提高总量。要写拉新或流失时复核资格与所需回看期。
 
-## Further analysis
+## 后续分析
 
-Apply [factor decomposition](factor-decomposition.md) to continuing entities, or examine [segment stability](../segment/segment-stability.md) over additional periods.
+查持续对象的[因素拆解](factor-decomposition.md)，或用[群体稳定性](../segment/segment-stability.md)与更多观察期复核。
 
-## Report mapping
+## 报告映射
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"Baseline total","current_total":"Current total","population_class":"Entity class","contribution":"Contribution","net_change":"Net change","baseline_value":"Baseline value","current_value":"Current value","entities":"Entity count"},"x":"population_class","y":"contribution","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"evidenceColumns":["population_class","entities","baseline_value","current_value"],"caption":"Net contribution by entity class","companions":[{"caption":"Entity count by class","type":"column","x":"population_class","y":"entities"}]}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","population_class":"成员类型","contribution":"贡献量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","entities":"成员数"},"x":"population_class","y":"contribution","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"evidenceColumns":["population_class","entities","baseline_value","current_value"],"caption":"各类成员的净贡献","companions":[{"caption":"各类成员的数量","type":"column","x":"population_class","y":"entities"}]}
 ```
 
-## Chart design
+## 图表表达
 
 ```gpt-vis
 {
   "type": "waterfall",
-  "axisYTitle": "Sales (CNY 10,000)",
+  "axisYTitle": "销售额（万元）",
   "data": [
-    {"category": "Baseline", "value": 125},
-    {"category": "Entries · 37 users", "value": 35},
-    {"category": "Exits · 28 users", "value": -24},
-    {"category": "Continuing · 134 users", "value": 11},
-    {"category": "Current", "isTotal": true}
+    {"category": "基期", "value": 125},
+    {"category": "新增 · 37 人", "value": 35},
+    {"category": "流失 · 28 人", "value": -24},
+    {"category": "存量变化 · 134 人", "value": 11},
+    {"category": "本期", "isTotal": true}
   ]
 }
 ```
-Start at `baseline_total` and plot signed `contribution` in `step_order`. Label each class with its `entities` count and end with the computed total. Reconcile to `current_total` and `net_change`. Preserve unknowns for missing periods.
+从 `baseline_total` 起画，按 `step_order` 使用带符号的 `contribution`，分类人数标 `entities`，末项使用计算后的总计。对账 `current_total`、`net_change`。缺期保留未知。

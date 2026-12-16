@@ -1,97 +1,97 @@
-# Chart fields and annotations
+# 图型字段与标注
 
-[Time series](#time-series) · [Comparisons and rankings](#comparisons-and-rankings) · [Change attribution](#change-attribution) · [Composition and concentration](#composition-and-concentration) · [Distributions and clusters](#distributions-and-clusters) · [Associations and cross-tabulations](#associations-and-cross-tabulations) · [Flows, retention, and transitions](#flows-retention-and-transitions) · [Progress and exact values](#progress-and-exact-values)
+[趋势与时序](#趋势与时序) · [比较与排名](#比较与排名) · [变化归因](#变化归因) · [构成与集中度](#构成与集中度) · [分布与分群](#分布与分群) · [关联与交叉](#关联与交叉) · [流程、留存与迁移](#流程留存与迁移) · [进度与精确查数](#进度与精确查数)
 
-Choose a chart by the relationship to display. Sort time series chronologically. AVA accepts `{ "chartType": "…", "config": {…} }`. For `summary`, `config` is text. Unless specified otherwise, the fields below belong to each row of `config.data`. Supply numeric measures. For columns and bars, use either `group: true` or `stack: true`. Add supported annotations to `config.annotations`. On grouped or stacked charts, locate a single observation with `data: { category, group }`. See [rendering requirements](visualization.md#rendering-requirements) for native and specialized renderers.
+按要展示的关系查表。时间序列先按时间排序。AVA 的配置格式为 `{ "chartType": "…", "config": {…} }`，`summary` 的 `config` 为文本。表中字段默认指 `config.data` 每行的字段，度量传数值。柱形图和条形图的 `group: true` 与 `stack: true` 二选一。图内标注按图型能力写入 `config.annotations`，分组或堆叠图的单点标注用 `data: { category, group }` 定位到一条记录。直接或专用渲染见[绘图要求](visualization.md#绘图要求)。
 
-## Time series
+## 趋势与时序
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Single-series line chart.** `line` with `time` and `value`. | Use `point` with `data: { time, value }` to mark the observations that explain the trajectory. Label the first threshold crossing with its observed date and value. Use `rangeX` for anomalous periods. Preserve missing periods as gaps or show actual time intervals. |
-| **Multiseries line chart.** `line` with `time`, `value`, and `group`. Match temporal granularity and units. Stack panels vertically for different units. | Mark the first crossover with `{ type: "event", data: { time: "W3" }, label: "First crossover" }` using the verified period. Label key series at their endpoints. |
-| **Area chart.** `area` with `time` and `value`. | Label actual values at peaks, the endpoint, or a target crossing. Use a zero baseline. |
-| **Aligned line charts or dual-axis chart.** Prefer two charts sharing a time axis. For `dual-axes`, supply top-level `categories` and `series`. Each series needs a `type` of `column` or `line`, an `axisYTitle`, and numeric `data` aligned to the categories. | Use `event` on the same date in aligned panels. For dual axes, specify units and key dates in axis titles and the `subtitle`. |
-| **Aligned lines and a cross-correlation plot.** Use `line` to compare two series and `column` to plot the correlation coefficient at each lag. | Identify the strongest correlation, its lag, coefficient, and number of pairs. Define which series leads for each lag sign. |
-| **Seasonal decomposition panels.** Use `line` with `time` and `value` for each aligned panel showing the observed series, trend, seasonal component, and residuals. | Mark cycle boundaries or shared events on the common time axis. Include a zero line and mark outliers on the residual panel. |
-| **Forecast with intervals.** Use `line` with `time`, `value`, and `group` for observations, forecasts, and lower and upper bounds. | Use `event` to mark the forecast origin. Distinguish the four series in the legend and state the interval type in the caption. |
-| **Calendar heatmap.** Use a specialized renderer with one date and metric value per day. | Mark holidays or anomalous dates and values. Distinguish zeros from missing days in the legend, share a color scale across periods, and state the time zone in the caption. |
-| **Candlestick chart.** Use a specialized renderer with dates and open, high, low, and close prices. | Mark only relevant trading days and their high, low, or closing prices. State the frequency, price adjustment convention, and colors for gains and losses. |
-| **Aligned net asset value and drawdown charts.** Use two `line` charts with `time` and `value` for net asset value and drawdown respectively. | Mark the preceding peak, maximum drawdown, and recovery date in sequence. If recovery is unobserved, mark the observation cutoff. |
+| **单系列折线图**。`line`。`time`、`value` | `point` 用 `data: { time, value }` 依次标出能说明变化过程的观测。首次越过门槛时标实测日期和实际值。用 `rangeX` 标异常时段。缺期保留断点或实际时间间隔。 |
+| **多系列折线图**。`line`。`time`、`value`、`group`。对齐时间粒度与单位，不同量纲可分上下图。 | 首次反超用 `{ type: "event", data: { time: "W3" }, label: "首次反超" }`，换成已核实的时期。可在线尾标重点对象。 |
+| **面积图**。`area`。`time`、`value` | 在峰值、期末或跨过目标的时点标实际量值。面积以零为基线。 |
+| **对齐折线图或双轴图**。`dual-axes`。配置顶层 `categories`、`series`，各系列含 `type`（`column` 或 `line`）、`axisYTitle`、对齐的数值 `data`。两张图优先共用时间轴。 | 对齐折线可在同一日期用 `event` 画事件线。双轴图用轴标题和 `subtitle` 交代单位与关键日期。 |
+| **对齐折线图和滞后相关图**。`line` 对照两条序列，`column` 画各时滞对应的相关系数 | 点出最强相关对应的时滞、系数和配对样本量，写清正负各代表谁领先。 |
+| **季节性分解小多图**。`line`。对齐原序列、趋势、季节项和残差，各图传 `time`、`value` | 在共享时间轴标周期起点或共同事件，残差面板标零线与异常点。 |
+| **预测折线与区间**。`line`。`time`、`value`、`group`，用实测、预测和上下界序列 | 用 `event` 标预测起点，图例区分实测、预测和上下界，图注注明区间类型。 |
+| **日历热力图**。专用渲染。日期和逐日指标值，一日一条 | 标节假日或异常日期及当日数值。用图例区分零值与缺测，跨期共用色阶，图注注明时区。 |
+| **K 线图**。专用渲染。日期、开盘价、最高价、最低价、收盘价 | 只标与结论相关的交易日及最高价、最低价或收盘价。图注说明频率、复权和涨跌配色。 |
+| **净值与回撤对齐图**。两张 `line`。`time`、净值或回撤 `value` | 依次标前高、最大回撤及恢复日。未恢复时标观测截止日。 |
 
-## Comparisons and rankings
+## 比较与排名
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Column chart.** `column` with `category` and `value`. Retain the natural category order and use a zero baseline. | Apply `highlight` to a key column and label its value. For a target line, use `thresholdY` and pass the target in `threshold`. |
-| **Grouped column chart.** `column` with `category`, `value`, and `group` in each row and `group: true`. Keep group colors consistent across categories. | Label the difference between two key columns, such as a year-over-year change. Identify periods or observed, baseline, and scenario values in the legend. |
-| **Ranked bar chart.** `bar` with `category` and `value`. | GPT-Vis transposes horizontal bar coordinates. Set `axisXTitle` to the category name and `axisYTitle` to the measure and unit. Include all comparable entities when feasible. Use `highlight` for the focus item. For a top-N subset, disclose the population size, tie rule, and small denominators. |
-| **Grouped bar chart.** `bar` with `category`, `value`, and `group` in each row and `group: true`. | Annotate the change between periods or the gap to a clearly defined benchmark. |
-| **Dot-and-interval plot.** Show a point estimate, lower and upper bounds, and sample size for each group to compare effects and uncertainty. | Use zero as the reference for differences and one for ratios. Define the estimand and interval type. Distinguish adjusted and unadjusted estimates by marker and identify which estimate the interval covers. To assess a group difference, estimate the contrast and its interval directly. |
-| **Bump chart.** Use a specialized renderer with period, entity, and consistently defined rank. | Place rank 1 at the top. Label final positions with entity names and ranks and mark crossovers. Explain ties and departures from the ranking in the caption. |
-| **Radar chart.** `radar` with `name`, `value`, optional `group`, and optional `align: true`. | Label entities and raw scores on dimensions that show pronounced differences. Explain the direction and scale of normalization. |
+| **柱形图**。`column`。`category`、`value`。类别保留自然顺序，数值轴通常从零起。 | 用 `highlight` 突出关键柱并标数值。有目标线时用 `thresholdY`，通过 `threshold` 传目标值。 |
+| **分组柱形图**。`column`。每行填 `category`、`value`、`group`，设置 `group: true`。同组跨类别保持同色。 | 在关键组内标两柱差额，例如同比变化。图例明确各期或实测、基准与情景。 |
+| **排序条形图**。`bar`。`category`、`value` | GPT-Vis 横向条形图会转置坐标，axisXTitle 传类别名，axisYTitle 传度量和单位。优先画出全部可比对象，用 `highlight` 点出关注项。只画前 N 时注明总数、并列规则和小基数。 |
+| **分组条形图**。`bar`。每行填 `category`、`value`、`group`，设置 `group: true` | 标关注对象的两期差值或离基准距离，写清基准口径。 |
+| **点区间图**。按组展示点估计、上下界和样本量，适合比较差距与不确定性 | 差值以零为参照，比值以一为参照。说明区间含义和估计口径。叠加调整前后的估计时区分标记，注明区间对应哪种估计。检验组间差异要直接计算差值及其区间。 |
+| **排名折线图（Bump）**。专用渲染。期间、实体、同口径排名 | 第 1 名在顶部。在线尾标对象和名次，点出反超时间。图注交代并列和离榜规则。 |
+| **雷达图**。`radar`。`name`、`value`、可选 `group`，可设置 `align: true` | 在差异突出的维度标对象和原分值。图注说明归一化的方向和尺度。 |
 
-## Change attribution
+## 变化归因
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Waterfall chart.** `waterfall` with `category` and signed `value`. For cumulative totals, use `"isTotal": true` and omit `value`. Order `style.palette` by positive values, negative values, and totals. | Label the starting value, ending value, and residual by category. Summarize the main contributions and reconcile the net change. |
-| **Diverging bar chart.** `bar` with `category` and signed `value`. | Separate positive and negative contributions at zero and label the largest signed values. For two periods, identify the denominator. |
+| **瀑布图**。`waterfall`。`category`、带符号的 `value`，累计总计行可用 `"isTotal": true` 并省略 `value`。`style.palette` 按正、负、总计排列。 | 用类别名标期初、期末和残差，图注交代主要贡献并核对净变化。 |
+| **发散条形图**。`bar`。`category`、带符号的 `value` | 以零线区分拉动和拖累，标主要贡献的带符号数值。比较两期时注明分母。 |
 
-## Composition and concentration
+## 构成与集中度
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Stacked column chart.** `column` with `category`, `value`, and `group` per row and `stack: true`. Use mutually exclusive, additive components in consistent order across periods. | Label totals above each column and values inside only the key components. |
-| **100% stacked column chart.** `column` with `category`, `group`, precomputed percentage `value`, and `stack: true`. Each complete column totals 100. Use `%` on the value axis. | Label key shares and changes in percentage points across periods. Identify each period’s denominator in the caption. |
-| **Stacked bar chart.** `bar` with `category`, `value`, and `group` per row and `stack: true`. Use mutually exclusive, additive components in consistent order across bars. | Label totals at the ends of bars and highlight supporting components within them. |
-| **100% stacked bar chart.** `bar` with `category`, `group`, precomputed percentage `value`, and `stack: true`. Each complete bar totals 100. Use `%` on the value axis. | Use `subtitle` for the key category’s share and denominator. Native value labels suffice when the subtitle conveys the finding. |
-| **Diverging stacked bar chart.** `bar` with `category`, `group`, signed counts or shares in `value`, and `stack: true`. Use a common denominator within each bar. | Separate directions at zero. Label actual counts or percentages and explain how neutral responses are handled. |
-| **Stacked area chart.** `area` with `time`, `value`, `group`, and `stack: true`. Align all series by period. | Label the date, component, and value when the leading component changes. |
-| **Streamgraph.** Use a specialized renderer with dates, topics, and nonnegative counts or shares. To compare totals over time, use a zero-baseline stacked area chart. | Label topics and stream magnitudes at peaks or changes of leader. |
-| **Pie chart.** `pie` with `category` and nonnegative raw `value`. The total must be positive. Small categories may be combined into “Other.” | Use native percentage labels and optionally `highlight` a key slice. State the denominator and the categories included in “Other.” |
-| **Donut chart.** `pie` with `category`, nonnegative raw `value`, and `innerRadius: 0.6`. Use bars for precise comparisons of similar shares. | Use native percentage labels or `highlight` for the focal share. State the total in the caption. |
-| **Treemap.** `treemap` with `name`, nonnegative `value`, and optional nested `children`. Check parent-child relationships and aggregation rules. | Label parent categories and show the value or share of the parent for key child rectangles. |
-| **Sunburst chart.** Use a specialized renderer with hierarchical nodes, parent-child relationships, and nonnegative values. | Highlight the selected path. Label parents and children and identify each child’s share of its parent or the full population. |
-| **Pareto chart.** `dual-axes` with columns sorted by descending magnitude and a cumulative share line in matching order. | State the full denominator and first rank to reach the threshold. For an in-chart threshold, combine `column` and a cumulative `path` as in the [Pareto example](methods/distribution/pareto.md#chart-design). |
+| **堆叠柱形图**。`column`。每行填 `category`、`value`、`group`，设置 `stack: true`。分项须互斥且可加总，跨期组别顺序一致。 | 柱顶标总量，只在重点分项内标值。 |
+| **百分比堆叠柱形图**。`column`。`category`、`group`、已算好的百分比 `value`，设置 `stack: true`。完整构成的每柱合计为 100，数值轴单位为 `%`。 | 标关键份额及跨期百分点变化，图注注明每期分母。 |
+| **堆叠条形图**。`bar`。每行填 `category`、`value`、`group`，设置 `stack: true`。分项须互斥且可加总，各条组别顺序一致。 | 条尾标总量，条内标支撑结论的分项。 |
+| **百分比堆叠条形图**。`bar`。`category`、`group`、已算好的百分比 `value`，设置 `stack: true`。完整构成的每条合计为 100，数值轴单位为 `%`。 | 用 `subtitle` 写关键档位的占比和分母。副标题已给出重点时，图内保留原生数值标签即可。 |
+| **发散堆叠条形图**。`bar`。`category`、`group`、按方向编码的计数或份额 `value`，设置 `stack: true`。同一条各分项共用分母。 | 用零线区分方向。标实际计数或占比，图注说明中立档的处理。 |
+| **堆叠面积图**。`area`。`time`、`value`、`group`，设置 `stack: true`。按期对齐系列。 | 在主导分项更替处标日期、分项名称和数值。 |
+| **主题河流图**。专用渲染。日期、主题、非负计数或份额。比较总量变化可用零基线的堆叠面积图。 | 在主题达到峰值或主次交替处标主题名和流带对应的量。 |
+| **饼图**。`pie`。`category`、非负原始数值 `value`，总和为正。小类可归入「其他」。 | 用原生百分比标签，必要时用 `highlight` 强调重点扇区。图注写明分母与「其他」包含的类别。 |
+| **环形图**。`pie`。`category`、非负原始数值 `value`，设置 `innerRadius: 0.6`。精确比较接近的份额时用条形图。 | 用原生百分比标签或 `highlight` 指出核心份额，总量写入说明。 |
+| **矩形树图**。`treemap`。`name`、非负 `value`、可选嵌套 `children`。核对父子层级和汇总口径。 | 标父层名称，给重点子块标数值或占父层的比例。 |
+| **旭日图**。专用渲染。层级节点、父子关系、非负值 | 突出选定路径，标出父子类别，以及子类占父层或整体的份额。 |
+| **帕累托图**。`dual-axes`。按量降序的柱系列，同序的累计份额线系列。 | 图注注明完整分母和首个达标排名。需要图内阈值线时，可用[帕累托方法示例](methods/distribution/pareto.md#图表表达)的 `column` 加累计 `path`。 |
 
-## Distributions and clusters
+## 分布与分群
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Histogram.** `histogram` with raw observations in the `data` array and optional `binNumber`. Use identical bin edges across groups. | State sample size, bin ranges, and relevant business thresholds. |
-| **Box plot.** `boxplot` with `category`, `value`, and optional `group`. Supply multiple observations per category and comparable scales across groups. | Use native boxes, whiskers, and outlier markers. Report the median and sample size for key groups. |
-| **Violin plot.** `violin` with `category`, `value`, and optional `group`. Supply multiple observations per category. Consider a quantile table for small samples. | State group sample sizes and identify the density peaks or medians to compare. |
-| **Kernel density estimate (KDE).** `line` with the numerical grid, estimated density, and group mapped to `time`, `value`, and `group`. Use a common grid and comparable bandwidth rules. | Mark the horizontal coordinate of a mode or a predefined threshold. Label the vertical axis as density. |
-| **Clustering or dimensionality reduction scatter plot.** `scatter` with coordinates `x`, `y` and cluster or noise labels in `group`. | Label representative observations, outliers, or substantively meaningful clusters. Identify the original measures or projection dimensions on the axes. |
-| **Scree plot.** Use `line` or `column` for ordered principal components and their explained variance ratios. | Mark the elbow or the first component count that reaches the cumulative explained variance target. |
-| **Word cloud.** `word-cloud` with nonempty `text` and positive `value`. Keep at most 50 words by weight. | List actual frequencies or weights of key terms alongside the chart and define the metric. |
+| **直方图**。`histogram`。`data` 是原始观测值数组，可设 `binNumber`。各组比较用相同分箱边界。 | 在说明中交代样本量、分箱范围及有用的业务阈值。 |
+| **箱线图**。`boxplot`。`category`、`value`、可选 `group`，每类传多条观测。各组共用可比尺度。 | 用原生箱线和离群点，说明中给重点组的中位数及样本量。 |
+| **小提琴图**。`violin`。`category`、`value`、可选 `group`，每类传多条观测。样本少时可配分位表。 | 用说明标清每组样本量，并指出需要比较的密度峰或中位数。 |
+| **核密度曲线（KDE）**。`line`。把已计算的数值网格、密度、组别映射为 `time`、`value`、`group`。各组使用共同网格和可比的带宽规则。 | 标峰值所在的横轴位置或预先定义的阈值，纵轴注明密度。 |
+| **聚类或降维散点图**。`scatter`。两维坐标 `x`、`y`，簇或噪声标签 `group` | 标代表点、离群点或有业务含义的簇。轴名注明原指标或投影维度。 |
+| **碎石图**。`line` 或 `column`。主成分顺序、各成分解释方差比 | 标肘点或首次达到累计解释方差目标的成分数。 |
+| **词云**。`word-cloud`。非空 `text`、正数 `value`，按权重最多取 50 个词 | 在图旁给关键字的实际词频或权重，注明统计口径。 |
 
-## Associations and cross-tabulations
+## 关联与交叉
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Scatter plot or quadrant chart.** `scatter` with `x`, `y`, and optional `group`. Use common scales across strata. Limit conclusions to the observed associations. | Draw cutoffs with `thresholdX` and `thresholdY`, or define a `quadrant` with `data: { x, y }`. Identify both axes and the valid sample. |
-| **Paired before-and-after scatter plot.** `scatter` with one point per entity. Put the earlier value on the horizontal axis and the later value on the vertical axis, using the same units and scale. | Use the identity line to assess stability in levels and correlation to assess covariation. Distinguish selected entities from other matched pairs and state how many observations were unmatched. |
-| **Correlation heatmap.** Use metric pairs, correlation coefficients, and valid pair counts. Use `table` with cell annotations for a colored matrix or follow the rendering requirements for a specialized heatmap. | Highlight important cells and show each coefficient and pair count. Use a diverging scale from −1 to +1 centered on zero. Leave missing cells blank. |
-| **Contingency table heatmap.** Use a specialized renderer with two categorical dimensions and counts, shares, or residuals relative to expected counts. | Highlight the largest deviations. Show observed and expected counts and signed residuals. Define the color encoding in the legend. |
-| **Network graph and adjacency matrix.** Use GPT-Vis `type: "network-graph"` directly. Supply `name` for each node in `data.nodes`, and `source`, `target`, and optional `name` for each edge in `data.edges`. Use `table` for a matrix, especially for dense networks. | Label hubs and key edges. Define edge direction or weight. Edge endpoints must match node names. |
-| **Venn diagram.** `venn` with `sets` such as `["A", "B"]`, nonnegative `value`, and optional `label`. | Label key intersections with counts and shares. Specify the denominator for each share. |
+| **散点图或象限散点图**。`scatter`。`x`、`y`、可选 `group`。分层图共用刻度，结论按关联证据措辞。 | 用 `thresholdX`、`thresholdY` 画分界线，或用 `quadrant` 的 `data: { x, y }` 定义象限。写清两轴和有效样本。 |
+| **前后期配对散点图**。`scatter`。每点为同一对象，横轴为前期，纵轴为后期。两轴同单位、同尺度 | 用等值线看水平是否保持，用相关性看高低是否同向。区分筛选对象与其余配对对象，说明未配对数量。 |
+| **相关矩阵热力图**。指标对、相关系数、有效样本数。着色矩阵用 `table` 配单元格标注，专用热力图按绘图要求渲染 | 高亮关键单元格，写出相关系数和有效样本数。色阶 −1 到 +1，以零为中点，缺测留空。 |
+| **交叉热力图**。专用渲染。两维类别和计数、占比或相对期望的残差 | 高亮偏离最大的格，标观测量、期望量及带符号的残差。图例写明颜色对应的量。 |
+| **关系网络图与邻接矩阵**。直接用 GPT-Vis 的 `type: "network-graph"`。`data.nodes` 含 `name`，`data.edges` 含 `source`、`target`、可选 `name`。矩阵用 `table`。网络密集时配矩阵。 | 标枢纽节点与关键边，交代边的方向或权重。边的端点须匹配节点名。 |
+| **韦恩图**。`venn`。`sets`（如 `["A", "B"]`）、非负 `value`、可选 `label` | 标重要交集的数量及占比，写明占比的分母。 |
 
-## Flows, retention, and transitions
+## 流程、留存与迁移
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Funnel chart.** `funnel` with `category` and `value` in stage order. Track the same cohort throughout the funnel. | Use native conversion labels and optionally rename them with `conversionRateLabel`. Identify the stage with the most dropouts, the dropout count, and its denominator. |
-| **Cohort retention heatmap.** Use cohort, elapsed periods since entry, retention rate, and cohort size. Use `table` for a colored matrix or follow the rendering requirements for a specialized heatmap. | Mark starting cohort sizes and cells showing steep retention declines. Leave unobserved periods blank. |
-| **Kaplan–Meier survival curve.** Use a specialized step plot with event times, estimated survival probabilities, censoring indicators, numbers at risk, and optional interval bounds. | Mark censored observations with ticks. Identify median survival where the curve reaches 0.5, if observed. Show numbers at risk below the time axis. |
-| **Sankey diagram.** `sankey` with `source`, `target`, and nonnegative `value`. Distinguish identically named states at different stages. Reconcile flow volumes and keep the graph acyclic. | Label major nodes and the largest transition paths. Give flow volumes or shares with explicit denominators. |
+| **漏斗图**。`funnel`。按阶段顺序传 `category`、`value`。各阶段使用同一批观察对象。 | 用原生转化标签，可通过 `conversionRateLabel` 改名。说明中给出流失最多的阶段、人数和分母。 |
+| **留存热力矩阵**。批次、进入后的相对期数、留存率与基数。着色矩阵用 `table`，专用热力图按绘图要求渲染 | 标重点批次的起始样本量和留存骤降的单元格。尚未观察到的期数留空。 |
+| **Kaplan–Meier 生存阶梯图**。专用渲染。事件时点、估计存留概率、删失标记、在险人数，可加上下界 | 用短刻线标删失。观察到中位生存时间时标其交点，并在时间轴下列在险人数。 |
+| **桑基图**。`sankey`。`source`、`target`、非负 `value`。按阶段区分同名状态，核对流量，流向不能成环。 | 标主要节点和流量最大的迁移路径，给出流量或明确分母的比例。 |
 
-## Progress and exact values
+## 进度与精确查数
 
-| Chart and configuration | Annotations |
+| 图型与配置 | 适合的标注 |
 | --- | --- |
-| **Liquid fill chart or gauge.** For `liquid`, set top-level `percent` to a fraction from 0 to 1 and omit `data`. Use a dedicated gauge for graduated scales and threshold bands. Compare multiple progress measures with bars. | Label the current percentage and target. On a gauge with bands, mark thresholds on the scale. |
-| **Table.** `table` with query fields in `data`. Identify period, metric, and units in column headings. | Highlight the relevant rows, columns, or cells. Define missing-value symbols and metric conventions in footnotes. |
-| **Short statement, metric card, or sparkline.** Reference verified values directly. Use the corresponding chart fields for a sparkline. | Show the comparison period and change on each card. Mark the latest value or key turning point on a sparkline. Use comparable scales across a set. |
-| **Text summary.** `summary` uses T8 text as `config`. It can start with a Markdown heading or paragraph. | State the comparison period, scope, and denominator next to key figures. |
+| **水波图或仪表盘**。`liquid`。配置顶层 `percent`（0–1），省略 `data`。需要刻度和阈值分区时可用专用仪表盘。多项进度比较用条形图。 | 直接标当前百分比和目标值。有阈值分区的仪表盘可在刻度上标阈值。 |
+| **表格**。`table`。`data` 用查询结果字段。列名写清时间、指标和单位。 | 突出支持结论的行列或单元格，脚注说明缺值符号和口径。 |
+| **短句、指标卡或迷你图**。直接引用核实的数值，迷你图沿用相应图型的字段 | 指标卡标比较期及变化量。迷你图标末值或关键转折，成组图使用可比刻度。 |
+| **文本摘要**。`summary`。`config` 是 T8 文本，可从 Markdown 标题或正文开始。 | 在关键数字旁注明比较期、适用范围和分母。 |

@@ -1,27 +1,27 @@
-# Persistent anomaly detection
+# 持续异常分析
 
-Detect runs of consecutive deviations in the same direction against a comparable baseline estimated from prior data only.
+在已经建立只用过去数据的兼容基线后，识别连续同方向偏离。
 
-## When to use
+## 适用场景
 
-Separate the business impact of isolated daily shocks from that of sustained episodes.
+把单日异常和持续事件的业务影响分开看。
 
-## Data requirements
+## 数据要求
 
-- `anomaly_daily(day DATE, value DOUBLE, baseline DOUBLE, screening_flag BOOLEAN)` contains one row per business date. Document the upstream screening method and retain dates with missing observations.
-- Set `minimum_run` to a positive value. End the run at a missing period, an unknown value, an absent baseline, an unflagged day or a change in direction. Document coverage gaps separately.
+- `anomaly_daily(day DATE, value DOUBLE, baseline DOUBLE, screening_flag BOOLEAN)` 每个业务日一条，记录上游筛查方法，保留范围内缺失日期。
+- `minimum_run` 为正。缺期、未知或无基线、未触发或方向改变时中断，覆盖缺口另留证据。
 
-## Method
+## 分析逻辑
 
-Identify run boundaries from date continuity, direction and screening status. Group valid flagged days into episodes and apply the minimum duration.
+先按连续日期、方向和状态划出边界，再只对有效标志聚成持续区间并应用最短期。
 
-## Limitations
+## 限制
 
-Results depend on time granularity, missingness, observation boundaries and the upstream flags. Investigate material single-day shocks separately.
+结果受粒度、缺失、输入边界和上游标志影响；单日冲击若重要仍需分析。
 
-## SQL template
+## SQL 模板
 
-DuckDB. The example uses consecutive calendar dates. Use an explicit business calendar index for working days.
+DuckDB。示例按公历日期相邻；工作日用明确的业务日历索引。
 ```sql
 WITH anomaly_daily AS (
   SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value, {{baseline}} AS baseline,
@@ -55,90 +55,90 @@ WHERE flagged_days >= p.minimum_run
 ORDER BY flagged_days DESC, start_day;
 ```
 
-## Interpretation and validation
+## 判读与复验
 
-Distinguish recovery, missing reports and direction reversals when a run ends. Recalculate impact over the same episode window.
+连续性中断时区分恢复、缺报和方向反转。影响量按同一事件窗口复核。
 
-Verify each run’s day count against its date span. Check that episodes are disjoint and review the observation boundaries. Report the mean daily gap as a measure of typical deviation alongside the threshold and duration.
+核对每段天数与跨度、区间互斥及数据边界；典型偏离可用日均差值，连同阈值及持续期说明。
 
-## Further analysis
+## 后续分析
 
-If a brief shock dominates the total gap, isolate that day and recompute the remainder. For a sustained episode, include both `start_day` and `end_day`. [Compare segments](multidimensional-anomaly.md) and [quantify the shortfall](anomaly-impact.md). When no episode qualifies, use `detail-sql` to check history and collection coverage. An empty result cannot rule out risk.
+总偏差集中在短时冲击时，单列该日并重算其余区间。跨日持续时保留 start_day 和 end_day 两端，按[多维异常](multidimensional-anomaly.md)检查分组，再用[异常影响量](anomaly-impact.md)量化缺口。无合格事件时用 detail-sql 查历史与采集支持，不把空结果当作无风险。
 
-## Report mapping
+## 报告映射
 
-Use diverging bars to compare cumulative gaps across episodes. Tabulate the duration, end date and mean daily gap. For a single episode, use the table directly. Use the daily view to inspect its progression.
+多段事件用条形图比较带符号的累计偏差，表中同时给持续天数、结束日与日均偏差。单段事件直接读表，查看过程时取逐日视图。
 
 ```ava-view
-{"type":"table","columns":["start_day","end_day","flagged_days","total_gap","mean_daily_gap"],"labels":{"start_day":"Start date","end_day":"End date","flagged_days":"Duration (days)","total_gap":"Cumulative gap","mean_daily_gap":"Mean daily gap"},"companions":[{"type":"bar","x":"start_day","y":"total_gap","caption":"Cumulative gap by episode start date"}]}
+{"type":"table","columns":["start_day","end_day","flagged_days","total_gap","mean_daily_gap"],"labels":{"start_day":"开始日","end_day":"结束日","flagged_days":"持续天数","total_gap":"累计偏差","mean_daily_gap":"日均偏差"},"companions":[{"type":"bar","x":"start_day","y":"total_gap","caption":"按开始日区分事件，比较各段累计偏差"}]}
 ```
 
-## Chart design
+## 图表表达
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": "11/08", "value": 990, "group": "Actual orders"},
-    {"time": "11/08", "value": 1061, "group": "Historical upper bound"},
-    {"time": "11/08", "value": 1001, "group": "Historical mean"},
-    {"time": "11/08", "value": 941, "group": "Historical lower bound"},
-    {"time": "11/09", "value": 908, "group": "Actual orders"},
-    {"time": "11/09", "value": 1039, "group": "Historical upper bound"},
-    {"time": "11/09", "value": 979, "group": "Historical mean"},
-    {"time": "11/09", "value": 919, "group": "Historical lower bound"},
-    {"time": "11/10", "value": 977, "group": "Actual orders"},
-    {"time": "11/10", "value": 1017, "group": "Historical upper bound"},
-    {"time": "11/10", "value": 959, "group": "Historical mean"},
-    {"time": "11/10", "value": 901, "group": "Historical lower bound"},
-    {"time": "11/11", "value": 954, "group": "Actual orders"},
-    {"time": "11/11", "value": 1018, "group": "Historical upper bound"},
-    {"time": "11/11", "value": 964, "group": "Historical mean"},
-    {"time": "11/11", "value": 910, "group": "Historical lower bound"},
-    {"time": "11/12", "value": 1018, "group": "Actual orders"},
-    {"time": "11/12", "value": 1049, "group": "Historical upper bound"},
-    {"time": "11/12", "value": 989, "group": "Historical mean"},
-    {"time": "11/12", "value": 929, "group": "Historical lower bound"},
-    {"time": "11/13", "value": 1002, "group": "Actual orders"},
-    {"time": "11/13", "value": 1100, "group": "Historical upper bound"},
-    {"time": "11/13", "value": 1027, "group": "Historical mean"},
-    {"time": "11/13", "value": 954, "group": "Historical lower bound"},
-    {"time": "11/14", "value": 1017, "group": "Actual orders"},
-    {"time": "11/14", "value": 1080, "group": "Historical upper bound"},
-    {"time": "11/14", "value": 1009, "group": "Historical mean"},
-    {"time": "11/14", "value": 938, "group": "Historical lower bound"},
-    {"time": "11/15", "value": 989, "group": "Actual orders"},
-    {"time": "11/15", "value": 1066, "group": "Historical upper bound"},
-    {"time": "11/15", "value": 1001, "group": "Historical mean"},
-    {"time": "11/15", "value": 936, "group": "Historical lower bound"},
-    {"time": "11/16", "value": 871, "group": "Actual orders"},
-    {"time": "11/16", "value": 1041, "group": "Historical upper bound"},
-    {"time": "11/16", "value": 979, "group": "Historical mean"},
-    {"time": "11/16", "value": 917, "group": "Historical lower bound"},
-    {"time": "11/17", "value": 837, "group": "Actual orders"},
-    {"time": "11/17", "value": 1017, "group": "Historical upper bound"},
-    {"time": "11/17", "value": 959, "group": "Historical mean"},
-    {"time": "11/17", "value": 901, "group": "Historical lower bound"},
-    {"time": "11/18", "value": 855, "group": "Actual orders"},
-    {"time": "11/18", "value": 1021, "group": "Historical upper bound"},
-    {"time": "11/18", "value": 964, "group": "Historical mean"},
-    {"time": "11/18", "value": 907, "group": "Historical lower bound"},
-    {"time": "11/19", "value": 859, "group": "Actual orders"},
-    {"time": "11/19", "value": 1052, "group": "Historical upper bound"},
-    {"time": "11/19", "value": 989, "group": "Historical mean"},
-    {"time": "11/19", "value": 926, "group": "Historical lower bound"},
-    {"time": "11/20", "value": 877, "group": "Actual orders"},
-    {"time": "11/20", "value": 1097, "group": "Historical upper bound"},
-    {"time": "11/20", "value": 1027, "group": "Historical mean"},
-    {"time": "11/20", "value": 957, "group": "Historical lower bound"}
+    {"time": "11/08", "value": 990, "group": "实际订单"},
+    {"time": "11/08", "value": 1061, "group": "历史上限"},
+    {"time": "11/08", "value": 1001, "group": "历史均值"},
+    {"time": "11/08", "value": 941, "group": "历史下限"},
+    {"time": "11/09", "value": 908, "group": "实际订单"},
+    {"time": "11/09", "value": 1039, "group": "历史上限"},
+    {"time": "11/09", "value": 979, "group": "历史均值"},
+    {"time": "11/09", "value": 919, "group": "历史下限"},
+    {"time": "11/10", "value": 977, "group": "实际订单"},
+    {"time": "11/10", "value": 1017, "group": "历史上限"},
+    {"time": "11/10", "value": 959, "group": "历史均值"},
+    {"time": "11/10", "value": 901, "group": "历史下限"},
+    {"time": "11/11", "value": 954, "group": "实际订单"},
+    {"time": "11/11", "value": 1018, "group": "历史上限"},
+    {"time": "11/11", "value": 964, "group": "历史均值"},
+    {"time": "11/11", "value": 910, "group": "历史下限"},
+    {"time": "11/12", "value": 1018, "group": "实际订单"},
+    {"time": "11/12", "value": 1049, "group": "历史上限"},
+    {"time": "11/12", "value": 989, "group": "历史均值"},
+    {"time": "11/12", "value": 929, "group": "历史下限"},
+    {"time": "11/13", "value": 1002, "group": "实际订单"},
+    {"time": "11/13", "value": 1100, "group": "历史上限"},
+    {"time": "11/13", "value": 1027, "group": "历史均值"},
+    {"time": "11/13", "value": 954, "group": "历史下限"},
+    {"time": "11/14", "value": 1017, "group": "实际订单"},
+    {"time": "11/14", "value": 1080, "group": "历史上限"},
+    {"time": "11/14", "value": 1009, "group": "历史均值"},
+    {"time": "11/14", "value": 938, "group": "历史下限"},
+    {"time": "11/15", "value": 989, "group": "实际订单"},
+    {"time": "11/15", "value": 1066, "group": "历史上限"},
+    {"time": "11/15", "value": 1001, "group": "历史均值"},
+    {"time": "11/15", "value": 936, "group": "历史下限"},
+    {"time": "11/16", "value": 871, "group": "实际订单"},
+    {"time": "11/16", "value": 1041, "group": "历史上限"},
+    {"time": "11/16", "value": 979, "group": "历史均值"},
+    {"time": "11/16", "value": 917, "group": "历史下限"},
+    {"time": "11/17", "value": 837, "group": "实际订单"},
+    {"time": "11/17", "value": 1017, "group": "历史上限"},
+    {"time": "11/17", "value": 959, "group": "历史均值"},
+    {"time": "11/17", "value": 901, "group": "历史下限"},
+    {"time": "11/18", "value": 855, "group": "实际订单"},
+    {"time": "11/18", "value": 1021, "group": "历史上限"},
+    {"time": "11/18", "value": 964, "group": "历史均值"},
+    {"time": "11/18", "value": 907, "group": "历史下限"},
+    {"time": "11/19", "value": 859, "group": "实际订单"},
+    {"time": "11/19", "value": 1052, "group": "历史上限"},
+    {"time": "11/19", "value": 989, "group": "历史均值"},
+    {"time": "11/19", "value": 926, "group": "历史下限"},
+    {"time": "11/20", "value": 877, "group": "实际订单"},
+    {"time": "11/20", "value": 1097, "group": "历史上限"},
+    {"time": "11/20", "value": 1027, "group": "历史均值"},
+    {"time": "11/20", "value": 957, "group": "历史下限"}
   ],
-  "axisYTitle": "Order volume (orders)",
+  "axisYTitle": "订单量（单）",
   "annotations": [
-    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "5 consecutive days below baseline"},
+    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "连续偏低 5 天"},
     {
       "type": "point",
       "data": {"time": "11/09", "value": 908},
-      "label": "Single day below baseline",
+      "label": "单日偏低",
       "pulse": false,
       "style": {"fill": "#b82b70", "stroke": "#b82b70"}
     },
@@ -157,11 +157,11 @@ Use diverging bars to compare cumulative gaps across episodes. Tabulate the dura
   ]
 }
 ```
-Plot `value` and `baseline` over the same period. Include upper and lower bounds only when the source supplies daily limits. Shade `start_day` through `end_day` with `rangeX`, label the direction and `flagged_days`, and place `point` on a visible observation. Break each line independently for missing values. Verify the expected calendar even when no run qualifies. Report `total_gap` or `mean_daily_gap` with units.
+用同一范围的 `value` 与 `baseline` 绘曲线。上游提供逐日界限才同时画上下界。用 `rangeX` 标 `start_day` 至 `end_day`，标方向与 `flagged_days`，`point` 标实际可见观测。缺失观测与基线分开断线；即使无达标区间也核对预期日历。报告 `total_gap` 或 `mean_daily_gap` 及单位。
 
-## Daily view
+## 逐日视图
 
-Reuse the episode query inputs and calendar. Reconcile episodes by start and end dates, direction, run length and total gap. Verify coverage at both endpoints. The calendar can fill dates only within observed boundaries. If missing values trigger a fallback table, preserve blank cells. Never interpolate to compute run lengths.
+沿用事件查询的输入和日历。用起止日、方向、连续天数和差额合计回查事件，核对首尾覆盖。日历仅能补齐已观测边界内的缺日。图中缺值若触发底表，保留空格，不能插值后计算持续期。
 
 ```detail-sql
 WITH daily AS (
@@ -182,5 +182,5 @@ ORDER BY c.day;
 ```
 
 ```detail-view
-{"type":"line","x":"day","y":"value","series":["value","baseline"],"labels":{"day":"Date","value":"Observed value","baseline":"Historical baseline","gap":"Gap","screening_flag":"Flagged"},"changes":[["baseline","value"]],"evidenceColumns":["gap","screening_flag"]}
+{"type":"line","x":"day","y":"value","series":["value","baseline"],"labels":{"day":"日期","value":"实测值","baseline":"历史基准","gap":"偏差","screening_flag":"是否触发"},"changes":[["baseline","value"]],"evidenceColumns":["gap","screening_flag"]}
 ```
