@@ -6,11 +6,11 @@
 
 We gave GLM-5.3, Kimi-K3 and DeepSeek V4.1 Flash six tasks based on public datasets. Each model produced one report per task with AVA Skill and one without, for a total of 36 reports.
 
-**The report produced with AVA Skill scored higher overall in all 18 pairs.** The mean rose from 6.35 to 8.01 out of 10, a gain of 1.66 points.
+The report produced with AVA Skill scored higher overall in <strong className="eval-strength">all 18 pairs</strong>. The mean rose from 6.35 to <strong className="eval-strength">8.01</strong> out of 10, a gain of <strong className="eval-gain">1.66 points</strong>.
 
 ![Mean scores across six tasks, with gray circles for the baseline and blue circles for AVA Skill](/blog/images/ava-skill-evaluation.svg)
 
-Each model’s six-task mean rose in all five dimensions. The largest gains were in reliability for GLM-5.3 (+3.20), insight for Kimi-K3 (+3.49) and narrative for DeepSeek V4.1 Flash (+2.50).
+Each model’s six-task mean rose in all five dimensions. The largest gains were in reliability for GLM-5.3 (<strong className="eval-gain">+3.20</strong>), insight for Kimi-K3 (<strong className="eval-gain">+3.49</strong>) and narrative for DeepSeek V4.1 Flash (<strong className="eval-gain">+2.50</strong>).
 
 Individual results varied. GLM-5.3 gained 3.39 points on Canadian retail prices, while Kimi-K3 gained just 0.07 on housing resales. Some reports lost points for reliability or visualization even as their overall scores rose.
 
@@ -26,7 +26,7 @@ Each cell shows the overall score **without the skill → with AVA Skill**. Sele
 | [Online shopping](#04--online-shopping) | 7.77 → 9.18 | 4.90 → 7.60 | 6.06 → 7.41 | 6.24 → 8.06 |
 | [HDB resales](#05--singapore-housing-resales) | 6.53 → 8.49 | 6.83 → 6.90 | 6.32 → 7.43 | 6.56 → 7.61 |
 | [Air quality](#06--beijing-air-quality) | 7.69 → 8.91 | 4.90 → 7.73 | 5.85 → 7.78 | 6.15 → 8.14 |
-| **Mean** | 7.06 → 8.88 | 6.08 → 7.53 | 5.90 → 7.61 | 6.35 → 8.01 |
+| <strong className="eval-strength">Mean</strong> | 7.06 → 8.88 | 6.08 → 7.53 | 5.90 → 7.61 | <strong className="eval-strength">6.35 → 8.01</strong> |
 
 ## Public datasets
 
@@ -43,7 +43,7 @@ Each cell shows the overall score **without the skill → with AVA Skill**. Sele
 
 **Blind review.** Each pair used the same model, data and question. Reviewers evaluated each report in a separate context with the model and skill labels hidden. They checked the full-page image and HTML against the source data and recomputed key results before revealing the labels and pairing the reports.
 
-**Five dimensions, 20% each.** We used the dimensions and quality gates from [AVA Rubric 1.0](/blog/ava-rubric-1.0/) with task-specific weights within dimensions. The six tasks focused on explaining data, so we excluded actionability from the narrative score.
+**Five dimensions, 20% each.** We used the [AVA Rubric 1.0 scoring criteria](/blog/ava-rubric-1.0/). The six tasks focused on explaining data, so we scored 19 of the 20 criteria and excluded R4.4 (actionability).
 
 | Dimension | Review focus | Relative weights in criterion order |
 | --- | --- | --- |
@@ -53,79 +53,83 @@ Each cell shows the overall score **without the skill → with AVA Skill**. Sele
 | Narrative | Ease of finding conclusions, evidence and limits | 4∶3∶4 |
 | Visualization | Accuracy, clarity and ease of comparison | 4∶6∶5∶5 |
 
-Reviewers rated each criterion from 0 to 4. We multiplied each dimension’s weighted mean rating by 2.5, averaged the five ten-point scores and applied any confirmed caps. For example, a core calculation error that invalidates the main conclusion caps the score at 4.90. We calculated differences before rounding.
+Reviewers rated each applicable criterion from 0 to 4. Missing required content received zero. If evidence was insufficient for verification, reviewers withheld the official score. We multiplied each dimension’s weighted mean rating by 2.5, averaged the five ten-point scores and applied any confirmed caps. For example, a core calculation error that invalidates the main conclusion caps the score at 4.90. We subtracted the unrounded baseline from each unrounded score with the skill and rounded the difference to two decimal places.
 
 **Scope.** Baseline reports and scores came from December 15, 2026. The AVA Skill reports and scores came from December 16. With a single report per model, task and condition, these 18 pairs cannot tell us how much scores vary across repeated runs.
 
+## Task comparisons
+
+<span className="eval-tag eval-strength">Strength</span> and <span className="eval-tag eval-weakness">Weakness</span> describe the baseline. <span className="eval-tag eval-gain">Gain</span> highlights one representative improvement. <span className="eval-tag eval-decline">Decline</span> lists every dimension that lost points. <span className="eval-tag eval-check">Check</span> flags a limitation when none of the five scores fell.
+
 ## 01 · Global population
 
-The mean rose from **6.46 to 7.78**. Separating total population, growth rates and absolute increases made regional contributions easier to compare.
+The mean rose from <strong className="eval-strength">6.46 to 7.78</strong>. Separating total population, growth rates and absolute increases made regional contributions easier to compare.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Identified slowing growth but confused absolute and percentage declines. | Sub-Saharan Africa’s share of global population growth rose from 16.76% in 1960–2010 to 34.75% in 2010–2024. |
-| Kimi-K3 | Ranked populations accurately but omitted the one-million baseline threshold for the decline ranking. | Distinguished economies past their peak from those with a net decline. Clipped region labels cost 0.63 points in visualization. |
-| DeepSeek V4.1 Flash | Found that the ten largest economies by population accounted for 56.85% of the total but left rank changes unexplained. | India added about 1.01 billion people and China 740 million. Pakistan grew faster in percentage terms but added about 206 million. |
+| **GLM-5.3**<br />6.94 → 8.65<br /><strong className="eval-gain">Overall +1.71</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Identified slower growth and declining population concentration.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> The total population line was invisible. Absolute and percentage declines were confused.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Methodology +2.50</strong><br />Sub-Saharan Africa’s share of global population growth rose from 16.76% in 1960–2010 to 34.75% in 2010–2024.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> South Asia and Sub-Saharan Africa contributed over half together, but South Asia’s own share fell.</span> |
+| **Kimi-K3**<br />6.17 → 7.28<br /><strong className="eval-gain">Overall +1.11</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Reported global trends and the top 20 accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> The decline ranking omitted the one-million population cutoff. Ukraine ranked third without it.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.25</strong><br />Distinguished economies past their peak from those with a net population decline.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Visualization −0.63</strong><br />Region names were clipped. The report also described India’s 19.82% share as over 20%.</span> |
+| **DeepSeek V4.1 Flash**<br />6.28 → 7.42<br /><strong className="eval-gain">Overall +1.14</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Calculated the top ten economies’ share of world population at 56.85%.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Counted one extra economy and left rank changes unexplained.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +2.00</strong><br />India added about 1.01 billion people and China 740 million. Faster-growing Pakistan added about 206 million.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The report mixed full-period and recent rankings and lacked evidence for future contributions.</span> |
 
 Rankings over the full period may differ from recent ones. Regional aggregates and individual economies also need separate comparisons.
 
 ## 02 · US stocks
 
-The mean rose from **7.02 to 8.27**. Maximum drawdown showed how far prices fell along the way to their cumulative gains.
+The mean rose from <strong className="eval-strength">7.02 to 8.27</strong>. Maximum drawdown showed how far prices fell along the way to their cumulative gains.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Ranked full-period returns well but missed Starbucks’ 0.34% gain in the 2016 sample. | Apple gained 806.77% over the full period and still saw a 60.87% drawdown. Second-ranked Starbucks had an 80.24% drawdown. |
-| Kimi-K3 | Rebased prices consistently but interpreted correlation as market influence. | All four stocks beat the index over the full period, yet IBM fell for three consecutive years. Calling IBM the least volatile overlooked the index. Reliability fell 1.00 point. |
-| DeepSeek V4.1 Flash | Ranked returns, volatility and drawdowns correctly but gave little context for differences in correlation. | Apple had the largest full-period gain and the steepest decline in 2008, when all five series fell. |
+| **GLM-5.3**<br />7.52 → 8.78<br /><strong className="eval-gain">Overall +1.26</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Rankings, price extremes and correlations were largely accurate.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Claimed all prices fell in the 2016 sample, missing Starbucks’ 0.34% gain.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +1.75</strong><br />Apple gained 806.77% over the full period but had a 60.87% drawdown. Second-ranked Starbucks saw an 80.24% drawdown.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> IBM recovered nine days faster than Apple from the previous peak but took 52 days longer from the trough.</span> |
+| **Kimi-K3**<br />6.82 → 7.89<br /><strong className="eval-gain">Overall +1.07</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Rebased all five series to a common starting value.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Omitted time ticks and interpreted correlations as market influence.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.08</strong><br />All four stocks beat the index over the full period, yet IBM fell for three consecutive years.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −1.00</strong><br />Calling IBM the least volatile overlooked the index. The market peak year was also wrong.</span> |
+| **DeepSeek V4.1 Flash**<br />6.73 → 8.15<br /><strong className="eval-gain">Overall +1.42</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Ranked returns, volatility and drawdowns correctly.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Called a spread under 0.10 in correlations large without a benchmark.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +2.50</strong><br />Apple had the largest cumulative gain but the steepest decline in 2008, when all five series fell.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The chart omitted the first-to-last trading day convention and the single March 1 observation in the final month.</span> |
 
-Measured from the previous peak, IBM recovered nine days faster than Apple. Measured from the trough, IBM took 52 days longer.
+The starting point for recovery time can reverse the ranking. Check whether the chart starts the clock at the peak or the trough.
 
 ## 03 · Canadian retail prices
 
-The mean rose from **5.64 to 8.19**, the largest difference across the six tasks. Both regional coverage and the interval between observations affected the rankings.
+The mean rose from <strong className="eval-strength">5.64 to 8.19</strong>, the largest difference across the six tasks. Both regional coverage and the interval between observations affected the rankings.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Built an index from 109 specifications common to ten provinces but treated an 11-month change as year-over-year. | Split the series at the January 2024 retailer sample expansion and checked monthly changes for matched products. Reliability rose 4.40 points. |
-| Kimi-K3 | Counted price increases for 107 of 110 specifications but gave little sense of their distribution. | Found 51 increases of at least 40%. Missed a later peak in egg prices, overstating the decline. Reliability fell 3.60 points. |
-| DeepSeek V4.1 Flash | Mixed regions and placed canola oil first in price growth when it ranked 17th nationally. | Tracked national prices for 118 months and restricted provincial comparisons to common products. Reliability rose 5.90 points. |
+| **GLM-5.3**<br />5.90 → 9.29<br /><strong className="eval-gain">Overall +3.39</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Built a reproducible index from 109 specifications common to ten provinces.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Treated an 11-month change as year-over-year, affecting directions and ranks.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +4.40</strong><br />Split the series at the January 2024 retailer sample expansion and checked monthly changes for matched products.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The periods span 84 and 34 months. Their unequal lengths matter when comparing provincial rankings.</span> |
+| **Kimi-K3**<br />6.88 → 7.79<br /><strong className="eval-gain">Overall +0.91</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Correctly counted increases in 107 of 110 specifications.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> A long list of prices obscured the distribution of increases.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.92</strong><br />Grouped price changes and found 51 specifications with increases of at least 40%.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −3.60</strong><br />Claimed egg prices eased after 2023, overlooking a subsequent C$4.95 peak above the 2023 high of C$4.71.</span> |
+| **DeepSeek V4.1 Flash**<br />4.15 → 7.49<br /><strong className="eval-gain">Overall +3.34</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Reproduced all 118 national monthly means.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Mixed regions, ranking canola oil first in price growth instead of 17th nationally.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +5.90</strong><br />Tracked national prices for 118 months and restricted provincial comparisons to common products.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The product list was missing. How infant formula is classified could change the ranking for dairy.</span> |
 
 DeepSeek reported a 42.9% increase in the simple average price. Without household expenditure weights, that figure cannot serve as an inflation rate.
 
 ## 04 · Online shopping
 
-The mean rose from **6.24 to 8.06**. A small share of long sessions accounted for most clicks in this maternity clothing store.
+The mean rose from <strong className="eval-strength">6.24 to 8.06</strong>. A small share of long sessions accounted for most clicks in this maternity clothing store.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Compared daily clicks but missed eight sessions in the regional table. | Sessions with at least ten clicks represented 21.69% of sessions and 60.06% of clicks. |
-| Kimi-K3 | Tables were largely correct, but the text described a 53.37% combined share as over 80%. | Verified category counts. Trousers led with 49,742 clicks, followed by sale items with 38,747, just 170 ahead of tops. |
-| DeepSeek V4.1 Flash | Reported totals accurately but attributed clicks to placement without impression data. | Sale items rose from about 21% to 28.1% of clicks. Labels overlapped at 20 clicks. Reliability fell 1.10 points and visualization fell 0.13. |
+| **GLM-5.3**<br />7.77 → 9.18<br /><strong className="eval-gain">Overall +1.41</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Compared daily clicks by month and first versus last clicks per visit.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Missed eight sessions in the regional table. The legend did not match the shading.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +1.33</strong><br />Sessions with at least ten clicks accounted for 21.69% of sessions and 60.06% of clicks. Sale items drew 26.94% of clicks from Poland versus 8.45% elsewhere.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The unusually low final day may affect weekday rankings. The report did not test this.</span> |
+| **Kimi-K3**<br />4.90 → 7.60<br /><strong className="eval-gain">Overall +2.70</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Counts and percentages across 11 tables were mostly accurate.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Described a 53.37% combined share as over 80% and misread the ranking for sale items.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +4.00</strong><br />Trousers led with 49,742 clicks. Sale items came second with 38,747 clicks, just 170 ahead of tops.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Low click counts on later pages cannot establish whether visitors saw those pages. That requires impression data.</span> |
+| **DeepSeek V4.1 Flash**<br />6.06 → 7.41<br /><strong className="eval-gain">Overall +1.35</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Reported correct session and click totals in nine tables.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Asserted effects of placement and photo angle without impression data or matched products.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.25</strong><br />Sale items rose from about 21% to 28.1% of clicks while trousers held near 30%.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −1.10 · Visualization −0.13</strong><br />The labels overlapped at 20 clicks. The calculation counted only sessions above 20, excluding 163 sessions at the boundary.</span> |
 
-Including sessions with exactly 20 clicks changes the count by 163. Clicks alone cannot establish page exposure or purchases.
+Clicks alone cannot establish page exposure or purchases.
 
 ## 05 · Singapore housing resales
 
-The mean rose from **6.56 to 7.61**. The December 15, 2026 download included only part of December, so annual comparisons needed matching months.
+The mean rose from <strong className="eval-strength">6.56 to 7.61</strong>. The December 15, 2026 download included only part of December, so annual comparisons needed matching months.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Grouped sales by town and flat type without flagging the partial month. | Comparing January–November each year, median price per square meter rose 51.04% over nine years but fell 0.41% in the last year. The opening chart still claimed steady growth. |
-| Kimi-K3 | Summarized high-value sales accurately but mislabeled values relative to a peak as shares. | Sales of at least S$1 million rose from 0.22% to 8.18%. The report attributed gains to demand from upgraders and claimed an adjustment for floor level it never made. Reliability fell 3.60 points and visualization fell 0.63. |
-| DeepSeek V4.1 Flash | Reported most averages and counts accurately but missed the incomplete month. | Narrowed the national trend to four-room flats across 26 towns. Using the full-period median understated the 2024–2026 median by S$100,000. Reliability fell 3.30 points. |
+| **GLM-5.3**<br />6.53 → 8.49<br /><strong className="eval-gain">Overall +1.97</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Grouped sales by town and flat type and identified high-value transactions.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Failed to flag the partial month. The first chart displayed only zeros.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Methodology +3.13</strong><br />Comparing January–November each year, median price per square meter rose 51.04% over nine years but fell 0.41% in the final year.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The opening chart still claimed steady growth, overlooking an earlier drop and the latest dip.</span> |
+| **Kimi-K3**<br />6.83 → 6.90<br /><strong className="eval-gain">Overall +0.07</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Seven summary metrics, sales ranks and the highest-priced deal matched the records.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Focused on leaders and labeled values relative to a peak as shares.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.83</strong><br />Sales of at least S$1 million rose from 0.22% to 8.18%. The report compared remaining leases within the same town and year.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −3.60 · Visualization −0.63</strong><br />Unsupported claims about upgrader demand and a nonexistent floor adjustment capped the score at 6.90. The town table omitted the lowest-price comparison.</span> |
+| **DeepSeek V4.1 Flash**<br />6.32 → 7.43<br /><strong className="eval-gain">Overall +1.10</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Most averages, counts and rankings were correct.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> The volume table omitted Bukit Timah, the most expensive town on average. The partial month went unmarked.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Narrative +4.32</strong><br />Moved from national trends to differences by flat type, then compared four-room flats across 26 towns.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −3.30</strong><br />Used the full-period median of S$515,000 for 2024–2026, understating the actual median by S$100,000.</span> |
 
 Kimi-K3 gained 3.83 points for insight. The transactions could not establish buyer motives, so the causal claim capped the overall score at 6.90, just 0.07 above baseline.
 
 ## 06 · Beijing air quality
 
-The mean rose from **6.15 to 8.14**. GLM and Kimi compared March through the following February. DeepSeek used March through December each year. The windows yielded different trends for PM2.5 at the end of the series.
+The mean rose from <strong className="eval-strength">6.15 to 8.14</strong>. GLM and Kimi compared March through the following February. DeepSeek used March through December each year. The windows yielded different trends for PM2.5 at the end of the series.
 
-| Model | Without the skill | With AVA Skill |
+| Model and score | Without the skill | With AVA Skill |
 | --- | --- | --- |
-| GLM-5.3 | Compared seasons and stations but miscounted missing days and attributed lower sulfur dioxide directly to policy. | Separated the four-year improvement from a final-year rebound of 4.97 µg/m³ in mean PM2.5. Only Huairou declined among the 12 stations. |
-| Kimi-K3 | Described a rise in PM2.5 from 80.0 to 92.7 across two partial years as a decline. | Used equal windows to identify a PM2.5 rebound and a roughly 60% decline in sulfur dioxide. The headline still reversed the final-year ozone trend. |
-| DeepSeek V4.1 Flash | Produced reproducible summary tables but mixed partial and complete years. | Over March–December in 2013–2016, annual PM2.5 means fell steadily from 80.04 to 75.24 µg/m³. |
+| **GLM-5.3**<br />7.69 → 8.91<br /><strong className="eval-gain">Overall +1.23</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Compared seasons, hours and stations and spotted a rank reversal at Dingling.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Miscounted missing days and attributed lower sulfur dioxide directly to policy.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +4.00</strong><br />Separated a four-year improvement from a final-year PM2.5 rebound of 4.97 µg/m³. Only Huairou declined among the 12 stations.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The rebound disappears when comparing complete calendar years. The report omitted that check.</span> |
+| **Kimi-K3**<br />4.90 → 7.73<br /><strong className="eval-gain">Overall +2.83</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> Several tables and charts matched the raw concentration readings.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Described a rise from 80.0 to 92.7 across partial years as a decline and credited policy.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +4.20</strong><br />Four equal windows revealed a PM2.5 rebound alongside a roughly 60% decline in sulfur dioxide.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The headline reported higher ozone, but the mean fell from 60.52 to 57.65 µg/m³.</span> |
+| **DeepSeek V4.1 Flash**<br />5.85 → 7.78<br /><strong className="eval-gain">Overall +1.92</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> All three summary tables matched the original units.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> Mixed partial and complete years. A unit note could cause a thousandfold error for carbon monoxide.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +2.58</strong><br />Over March–December each year from 2013 to 2016, mean PM2.5 fell steadily from 80.04 to 75.24 µg/m³.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Called early mornings a high period despite 7 a.m. having the lowest hourly mean.</span> |
 
 Including the following January and February changed the final comparison. Readers need the exact months to interpret the reported rebound.
 

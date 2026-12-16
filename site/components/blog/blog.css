@@ -361,3 +361,54 @@
     padding: 14px 16px;
   }
 }
+
+/* The legend and the per-task comparisons share the same labels and colors. */
+.blog-reading .eval-strength {
+  --eval-ink: #1854ac;
+  --eval-bg: #e8f0ff;
+}
+.blog-reading .eval-weakness {
+  --eval-ink: #8c4b06;
+  --eval-bg: #fff1d6;
+}
+.blog-reading .eval-gain {
+  --eval-ink: #06694b;
+  --eval-bg: #def6eb;
+}
+.blog-reading .eval-decline {
+  --eval-ink: #ac2633;
+  --eval-bg: #ffe6e7;
+}
+.blog-reading .eval-check {
+  --eval-ink: #465873;
+  --eval-bg: #e9eef4;
+}
+.blog-reading .docs-prose :is(.eval-tag, strong.eval-strength, strong.eval-gain, strong.eval-decline) {
+  color: var(--eval-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .eval-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--eval-bg);
+  font-size: 0.92em;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.blog-reading .eval-note {
+  display: block;
+}
+.blog-reading .eval-note + .eval-note {
+  margin-top: 10px;
+}
+.blog-reading .docs-table:has(.eval-note) td:first-child {
+  width: 21%;
+  background: #f8fafd;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .docs-table:has(.eval-note) td:last-child {
+  width: 45%;
+}

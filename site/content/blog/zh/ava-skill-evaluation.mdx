@@ -6,11 +6,11 @@
 
 我们用 6 个公开数据集，分别让 GLM-5.3、Kimi-K3 和 DeepSeek V4.1 Flash 在使用和不使用 AVA Skill 的情况下完成相同的分析任务，共得到 36 份报告。
 
-**在这 18 组同题对照中，使用 AVA Skill 的报告综合分均高于对照组。** 满分 10 分，综合均分从 6.35 提高到 8.01，平均提高 1.66 分。
+在这 <strong className="eval-strength">18 组同题对照</strong> 中，使用 AVA Skill 的报告综合分均高于对照组。满分 10 分，综合均分从 6.35 提高到 <strong className="eval-strength">8.01</strong>，平均提高 <strong className="eval-gain">1.66 分</strong>。
 
 ![六题综合均分及各模型均分，灰色为未使用 Skill，蓝色为使用 AVA Skill](/blog/images/ava-skill-evaluation.svg)
 
-按模型分别计算六题均分，三个模型在五个维度上的均分都有提高。GLM-5.3 提升最大的是分析可靠性（+3.20 分），Kimi-K3 是洞察质量（+3.49 分），DeepSeek V4.1 Flash 是叙事表达（+2.50 分）。
+按模型分别计算六题均分，三个模型在五个维度上的均分都有提高。GLM-5.3 提升最大的是分析可靠性（<strong className="eval-gain">+3.20 分</strong>），Kimi-K3 是洞察质量（<strong className="eval-gain">+3.49 分</strong>），DeepSeek V4.1 Flash 是叙事表达（<strong className="eval-gain">+2.50 分</strong>）。
 
 单题的差异更大。GLM-5.3 在加拿大零售价一题提高了 3.39 分，Kimi-K3 在组屋转售一题只提高了 0.07 分。部分报告的综合分提高了，分析可靠性或可视化得分却有所下降。
 
@@ -26,7 +26,7 @@
 | [孕装网店](#04--孕装网店浏览行为) | 7.77 → 9.18 | 4.90 → 7.60 | 6.06 → 7.41 | 6.24 → 8.06 |
 | [组屋转售](#05--新加坡组屋转售) | 6.53 → 8.49 | 6.83 → 6.90 | 6.32 → 7.43 | 6.56 → 7.61 |
 | [北京空气质量](#06--北京空气质量) | 7.69 → 8.91 | 4.90 → 7.73 | 5.85 → 7.78 | 6.15 → 8.14 |
-| **六题均分** | 7.06 → 8.88 | 6.08 → 7.53 | 5.90 → 7.61 | 6.35 → 8.01 |
+| <strong className="eval-strength">六题均分</strong> | 7.06 → 8.88 | 6.08 → 7.53 | 5.90 → 7.61 | <strong className="eval-strength">6.35 → 8.01</strong> |
 
 ## 公开数据集
 
@@ -43,7 +43,7 @@
 
 **同题盲评。** 同一组使用相同的模型、数据和问题。评审时隐藏模型和 Skill 信息，在独立上下文中逐份核对报告长图、HTML 和原始数据，复算关键结果，再揭盲配对。
 
-**五个维度各占 20%。** 本次评测沿用 [AVA Rubric 1.0](/blog/ava-rubric-1.0/) 的五个维度和质量门槛，按任务调整了维度内的相对权重。六道题侧重解释数据，叙事表达中的「行动指导性」不计分。
+**五个维度各占 20%。** 本次评测采用 [AVA Rubric 1.0 的评分细则](/blog/ava-rubric-1.0/)。六道题侧重解释数据，20 个指标中有 19 项参与计分，叙事表达中的 R4.4「行动指导性」不计分。
 
 | 维度 | 评审核对的内容 | 细项相对权重（按指标编号排列） |
 | --- | --- | --- |
@@ -53,79 +53,83 @@
 | 叙事表达 | 能否快速找到结论、证据与适用范围 | 4∶3∶4 |
 | 可视化 | 图表是否准确、清晰，能否直接读出关键差异 | 4∶6∶5∶5 |
 
-各细项按证据评为 0–4 级。每个维度内的加权平均等级乘以 2.5，得到十分制维度分。五个维度取平均后，再应用已确认的质量门槛。例如，核心计算错误导致主要结论错误时，综合分最高为 4.90 分。分差用未舍入的原始分计算。
+各细项按证据评为 0–4 级。要求提供却缺失的内容记 0 级，证据不足、无法核验时不发布正式总分。每个维度内的加权平均等级乘以 2.5，得到十分制维度分。五个维度取平均后，取均分和所有已确认的总分上限中的最低值。例如，核心计算错误导致主要结论错误时，综合分最高为 4.90 分。分差用未舍入的带技能得分减去裸模型得分，最后保留两位小数。
 
 **样本范围。** 对照组沿用 2026 年 12 月 15 日的报告和评分，使用 Skill 的一组取自 12 月 16 日。每个模型在每道题、每种条件下各有一份报告。以下结果只反映这 18 组样本，无法据此估计多次运行时的波动。
 
+## 逐题对照
+
+<span className="eval-tag eval-strength">优势</span> 和 <span className="eval-tag eval-weakness">短板</span> 描述裸模型在本题的表现。<span className="eval-tag eval-gain">提升</span> 标出一项有代表性的进步，<span className="eval-tag eval-decline">退步</span> 列出全部下降维度。<span className="eval-tag eval-check">仍需核对</span> 表示五个维度均未降分，但报告仍有局限。
+
 ## 01 · 全球人口
 
-三模型均分从 **6.46 升至 7.78**。区分人口总量、增长速度和净增人数后，各地区对全球人口增长的贡献更清楚了。
+三模型均分从 <strong className="eval-strength">6.46 升至 7.78</strong>。区分人口总量、增长速度和净增人数后，各地区对全球人口增长的贡献更清楚了。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 识别出全球人口增速放缓，但混淆了减少人数和降幅。 | 分时段计算贡献。撒哈拉以南非洲占全球新增人口的比重，从 1960–2010 年的 16.76% 升至 2010–2024 年的 34.75%。 |
-| Kimi-K3 | 人口总量排名准确，降幅榜漏写了基期人口至少为百万的筛选条件。 | 区分了人口已过峰值和全期净减少的经济体。地区名称被截断，可视化下降 0.63 分。 |
-| DeepSeek V4.1 Flash | 算出前十大经济体占全球人口的 56.85%，未解释排名变化。 | 对照绝对增量。印度约增 10.1 亿人，中国约增 7.4 亿人，增速更快的巴基斯坦约增 2.06 亿人。 |
+| **GLM-5.3**<br />6.94 → 8.65<br /><strong className="eval-gain">综合 +1.71</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能看出全球人口仍在增长、增速长期放缓，人口集中度也在下降。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 人口总量折线不可见，且混淆了减少人数和降幅。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析专业性 +2.50</strong><br />撒哈拉以南非洲占全球新增人口的比重，从 1960 至 2010 年的 16.76% 升到 2010 至 2024 年的 34.75%。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 南亚与撒哈拉以南非洲合计贡献过半，但南亚自身的份额下降了。</span> |
+| **Kimi-K3**<br />6.17 → 7.28<br /><strong className="eval-gain">综合 +1.11</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 全球趋势和人口前二十名都算得准，排名便于查阅。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 降幅榜没注明基期人口须达百万。若用全样本，乌克兰的降幅排第三。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.25</strong><br />分清了全球仍在增长、部分经济体已过人口峰值，以及哪些经济体全期净减少。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">可视化 −0.63</strong><br />地区名称被截断，单看首尾人口数也难判断增长贡献如何转移。印度贡献为 19.82%，文中写成超过两成。</span> |
+| **DeepSeek V4.1 Flash**<br />6.28 → 7.42<br /><strong className="eval-gain">综合 +1.14</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能算出人口前十的经济体合计占全球人口的 56.85%。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 多算了一个经济体，也没解释人口大国的排名为何变化。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +2.00</strong><br />对照 1960 至 2024 年净增人数，印度约增 10.1 亿，中国约增 7.4 亿。巴基斯坦增速更快，却只增约 2.06 亿。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 全期和近期的增量排名没有分开，未来贡献的判断缺少依据。</span> |
 
 全期排名不能代替近期排名。比较地区贡献时，还应把地区汇总与单个经济体分开。
 
 ## 02 · 美股历史表现
 
-三模型均分从 **7.02 升至 8.27**。把全期涨幅和持有期间的最大跌幅并列，能看出累计收益相似的标的经历了怎样的波动。
+三模型均分从 <strong className="eval-strength">7.02 升至 8.27</strong>。把全期涨幅和持有期间的最大跌幅并列，能看出累计收益相似的标的经历了怎样的波动。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 全期排名大体准确，却把 2016 年样本写成全部下跌，漏掉了上涨 0.34% 的星巴克。 | 苹果全期上涨 806.77%，期间最大回撤仍达 60.87%。涨幅第二的星巴克最大回撤达 80.24%。 |
-| Kimi-K3 | 把价格曲线换算到同一起点，但把相关性解读成影响程度。 | 指出四只个股全期均跑赢指数，IBM 却曾连续三年下跌。误称 IBM 波动最低，忽略了波动更低的指数，可靠性下降 1.00 分。 |
-| DeepSeek V4.1 Flash | 涨幅、波动率和最大回撤排序准确，未说明相关系数差异的大小。 | 对照危机年份。苹果全期涨幅第一，却在五个标的全部下跌的 2008 年跌得最多。 |
+| **GLM-5.3**<br />7.52 → 8.78<br /><strong className="eval-gain">综合 +1.26</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 全期涨幅排名、价格峰谷和相关矩阵大体准确。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 把 2016 年样本写成全部下跌，实际星巴克上涨 0.34%。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +1.75</strong><br />并列涨幅与最大回撤。苹果全期涨了 806.77%，期间最大回撤仍有 60.87%。涨幅第二的星巴克最大回撤达 80.24%。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 从前高算，IBM 比苹果早 9 天收复失地。从谷底算，IBM 却多用 52 天。</span> |
+| **Kimi-K3**<br />6.82 → 7.89<br /><strong className="eval-gain">综合 +1.07</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能把五条价格曲线换算到同一起点，便于比较。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 折线缺时间刻度，还把收益率相关性解释成大盘对个股的影响程度。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.08</strong><br />把全期与逐年结果对照，指出四只个股全期均跑赢指数，IBM 却曾连续三年下跌。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −1.00</strong><br />把 IBM 写成波动最低，忽略指数波动更低。大盘见顶年份也有误。</span> |
+| **DeepSeek V4.1 Flash**<br />6.73 → 8.15<br /><strong className="eval-gain">综合 +1.42</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 涨幅、波动率和最大回撤的排序都准确。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 四只股票与指数的相关系数相差不到 0.10，称差别很大却未给比较尺度。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +2.50</strong><br />把长期赢家放回危机年份看。苹果全期涨幅第一，却在五个标的全部下跌的 2008 年跌得最多。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 年度涨幅用当年首末交易日计算，末月也只有 3 月 1 日一笔，图旁没有说清。</span> |
 
-恢复时间也取决于起点。从前高算，IBM 比苹果早 9 天收复失地。从谷底算，IBM 却多用 52 天。
+比较恢复速度时，先确认图表从前高还是谷底开始计时。两个起点可能给出相反的排名。
 
 ## 03 · 加拿大日用品零售价格
 
-三模型均分从 **5.64 升至 8.19**，是六题中分差最大的一题。不同地区的同一种商品、相隔 11 个月的两个价格，都可能被误当成可以直接比较的样本。
+三模型均分从 <strong className="eval-strength">5.64 升至 8.19</strong>，是六题中分差最大的一题。不同地区的同一种商品、相隔 11 个月的两个价格，都可能被误当成可以直接比较的样本。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 用十省共同覆盖的 109 种规格计算指数，但把相隔 11 个月的变化写成同比。 | 在 2024 年 1 月零售商样本扩充处拆分时间段，再用同一批商品核对月度变化。可靠性提高 4.40 分。 |
-| Kimi-K3 | 算出 110 种规格中有 107 种涨价，难以从榜单看出涨幅分布。 | 补充了涨幅至少达 40% 的 51 种规格。对鸡蛋价格走势的描述有误，遗漏了后来的更高峰值，可靠性下降 3.60 分。 |
-| DeepSeek V4.1 Flash | 混用不同地区的价格，把全国涨幅排第 17 的菜籽油排到第一。 | 用全国价格跟踪 118 个月，比较十省时单独选取共同覆盖的商品。可靠性提高 5.90 分。 |
+| **GLM-5.3**<br />5.90 → 9.29<br /><strong className="eval-gain">综合 +3.39</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能用十省共同覆盖的 109 种规格计算指数，复算结果与报告一致。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 把相隔 11 个月的变化写成同比，影响近期涨跌方向和排序。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +4.40</strong><br />在 2024 年 1 月零售商样本扩充处拆开两段走势，再用同一批商品逐项核对月度变化。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 两段分别覆盖 84 和 34 个月，比较省份排名时还要考虑时段长短。</span> |
+| **Kimi-K3**<br />6.88 → 7.79<br /><strong className="eval-gain">综合 +0.91</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 全国价格和涨跌榜准确，110 种规格中有 107 种上涨。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 读者能查到单价，却很难从长榜单看出普遍涨了多少。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.92</strong><br />把涨幅分档，显示 51 种规格涨幅至少达到 40%，说明上涨并非只集中在少数商品。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −3.60</strong><br />报告说鸡蛋在 2023 年冲高后缓降，但此后价格又达到 4.95 加元，高于 2023 年的峰值 4.71 加元。</span> |
+| **DeepSeek V4.1 Flash**<br />4.15 → 7.49<br /><strong className="eval-gain">综合 +3.34</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能按月汇总价格，118 个月的全国均值均与原表相符。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 把不同地区的价格拼成同一商品的涨幅，误将全国涨幅第 17 的菜籽油排到第一。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +5.90</strong><br />用全国价格跟踪 118 个月，算出简单均价累计上涨 42.9%。比较十省时另取共同覆盖的商品。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 未列品类清单。婴儿配方奶粉分到哪一类，足以改变乳制品的涨幅排名。</span> |
 
 DeepSeek 算出的商品简单均价累计上涨 42.9%。这个数没有按居民支出加权，不能直接当作通胀率。
 
 ## 04 · 孕装网店浏览行为
 
-三模型均分从 **6.24 升至 8.06**。会话和点击采用不同的分母。一次访问可以贡献多次点击，少数长会话足以改变整体分布。
+三模型均分从 <strong className="eval-strength">6.24 升至 8.06</strong>。会话和点击采用不同的分母。一次访问可以贡献多次点击，少数长会话足以改变整体分布。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 比较了日均点击，地区表少计 8 个会话。 | 点击至少 10 次的会话只占 21.69%，却贡献了 60.06% 的点击。 |
-| Kimi-K3 | 表中数据基本准确，正文却把两个品类合计的 53.37% 写成超过八成。 | 逐项复核排名。长裤以 49,742 次点击居首，特卖以 38,747 次居次，比上衣多 170 次。 |
-| DeepSeek V4.1 Flash | 点击与会话总数准确，但缺少曝光数据就断言位置影响了点击。 | 发现特卖点击占比从约 21% 升至 28.1%。分组标签在 20 次处重叠，可靠性下降 1.10 分，可视化下降 0.13 分。 |
+| **GLM-5.3**<br />7.77 → 9.18<br /><strong className="eval-gain">综合 +1.41</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 按月比较日均点击，并对照每次访问的首次与末次点击。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 地区表少计了 8 个会话，转移图的图例说明与颜色深浅不符。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +1.33</strong><br />点击至少 10 次的会话仅占 21.69%，却贡献 60.06% 的点击。特卖点击占比在波兰来源中为 26.94%，其他来源仅为 8.45%。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 最后一天的低值可能影响星期排名，报告没有检验这一点。</span> |
+| **Kimi-K3**<br />4.90 → 7.60<br /><strong className="eval-gain">综合 +2.70</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 11 张表里的点击数和占比基本准确。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 把长裤与上衣合计的 53.37% 写成超过八成，还读错了特卖排名。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +4.00</strong><br />用各品类点击数核对排名。长裤以 49,742 次居首，特卖以 38,747 次居次，比上衣多 170 次。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 后页点击少，不能证明用户没有翻到后页。要回答这个问题还需要曝光记录。</span> |
+| **DeepSeek V4.1 Flash**<br />6.06 → 7.41<br /><strong className="eval-gain">综合 +1.35</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 点击与会话总数准确，九张表便于查找各项分布。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 没有曝光量或同款对照，却把位置、照片角度的影响写成定论。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.25</strong><br />对照各月品类份额，长裤稳定在约三成，特卖则从约 21% 升到 28.1%。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −1.10 · 可视化 −0.13</strong><br />图中“11–20 次”和“20 次以上”在 20 处重叠。实际只算超过 20 次的会话，若包含 20 次会多出 163 个。</span> |
 
-是否包含恰好点击 20 次的会话，会让长会话的计数相差 163 个。点击记录也无法说明用户是否看过某一页或最终下单。
+点击记录也无法说明用户是否看过某一页或最终下单。
 
 ## 05 · 新加坡组屋转售
 
-三模型均分从 **6.56 升至 7.61**。数据于 2026 年 12 月 15 日下载，12 月的成交记录尚未收齐。比较年度成交量时，需要先对齐月份。
+三模型均分从 <strong className="eval-strength">6.56 升至 7.61</strong>。数据于 2026 年 12 月 15 日下载，12 月的成交记录尚未收齐。比较年度成交量时，需要先对齐月份。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 按房型、市镇汇总交易，未标明末月缺报。 | 只比较每年 1 至 11 月。每平方米转售价格中位数九年上涨 51.04%，最近一年却下降 0.41%。首图仍称持续上涨。 |
-| Kimi-K3 | 概览和最高价个案与登记记录相符，但年度图把相对峰值的条长标成占比。 | 追踪到百万新元及以上成交占比从 0.22% 升至 8.18%。报告把涨价归因于改善型需求，还声称控制了实际未控制的楼层差异。可靠性下降 3.60 分，可视化下降 0.63 分。 |
-| DeepSeek V4.1 Flash | 主要均价和成交频数准确，未提醒末月缺报。 | 从全国趋势逐步缩小到四房式在 26 个市镇的差异。误用全期中位价，低估了 2024–2026 年的水平 10 万新元，可靠性下降 3.30 分。 |
+| **GLM-5.3**<br />6.53 → 8.49<br /><strong className="eval-gain">综合 +1.97</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能按房型、市镇汇总交易，也能找出高价成交。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 漏标末月数据不完整，首图数值又全部显示为零。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析专业性 +3.13</strong><br />每年只比较 1 至 11 月。每平方米转售价格中位数九年上涨 51.04%，最近一年却下降 0.41%。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 首图仍称价格持续上涨，忽略了早期回落和末年微降。</span> |
+| **Kimi-K3**<br />6.83 → 6.90<br /><strong className="eval-gain">综合 +0.07</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 七项概览、成交排名和最高价个案都与登记记录相符。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 主要关注榜首，年度图把相对峰值的条长标成了占比。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.83</strong><br />追踪百万新元及以上成交占比从 0.22% 升至 8.18%，还比较了同一市镇、同一年内不同剩余租期的单价。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −3.60 · 可视化 −0.63</strong><br />把涨价归因于改善型需求，又声称控制了实际未控制的楼层差异，综合分因此封顶于 6.90 分。市镇表的截图还缺少最低价对照。</span> |
+| **DeepSeek V4.1 Flash**<br />6.32 → 7.43<br /><strong className="eval-gain">综合 +1.10</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 主要均价、成交频数与排名准确，适合按市镇查数。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 交易量表漏了均价最高的武吉知马，也未提醒末月缺报。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">叙事表达 +4.32</strong><br />从全国趋势讲到房型分化，再选交易最多的四房式比较 26 个市镇，读者能跟着问题逐步缩小范围。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −3.30</strong><br />把全期四房式中位价 51.5 万新元当作 2024 至 2026 年的水平。同期实际为 61.5 万，低估 10 万。</span> |
 
 Kimi-K3 的洞察质量提高了 3.83 分，但成交记录无法证实购房动机。因果推断触发质量门槛，综合分封顶于 6.90 分，只比对照组高 0.07 分。
 
 ## 06 · 北京空气质量
 
-三模型均分从 **6.15 升至 8.14**。GLM 和 Kimi 按每年 3 月至次年 2 月统计，DeepSeek 只比较每年共同覆盖的 3 至 12 月。两种时间窗口下，PM2.5 的末段走势不同。
+三模型均分从 <strong className="eval-strength">6.15 升至 8.14</strong>。GLM 和 Kimi 按每年 3 月至次年 2 月统计，DeepSeek 只比较每年共同覆盖的 3 至 12 月。两种时间窗口下，PM2.5 的末段走势不同。
 
-| 模型 | 未使用 Skill | 使用 AVA Skill |
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
 | --- | --- | --- |
-| GLM-5.3 | 比较了季节和站点差异，但误报缺测天数，直接把二氧化硫下降归因于治理。 | 分开描述四年净改善与末年反弹。最后一年 PM2.5 均值升高 4.97 微克/立方米，12 站中只有怀柔下降。 |
-| Kimi-K3 | 把两个不完整年份的 PM2.5 均值从 80.0 升至 92.7 写成下降。 | 改用四个等长窗口，区分了 PM2.5 先降后升与二氧化硫累计下降约六成。标题仍把末年臭氧下降写成上升。 |
-| DeepSeek V4.1 Flash | 汇总表可复算，但没有区分首尾残年和完整年份。 | 限定每年 3 至 12 月后，2013–2016 年 PM2.5 均值从 80.04 逐步降至 75.24 微克/立方米。 |
+| **GLM-5.3**<br />7.69 → 8.91<br /><strong className="eval-gain">综合 +1.23</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 能比较冬夏、时段与站点差异，还找出了定陵站两项指标的排名反转。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 误报缺测天数，并把二氧化硫下降直接归因于治理。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +4.00</strong><br />把四年净改善与末年反弹分开。最后一年 PM2.5 均值上升 4.97 微克/立方米，12 站中只有怀柔下降。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 若改用完整自然年，末年反弹就不再出现。报告没有展示这个对照。</span> |
+| **Kimi-K3**<br />4.90 → 7.73<br /><strong className="eval-gain">综合 +2.83</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 多张表和图的浓度读数可以从原始记录复算。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 把两个不完整年份的 PM2.5 从 80.0 升至 92.7 写成下降，并据此判断治理有效。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +4.20</strong><br />改用四个等长的跨年窗口，分清 PM2.5 先降后升和二氧化硫累计下降约六成两条走势。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 标题仍称最近一年臭氧上升，实际均值从 60.52 降到 57.65 微克/立方米。</span> |
+| **DeepSeek V4.1 Flash**<br />5.85 → 7.78<br /><strong className="eval-gain">综合 +1.92</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> 三张汇总表按原始单位复算均吻合。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> 未区分首尾残年与完整年份，一氧化碳的单位提示还可能导致千倍误读。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +2.58</strong><br />限定每年共同覆盖的 3 至 12 月，2013 至 2016 年 PM2.5 均值从 80.04 逐步降至 75.24 微克/立方米。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 把清晨笼统归为高值时段，但 7 时均值实际是全天最低。</span> |
 
 把次年 1、2 月纳入统计会改变末年的判断。报告中写明起止月份，读者才能复核「反弹」适用于哪段时间。
 
