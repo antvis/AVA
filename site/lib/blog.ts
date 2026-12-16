@@ -13,6 +13,36 @@ export type BlogPost = {
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
   {
+    slug: 'ava-skill-evaluation',
+    title: {
+      zh: 'AVA Skill 效果评测：三个模型、六个数据集、18 组同题盲评',
+      en: 'Evaluating AVA Skill Across Three Models and Six Datasets',
+    },
+    description: {
+      zh: '使用 AVA Skill 后，报告综合均分从 6.35 升至 8.01（满分 10 分）。逐题对照数据核算、分析方法、洞察和表达上的变化。',
+      en: 'Mean scores rose from 6.35 to 8.01 in 18 blind comparisons. A task-by-task look at the gains and errors across 36 reports.',
+    },
+    category: { zh: '效果评测', en: 'Evaluation' },
+    cover: { src: '/blog/images/ava-skill-evaluation.svg', width: 1200, height: 600 },
+    date: '2026-12-16',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
+    slug: 'ava-rubric-1.0',
+    title: { zh: 'AVA Rubric 1.0：数据分析报告质量评估标准', en: 'AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports' },
+    description: { zh: '从统计分析方法论出发，建立五维二十项、证据驱动的数据分析报告质量评测规范。', en: 'A literature-informed, evidence-driven framework with five dimensions and twenty criteria.' },
+    category: { zh: '分析方法', en: 'Analysis Methods' },
+    cover: { src: '/blog/images/ava-rubric/cover.svg', width: 1200, height: 760 },
+    date: '2026-12-09',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
     slug: 'data-analysis-methods',
     title: {
       zh: '数据分析方法体系',

@@ -343,3 +343,21 @@
     font-size: 12px;
   }
 }
+
+/* Editorial highlights, opt-in for rubric articles. */
+.blog-reading .docs-prose .blog-rubric-highlight {
+  margin: 24px 0;
+  padding: 18px 22px;
+  border: 1px solid #cce3fc;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #e1efff 0%, #f2f8ff 70%, #f7fbff 100%);
+  color: #174b83;
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .blog-reading .docs-prose .blog-rubric-highlight {
+    padding: 14px 16px;
+  }
+}
