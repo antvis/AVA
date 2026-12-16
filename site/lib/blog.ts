@@ -15,7 +15,7 @@ export const posts: readonly BlogPost[] = [
   {
     slug: 'ava-skill-evaluation',
     title: {
-      zh: '给三大旗舰配齐数据分析技能后的实测观察',
+      zh: '实测 AVA Skill 对三大旗舰模型的数据分析提升',
       en: 'Testing Three Flagship Models with AVA Skill for Data Analysis',
     },
     description: {
