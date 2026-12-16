@@ -1,49 +1,49 @@
-# 数据源
+# Data sources
 
-## 接入数据
+## Connect a source
 
-通过路径或 URL 直接接入，或把配置保存为 `source.json` 再调用：
+Pass a path or URL directly, or save a configuration in `source.json` and load it with `@`.
 
 ```sh
 ava source /data/sales.csv > session.json
 ava source @source.json > session.json
 ```
 
-`@file` 或标准输入 `-` 读取配置，直接传 `.json` 路径会按数据加载。配置与 `--type` 分开使用。相对路径基于当前目录，同一次调用列出的多个来源可在同一会话分析。
+Use `@file` or standard input (`-`) for configuration. A plain `.json` path loads data. Use configuration and `--type` separately. Relative paths resolve from the working directory. Sources listed in the same invocation share a session.
 
-## 数据体检
+## Data profiling
 
-先看 `ava schema` 的样例和类型。陌生文件可用 `ava profile "$id" --metrics row_count,null_count,distinct_count,min,max`。`--metrics` 替换默认统计项，省略时还包含 `top_values`、`mean`。每次计算有成本，大表优先在授权分区做聚合。
+Inspect the samples and types in `ava schema`. For unfamiliar files, try `ava profile "$id" --metrics row_count,null_count,distinct_count,min,max`. The flag replaces the defaults, which also include `top_values` and `mean`. Profiling incurs compute cost. For large tables, aggregate over authorized partitions first.
 
-样本可暴露重复键、无效日期和精度问题。用全量查询核实唯一性和可加性，对照业务日历与合格名单检查各组各期的覆盖。
+Samples can expose duplicate keys, invalid dates and precision loss. Verify uniqueness and additivity on the full population. Check coverage for each group and period against the business calendar and eligibility roster.
 
-| 发现 | 回查来源 |
+| Finding | Source checks |
 | --- | --- |
-| 解析后缺失或量级突变 | 查工作表、表头、分隔符、文本 ID 前导零、千位与小数点、币种和单位。保留原值，算转换失败行占比与漏计规模 |
-| 一键多行、汇总与明细混排 | 按发布版本、稳定实体键、业务事件与时间逐层查重。对照关联前后记录数、未匹配和金额。汇总层级分别对账 |
-| 时间覆盖不齐 | 区分选择事件、业务归期和采集时间。按可比窗口核实补报、节假日、未成熟批次与缺期，保留未知、零和不适用的区别 |
+| Missing data or order-of-magnitude shifts after parsing | Check the worksheet, header, delimiter, leading zeros in string IDs, decimal and thousands separators, currency and units. Retain raw values and quantify the parse failure rate and omitted volume |
+| Repeated keys or mixed aggregation levels | Check duplicates by release, stable entity key, event and timestamp. Compare row counts, unmatched keys and amounts before and after joins. Reconcile each aggregation level separately |
+| Uneven time coverage | Distinguish the event that determines eligibility from the reporting period and ingestion timestamp. Check late arrivals, holidays, immature cohorts and gaps over comparable windows. Preserve the distinction between unknown, zero and inapplicable |
 
-## 查询边界
+## Query constraints
 
-引擎由 `ava source` 确定。按 schema 的 `language` 与 `instructions` 选择方言，SQL 使用单条只读 SELECT 或 CTE。交付 SQL 时写明方言、执行状态和待核项。
+`ava source` selects the engine. Follow the schema's `language` and `instructions`. Use one read-only SELECT statement, optionally with CTEs. When delivering SQL, specify the dialect, execution status and outstanding checks.
 
-`ava query` 默认最多返回 200 行或 1 MiB。先看 `truncated` 与 `truncatedBy`，未截断再比 `rowCount` 与 `data.length`。优先把聚合、排序与窗口下推到源端。确需完整序列时按 `ava query --help` 调整 `--max-rows`（最多 10000）和 `--max-result-bytes`，重新确认两项限制。
+By default `ava query` returns at most 200 rows or 1 MiB. Inspect `truncated` and `truncatedBy` before comparing `rowCount` with `data.length`. Push aggregation, sorting and window functions down to the source. When the full series is essential, see `ava query --help`, adjust `--max-rows` (up to 10,000) and `--max-result-bytes` and recheck both limits.
 
-ClickHouse 查询省略 FORMAT、SETTINGS 和 INTO OUTFILE。Snowflake 按字段列表保留标识符大小写，使用只读 SQL，避开 SYSTEM$ 函数、存储过程与动态 IDENTIFIER。
+Omit FORMAT, SETTINGS and INTO OUTFILE in ClickHouse. In Snowflake preserve identifier case from the column list, use read-only SQL and avoid SYSTEM$ functions, stored procedures and dynamic IDENTIFIER calls.
 
-## 文件和内联数据
+## Files and inline data
 
-扩展名识别失败时显式用 `--type`。
+Specify `--type` if extension detection fails.
 
-| 扩展名 | 类型 | 读取方式 |
+| Extension | Type | Reader options |
 | --- | --- | --- |
-| `.csv` | `csv-file` | 读取参数在 `options.options` |
-| `.json` | `json-file` | 读取参数在 `options.options`，检查是否为逐行或嵌套数据 |
-| `.parquet` | `parquet` | 无嵌套读取选项 |
-| `.xlsx` | `excel` | 默认加载所有工作表，可用 `sheets` 选择 |
-| `.sqlite`、`.sqlite3`、`.db` | `sqlite` | 只读取本地文件 |
+| `.csv` | `csv-file` | Set reader parameters in `options.options` |
+| `.json` | `json-file` | Use `options.options` and check for newline-delimited or nested data |
+| `.parquet` | `parquet` | No nested reader options |
+| `.xlsx` | `excel` | Loads all worksheets by default. Select with `sheets` |
+| `.sqlite`, `.sqlite3`, `.db` | `sqlite` | Local files only |
 
-文件配置用 `options.path`。除 SQLite 外可用 HTTP(S) URL 和用于认证的 `options.headers`。分号分隔且需要保留文本 ID 的 CSV 示例：
+Set `options.path` for files. All formats except SQLite accept HTTP(S) URLs and authentication via `options.headers`. This semicolon-delimited CSV preserves identifiers as text.
 
 ```json
 {
@@ -55,37 +55,37 @@ ClickHouse 查询省略 FORMAT、SETTINGS 和 INTO OUTFILE。Snowflake 按字段
 }
 ```
 
-内联行用 `json` 和 `options.data`。非结构化内容先提取可确认的记录，保留来源：
+For inline rows use `json` and `options.data`. Extract verifiable records from unstructured content and preserve their provenance.
 
 ```json
-{ "type": "json", "options": { "data": [{ "region": "华东", "sales": 10 }] } }
+{ "type": "json", "options": { "data": [{ "region": "East", "sales": 10 }] } }
 ```
 
-Excel 可选择工作表和含端点的 A1 范围，`header` 默认为 `true`：
+Excel supports worksheet selection and inclusive A1 ranges. The default for `header` is `true`.
 
 ```json
 {
   "type": "excel",
   "options": {
     "path": "/data/sales.xlsx",
-    "sheets": [{ "sheet": "订单", "range": "B3:F100" }]
+    "sheets": [{ "sheet": "Orders", "range": "B3:F100" }]
   }
 }
 ```
 
-## 数据库
+## Databases
 
-用已授权的只读凭据，经 `@file` 或标准输入传递。临时凭据文件限制为当前用户可读，完成后按环境的凭据处理要求清理。凭据不随报告、日志和代码交付。
+Pass authorized read-only credentials via `@file` or standard input. Restrict temporary credential files to the current user and clean them up according to local policy. Exclude credentials from reports, logs and code.
 
-| `type` | `options` 中的连接项 | 说明 |
+| `type` | Connection settings in `options` | Notes |
 | --- | --- | --- |
-| `mysql` | `host`、`database`、`user`、`password` | 可指定 `port` 与 [SSH](sources.md#ssh-转发) |
-| `seekdb` | `host`、`database`、`user`、`password` | MySQL 协议，默认 2881，可选 [SSH](sources.md#ssh-转发)。DuckDB 在本地过滤 `ENUM` 标签。 |
-| `postgresql` | `host`、`database`、`user`、`password`、`schema`（默认 `public`） | 可指定 `port` 与 [SSH](sources.md#ssh-转发) |
-| `mongodb` | `connection`、`database` | 与 URI 库名一致，每个集合映成一张表，抽样推断可能漏少见字段。 |
-| `clickhouse` | `url`、`database`、`username`、`password` | HTTP(S)，版本 ≥23.10 |
-| `sqlserver` | `host`、`database`、`user`、`password` | SQL 鉴权和已验证 TLS，需要 `SELECT` 与 `VIEW DEFINITION` |
-| `supabase` | `accessToken`、`projectRef` | 使用管理 API 的令牌 |
+| `mysql` | `host`, `database`, `user`, `password` | Optional `port` and [SSH](sources.md#ssh-tunneling) |
+| `seekdb` | `host`, `database`, `user`, `password` | MySQL protocol, port 2881 by default, optional [SSH](sources.md#ssh-tunneling). DuckDB filters `ENUM` labels locally |
+| `postgresql` | `host`, `database`, `user`, `password`, `schema` (default `public`) | Optional `port` and [SSH](sources.md#ssh-tunneling) |
+| `mongodb` | `connection`, `database` | Match the database in the URI. Each collection maps to a table. Schema inference by sampling may miss rare fields |
+| `clickhouse` | `url`, `database`, `username`, `password` | HTTP(S), version ≥23.10 |
+| `sqlserver` | `host`, `database`, `user`, `password` | SQL authentication and verified TLS. Requires `SELECT` and `VIEW DEFINITION` |
+| `supabase` | `accessToken`, `projectRef` | Management API token |
 
 ### Snowflake
 
@@ -105,11 +105,11 @@ Excel 可选择工作表和含端点的 A1 范围，`header` 默认为 `true`：
 }
 ```
 
-查询消耗仓库积分。一个来源载入一个 schema（默认 `PUBLIC`）上当前角色可见的对象，其余连接选项直接传给 snowflake-sdk。
+Queries consume warehouse credits. Each source loads objects visible to the active role in one schema (default `PUBLIC`). Other connection options pass through to snowflake-sdk.
 
-### SSH 转发
+### SSH tunneling
 
-MySQL、seekdb、PostgreSQL 经跳板访问时填写跳板可达的数据库地址。在 `options` 中加 `ssh`，从可信渠道获取 SHA-256 主机指纹，省略 Base64 填充符。
+For MySQL, seekdb and PostgreSQL behind a bastion, specify the database address reachable from the bastion. Add `ssh` to `options`. Obtain the SHA-256 host key fingerprint through a trusted channel and omit Base64 padding.
 
 ```json
 {
@@ -122,9 +122,9 @@ MySQL、seekdb、PostgreSQL 经跳板访问时填写跳板可达的数据库地�
 }
 ```
 
-## 飞书多维表格
+## Feishu Base
 
-`feishu.cn` 与 `larksuite.com` 链接以只读方式载入 DuckDB。带 `?table=` 时只载入该表，名为 `data`；否则按原名载入该多维表格的所有表。URL 中的 `view` 参数不会过滤。
+Load `feishu.cn` and `larksuite.com` links read-only into DuckDB. A URL with `?table=` loads that table as `data`. Otherwise the connector loads all tables under their original names. The URL's `view` parameter does not filter records.
 
 ```sh
 ava source "https://<tenant>.feishu.cn/base/<app_token>?table=<table_id>" > session.json
@@ -132,13 +132,13 @@ ava source "https://<tenant>.feishu.cn/base/<app_token>" > session.json
 ava source "https://<tenant>.feishu.cn/wiki/<node_token>?table=<table_id>" > session.json
 ```
 
-每张表有 `record_id` 主键，字段重名时为 `record_id_2`。关联字段显示目标主字段值。整库加载时，单值关联另带 `<field>_record_id` 并声明 `MANY_TO_ONE`，用它连接目标 `record_id`。知识库 URL 的页面必须承载多维表格，需 `wiki:wiki:readonly` 与空间成员身份；保留原 URL，节点令牌与应用令牌有不同含义。
+Each table has a `record_id` primary key, renamed `record_id_2` on collision. Linked fields display the target's primary field value. In a full base, single-value links also expose `<field>_record_id` with a `MANY_TO_ONE` relationship. Join it to the target `record_id`. A wiki URL must point to a base and requires `wiki:wiki:readonly` and space membership. Preserve the original URL because node tokens and app tokens serve different purposes.
 
-### 认证
+### Authentication
 
-内部应用需有表协作者权限及 `bitable:app:readonly`，高级权限需管理权。按配置的 `appId` 与 `appSecret` 或应用获取的 `accessToken`、`AVA_FEISHU_APP_ID` 与 `AVA_FEISHU_APP_SECRET`、`~/.ava/feishu.json` 顺序取凭据。终端支持绑定应用凭据。个人账号创建的应用（例如豆包账号）可能返回 `Feishu Error 21001`。
+Internal apps require collaborator access and `bitable:app:readonly`. Advanced permissions require administrative access. Credentials resolve in order from configured `appId` and `appSecret` or an app-issued `accessToken`, then `AVA_FEISHU_APP_ID` and `AVA_FEISHU_APP_SECRET`, then `~/.ava/feishu.json`. The terminal supports binding app credentials. Apps created with personal accounts such as Doubao may return `Feishu Error 21001`.
 
-非 URL 直接加载时用 `@file` 或标准输入：
+To load a configuration instead of a direct URL, pass `@file` or standard input.
 
 ```json
 {
@@ -151,16 +151,16 @@ ava source "https://<tenant>.feishu.cn/wiki/<node_token>?table=<table_id>" > ses
 }
 ```
 
-可用 `appToken` 替代 `url`，单表附 `tableId`；同时提供时须一致。`viewId` 指定单表视图记录，`timeZone` 用 IANA 时区覆盖表格时区。
+Use `appToken` in place of `url` and add `tableId` for a single table. Values supplied together must agree. Use `viewId` to load a single table's view and `timeZone` to override the base time zone with an IANA identifier.
 
-### 单元格
+### Cell types
 
-列类型由字段元数据决定。日期按表格时区读取为 `DATE`，含时分秒与创建／修改时间为 `TIMESTAMP`；未勾选为 `false`。多选、成员、群、附件、关联与查找列在至少一行有多值时为 `VARCHAR[]`，可用 `list_contains` 或 `UNNEST`，否则为普通列。公式按结果类型，自增号为 `BIGINT`，流程与按钮跳过。记录搜索每页读 500 条，实际页数集合与返回总数不符会失败。
+Field metadata determines column types. Dates use the base time zone and map to `DATE`. Date-times and creation or modification times map to `TIMESTAMP`. Unchecked boxes map to `false`. Multi-select, person, group, attachment, link and lookup fields become `VARCHAR[]` if any row has multiple values. Use `list_contains` or `UNNEST` for arrays. Otherwise these fields are scalar. Formulas use their result type, auto-increment fields use `BIGINT`, and workflow and button fields are skipped. Record search retrieves 500 rows per page and fails if the collected count differs from the reported total.
 
-## 腾讯文档智能表
+## Tencent Docs Smart Sheets
 
-`type: "tencent-smartsheet"` 将一张子表载入 DuckDB。通过配置传 `fileId`、`sheetId`、`clientId`、`openId`、`accessToken`。单源查询 `data`，多源查询 `<sourceName>.data`。[腾讯文档数据源](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/)
+`type: "tencent-smartsheet"` loads one sheet into DuckDB. Configure `fileId`, `sheetId`, `clientId`, `openId` and `accessToken`. Query `data` for a single source or `<sourceName>.data` for multiple sources. See the [Tencent Docs connector](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/).
 
 ## GitHub
 
-用已核验身份及本项目规定访问 GitHub。将仓库 URL 传给 `ava source`，可读取 `issues`、`pull_requests`、按日的 `star_history`、发布的 `releases` 和当前的 `repository`。配置的 `options.tables` 可选表。对比发布与星标走势选 `releases` 和 `star_history`；查当前星标与分支数量选 `repository`。同一次调用可加入其他授权来源。[GitHub 数据源](https://ava.antv.vision/documentation/data/online-services/github/)
+Follow project rules and use a verified identity for GitHub. Pass a repository URL to `ava source` for `issues`, `pull_requests`, daily `star_history`, published `releases` and the current `repository` snapshot. Select tables via `options.tables`. Compare releases with stars using `releases` and `star_history`. Use `repository` for current star and fork counts. Add other authorized sources in the same invocation. See the [GitHub connector](https://ava.antv.vision/documentation/data/online-services/github/).

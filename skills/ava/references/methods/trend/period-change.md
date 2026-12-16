@@ -1,24 +1,24 @@
-# 相邻期间的增量与增速
+# Period-over-period changes and growth rates
 
-比较每一期与上一期的差异。要看增长最快与增加最多是否发生在同一期，分别比较增速和增量，保留所有并列期。
+Compare each period with the one immediately preceding it. Rank growth rates and changes in the original units separately to determine whether they peak in the same period. Retain all ties.
 
-## 适用场景
+## When to use
 
-用于一个或多个同频序列。只比较两个指定窗口时可以直接用[两期变化](significant-change.md)。分析整段的波动、回撤与恢复时，另看[正值多序列](trajectories.md)。
+Use this method for one or more series with a common frequency. For two prespecified windows, use [material change analysis](significant-change.md). For volatility, drawdown and recovery over an entire time series, see [trajectory analysis for positive series](trajectories.md).
 
-## 数据要求
+## Data requirements
 
-先汇总到每个对象每期一行。series 是稳定的对象键，单序列可以传 SQL 常量 `'总体'`。period 必须是连续日历的整数序号，例如年、从固定起点算出的月序号或已核对的交易日序号。不要用观测行号代替日历。value 取同单位的有限数值，未知时保留空值。
+Aggregate to one row per entity and period. Bind `series` to a stable entity identifier. For a single series, a SQL constant such as `'Overall'` is sufficient. Use a consecutive integer calendar index for `period`, such as a year, a month offset from a fixed origin or a verified trading-day index. Row numbers would conceal gaps in the calendar. Use finite values in common units for `value` and leave unknowns null.
 
-start_period 和 end_period 都包含在内。若要计算首个报告期的增速，输入范围向前多取一期。先核实范围和对象数，结果行数为范围内出现过的对象数乘期数。全期缺席的对象需要独立名单。
+Both `start_period` and `end_period` are inclusive. To calculate growth for the first reporting period, extend the input range back one period. Verify the range and entity count before running the query. The output has one row per period for every entity observed at least once in the range. An independent roster is needed to identify entities absent throughout.
 
-例如对一张已经按年汇总的表，参数可写为下列内容。表名和字段按实际 schema 替换。
+The following parameters assume annual aggregates. Substitute the table and column names from the actual schema.
 
 ```json
 {"source_relation":"data","series":"area","period":"year_index","value":"amount","start_period":2021,"end_period":2025}
 ```
 
-## SQL 模板
+## SQL template
 
 ```sql
 WITH observations AS (
@@ -53,18 +53,20 @@ FROM compared CROSS JOIN params
 ORDER BY period_index, entity
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-先补齐日历，再逐组取前一期。records 为零表示缺行，为一且指标为空表示已记录但值未知。两者都让相邻两侧的增量和增速留空。基数为零或负数时仍可读绝对增量。核对完整序列各期增量之和与首尾之差，遇到缺口只在连续可比区间内对账。选择极值时注明有效比较对数。
+Complete the calendar before taking the lag within each series. A `records` count of zero indicates a missing row. A count of one with a null value indicates a recorded observation of unknown magnitude. In either case, both comparisons involving that period have undefined changes and growth rates. For a zero or negative baseline, report the change in original units.
 
-## 报告映射
+For a complete series, verify that the sum of the increments equals the final value minus the initial value. With gaps, reconcile each uninterrupted run of comparable observations separately. Report the number of valid period pairs when identifying extremes.
+
+## Report mapping
 
 ```ava-view
-{"type":"line","x":"period","y":"level_value","group":"entity","labels":{"entity":"对象","period":"期序","records":"记录数","level_value":"当期值","previous_value":"上期值","increment":"增量","growth_pct":"增速（%）"},"changes":[["previous_value","level_value"]],"evidenceColumns":["records","previous_value","increment","growth_pct"]}
+{"type":"line","x":"period","y":"level_value","group":"entity","labels":{"entity":"Entity","period":"Period index","records":"Record count","level_value":"Current value","previous_value":"Previous value","increment":"Change in original units","growth_pct":"Growth rate (%)"},"changes":[["previous_value","level_value"]],"evidenceColumns":["records","previous_value","increment","growth_pct"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
-{"type":"line","data":[{"time":"2023","value":100,"group":"甲"},{"time":"2024","value":120,"group":"甲"},{"time":"2025","value":130,"group":"甲"}]}
+{"type":"line","data":[{"time":"2023","value":100,"group":"A"},{"time":"2024","value":120,"group":"A"},{"time":"2025","value":130,"group":"A"}]}
 ```

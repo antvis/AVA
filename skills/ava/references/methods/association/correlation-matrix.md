@@ -1,27 +1,27 @@
-# 多变量相关分析
+# Pearson correlation matrix
 
-筛查多个数值特征之间的线性关联，找与目标有关或彼此冗余的候选。
+Screen numerical features for linear relationships with a target and for redundancy among predictors.
 
-## 适用场景
+## When to use
 
-适合少量有业务意义、同尺度范围内的预先选定变量。
+Use a small set of prespecified, operationally relevant variables observed over comparable ranges.
 
-## 数据要求
+## Data requirements
 
-- `numeric_features(entity_id VARCHAR, feature VARCHAR, value DOUBLE)` 每个实体与特征唯一，同观察范围、独立单位，有限数值。
-- 包含目标及明确特征全集。每实体都有每特征行，缺失值显式保留；二元结果编码 0／1。至少三个完整配对且双方方差非零。
+- `numeric_features(entity_id VARCHAR, feature VARCHAR, value DOUBLE)` contains unique entity-feature pairs for independent observational units in a common population and window. Observed values must be finite.
+- Specify the full feature set, including the target. Include a row for every feature of every entity and retain missing values explicitly. Code binary outcomes as 0 or 1. Each coefficient requires at least three complete pairs and nonzero variance in both features.
 
-## 分析逻辑
+## Method
 
-按实体连接，保留每个无序配对一次，从完整配对计算 Pearson 相关，记录各自支持、排除量与常量状态。
+Join features by entity and retain each unordered feature pair once. Calculate Pearson’s r from complete pairs and record the pairwise sample size, exclusions and constant-feature status.
 
-## 限制
+## Limitations
 
-异常值、共同时间趋势、非线性和配对缺失会改变结果。方向与独立作用需更强证据。
+Outliers, shared time trends, nonlinearity and missing pairs can alter the estimates. Establishing causal direction or independent effects requires stronger evidence.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设置目标标签与支持阈值，示例下限用于描述性系数。
+DuckDB. Set the target label and minimum number of complete pairs. The example threshold is for descriptive use.
 ```sql
 WITH numeric_features AS (
   SELECT {{entity_id}} AS entity_id, {{feature}} AS feature, {{value}} AS value
@@ -56,175 +56,175 @@ FROM stats s CROSS JOIN params p
 ORDER BY involves_target DESC, ABS(pearson_r) DESC NULLS LAST, feature_x, feature_y;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-先对照每对指标的有效样本。换成共同样本后再比较强弱。将关键两列按原始观测单位对齐，[复核单点影响和相邻变化](../../playbooks/driver-analysis.md)。若结论依赖被剔除对象，核实记录后同时保留两种结果。
+Check the effective sample for each coefficient. Restrict the analysis to common observations before comparing strengths. Align the two focal variables by observational unit and [assess the influence of individual observations and examine first differences](../../playbooks/driver-analysis.md). When a finding depends on one excluded observation, verify it and report both estimates.
 
-复查每实体每特征唯一且占齐，报告成对支持、离群和非线性，核对候选是否度量同一行为。独立数据复核重要发现。
+Verify that every entity-feature pair appears exactly once. Report pairwise sample sizes, outliers and nonlinear patterns. Check whether candidate features measure the same behavior. Replicate important findings on independent data.
 
-## 后续分析
+## Further analysis
 
-若极端点决定符号，报告剔除前后的差异。总体弱但有转折假设时用[非线性关联](nonlinear-association.md)看形状。总体强且类别间水平不同，用[分层关联](stratified-association.md)核对构成。多次筛出的高相关在留出实体上复算。
+If an extreme observation determines the sign, report estimates with and without it. When the aggregate correlation is weak but a turning point is plausible, [examine the functional form](nonlinear-association.md). For a strong overall correlation with different group levels, [check for composition effects](stratified-association.md). Recompute correlations selected through repeated screening on held-out entities.
 
-## 报告映射
+## Report mapping
 
-至少有两对涉及目标的指标，且这些指标对均有有效系数时，用条形图比较方向与大小。表中保留全部指标对的配对数量和计算状态。只比较同一批实体上的强弱时，先限定共同样本。
+Use bars to compare direction and magnitude when at least two pairs involve the target and all target pairs have valid coefficients. Tabulate sample sizes and calculation status for every pair. Restrict to common entities when comparing correlations on a fixed cohort.
 
 ```ava-view
-{"type":"table","columns":["feature_x","feature_y","paired_n","excluded_pairs","pearson_r","status","involves_target"],"labels":{"feature_x":"指标一","feature_y":"指标二","paired_n":"有效配对","excluded_pairs":"未配对","pearson_r":"相关系数","status":"计算状态","involves_target":"含目标指标"},"companions":[{"type":"bar","where":{"involves_target":true},"keys":["feature_x","feature_y"],"y":"pearson_r","caption":"与目标指标的成对相关系数，配对样本可能不同"}]}
+{"type":"table","columns":["feature_x","feature_y","paired_n","excluded_pairs","pearson_r","status","involves_target"],"labels":{"feature_x":"First feature","feature_y":"Second feature","paired_n":"Complete pairs","excluded_pairs":"Excluded pairs","pearson_r":"Pearson correlation","status":"Calculation status","involves_target":"Includes target"},"companions":[{"type":"bar","where":{"involves_target":true},"keys":["feature_x","feature_y"],"y":"pearson_r","caption":"Pairwise correlations with the target, potentially based on different samples"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "table",
-  "title": "商品件数与浏览页数的相关性最强，r 为 0.79",
+  "title": "Item count and page views have the strongest correlation (r = 0.79)",
   "data": [
     {
-      "变量": "客单价",
-      "客单价": "—",
-      "商品件数": "+0.70 / 250",
-      "单件标价": "+0.58 / 250",
-      "折扣率": "-0.16 / 236",
-      "浏览页数": "+0.54 / 242"
+      "Variable": "Average order value",
+      "Average order value": "—",
+      "Item count": "+0.70 / 250",
+      "List price per item": "+0.58 / 250",
+      "Discount rate": "-0.16 / 236",
+      "Page views": "+0.54 / 242"
     },
     {
-      "变量": "商品件数",
-      "客单价": "+0.70 / 250",
-      "商品件数": "—",
-      "单件标价": "-0.06 / 250",
-      "折扣率": "0.00 / 236",
-      "浏览页数": "+0.79 / 242"
+      "Variable": "Item count",
+      "Average order value": "+0.70 / 250",
+      "Item count": "—",
+      "List price per item": "-0.06 / 250",
+      "Discount rate": "0.00 / 236",
+      "Page views": "+0.79 / 242"
     },
     {
-      "变量": "单件标价",
-      "客单价": "+0.58 / 250",
-      "商品件数": "-0.06 / 250",
-      "单件标价": "—",
-      "折扣率": "-0.02 / 236",
-      "浏览页数": "-0.04 / 242"
+      "Variable": "List price per item",
+      "Average order value": "+0.58 / 250",
+      "Item count": "-0.06 / 250",
+      "List price per item": "—",
+      "Discount rate": "-0.02 / 236",
+      "Page views": "-0.04 / 242"
     },
     {
-      "变量": "折扣率",
-      "客单价": "-0.16 / 236",
-      "商品件数": "0.00 / 236",
-      "单件标价": "-0.02 / 236",
-      "折扣率": "—",
-      "浏览页数": "0.00 / 228"
+      "Variable": "Discount rate",
+      "Average order value": "-0.16 / 236",
+      "Item count": "0.00 / 236",
+      "List price per item": "-0.02 / 236",
+      "Discount rate": "—",
+      "Page views": "0.00 / 228"
     },
     {
-      "变量": "浏览页数",
-      "客单价": "+0.54 / 242",
-      "商品件数": "+0.79 / 242",
-      "单件标价": "-0.04 / 242",
-      "折扣率": "0.00 / 228",
-      "浏览页数": "—"
+      "Variable": "Page views",
+      "Average order value": "+0.54 / 242",
+      "Item count": "+0.79 / 242",
+      "List price per item": "-0.04 / 242",
+      "Discount rate": "0.00 / 228",
+      "Page views": "—"
     }
   ],
-  "subtitle": "每格为 Pearson r 和有效样本数。色域 −1 至 +1，蓝正粉负，颜色越深表示相关性越强",
+  "subtitle": "Each cell shows Pearson’s r and the number of complete pairs. On the −1 to +1 scale, blue indicates positive correlations and pink indicates negative correlations. Darker colors indicate stronger associations.",
   "annotations": [
     {
       "type": "highlight",
-      "data": {"row": {"变量": "客单价"}, "column": "商品件数"},
+      "data": {"row": {"Variable": "Average order value"}, "column": "Item count"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "客单价"}, "column": "单件标价"},
+      "data": {"row": {"Variable": "Average order value"}, "column": "List price per item"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "客单价"}, "column": "折扣率"},
+      "data": {"row": {"Variable": "Average order value"}, "column": "Discount rate"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "客单价"}, "column": "浏览页数"},
+      "data": {"row": {"Variable": "Average order value"}, "column": "Page views"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "商品件数"}, "column": "客单价"},
+      "data": {"row": {"Variable": "Item count"}, "column": "Average order value"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "商品件数"}, "column": "单件标价"},
+      "data": {"row": {"Variable": "Item count"}, "column": "List price per item"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "商品件数"}, "column": "折扣率"},
+      "data": {"row": {"Variable": "Item count"}, "column": "Discount rate"},
       "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "商品件数"}, "column": "浏览页数"},
+      "data": {"row": {"Variable": "Item count"}, "column": "Page views"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "单件标价"}, "column": "客单价"},
+      "data": {"row": {"Variable": "List price per item"}, "column": "Average order value"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "单件标价"}, "column": "商品件数"},
+      "data": {"row": {"Variable": "List price per item"}, "column": "Item count"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "单件标价"}, "column": "折扣率"},
+      "data": {"row": {"Variable": "List price per item"}, "column": "Discount rate"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "单件标价"}, "column": "浏览页数"},
+      "data": {"row": {"Variable": "List price per item"}, "column": "Page views"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "折扣率"}, "column": "客单价"},
+      "data": {"row": {"Variable": "Discount rate"}, "column": "Average order value"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "折扣率"}, "column": "商品件数"},
+      "data": {"row": {"Variable": "Discount rate"}, "column": "Item count"},
       "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "折扣率"}, "column": "单件标价"},
+      "data": {"row": {"Variable": "Discount rate"}, "column": "List price per item"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "折扣率"}, "column": "浏览页数"},
+      "data": {"row": {"Variable": "Discount rate"}, "column": "Page views"},
       "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "浏览页数"}, "column": "客单价"},
+      "data": {"row": {"Variable": "Page views"}, "column": "Average order value"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "浏览页数"}, "column": "商品件数"},
+      "data": {"row": {"Variable": "Page views"}, "column": "Item count"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "浏览页数"}, "column": "单件标价"},
+      "data": {"row": {"Variable": "Page views"}, "column": "List price per item"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"变量": "浏览页数"}, "column": "折扣率"},
+      "data": {"row": {"Variable": "Page views"}, "column": "Discount rate"},
       "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
     }
   ]
 }
 ```
-矩阵行列用同一排序镜像填充，单元显示 `pearson_r` 与 `paired_n`，使用 `highlight` 按符号着色且强度共用 −1 到 +1。对角、未知和真实零明确区分，侧重目标配对及其排除量。
+Mirror the matrix using the same row and column order. Show `pearson_r` and `paired_n` in each cell. Use `highlight` with distinct hues by sign and a shared −1 to +1 scale. Distinguish the diagonal, undefined values and true zeros. Emphasize target pairs and their exclusion counts.

@@ -1,27 +1,27 @@
-# 基准差距分析
+# Benchmark gap analysis
 
-找到相对于可靠基准的缺口，按可改善规模排序。
+Measure shortfalls against a credible benchmark and rank segments by potential incremental volume.
 
-## 适用场景
+## When to use
 
-在业务目标或可比同类基准已确定时计算条件性新增成功数。
+Estimate additional successes conditional on attaining an established business target or a benchmark from comparable peers.
 
-## 数据要求
+## Data requirements
 
-- `segment_targets(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE)` 同期、互斥、资格与成功定义明确。
-- 分母正、成功数在 0 至分母内、目标在 0–1 内。目标来自确认的业务目标或可比参照。缺目标时保留现状率，目标差距和新增量留空。
+- Use `segment_targets(segment VARCHAR, eligible DOUBLE, successes DOUBLE, target_rate DOUBLE)` with mutually exclusive segments from the same period. Define eligibility and success explicitly.
+- Require a positive denominator, successes between zero and the denominator, and targets in [0, 1]. Use confirmed business targets or comparable benchmarks. If a target is missing, retain the observed rate and leave the rate gap and estimated additional successes null.
 
-## 分析逻辑
+## Method
 
-用已核实的计数求现状率，将正差乘合格数。互斥同类对照可用（同类总成功数 − 本组成功数）／（同类总合格量 − 本组合格量）。参考缺失时保留现状，缺口和条件结果留空。
+Compute the observed rate from verified counts. Multiply the positive part of the target shortfall by the eligible count. For mutually exclusive peers, a leave-one-out benchmark is `(peer successes − segment successes) / (peer eligible count − segment eligible count)`. Use `opportunity_status` to distinguish missing targets from invalid inputs and segments already at or above target.
 
-## 限制
+## Limitations
 
-可达性、采纳率、成本和因果提升另行验证。
+Validate feasibility, adoption, costs, and causal effects separately.
 
-## SQL 模板
+## SQL template
 
-DuckDB。
+Use DuckDB.
 ```sql
 WITH segment_targets AS (
   SELECT {{segment}} AS segment, {{eligible}} AS eligible, {{successes}} AS successes,
@@ -51,62 +51,62 @@ FROM gaps
 ORDER BY scenario_additional_successes DESC NULLS LAST, segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-区分率差和可改善总量。优先级不一致时核实资格分母和目标可达性。将覆盖率与采纳率代入可改善总量，求两个候选的收益排序在哪个采纳率处反转。
+Distinguish the rate gap from potential incremental volume. If the rankings differ, check eligibility counts and target feasibility. Apply reach and adoption assumptions to potential gains and solve for the adoption rate at which two candidates switch rank.
 
-规模和混合构成固定、目标达成是情景假设。分数人数也是估算。对账各组规模并排查资格、生命周期、地域和难度差异；小分母的差距可能绝对机会小。缺目标时说明需要的参照。
+The scenario assumes fixed volume and composition and full target attainment. Fractional counts represent expected values. Reconcile segment sizes and investigate differences in eligibility, lifecycle stage, geography, and difficulty. A large gap with a small denominator may yield few additional successes. Identify the benchmark needed when the target is missing.
 
-## 后续分析
+## Further analysis
 
-用[漏斗瓶颈](funnel-bottleneck.md)或[机会情景](../scenario/opportunity-impact.md)补足。
+Extend the assessment with [funnel bottleneck analysis](funnel-bottleneck.md) or [scenario analysis](../scenario/opportunity-impact.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"分组","scenario_additional_successes":"按目标估计的新增成功数","observed_rate":"实际率（%）","target_rate":"目标率（%）","rate_gap":"目标与实际之差（个百分点）","eligible":"合格分母"},"scale100":["observed_rate","target_rate","rate_gap"],"evidenceColumns":["eligible","observed_rate","target_rate","rate_gap"],"caption":"达标时预计新增的成功数","companions":[{"caption":"各组实际率与目标率（%）","type":"column","x":"segment","y":"observed_rate","series":["observed_rate","target_rate"]}]}
+{"type":"bar","x":"segment","y":"scenario_additional_successes","labels":{"segment":"Segment","scenario_additional_successes":"Additional successes at target","observed_rate":"Observed rate (%)","target_rate":"Target rate (%)","rate_gap":"Target minus observed rate (pp)","eligible":"Eligible count"},"scale100":["observed_rate","target_rate","rate_gap"],"evidenceColumns":["eligible","observed_rate","target_rate","rate_gap"],"caption":"Estimated additional successes at target","companions":[{"caption":"Observed and target rates by segment (%)","type":"column","x":"segment","y":"observed_rate","series":["observed_rate","target_rate"]}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 [
   {
     "type": "bar",
     "data": [
-      {"category": "成都", "value": 28},
-      {"category": "杭州", "value": 29},
-      {"category": "广州", "value": 31},
-      {"category": "苏州", "value": 34.3},
-      {"category": "北京", "value": 39}
+      {"category": "Chengdu", "value": 28},
+      {"category": "Hangzhou", "value": 29},
+      {"category": "Guangzhou", "value": 31},
+      {"category": "Suzhou", "value": 34.3},
+      {"category": "Beijing", "value": 39}
     ],
-    "axisYTitle": "激活率（%）",
+    "axisYTitle": "Activation rate (%)",
     "annotations": [
       {
         "type": "point",
         "data": [
-          {"category": "成都", "value": 36},
-          {"category": "杭州", "value": 34},
-          {"category": "广州", "value": 36},
-          {"category": "苏州", "value": 36},
-          {"category": "北京", "value": 37}
+          {"category": "Chengdu", "value": 36},
+          {"category": "Hangzhou", "value": 34},
+          {"category": "Guangzhou", "value": 36},
+          {"category": "Suzhou", "value": 36},
+          {"category": "Beijing", "value": 37}
         ],
-        "label": "目标",
+        "label": "Target",
         "pulse": false
       }
     ]
   },
   {
     "type": "table",
-    "title": "若补齐目标差距，成都和杭州预计各增加约 110 人",
+    "title": "Meeting the targets would add about 110 activations each in Chengdu and Hangzhou",
     "data": [
-      {"城市": "成都", "目标（%）": 36, "差距（百分点）": 8, "预计增量（人）": 112},
-      {"城市": "杭州", "目标（%）": 34, "差距（百分点）": 5, "预计增量（人）": 110},
-      {"城市": "广州", "目标（%）": 36, "差距（百分点）": 5, "预计增量（人）": 92},
-      {"城市": "苏州", "目标（%）": 36, "差距（百分点）": 1.7, "预计增量（人）": 19},
-      {"城市": "北京", "目标（%）": 37, "差距（百分点）": -2, "预计增量（人）": 0}
+      {"City": "Chengdu", "Target (%)": 36, "Gap (pp)": 8, "Estimated additional users": 112},
+      {"City": "Hangzhou", "Target (%)": 34, "Gap (pp)": 5, "Estimated additional users": 110},
+      {"City": "Guangzhou", "Target (%)": 36, "Gap (pp)": 5, "Estimated additional users": 92},
+      {"City": "Suzhou", "Target (%)": 36, "Gap (pp)": 1.7, "Estimated additional users": 19},
+      {"City": "Beijing", "Target (%)": 37, "Gap (pp)": -2, "Estimated additional users": 0}
     ]
   }
 ]
 ```
-`segment` 作类目，`observed_rate × 100` 为柱，`point` 标有效 `target_rate × 100`。证据表给 `gap_percentage_points`、`scenario_additional_successes` 和分母，按有支持的新增量排序，无效目标不作点。
+Use `segment` as the category and `observed_rate × 100` as bar length. Mark valid `target_rate × 100` values with `point`. Show `gap_percentage_points`, `scenario_additional_successes`, and the denominator in the evidence table. Sort by supported estimates of additional successes and omit markers for invalid targets.

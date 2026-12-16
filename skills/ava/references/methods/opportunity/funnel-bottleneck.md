@@ -1,28 +1,28 @@
-# 漏斗瓶颈分析
+# Funnel bottleneck analysis
 
-定位合格对象在哪个有序环节流失，并比较相同改善幅度下各环节对最终结果的潜在贡献。
+Identify where eligible entities drop out of an ordered funnel. Compare the potential gain in completions from the same absolute improvement in each stage conversion rate.
 
-## 适用场景
+## When to use
 
-适合随访完整的进入批次，观察层层转化和阶段损失。
+Measure sequential conversion and attrition in entry cohorts with complete follow-up.
 
-## 数据要求
+## Data requirements
 
-- `user_id` 绑定贯穿各阶段的唯一对象键，如用户、工单或设备。用 `event_name` 和 `event_at` 绑定事件名和时刻，明确观察单位。
-- 模板针对三个有序阶段。按左闭右开进入窗内首次合格事件入组，跟踪 `followup_days` 个自然日（正整数）。`complete_before` 须覆盖全组跟踪期。取严格晚于上一阶段的第一个合格事件，需区分同一时间时用可靠次序键。
-- 确认是否允许跨会话、等待上限、环节和资格。只看实际转化时将 step_improvement 绑定为 SQL 表达式 `NULL`。测算情景时传入 0–1 的转化率绝对增量。
+- Bind `user_id` to a unique key that follows each unit of analysis, such as a user, ticket, or device, across all stages. Bind `event_name` and `event_at` to the event type and timestamp.
+- The template covers three ordered stages. Enroll each entity at its first qualifying event within an entry window with an inclusive start and exclusive end. Follow each entrant for `followup_days` calendar days, a positive integer. The `complete_before` cutoff must cover the entire cohort’s follow-up. At each subsequent stage, take the first qualifying event strictly after the prior stage. Use a reliable sequence key if events with identical timestamps need ordering.
+- Confirm cross-session eligibility, time limits, stage definitions, and inclusion criteria. For observed conversion rates alone, bind `step_improvement` to the SQL expression `NULL`. To model a scenario, supply the assumed absolute increase in conversion probability on a 0–1 scale.
 
-## 分析逻辑
+## Method
 
-构建成熟队列，逐级求最早合格事件、嵌套数量、损失和转化。单阶段增量限制在该步流失数中，再乘实际下游完成率。最后一步下游为 1，其他环节假定下游转化固定。
+Build a fully observed cohort and identify the earliest qualifying event at each stage. Compute nested counts, drop-offs, and conversion rates. Cap incremental conversions at the number lost at that stage, then multiply by the observed downstream completion rate. That rate is 1 for the final stage and assumed fixed for prior stages.
 
-## 限制
+## Limitations
 
-分支路径和下游构成变化需要新模型。
+Branching paths and changes to downstream cohort composition require a different model.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设置进入期、截止边界、正的跟踪天数、事件顺序与假定改善。
+In DuckDB, specify the entry window, data completeness cutoff, positive follow-up duration, event sequence, and optional increase in conversion.
 ```sql
 WITH funnel_events AS (
   SELECT {{user_id}} AS user_id, {{event_name}} AS event_name,
@@ -110,30 +110,30 @@ FROM downstream CROSS JOIN cohort p
 ORDER BY stage_order;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-采用历史完成率时，检查新增人群能否达到同等水平。将其调低后复算，若最优阶段变化，先通过小规模实验估计下游完成率。
+Assess whether incremental entrants can match the historical downstream completion rate. Recompute at a lower rate. If the preferred stage changes, estimate downstream completion in a pilot first.
 
-检查各阶段数量非增、对象唯一、数据完整及观察成熟。比较时固定规则和随访。观察流失最多的阶段与情景影响最大阶段可能不同。下游未知的情景不可估，重叠情景独立排序。检查记录缺口、资格和时序再解释瓶颈。
+Verify nonincreasing stage counts, unique entities, complete records, and mature cohorts. Keep eligibility rules and follow-up fixed across comparisons. The stage with the most attrition may differ from the stage with the largest modeled gain. Treat scenarios with unknown downstream rates as unestimable. Rank overlapping scenarios separately. Check for logging gaps, eligibility issues, and event ordering before explaining a bottleneck.
 
-## 后续分析
+## Further analysis
 
-可按进入前的群体做[子群体发现](../segment/subgroup-discovery.md)，再结合[基准差距](benchmark-gap.md)和[机会情景](../scenario/opportunity-impact.md)。
+Apply [subgroup discovery](../segment/subgroup-discovery.md) to pre-entry characteristics, then combine [benchmark gap analysis](benchmark-gap.md) with [scenario analysis](../scenario/opportunity-impact.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"funnel","x":"stage","y":"users","labels":{"stage":"阶段","users":"到达对象数","step_conversion":"本步转化率（%）","overall_conversion":"累计转化率（%）","downstream_rate":"后续完成率（%）","lost_users":"本步流失数","scenario_additional_completions":"情景新增完成数"},"order":"stage_order","scale100":["step_conversion","overall_conversion","downstream_rate"],"evidenceColumns":["lost_users","step_conversion","overall_conversion","scenario_additional_completions"],"caption":"各阶段到达对象数","companions":[{"caption":"各步流失的对象数","type":"column","x":"stage","y":"lost_users","exclude":{"stage_order":1}}]}
+{"type":"funnel","x":"stage","y":"users","labels":{"stage":"Stage","users":"Entities reaching stage","step_conversion":"Step conversion rate (%)","overall_conversion":"Cumulative conversion rate (%)","downstream_rate":"Downstream completion rate (%)","lost_users":"Drop-offs at stage","scenario_additional_completions":"Additional completions under scenario"},"order":"stage_order","scale100":["step_conversion","overall_conversion","downstream_rate"],"evidenceColumns":["lost_users","step_conversion","overall_conversion","scenario_additional_completions"],"caption":"Entities reaching each stage","companions":[{"caption":"Drop-offs at each stage","type":"column","x":"stage","y":"lost_users","exclude":{"stage_order":1}}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "funnel",
-  "title": "访问到注册这一步流失人数最多",
-  "subtitle": "访问到注册流失 380 人，注册到购买流失 320 人",
-  "data": [{"category": "访问", "value": 1000}, {"category": "注册", "value": 620}, {"category": "购买", "value": 300}]
+  "title": "The largest drop-off occurs between visits and sign-ups",
+  "subtitle": "380 visitors left before signing up and 320 signed-up users left before purchase",
+  "data": [{"category": "Visit", "value": 1000}, {"category": "Sign-up", "value": 620}, {"category": "Purchase", "value": 300}]
 }
 ```
-成熟且已核验时按 `stage_order` 用 `stage → category` 与 `users → value`，把 `lost_users` 写在旁边。环节率分母用上一阶段，总转化用 `entry_users`，首阶段或分母为零时环节率未定义。各情景 `scenario_additional_completions` 单列，明确下游假设。不成熟、无有效记录或零进入时用带 `coverage_status` 的表。
+For a verified, fully observed cohort, sort by `stage_order`, map `stage` to `category` and `users` to `value`, and show `lost_users` alongside. Divide by the previous stage count for step conversion and by `entry_users` for cumulative conversion. Step conversion is undefined for the first stage or a zero denominator. Report `scenario_additional_completions` separately for each scenario and state downstream assumptions. For incomplete follow-up, no valid records, or zero entrants, show a table with `coverage_status`.

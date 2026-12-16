@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util';
 
 import { displayNumber, rows as checkRows, sum, requireValue as check } from '../result.mjs';
-import { measureLabel, sharedValue, supportNotice } from '../facts.mjs';
+import { isPercentagePoint, measureLabel, sharedValue, supportNotice } from '../facts.mjs';
 import { resolveEvidence, runAVA, writeNew } from '../evidence.mjs';
 import { summaryChart } from './summary-views.mjs';
 import { composition } from './composition.mjs';
@@ -46,12 +46,12 @@ function table(headings, records, decimals = 2, highlight, vertical = false) {
   check(Number.isInteger(decimals) && decimals >= 0 && decimals <= 10, 'Invalid precision.');
   const format = (value) => {
     if (value === null) return '—';
-    if (typeof value === 'boolean') return value ? '是' : '否';
+    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     return typeof value === 'number' ? numeric(value, decimals) : escape(value);
   };
   if (vertical) {
     records = headings.map((label, i) => [label, records[0][i]]);
-    headings = ['项目', '结果'];
+    headings = ['Measure', 'Value'];
   }
   const wrapper = vertical ? '<div class="fields">' : '<div class="scroll" tabindex="0">';
   const header = headings.map((h) => `<th scope="col">${escape(h)}</th>`).join('');
@@ -178,7 +178,7 @@ function interval(spec, rows, name, after) {
     return values.map((value) => ({ category, value }));
   });
   // Automatic comparisons already sit above the full statistics table.
-  const titles = labels.map((l) => (common ? l.name + '（' + common + '）' : l.name));
+  const titles = labels.map((l) => (common ? l.name + ' (' + common + ')' : l.name));
   if (after) after.push(table([name(x), ...titles], records, decimals));
   const annotations = [
     { type: 'path', data: { value: 0 }, style: { stroke: '#64748b', lineWidth: 1, lineDash: [3, 3] } },
@@ -204,8 +204,8 @@ function interval(spec, rows, name, after) {
   const legend =
     '<span style="color:#076d68">●</span> ' +
     escape(labels[0].name) +
-    '　<span style="color:#549f98">━</span> 区间' +
-    (adjusted ? '　<span style="color:#ac4b09">○</span> ' + escape(labels[3].name) : '');
+    '&emsp;<span style="color:#549f98">━</span> Interval' +
+    (adjusted ? '&emsp;<span style="color:#ac4b09">○</span> ' + escape(labels[3].name) : '');
   return { config, legend };
 }
 
@@ -263,9 +263,12 @@ function calendarRows(rows, x, calendar) {
       : unit === 'month'
       ? String(Math.floor(first / 12)).padStart(4, '0') + '-' + String((first % 12) + 1).padStart(2, '0')
       : new Date(first * 86400000).toISOString().slice(0, 10);
-  const basis = { day: '日', week: '周', month: '月', year: '年' }[unit];
-  const gap = missing === 1 ? label + ' 没有记录' : '共有 ' + missing + ' 期没有记录，最早为 ' + label;
-  return { ordered, gap: '按' + basis + '统计，' + gap };
+  const frequency = { day: 'daily', week: 'weekly', month: 'monthly', year: 'annual' }[unit];
+  const gap =
+    missing === 1
+      ? `No ${frequency} observation for ${label}`
+      : `Missing ${frequency} observations for ${missing} periods, starting with ${label}`;
+  return { ordered, gap };
 }
 
 function stackCount(data, seriesCount, stack, unit) {
@@ -353,7 +356,10 @@ async function visual(request, projection, charts, palette, validate, review, af
       evidenceColumns = defaults.evidenceColumns;
     } else {
       const omitted = defaults.evidenceColumns.map((k) => name(k));
-      review.push({ source: spec.source, reason: '自选视图，请另行核对' + omitted.join('、') + '。' });
+      review.push({
+        source: spec.source,
+        reason: 'Verify the fields omitted from the custom view separately — ' + omitted.join(', ') + '.',
+      });
     }
   }
   if (projection.notice) notice += '<p>' + escape(projection.notice) + '</p>';
@@ -373,7 +379,10 @@ async function visual(request, projection, charts, palette, validate, review, af
     check(type === 'table' && ['fields', 'rows'].includes(request.layout), 'Choose fields or rows for a table layout.');
   if (spec.fallbackColumns && rows.some((r) => cell(r, x ?? spec.start) === null || cell(r, y ?? spec.end) === null)) {
     check(!spec.mark, 'Cannot anchor a mark on an incomplete projection.');
-    const reason = type === 'waterfall' ? '存在未配对项，只能解释可配对部分' : '坐标缺失，核实各区间样本量';
+    const reason =
+      type === 'waterfall'
+        ? 'Some observations are unmatched. Interpret only the matched subset.'
+        : 'Missing coordinates. Verify sample sizes by interval.';
     return showTable(reason, fieldTable(spec.fallbackColumns));
   }
   if (spec.mark !== undefined)
@@ -386,7 +395,11 @@ async function visual(request, projection, charts, palette, validate, review, af
   if (type === 'interval') {
     const { config, legend } = interval(spec, rows, name, after);
     notice += '<p class="measure">' + legend + '</p>';
-    return render(config, config.axisXTitle + ' · ' + config.axisYTitle + '区间图', '估计值和区间上下界见下表。');
+    return render(
+      config,
+      config.axisXTitle + ' · ' + config.axisYTitle + ' intervals',
+      'The table lists the estimates and interval bounds.'
+    );
   }
   if (type === 'table' || (type === 'waterfall' && columns && rows.length > 1)) {
     if (type === 'waterfall' && evidenceColumns.length && request.columns === undefined)
@@ -408,7 +421,7 @@ async function visual(request, projection, charts, palette, validate, review, af
         const u = unitOf(name(k));
         if (u && units[0])
           check(
-            units[0] === '%' ? ['百分点', '个百分点'].includes(u) : u === units[0],
+            units[0] === '%' ? isPercentagePoint(u) : u === units[0],
             'Waterfall contribution unit conflicts with endpoints.'
           );
       }
@@ -416,7 +429,12 @@ async function visual(request, projection, charts, palette, validate, review, af
       if (units[0]) {
         check(!spec.unit || spec.unit === units[0], 'Waterfall unit conflicts with endpoints.');
         spec.unit = units[0];
-      } else review.push({ fields: [spec.start, spec.end], unit: spec.unit, reason: '复核瀑布图贡献与端点的单位。' });
+      } else
+        review.push({
+          fields: [spec.start, spec.end],
+          unit: spec.unit,
+          reason: 'Check the units of the waterfall contributions and endpoints.',
+        });
     }
     const { data, final } = waterfall(spec, rows, name);
     // Short axis labels come only from method metadata. Keep full units in the fallback.
@@ -427,10 +445,10 @@ async function visual(request, projection, charts, palette, validate, review, af
         }))
       : data;
     check(new Set(axisData.map((r) => r.category)).size === data.length, 'Duplicate axis labels.');
-    const unit = spec.unit || '变化量';
+    const unit = spec.unit || 'Change';
     const fallback =
       table(
-        ['项目', unit],
+        ['Component', unit],
         data.map((d) => [d.category, d.isTotal ? final : d.value]),
         decimals
       ) + (evidenceColumns.length ? fieldTable(evidenceColumns) : '');
@@ -455,7 +473,13 @@ async function visual(request, projection, charts, palette, validate, review, af
         parts.data.map((d) => d.category ?? d.name),
         palette.groups
       );
-    if (!shades) return showTable(tiny ? '过小的扇区会被标为零' : '不足以保持跨图同色', fallback);
+    if (!shades)
+      return showTable(
+        tiny
+          ? 'Small shares would round to zero'
+          : 'Too few distinct colors to keep group colors consistent across charts',
+        fallback
+      );
     return render({ type, ...parts, theme: 'light', style: { palette: shades } }, xTitle + ' / ' + unit, fallback);
   }
   const wideRows = spec.series && (evidenceColumns.length || type !== 'line') ? rows : undefined;
@@ -488,10 +512,10 @@ async function visual(request, projection, charts, palette, validate, review, af
     if (unit) {
       check(spec.unit === undefined || spec.unit === unit, 'Series unit conflicts with labels.');
       spec.unit = unit;
-    } else review.push({ fields: spec.series, unit: spec.unit, reason: '核实各系列的共同单位。' });
+    } else review.push({ fields: spec.series, unit: spec.unit, reason: 'Verify that all series use the same unit.' });
     rows = rows.flatMap((r) => spec.series.map((k, i) => ({ [x]: cell(r, x), [y]: cell(r, k), _series: groups[i] })));
     spec.group = '_series';
-    spec.unit = spec.unit ?? '指标值';
+    spec.unit = spec.unit ?? 'Value';
   }
   const group = spec.group;
   const xTitle = name(x, spec.xTitle),
@@ -589,7 +613,7 @@ async function visual(request, projection, charts, palette, validate, review, af
     ? [...new Set([x, ...spec.series, ...evidenceColumns])]
     : [...new Set([spec.name, x, group, y, ...evidenceColumns].filter(Boolean))];
   const headers = keys.map((k) =>
-    k === x ? xTitle : k === y && !wideRows ? unit : k === '_series' ? '系列' : name(k)
+    k === x ? xTitle : k === y && !wideRows ? unit : k === '_series' ? 'Series' : name(k)
   );
   const thresholdText = reference ? '<p>' + escape(reference.label) + '</p>' : '';
   const fallback =
@@ -605,13 +629,13 @@ async function visual(request, projection, charts, palette, validate, review, af
   const bars = type === 'bar' || type === 'column';
   const barCount = spec.stack ? stackCount(data, series.size, spec.stack, unit) : data.length;
   const asTable = (reason, output = fallback) => {
-    const gap = spec.calendar ? '<p>' + escape(reason) + '。下表保留已有观测。</p>' : '';
+    const gap = spec.calendar ? '<p>' + escape(reason) + '. The table retains all available observations.</p>' : '';
     return showTable(reason, gap + output);
   };
   if (calendarGap) return asTable(calendarGap);
   if (missing && spec.calendar) {
     const absent = data.find((r) => r.value === null);
-    return asTable((absent.time ?? absent.category) + ' 存在缺测值');
+    return asTable('Missing value for ' + (absent.time ?? absent.category));
   }
   // Stacked segments share one bar. A calendar axis can thin ticks without
   // losing periods. Allow about two pixels per column at phone widths.
@@ -620,11 +644,13 @@ async function visual(request, projection, charts, palette, validate, review, af
   const tooDense = bars && (group && !spec.stack ? groupLabelsDense : barCount > maxBars);
   if (bars && group && (tooDense || series.size > colors.length))
     return asTable(
-      '分组过密',
+      'Too many groups to label clearly',
       evidenceColumns.length ? fallback : thresholdText + matrix(data, { xTitle, unit, decimals }, marked)
     );
   if (missing || tooDense || series.size > colors.length)
-    return asTable(missing ? '有缺测值，避免错误连线' : '类别或系列过多');
+    return asTable(
+      missing ? 'Missing observations would create misleading connections' : 'Too many categories or series'
+    );
   if ((line || spec.calendar) && group) {
     const ticks = new Map();
     for (const { time, category } of data) {
@@ -633,7 +659,9 @@ async function visual(request, projection, charts, palette, validate, review, af
     }
     for (const [time, count] of ticks) {
       if (count !== series.size)
-        return asTable(spec.calendar ? time + ' 有 ' + (series.size - count) + ' 个系列缺少记录' : '时间网格不完整');
+        return asTable(
+          spec.calendar ? `Missing records for ${series.size - count} series at ${time}` : 'Incomplete time grid'
+        );
     }
   }
   // Do not recycle a color for a different group when a later panel has a new mix.
@@ -642,7 +670,7 @@ async function visual(request, projection, charts, palette, validate, review, af
   const { groups, measures } = palette;
   if (!group && !measures.has(unit)) measures.set(unit, colors[measures.size % colors.length]);
   const shades = group ? swatches(series, groups) : [measures.get(unit)];
-  if (!shades) return asTable('不足以保持跨图同色');
+  if (!shades) return asTable('Too few distinct colors to keep group colors consistent across charts');
   const style = { palette: shades };
   if (bars) {
     style.startAtZero = true;
@@ -922,7 +950,7 @@ export async function renderResolvedReport(
     const display = await visualSet(v, projected, charts, palettes.get(key), validate, review, after);
     const heading = figureTitle === undefined ? '' : prose(figureTitle, at + '.title');
     const description = prose(v.caption, at + '.caption');
-    const prefix = version && !bound ? '【' + escape(version) + '】' : '';
+    const prefix = version && !bound ? '[' + escape(version) + '] ' : '';
     const caption = wrap('strong', heading) + prefix + description;
     return '<figure>' + wrap('figcaption', caption) + display + after.join('') + '</figure>';
   };
@@ -946,9 +974,9 @@ export async function renderResolvedReport(
   check(used.size === Object.keys(claims).length, 'Remove unused claims or show them in the report.');
   const scopes = [...audited.entries()].map(([source, { by, count, unit }]) => {
     const name = spec.sources?.[source]?.labels?.[by] ?? by;
-    return (unit === '条序列' ? '' : '按' + escape(name) + '核对 ') + count + ' ' + unit;
+    return unit === 'series' ? `${count} series` : `${count} ${unit} verified by ${escape(name)}`;
   });
-  const coverage = scopes.length ? '比较范围 · ' + scopes.join('，') : '';
+  const coverage = scopes.length ? 'Comparison scope · ' + scopes.join(' · ') : '';
   body.push(wrap('footer', sourceNote + wrap('p', coverage)));
   const content = body.join('');
   const fieldStyle = content.includes('<div class="fields">')
@@ -956,7 +984,7 @@ export async function renderResolvedReport(
     : '';
   const html =
     '<!doctype html><html lang="' +
-    escape(spec.lang ?? 'zh-CN') +
+    escape(spec.lang ?? 'en') +
     '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     title +

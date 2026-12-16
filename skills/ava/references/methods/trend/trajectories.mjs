@@ -63,7 +63,12 @@ export function analyze(result, { period, measures, benchmark, window, periodsPe
     size === 10 ? Date.parse(d) / 86400000 : size === 7 ? Number(d.slice(0, 4)) * 12 + Number(d.slice(5)) : Number(d);
   const gaps = dates.slice(1).filter((d, i) => ordinal(d) !== ordinal(dates[i]) + 1).length;
   const calendar = gaps
-    ? { gaps, basis: 'observed', warning: '观测间隔跨越日历缺期。先核实应有日历，再解释波动与观察窗。' }
+    ? {
+        gaps,
+        basis: 'observed',
+        warning:
+          'Observations span calendar gaps. Verify the expected schedule before interpreting volatility and time windows.',
+      }
     : { gaps };
   const raw = new Map(
     measures.map((key) => {
@@ -146,15 +151,18 @@ export function analyze(result, { period, measures, benchmark, window, periodsPe
   }
   // Keep names and units with the formulas so a report cannot relabel one metric as another.
   const definitions = {
-    totalPct: ['全期累计变化率', '%'],
-    recentPct: [window ? `近 ${window} 个观测间隔的变化率` : '近期变化率', '%'],
-    volatilityPct: [periodsPerYear ? '年化波动率' : '逐期变化率的标准差', '%'],
-    drawdownPct: ['峰谷区间变化率', '%'],
-    recoveryDays: ['收复前高用时', ' 天'],
-    recoverySteps: ['收复前高所需的间隔数', ' 个观测间隔'],
-    reboundSteps: ['从谷底回升至前高所需的间隔数', ' 个观测间隔'],
-    commonPct: ['基准下行区间内的变化率', '%'],
-    correlation: ['与基准变化率的相关系数', ''],
+    totalPct: ['Cumulative change', '%'],
+    recentPct: [
+      window ? `Change over the last ${window} observation interval${window === 1 ? '' : 's'}` : 'Recent change',
+      '%',
+    ],
+    volatilityPct: [periodsPerYear ? 'Annualized volatility' : 'Standard deviation of period growth rates', '%'],
+    drawdownPct: ['Maximum drawdown', '%'],
+    recoveryDays: ['Time to regain the prior peak', ' days'],
+    recoverySteps: ['Time from peak to recovery', ' observation intervals'],
+    reboundSteps: ['Time from trough to recovery', ' observation intervals'],
+    commonPct: ['Change during the benchmark drawdown', '%'],
+    correlation: ['Correlation with benchmark growth rates', ''],
   };
   return { metrics, monthly, annual, coverage, definitions };
 }

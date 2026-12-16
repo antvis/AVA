@@ -1,27 +1,27 @@
-# 两段增量的变化归因
+# Decomposing changes in absolute growth
 
-总体仍在增长，但增量变小了。哪些组贡献了放缓，哪些组抵消了它？
+When the total continues to rise but the increase is smaller than before, identify which segments contributed to the slowdown and which offset it.
 
-## 适用场景
+## When to use
 
-比较相邻等长时段的绝对增量。例如用 2004、2014、2024 年末人口，拆解后十年比前十年少增的人数。只比较两期水平用[变化贡献](change-contribution.md)。
+Compare changes in the original units over two consecutive intervals of equal length. For example, use year-end population counts for 2004, 2014 and 2024 to decompose the decline in population growth between the two decades. To compare levels at two points in time, use [contribution to change](change-contribution.md).
 
-## 数据要求
+## Data requirements
 
-- 每个分组在三个端点各有一个可加、同口径的值。期间用等距整数序号，如年份或连续月份编号。分组互斥且覆盖总体，总计行单独核对。
-- 存量取同一时点的快照，流量先汇总为可比的完整期间。金额优先用整数最小单位。缺失组、重复快照或口径变动应先核实。
+- Require one consistently defined, additive value per segment at each of three endpoints. Use equally spaced integer period indices, such as years or consecutive month numbers. Segments must be mutually exclusive and exhaustive. Reconcile aggregate rows separately.
+- For stocks, use snapshots taken at comparable points in time. For flows, aggregate over complete, comparable periods first. Prefer integer minor units for monetary amounts. Investigate missing segments, duplicate snapshots and changes in definitions before proceeding.
 
-## 分析逻辑
+## Method
 
-先算中点减起点、终点减中点。后段增量减前段增量就是该组贡献。各组贡献之和应等于总体的两段增量之差。
+For each segment, subtract the initial value from the midpoint value to obtain the earlier gain. Subtract the midpoint value from the final value to obtain the later gain. The segment’s contribution is the later gain minus the earlier gain, the second difference. Verify that the contributions sum to the difference between the two aggregate gains.
 
-## 限制
+## Limitations
 
-负贡献可能表示仍在增长但增量缩小。增量差与增速变化可能方向不同。比率及跨组重复计数不能直接相加。
+A negative contribution can indicate slower growth even when the segment continues to expand. The absolute gain and the percentage growth rate can move in opposite directions. Rates and counts that duplicate entities across segments are nonadditive.
 
-## SQL 模板
+## SQL template
 
-DuckDB。用 `start_period`、`middle_period`、`end_period` 指定三个期间序号。
+DuckDB. Set `start_period`, `middle_period` and `end_period` to the three period indices.
 
 ```sql
 WITH points AS (
@@ -57,22 +57,22 @@ SELECT segment, first_value, mid_value, last_value, earlier_gain, later_gain, co
 FROM totals ORDER BY ABS(contribution) DESC, segment;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-先与独立总体逐个端点对账，核对成员名单。整组缺失无法从现有行判断。空结果或 ok_balance 未通过时停止归因。正负贡献相抵时保留两侧的量，不用接近零的净变化作分母。
+Reconcile each endpoint to an independently computed total. Verify the segment roster because the input rows cannot reveal a segment absent at all three endpoints. Stop the decomposition if the result is empty or `ok_balance` fails. When contributions offset one another, report both positive and negative amounts. Avoid using a near-zero net change as the denominator.
 
-## 后续分析
+## Further analysis
 
-回看逐期路径。若差异主要来自中点的短期冲击，换相邻端点复算后再判断是否持续。
+Inspect the period-by-period trajectory. If a temporary shock at the midpoint accounts for most of the difference, repeat the calculation with nearby endpoints before drawing conclusions about persistence.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"waterfall","start":"earlier_total","end":"later_total","x":"segment","y":"contribution","caption":"各组对增量变化的贡献","labels":{"segment":"分组","first_value":"起点值","mid_value":"中点值","last_value":"终点值","earlier_gain":"前段增量","later_gain":"后段增量","contribution":"增量变化贡献","earlier_total":"前段总增量","later_total":"后段总增量","gain_change":"总增量变化"},"changes":[["earlier_gain","later_gain"],["earlier_total","later_total"]],"evidenceColumns":["segment","earlier_gain","later_gain","contribution"]}
+{"type":"waterfall","start":"earlier_total","end":"later_total","x":"segment","y":"contribution","caption":"Contributions to the change in absolute growth by segment","labels":{"segment":"Segment","first_value":"Initial value","mid_value":"Midpoint value","last_value":"Final value","earlier_gain":"Earlier gain","later_gain":"Later gain","contribution":"Contribution to the change in growth","earlier_total":"Earlier aggregate gain","later_total":"Later aggregate gain","gain_change":"Change in aggregate growth"},"changes":[["earlier_gain","later_gain"],["earlier_total","later_total"]],"evidenceColumns":["segment","earlier_gain","later_gain","contribution"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
-{"type":"waterfall","axisYTitle":"新增人数（人）","data":[{"category":"前段增量","value":30},{"category":"甲","value":-15},{"category":"乙","value":5},{"category":"后段增量","isTotal":true}]}
+{"type":"waterfall","axisYTitle":"Population gain (people)","data":[{"category":"Earlier gain","value":30},{"category":"A","value":-15},{"category":"B","value":5},{"category":"Later gain","isTotal":true}]}
 ```

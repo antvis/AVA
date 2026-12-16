@@ -1,27 +1,27 @@
-# 异常影响量分析
+# Anomaly impact analysis
 
-以已说明的基线量化事件差值，分开统计正向抵消与缺口。
+Specify the baseline and measure the gap between observed and expected outcomes for each episode. Report shortfalls and offsetting excesses separately.
 
-## 适用场景
+## When to use
 
-比较一个或多个互斥、覆盖可验证的异常区间。
+Compare one or more mutually exclusive anomaly windows with verifiable coverage.
 
-## 数据要求
+## Data requirements
 
-- `episode_cells(episode_id VARCHAR, cell_id VARCHAR, observed DOUBLE, expected DOUBLE)` 唯一互斥格子，可表示日期与分组组合，只归一个事件。
-- 基线与实际同单位，保留所有预期格子及未知值。若把比率差值换成成功数，用实际分母 × 可比基准率作期望。
+- `episode_cells(episode_id VARCHAR, cell_id VARCHAR, observed DOUBLE, expected DOUBLE)` contains one row per distinct, nonoverlapping cell, such as a date and segment pair. Assign each cell to exactly one episode.
+- Use the same units for observed and expected values. Retain every expected cell, including missing values. To express a rate gap in successes, multiply the actual denominator by a comparable reference rate to obtain the expected count.
 
-## 分析逻辑
+## Method
 
-在格子都有两侧数值时计算每事件的带符号净差、正缺口和超出量。先用日期与分组生成预期网格，再左联两侧。observed_net_gap 仅统计已配对格，net_gap 要求全覆盖。重复或无标识的格子需先排查。
+Generate the expected date-by-segment grid and left join observed and expected values. Compute each episode’s signed net gap, gross shortfall and gross excess from matched cells. `observed_net_gap` covers matched cells only. `net_gap` requires complete coverage. Investigate duplicates or missing cell identifiers first.
 
-## 限制
+## Limitations
 
-差额取决于基线，原因与可追回的数额仍需证据。
+The estimated gap depends on the baseline. Attribution and recoverable impact require additional evidence.
 
-## SQL 模板
+## SQL template
 
-DuckDB。
+DuckDB.
 ```sql
 WITH episode_cells AS (
   SELECT {{episode_id}} AS episode_id, {{cell_id}} AS cell_id, {{observed}} AS observed,
@@ -50,34 +50,34 @@ SELECT episode_id, cells, observed_cells, expected_cells, missing_cells,
 FROM grouped ORDER BY ABS(net_gap) DESC NULLS LAST, episode_id;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-净差接近零时对照缺口和超额。缺格时只解释可配对部分，改用表格列出 matched_cells、cells 与 observed_net_gap，不能用局部差补齐瀑布图。
+When the net gap is near zero, compare gross shortfall and excess. With incomplete coverage, restrict interpretation to matched cells. Tabulate `matched_cells`, `cells` and `observed_net_gap`. Never extrapolate from a partial gap to complete a waterfall chart.
 
-检查净差等于超出减缺口，跨事件求和限于互斥日期与人群。比率用实际和可比基准，或注明转换所用分母。按替代参照检查敏感性。
+Verify that excess minus shortfall equals the net gap. Sum across episodes only when their date and population scopes are disjoint. Compare observed and reference rates directly or specify the denominator used to convert them to counts. Test sensitivity to alternative baselines.
 
-## 后续分析
+## Further analysis
 
-改变参照后差值变号时，先用[动态基线](dynamic-baseline.md)复查历史。仅当有可比对象和可达目标时，再用[基准差距](../opportunity/benchmark-gap.md)讨论可改善空间。
+If the sign changes with the reference, check the history using a [dynamic baseline](dynamic-baseline.md). Estimate [improvement potential](../opportunity/benchmark-gap.md) only when a comparable peer and an attainable target exist.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"基准总量","observed_total":"实测总量","baseline_shortfall":"低于基准的缺口","baseline_excess":"超出基准的量","net_gap":"净差","episode_id":"事件","matched_cells":"可配对格数","cells":"应核对格数","observed_net_gap":"已配对部分净差","missing_cells":"未配对格数"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"],"changes":[["expected_total","observed_total"]],"evidenceColumns":["episode_id","matched_cells","cells"],"fallbackColumns":["episode_id","matched_cells","cells","missing_cells","observed_net_gap"]}
+{"type":"waterfall","start":"expected_total","end":"observed_total","labels":{"expected_total":"Expected total","observed_total":"Observed total","baseline_shortfall":"Shortfall below baseline","baseline_excess":"Excess above baseline","net_gap":"Net gap","episode_id":"Episode","matched_cells":"Matched cells","cells":"Expected cells","observed_net_gap":"Net gap in matched cells","missing_cells":"Unmatched cells"},"steps":["-baseline_shortfall","baseline_excess"],"columns":["episode_id","expected_total","baseline_shortfall","baseline_excess","observed_total","net_gap"],"changes":[["expected_total","observed_total"]],"evidenceColumns":["episode_id","matched_cells","cells"],"fallbackColumns":["episode_id","matched_cells","cells","missing_cells","observed_net_gap"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "waterfall",
-  "axisYTitle": "履约量（单）",
+  "axisYTitle": "Fulfillment volume (orders)",
   "data": [
-    {"category": "历史基准", "value": 8567},
-    {"category": "短缺小计", "value": -745},
-    {"category": "超出小计", "value": 270},
-    {"category": "实际履约", "isTotal": true}
+    {"category": "Historical baseline", "value": 8567},
+    {"category": "Total shortfall", "value": -745},
+    {"category": "Total excess", "value": 270},
+    {"category": "Actual orders fulfilled", "isTotal": true}
   ]
 }
 ```
-从 `expected_total` 出发，画 `-baseline_shortfall` 和 `baseline_excess`，末行总计无 `value`，检查与 `observed_total`、`net_gap` 一致；多个事件可用带符号条形比较有支持的差，明确列出缺失。
+Start with `expected_total`, then plot `-baseline_shortfall` and `baseline_excess`. Omit `value` from the final total row. Reconcile the endpoint to `observed_total` and the steps to `net_gap`. For multiple episodes, compare supported gaps with diverging bars and explicitly list missing observations.

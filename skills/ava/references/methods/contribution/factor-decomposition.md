@@ -1,27 +1,27 @@
-# 指标因素拆解
+# Symmetric factor decomposition
 
-对总量 = 数量 × 单位产出做对称分解。两个因素平分交互项。
+Decompose the identity total = quantity × value per unit. Divide the interaction term equally between the two factors.
 
-## 适用场景
+## When to use
 
-用业务认可的乘法关系解释两期总变化。
+Explain a change between periods using a verified multiplicative identity.
 
-## 数据要求
+## Data requirements
 
-- `units` 绑定可加的数量，`revenue` 绑定同粒度的可加总量。图注写明各自的业务含义和单位。以销售额为例，统一币种并确认退款、折让和取消的口径。
-- 两期总数量需正且可比。`P = SUM(revenue) / SUM(units)` 同时受单价、折扣和构成影响；拆解成功数时以合格量为数量，单位产出为成功率的小数值。
+- Bind `units` to an additive quantity and `revenue` to an additive total at the same grain. State their business definitions and units in the caption. For sales, use one currency and verify the treatment of refunds, discounts and cancellations.
+- Require positive, comparable aggregate quantities in both periods. `P = SUM(revenue) / SUM(units)` reflects prices, discounts and product mix. To decompose successes, use the eligible count as quantity and the success rate as a fraction for value per unit.
 
-## 分析逻辑
+## Method
 
-基期 `Q0, P0` 与本期 `Q1, P1`。数量项为 `(Q1 - Q0) × (P0 + P1) / 2`，单位价值项为 `(P1 - P0) × (Q0 + Q1) / 2`。和为两期指标差，与独立结果对账，未定义因素保留为空。
+Denote baseline values by `Q0, P0` and current values by `Q1, P1`. The quantity effect is `(Q1 - Q0) × (P0 + P1) / 2`. The unit value effect is `(P1 - P0) × (Q0 + Q1) / 2`. Reconcile their sum to the independently computed change. Leave undefined factors null.
 
-## 限制
+## Limitations
 
-单位和定义不兼容时无法拆解。价格或政策的因果效果需另行识别。
+Incompatible units or definitions invalidate the decomposition. Causal price or policy effects require a separate identification strategy.
 
-## SQL 模板
+## SQL template
 
-DuckDB。比较窗口按时间递增，不能重叠。
+DuckDB. Use chronologically ordered, nonoverlapping comparison windows.
 ```sql
 WITH sales_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{units}} AS raw_units, {{revenue}} AS raw_revenue
@@ -72,34 +72,34 @@ SELECT (q0 > 0 AND q1 > 0
 FROM effects;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-两项相抵时并列贡献。单位价值上升时，固定各产品基期销量份额重算本期单位价值。若升幅消失，优先解释组合变化，暂缓提价判断。
+Show both effects when they offset. If unit value rises, recompute the current unit value using baseline sales volume shares by product. If the increase disappears, investigate product mix before attributing the change to higher prices.
 
-按精度选择对账容差。多个因素需单独推导，逐步替换法需披露顺序和交互分配。结论表述为已观测变化在恒等式上的分配。
+Set reconciliation tolerances according to precision. Derive any multifactor extension separately. For sequential substitution, disclose the order and treatment of interactions. Present the effects as an arithmetic allocation of the observed change.
 
-## 后续分析
+## Further analysis
 
-[递归下钻](recursive-drilldown.md)查看产品或渠道；分析比率的权重变化前，先读[结构效应](structural-effect.md)。
+[Drill down](recursive-drilldown.md) by product or channel. For changes in the weights of a rate, see [composition effects](structural-effect.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"基期总量","revenue1":"本期总量","quantity_effect":"数量影响","unit_value_effect":"单位产出影响","total_change":"净变化","q0":"基期数量","q1":"本期数量","p0":"基期单位产出","p1":"本期单位产出"},"steps":["quantity_effect","unit_value_effect"],"changes":[["q0","q1"],["p0","p1"],["revenue0","revenue1"]],"evidenceColumns":["q0","q1","p0","p1"]}
+{"type":"waterfall","start":"revenue0","end":"revenue1","labels":{"revenue0":"Baseline total","revenue1":"Current total","quantity_effect":"Quantity effect","unit_value_effect":"Unit value effect","total_change":"Net change","q0":"Baseline quantity","q1":"Current quantity","p0":"Baseline unit value","p1":"Current unit value"},"steps":["quantity_effect","unit_value_effect"],"changes":[["q0","q1"],["p0","p1"],["revenue0","revenue1"]],"evidenceColumns":["q0","q1","p0","p1"]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "waterfall",
-  "axisYTitle": "销售额（万元）",
+  "axisYTitle": "Sales (CNY 10,000)",
   "data": [
-    {"category": "基准期", "value": 17},
-    {"category": "销量：327 → 103 件", "value": -11.14},
-    {"category": "单价：520 → 475 元", "value": -0.97},
-    {"category": "对比期", "isTotal": true}
+    {"category": "Baseline", "value": 17},
+    {"category": "Volume 327 → 103 units", "value": -11.14},
+    {"category": "Unit price CNY 520 → 475", "value": -0.97},
+    {"category": "Current", "isTotal": true}
   ]
 }
 ```
-`status = 'defined'` 时用 `revenue0`、带符号 `quantity_effect` 与 `unit_value_effect`，结尾总计行 `isTotal: true` 不手填 `value`，与 `revenue1` 及 `reconciliation_residual` 对账。数量和单位价值的前后值用作注释，柱用同单位金额并只在显示时舍入。因素未定义时，呈现已观测的两期金额和限制。
+When `status = 'defined'`, start with `revenue0`, then plot signed `quantity_effect` and `unit_value_effect`. Set `isTotal: true` on the final row and omit `value`. Reconcile to `revenue1` and check `reconciliation_residual`. Annotate baseline and current quantities and unit values. Keep bar amounts in a common unit and round only for display. If either factor is undefined, present the two observed amounts and explain the limitation.

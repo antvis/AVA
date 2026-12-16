@@ -178,7 +178,7 @@ function snapshotGuard(review) {
         review.push({
           source: record.source,
           snapshots: [otherLabel, label],
-          reason: '确认跨版本比较的口径与截止时间。',
+          reason: 'Verify metric definitions and cutoff times across snapshots.',
         });
       } else {
         check(!label || !otherLabel || label === otherLabel, 'One snapshot has conflicting labels.');
@@ -241,8 +241,8 @@ export async function resolveEvidence(evidence, bindings, sources) {
       check(a.snapshot === b.snapshot, 'Population and measurements must use the same snapshot.');
       check(a.sql.trim() !== b.sql.trim(), 'Independently obtain the population.');
       auditScope(data, expected, scope);
-      const from = scope.view === 'metrics' ? '条序列' : '个对象';
-      audited.set(source, { by: scope.by, count: data.length, unit: from });
+      const unit = scope.view === 'metrics' ? 'series' : data.length === 1 ? 'member' : 'members';
+      audited.set(source, { by: scope.by, count: data.length, unit });
       return data;
     };
     if (view === undefined) return validated(result.data);
@@ -357,7 +357,7 @@ export async function resolveEvidence(evidence, bindings, sources) {
       const version = sources[source].snapshotLabel;
       const resolved = resolveFact(data, fact, metrics, labels, changes);
       claimRows.set(id, resolved.rowIndex);
-      const prefix = version ? '【' + version + '】' : '';
+      const prefix = version ? '[' + version + '] ' : '';
       claims[id] = prefix + resolved.text;
       if (resolved.emphasis)
         emphasis.set(id, { prefix: prefix + resolved.emphasis.prefix, shown: resolved.emphasis.shown });
@@ -367,7 +367,7 @@ export async function resolveEvidence(evidence, bindings, sources) {
         review.push({
           claim: id,
           fields: [fact.before, fact.field],
-          reason: '核实指标身份和时期顺序，来源未声明 changes。',
+          reason: 'Verify the metric and period order. The source does not declare any change pairs.',
         });
     } catch (error) {
       throw new Error(id + ': ' + error.message);

@@ -1,28 +1,28 @@
-# 变动贡献分析
+# Contribution to change
 
-量化可加指标的变化来自哪些部分，同时保留正负变化。这是算术分解。
+Use an arithmetic decomposition to attribute the change in an additive metric to individual segments. Retain both increases and decreases.
 
-## 适用场景
+## When to use
 
-按互斥且覆盖全集的地区、产品、渠道等拆解同一总变化。
+Analyze the same aggregate change by mutually exclusive and exhaustive segments such as regions, products or channels.
 
-## 数据要求
+## Data requirements
 
-- `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)`，模板用 `params` 提供两期完整可比的左闭右开窗口。
-- 金额非空且可加，未知分类独立保留。两期覆盖和零活动语义均确认后，某组缺席才可以按零计算。交叠的去重人数、比率需用其他方法。人口、库存等存量按两期对齐的单个端点计算，各窗口只含所比较的快照。
-- 贡献类模板按十进制表示转为 `DECIMAL(38,18)` 后再汇总金额。转换失真或合计溢出时，回到来源调整单位，优先用整数最小单位。净变动为零时，净贡献占比未定义。非零但很小的净额仍需保留。
+- `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)` covers two complete, comparable periods. Define both windows in `params` with inclusive starts and exclusive ends.
+- Require non-null, additive amounts. Keep unknown categories separate. Treat an absent segment as zero only after verifying coverage in both periods and confirming that absence means no activity. Rates and distinct counts across overlapping groups require other methods. For stocks such as population or inventory, include one snapshot per period at comparable endpoints.
+- Contribution templates convert decimal representations to `DECIMAL(38,18)` before summing. For lossy conversions or overflow, rescale at the source, preferably to integer counts of the smallest unit. The net contribution share is undefined at zero net change. Retain even very small nonzero changes.
 
-## 分析逻辑
+## Method
 
-各组本期减基期，与独立总变化对账，分别计算带符号净贡献、绝对变动和下降额占比。
+Subtract the baseline from the current value for each segment. Reconcile these differences against the independently computed total change. Calculate signed shares of net change, shares of absolute movement and shares of gross losses.
 
-## 限制
+## Limitations
 
-多个分区会独立解释同一总变化。描述变化为何发生需额外证据。
+Each partition independently accounts for the same total change. Explaining its causes requires additional evidence.
 
-## SQL 模板
+## SQL template
 
-DuckDB。比较窗口按时间递增，不能重叠。
+DuckDB. Use chronologically ordered, nonoverlapping comparison windows.
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS raw_amount
@@ -67,37 +67,37 @@ FROM totals
 ORDER BY ABS(delta) DESC, segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-净额小而总变动大时，分列正负贡献。换窗口看主导成员是否更替。
+When net change is small relative to gross movement, report gains and losses separately. Vary the window to check whether the leading contributors change.
 
-两期窗口须非空且不重叠。先查 supported 与 complete。缺任何一侧或有空值时停止整体分解，只有确认的业务零才可在上游补齐。单独对原始总体求两期合计，不能仅用分组窗口合计自证。截取排名前先验证 `SUM(delta) = current_total - baseline_total`，空结果不足以认定为零。净贡献可以为负或超过 100%；净变化小则展示总增、总减和绝对变动占比。绝对变动占比讲量级、`loss_share` 只讲下降额。不同分区各自与总量对账。
+Require two nonempty, disjoint windows. Inspect `supported` and `complete` first. If either period or any value is missing, stop the overall decomposition. Fill only verified zeros upstream. Independently aggregate each period from the original population. Before truncating rankings, verify `SUM(delta) = current_total - baseline_total`. An empty result cannot establish a zero. Net contribution shares may be negative or exceed 100%. For a small net change, show gross gains, gross losses and shares of absolute movement. The absolute movement share measures magnitude. `loss_share` measures only declines. Reconcile each partition separately.
 
-## 后续分析
+## Further analysis
 
-- 贡献集中在少数组时，用[递归下钻](recursive-drilldown.md)锁定父范围，剔除头部成员复算剩余净变动。若方向翻转，分别报告头部与其余群体。
-- 持续对象变化明显且有乘法恒等式时做[因素拆解](factor-decomposition.md)。若比较的是加权比率，回到原始分子、分母做[结构效应](structural-effect.md)。
+- If a few segments dominate, [drill down recursively](recursive-drilldown.md) within the parent scope and recompute net change excluding the largest contributors. If the sign reverses, report the leaders and the remainder separately.
+- For large changes among continuing entities with a multiplicative identity, use [factor decomposition](factor-decomposition.md). For weighted rates, use the original numerators and denominators to [decompose rate and composition effects](structural-effect.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"基期合计","current_total":"本期合计","segment":"分组","delta":"变化量","net_change":"净变化","baseline_value":"基期值","current_value":"本期值","net_contribution_share":"净贡献占比（%）","absolute_movement_share":"绝对变动占比（%）","relative_change":"相对增幅（%）","loss_share":"减量占比（%）"},"x":"segment","y":"delta","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"scale100":["net_contribution_share","absolute_movement_share","relative_change","loss_share"],"evidenceColumns":["segment","baseline_value","current_value","absolute_movement_share","loss_share"],"caption":"各组对净变化的贡献","companions":[{"caption":"两期规模对比","type":"column","x":"segment","y":"baseline_value","legend":{"baseline_value":"基期","current_value":"本期"},"series":["baseline_value","current_value"]}]}
+{"type":"waterfall","start":"baseline_total","end":"current_total","labels":{"baseline_total":"Baseline total","current_total":"Current total","segment":"Segment","delta":"Change","net_change":"Net change","baseline_value":"Baseline value","current_value":"Current value","net_contribution_share":"Share of net change (%)","absolute_movement_share":"Share of absolute movement (%)","relative_change":"Relative change (%)","loss_share":"Share of gross losses (%)"},"x":"segment","y":"delta","changes":[["baseline_total","current_total"],["baseline_value","current_value"]],"scale100":["net_contribution_share","absolute_movement_share","relative_change","loss_share"],"evidenceColumns":["segment","baseline_value","current_value","absolute_movement_share","loss_share"],"caption":"Contribution to net change by segment","companions":[{"caption":"Baseline and current values","type":"column","x":"segment","y":"baseline_value","legend":{"baseline_value":"Baseline","current_value":"Current"},"series":["baseline_value","current_value"]}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "waterfall",
-  "axisYTitle": "销售额（万元）",
+  "axisYTitle": "Sales (CNY 10,000)",
   "data": [
-    {"category": "基准期", "value": 442.63},
-    {"category": "华东", "value": -18.48},
-    {"category": "华南", "value": 11.07},
-    {"category": "西部", "value": 10.92},
-    {"category": "华北", "value": -7.38},
-    {"category": "对比期", "isTotal": true}
+    {"category": "Baseline", "value": 442.63},
+    {"category": "East China", "value": -18.48},
+    {"category": "South China", "value": 11.07},
+    {"category": "West China", "value": 10.92},
+    {"category": "North China", "value": -7.38},
+    {"category": "Current", "isTotal": true}
   ]
 }
 ```
-瀑布图从 `baseline_total` 开始，逐项画互斥分组的带符号 `delta`，保留抵消主因的增减项。过密时把尾部分成「其余增项」和「其余减项」，分别加总并交代覆盖的组数。最后用 `isTotal: true` 省略 `value`，核对终值与 `current_total`、各步合计与 `net_change`。柱高使用差值，贡献比例在证据表呈现。
+Start the waterfall at `baseline_total` and plot each mutually exclusive segment’s signed `delta`. Retain changes that offset the leading contributors. For dense charts, group the tail into “Other gains” and “Other losses” and disclose the number of segments in each. Set `isTotal: true` on the last row and omit `value`. Verify the endpoint against `current_total` and the sum of steps against `net_change`. Use differences for bar heights and show contribution shares in the evidence table.

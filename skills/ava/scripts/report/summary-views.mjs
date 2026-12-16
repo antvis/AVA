@@ -35,7 +35,11 @@ export function summaryChart({ visual, data, labels }, mapping = visual.companio
       return {
         caption,
         projection: { visual: { type: 'table', columns: [chart.x, chart.y] }, data: rows, labels },
-        fallback: { type: chart.type, display: 'table', reason: dense ? '扇区过多或标签过长' : '零份额在饼图中不可见' },
+        fallback: {
+          type: chart.type,
+          display: 'table',
+          reason: dense ? 'Too many slices or excessively long labels' : 'A pie chart cannot show a zero share',
+        },
       };
   }
   return { caption, projection: { visual: chart, data: rows, labels } };

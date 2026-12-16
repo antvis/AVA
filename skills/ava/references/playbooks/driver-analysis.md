@@ -1,20 +1,20 @@
-# 驱动因素
+# Driver analysis
 
-优先区分规模共变、选择进入、反向作用和目标泄漏。先画同粒度散点，在完整配对上逐个剔除观测并复算[相关系数](../methods/association/correlation-matrix.md)，检查方向是否翻转。剩余配对不足三对或一列恒定时保留空值。计数同涨时改用对应暴露量的率，检查共同分母是否引入机械相关。
+Check for scale effects, selection bias, reverse causation and target leakage. Plot paired observations at the same unit of analysis. Recompute the [correlation](../methods/association/correlation-matrix.md) after omitting each complete pair in turn and check for sign reversals. Leave the estimate null if fewer than three pairs remain or either variable is constant. When counts move together, normalize by exposure and check for mechanical correlation from a shared denominator.
 
-**让解释作出可检验的预期。** 例如若规模足以解释差异，应能在相近规模且覆盖一致的对象中看到差距缩小。选出规模相近、结果却相反的对象，回查分母、时点与条件，再在全部可比对象上检验这个模式。时间序列对照水平和相邻变化。若关系只在水平上出现，先查趋势和季节性。对机制有明确先后预期时，用结果发生前的暴露，再用不该受影响的时段或对象检验替代解释。
+**Derive testable predictions.** If scale explains a gap, it should shrink among similarly sized entities with comparable coverage. Find matched entities with opposite outcomes. Verify denominators, timing and conditions, then test the pattern across the full comparison set. For time series compare levels and first differences. If only levels correlate, check trend and seasonality. When a mechanism predicts a specific temporal sequence, use pre-outcome exposures and negative controls such as unaffected periods or populations.
 
-明确目标、观察期限与候选因素的可用时间。先判断问题属于指标恒等式的分解还是观察关联。
+Define the outcome, observation horizon and availability of each candidate factor. Determine whether the question concerns a metric identity or an observational association.
 
-1. 恒等式用[因素拆解](../methods/contribution/factor-decomposition.md)。关联在同一分析单位和样本范围内对齐因素与结果；审查重复实体、缺配对、未来信息和直接包含结果的字段。
-2. 限定少量候选，先用[相关矩阵](../methods/association/correlation-matrix.md)看目标配对的支持和冗余。用[非线性关联](../methods/association/nonlinear-association.md)判断饱和、门槛或离群。不同规模实体的计数同向时，比对类内占比或单位规模指标，并检查份额构成自身带来的关系。
-3. 选择具有业务意义的层，用[分层关联](../methods/association/stratified-association.md)看关系能否复现。二元比较可查[辛普森悖论](../methods/association/simpsons-paradox.md)，明确覆盖和共同支持。分层变量需在业务机制上有解释，审查是否由暴露或结果决定。
-4. 独立数据验证候选及形状。仅有观察关联时交代可能的混杂、反向关系和适用范围。要预测或估计因果影响时，按[研究设计](../statistics.md#先判断数据是否支持推断)选择时间留出、随机试验或有依据的准实验，并检查足以改变结论的偏差。
+1. Apply [factor decomposition](../methods/contribution/factor-decomposition.md) to identities. For associations align predictors and outcomes by unit and sample. Check repeated entities, incomplete pairs, look-ahead bias and predictors containing the target.
+2. Shortlist a few candidates. Inspect pairwise support and redundancy with a [correlation matrix](../methods/association/correlation-matrix.md). Check [nonlinearity](../methods/association/nonlinear-association.md), saturation, thresholds and outliers. When counts track scale, compare within-class shares or per-unit measures and check compositional constraints.
+3. Choose substantively meaningful strata and test [within-stratum replication](../methods/association/stratified-association.md). For binary contrasts check [Simpson's paradox](../methods/association/simpsons-paradox.md), coverage and common support. Assess whether exposure or outcome determines the stratification variable.
+4. Validate candidates and functional form on independent data. For observational results disclose confounding, reverse causation and scope. For forecasting or causal inference choose an appropriate [design](../statistics.md#assess-the-study-design), such as a temporal holdout, randomized experiment or justified quasi-experiment. Assess biases large enough to change the conclusion.
 
-交付方向、量级、样本与范围、关键反例和下一个可检验假设。图表可用同轴分层散点、相关矩阵或分箱概况，区分观察值与线索。
+Report direction, magnitude, sample, scope, key counterexamples and the next testable hypothesis. Use stratified scatter plots on shared scales, correlation matrices or binned summaries. Distinguish measurements from hypotheses.
 
-**何时收窄结论**。总体强、层内弱或反向时，检查各层自变量取值的重叠区，避免在没有共同支持的范围比较。去掉高杠杆点、按主体聚类估计不确定性或改用秩相关后方向改变时，只报告条件关系。同一主体重复记录不可当作多个独立样本。需要干预依据而缺乏识别设计时，停在可检验假设。
+**Qualify the claim.** If a strong pooled relationship weakens or reverses within strata, restrict comparisons to overlapping predictor ranges. For repeated observations, cluster standard errors by entity. If excluding high-leverage observations or switching to rank correlation reverses the direction of the association, report only conditional associations. Without causal identification, frame any proposed intervention as a testable hypothesis.
 
-涉及推广时，事先列出即使总体改善也会阻止推广的关键分组和副作用。提出可执行的试点规则，区分达到最低有用效果、证据不足、局部恶化需停止的条件。门槛未知时给出需要业务方确定的量，不替读者编造阈值。
+For rollout, prespecify critical subgroups and adverse effects that would block expansion despite aggregate gains. Define pilot criteria for minimum practical benefit, insufficient evidence and stopping for local harm. Identify thresholds the decision-maker must supply.
 
-**干预分配和实际暴露不一致**。随机试验按原分配比较，另列交叉、退出和未执行情况，核对各组分母。自选行为的观察差不能直接解释为干预效果。[结果未齐](../methods/statistics/binary-rates.md#结果尚未齐全)时核实哪些结果仍可能改变选择。评估可推广性时，考虑抽样波动、目标群体和实施条件的差异。
+**Treatment assignment and actual exposure.** Analyze randomized trials by intention to treat. Document crossover, dropout and nonadherence separately and check denominators. Self-selection confounds as-treated comparisons. For [pending outcomes](../methods/statistics/binary-rates.md#pending-outcomes), identify which could change the decision. Assess sampling variability, target population differences and implementation conditions before generalizing.

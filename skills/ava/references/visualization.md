@@ -1,115 +1,115 @@
-# 图表表达
+# Data visualization
 
-报告图表通过 `blocks` 中的 `visual` 或 `pair` 绑定真实结果。已有[方法视图](worked-example.md#绑定方法结果)时可直接复用。先想清楚读者需要比较什么，再选图型。独立绘图按方法的「图表表达」替换示例数据与标注。
+In reports, bind charts to query results with a `visual` or `pair` entry in `blocks`. Reuse a [method view](worked-example.md#binding-method-results) when available. Identify the comparison the reader needs before choosing a chart. For a standalone chart, replace the sample data and annotations in the method’s “Chart design” section.
 
-## 一张图保留哪些数据
+## Comparison scope
 
-先按用户指定的范围、统计口径和入选条件确定谁和谁可比，再从中选出要强调的点。同一尺度下，尽量让读者在一张图里看出差距有多大、是否常见、有没有例外。重点加标注，其余数据弱化后仍要清晰可辨。
+Define the comparison set using the requested scope, metric definition, and eligibility criteria. Then choose the observations to emphasize. Whenever a common scale allows, show the magnitude, prevalence, and exceptions in one chart. Annotate key observations and keep the remaining data legible even when deemphasized.
 
-| 标题强调 | 同图保留 |
+| Focus of the title | What to keep in view |
 | --- | --- |
-| 一个峰值或转折 | 请求时段内的完整走势，包括前后的波动、回落和再次出现的峰值 |
-| 某个对象领先或拖累总体 | 所有合格对象，按值排序，保留并列、接近项、零值和反向贡献。比较两期时给出各对象的两期值 |
-| 某组偏离或某点异常 | 同口径的其他组或完整点云，让读者看清正常分布、重叠范围与其他异常 |
+| A peak or turning point | The complete series over the requested period, including fluctuations before and after the event, reversals, and recurring peaks. |
+| A leader or negative contributor | Every eligible entity, sorted by value, with ties, near ties, zeros, and offsetting contributions. For two periods, show both values for each entity. |
+| A group difference or an outlier | The other groups measured on the same basis, or the entire point cloud, so the distribution, overlap, and other outliers remain visible. |
 
-按判断选参照。看达标情况用实际目标，看异常用同周期历史范围，看相对表现用可比对象。交代参照的来源与口径，尤其区分按组等权的平均值和按实际分母加权的总体值。
+Choose a reference that serves the decision. Use the actual target for attainment, historical ranges for comparable seasonal periods for anomaly detection, and comparable peers for relative performance. Identify the source and definition of the benchmark. Distinguish the unweighted mean of group rates from the overall rate weighted by each group’s denominator.
 
-图太密时先减少文字标签、调整排序或改用矩阵。仍看不清时保留全貌，再用同尺度分面或局部图放大。确需截取时说明展示范围、总体规模、选择规则和遗漏的关键例外。尊重用户指定的筛选和披露限制，缺测留空。
+When a chart is crowded, first reduce text labels, reorder categories, or try a matrix. If necessary, retain the overview and add small multiples on a common scale or a detailed view. If a subset is essential, disclose the displayed scope, population size, inclusion rule, and consequential exceptions omitted. Honor user filters and disclosure restrictions. Preserve gaps for missing values.
 
-## 一组图怎样配合
+## Coordinating multiple views
 
-先确定读者看完全貌还缺哪项证据，再安排图和表。同一走势的转折、反超和恢复可直接标在原图上。新增视图应能区分解释、检验结论或支持行动。
+After the overview, identify the missing evidence before adding another chart or table. Mark turning points, crossovers, and recoveries directly on the original series. Each additional view should distinguish competing explanations, test a conclusion, or inform an action.
 
-- **解释变化**。增速放缓时，把增速与绝对增量沿时间轴上下对齐，结合基数解释峰值是否错开。若还要判断增长来源，按组对比带符号的贡献，必要时用同序表格补充分母和份额。
-- **判断差异是否可靠**。对照总体差距和各组的估计与区间。若担心差异由少数对象拉动，查看累计贡献。若据此选对象，核对同一批对象在未参与筛选的时段表现如何，再给出选择依据。
+- **Explaining change.** When growth slows, align growth rates and absolute changes vertically on a common time axis. Use the baseline level to explain why their peaks might differ. To identify sources of growth, compare signed contributions by group. Where useful, include denominators and shares in a table with matching row order.
+- **Assessing robustness.** Compare the aggregate difference with group estimates and their intervals. Examine cumulative contributions if a few entities may dominate the result. Before selecting entities, evaluate the same candidates on a holdout period and explain how the results inform selection.
 
-跨图追踪同一对象时沿用名称、颜色和类目顺序。并排比较同一指标时统一单位与刻度。需要按各期排名重排、放大局部或更换分母时，在变化处标明。并排图在手机上会依次出现，用对象或指标指代它们，避免只写“见右图”。
+Use consistent names, colors, and category order to track entities across charts. Match units and scales for side-by-side comparisons of the same measure. Flag any period-specific reranking, magnification, or change of denominator where it occurs. On mobile, adjacent charts stack vertically. Refer to them by entity or measure so readers can identify them without spatial cues.
 
-按[图文衔接](reports.md#图文衔接)把图放回对应段落。两张图并排时，先判断能否不读中间的解释就比较它们。若读完第一张才知道第二张为什么换了范围或尺度，按阅读顺序分开放，在两图之间解释变化。删去一张图后，若读者仍能完成同样的比较，考虑合并或省略。
+[Place each chart alongside the relevant discussion](reports.md#integrating-charts-and-text). Use side-by-side panels only when readers can compare them without an intervening explanation. If the first chart motivates a change of scope or scale in the second, present them in sequence and explain the change between them. Consider combining or removing a chart if readers can still make the same comparison without it.
 
-## 图题、图注与标注
+## Titles, captions, and annotations
 
-- **图题**。写清图中能直接看出的主要关系，探索性图表可直接写比较对象和指标。若节标题已交代发现，图题只需帮助区分不同视图。标题涉及原因或建议时，检查图中证据是否足以支持，推断过程留在正文。
-- **图注**。补齐图内无法直接读出的信息，如统计范围、样本选择、分母和参照线来源。误差线或阴影带要说明含义，区分个体差异、估计的不确定性和情景范围。单独分享时保留时期、单位、来源和影响判断的限制。多张图共用的说明应能明确对应到每张图。
-- **图内标注**。指向具体的数据点、区间或差额。读者需要对照两个值时，标出双方或给出差值与基准。对比对象一多，优先在图形旁直接标名。说明放不下时移到图注，避免遮住相邻数据。
+- **Titles.** State the main relationship visible in the data. For exploratory charts, identify the entities and measure being compared. If the section heading already states the finding, distinguish the views by their titles. Check that the evidence supports any causal claim or recommendation in a title and explain the reasoning in the text.
+- **Captions.** Supply context the plot cannot convey, such as scope, sample selection, denominators, and the source of reference lines. Explain error bars and shaded bands, distinguishing individual variation, estimation uncertainty, and scenario ranges. When sharing a chart independently, include the period, units, source, and material limitations. Make it clear which charts a shared note applies to.
+- **Annotations.** Identify a specific observation, interval, or difference. When readers need to compare two values, label both or give the difference and baseline. Use direct labels when comparing many entities. Move longer explanations to the caption so neighboring observations remain visible.
 
-## 问题与视觉表达
+## Choosing a chart
 
-| 读图任务 | 只查对应的图型、字段和标注 |
+| Analytical task | Chart types, fields, and annotations |
 | --- | --- |
-| 看时间转折、两期差距或变化贡献 | [趋势与时序](chart-types.md#趋势与时序) · [比较与排名](chart-types.md#比较与排名) · [变化归因](chart-types.md#变化归因) |
-| 区分规模、内部结构、分布与共同变化 | [构成与集中度](chart-types.md#构成与集中度) · [分布与分群](chart-types.md#分布与分群) · [关联与交叉](chart-types.md#关联与交叉) |
-| 追踪去向、成熟度或准确读数 | [流程、留存与迁移](chart-types.md#流程留存与迁移) · [进度与精确查数](chart-types.md#进度与精确查数) |
+| Identify turning points, differences between periods, or contributions to change | [Time series](chart-types.md#time-series) · [Comparisons and rankings](chart-types.md#comparisons-and-rankings) · [Change attribution](chart-types.md#change-attribution) |
+| Distinguish scale, composition, distribution, and covariation | [Composition and concentration](chart-types.md#composition-and-concentration) · [Distributions and clusters](chart-types.md#distributions-and-clusters) · [Associations and cross-tabulations](chart-types.md#associations-and-cross-tabulations) |
+| Track transitions, cohort maturity, or exact values | [Flows, retention, and transitions](chart-types.md#flows-retention-and-transitions) · [Progress and exact values](chart-types.md#progress-and-exact-values) |
 
-## 从方法示例到 AVA 配置
+## Converting method examples to AVA specifications
 
-方法文件的 `gpt-vis` 代码块使用原生配置。单个对象直接映射为 `{ "chartType": config.type, "config": config }`。遇到数组要逐项映射，每项绑定独立容器。将替换过数据的对象保存为 `config.json` 后，可直接验证。
+The `gpt-vis` blocks in method files contain native configurations. Map one object to `{ "chartType": config.type, "config": config }`. For an array, map each item separately and use one container per chart. Replace the sample data, save the object as `config.json`, and validate it.
 
 ```sh
 node -e 'const config=require("./config.json"); console.log(JSON.stringify({chartType:config.type,config}))' | ava viz --spec -
 ```
 
-## 默认图表样式
+## Default chart style
 
-使用 GPT-Vis `theme: "light"`，白底、深色文字、中性网格与参考线。离散系列按图例顺序取 ColorBrewer Set2 的 `style.palette`，同一实体跨图固定颜色。子图缺组或顺序改变时按实体重排色板。连续量用顺序色，正负偏离以基准为中点。不要只靠颜色区分实测、基线和情景。
+Use GPT-Vis `theme: "light"`, a white background, dark text, and neutral gridlines and references. For categorical series, assign ColorBrewer Set2 colors in legend order using `style.palette`. Keep entity colors stable across charts. Reorder the palette by entity when a panel omits or reorders groups. Use sequential scales for continuous quantities and diverging scales centered on the benchmark for signed deviations. Combine color with other cues to distinguish observations, baselines, and scenarios.
 
-先让主要数据和直接标签清晰可辨，再弱化网格、边框和背景。强调色只承担明确的含义。线条交叠时试用线型、符号、直接标签或分面。检查浅色标记与背景的对比度，必要时加深描边。正文、图例和标注使用一致的对象名与单位。
+Give the data and direct labels the strongest visual contrast. Subdue gridlines, borders, and backgrounds. Assign each accent color a specific meaning. For overlapping series, try different line styles, symbols, direct labels, or small multiples. Check light marks against the background and darken their outlines if necessary. Use consistent entity names and units in the narrative, legends, and annotations.
 
-## 绘图要求
+## Rendering requirements
 
-- **统一用 GPT-Vis 绘图**。标准报告由 `report.mjs` 将查询列映射为图表数据并校验。独立绘图和自定义页面中，AVA 支持的 `chartType` 先用 `ava viz` 校验。多图共用一个运行时。图型无法准确表达比较时，改用可表达的图型、分图或数据表。
-- **标注证据**。折线、面积、柱、条和散点按原始字段定位。强调单点优先用带引线的 `point`，避免文字盖住观测值。多序列用时间或类目与组名联合定位。饼图和表格可用 `highlight`。双轴、直方、箱线、漏斗和桑基用原生标签或图注。筛选、排序后重新核对锚点，含糊时移到图外。
-- **坐标和尺度**。柱条用零基线，折线局部缩放注明范围。时间间距不等时保留实际间隔，缺测断线。不同量纲优先分图并对齐共同维度。使用对数轴、指数化或双轴时写清读法和基准，勿凭不同轴上曲线的交点判断数值相等。
-- **保留对照**。降采样只影响显示，交代方法并保留关键峰谷。首次、极值与趋势从完整范围计算。图表下方不放折叠控件，无法绘制时直接显示对应底表。
-- **文字替代**。为图表提供简短的可访问名称。用相邻正文、图注或关联的详细说明传达主要关系、关键数值和例外。读者需要查数时提供带行列标题和单位的表格。关键信息应在不悬停、不辨色时仍然可得。
+- **Render all charts with GPT-Vis.** In standard reports, `report.mjs` maps query columns to chart data and validates the result. For standalone charts and custom pages, run `ava viz` first for every supported `chartType`. Share one runtime across charts. If a chart type cannot convey the comparison accurately, choose a suitable alternative, split the view, or use a data table.
+- **Annotations.** Locate observations in line, area, column, bar, and scatter charts by source fields. For a single observation, prefer a `point` annotation with a leader line so text stays clear of the data. For multiple series, identify both the time or category and group. Pie charts and tables support `highlight`. Use native labels or captions for dual-axis charts, histograms, box plots, funnels, and Sankey diagrams. Recheck anchors after filtering and sorting. Move ambiguous labels outside the plot.
+- **Axes and scales.** Start bars and columns at zero and disclose the range of any zoomed line chart. Preserve irregular time intervals and break lines at missing observations. For measures with different units, prefer separate panels aligned on a common dimension. Explain the reference values and interpretation of log scales, indexed series, or dual axes. A crossover on different axes does not imply equal values.
+- **Comparison scope.** Downsample only for display. Document the method and preserve key peaks and troughs. Compute first occurrences, extrema, and trends on the complete series. Avoid collapsible controls below charts. If a chart fails to render, display its source table directly.
+- **Text alternatives.** Give each chart a concise accessible name. Convey the main relationship, key values, and exceptions in adjacent text, a caption, or a linked description. For exact values, provide a table with row and column headers and units. Make essential information accessible without hover interactions or color cues.
 
-## 单图
+## Standalone charts
 
-将配置保存为 `chart.json`。独立交付用 `config.title` 写判断，`config.subtitle` 解释参照或读法。省略 `--output` 只校验，写入时选新路径。
+Save the specification as `chart.json`. For standalone delivery, put the finding in `config.title` and the benchmark or reading instructions in `config.subtitle`. Omit `--output` to validate only. Write to a new path when generating a file.
 
 ```json
-{"chartType":"line","config":{"theme":"light","style":{"palette":["#66C2A5"]},"title":"周二订单超过日目标，周三又回落到目标以下","subtitle":"每日目标为 10 单，周末两天也都超过了目标","axisYTitle":"订单量（单）","data":[{"time":"周一","value":8},{"time":"周二","value":12},{"time":"周三","value":7},{"time":"周四","value":9},{"time":"周五","value":10},{"time":"周六","value":15},{"time":"周日","value":13}],"annotations":[{"type":"thresholdY","threshold":10,"label":"目标 10 单"},{"type":"point","pulse":false,"data":{"time":"周二","value":12},"label":"超过目标 2 单"}]}}
+{"chartType":"line","config":{"theme":"light","style":{"palette":["#66C2A5"]},"title":"Orders exceeded the daily target on Tuesday and fell below it on Wednesday","subtitle":"Both weekend days also exceeded the daily target of 10 orders","axisYTitle":"Orders","data":[{"time":"Mon","value":8},{"time":"Tue","value":12},{"time":"Wed","value":7},{"time":"Thu","value":9},{"time":"Fri","value":10},{"time":"Sat","value":15},{"time":"Sun","value":13}],"annotations":[{"type":"thresholdY","threshold":10,"label":"Target of 10 orders"},{"type":"point","pulse":false,"data":{"time":"Tue","value":12},"label":"2 orders above target"}]}}
 ```
 
 ```sh
 ava viz --spec @chart.json --output chart.html
 ```
 
-## 图表与证据对照
+## Matching charts to evidence
 
-| 要支持的判断 | 首选对照 | 会误导的画法 |
+| Claim to assess | Preferred comparison | Misleading presentation |
 | --- | --- | --- |
-| 总体下降主要由结构变化解释 | 从原始总体到期末的瀑布图，旁列两期分母权重和组率 | 把基期权重下的情景值当作实测值，或重复加入净变动 |
-| 偏离是否持续 | 同一轴展示实际与历史基准，区间起止来自事件表，按完整日历核实 | 把事件汇总当作连续日值，或跨过漏采日期连线 |
-| 总体与分层关系相反 | 同尺度散点用组色区分，旁列各层样本量和系数 | 用分层均值替代观测点，忽略各层横轴范围不同 |
-| 尾部变化是否普遍 | 共用箱界并对账各组样本量，必要时比较组内比例 | 不同样本量只看频数高度，或从几个分位点反推分布 |
+| A composition shift explains most of the decline | Use a waterfall from the observed baseline to the final value. Show denominator weights and group rates for both periods alongside it. | Presenting a fixed-weight counterfactual as observed or double-counting net change. |
+| A deviation persists | Show actuals and the historical baseline on one axis. Use episode boundaries from the event table and verify them against a complete calendar. | Treating episode summaries as daily values or connecting lines over missing dates. |
+| An aggregate association reverses within strata | Use a common-scale scatter plot colored by stratum. List sample sizes and coefficients for each stratum. | Replacing observations with stratum means or overlooking different horizontal ranges across strata. |
+| A tail shift is widespread | Use common bin boundaries and reconcile group sizes. Compare within-group shares when appropriate. | Comparing raw frequencies alone for unequal groups or reconstructing a distribution from a few quantiles. |
 
-## 实际预览
+## Previewing the output
 
-打开桌面和窄屏成品。逐图对照查询结果核实系列数、类别或时间范围，抽查首尾值和关键差异。画布存在、运行时未报错都不足以证明数据已画对。再核对标题、图例、轴与单位、遮挡及标注位置。检查图组改为纵排后，读者能否辨认每段话对应的图。放大文字，检查长标签、负号、区间端点和脚注是否被截断。断网检查离线依赖和替代内容，修复后重新打开。无法预览时明确核验范围。
+Open the final output in desktop and narrow viewports. For each chart, verify the series count and category or time coverage against the query results. Spot-check endpoints and key differences. A canvas that loads without runtime errors can still display incorrect data. Inspect titles, legends, axes, units, overlaps, and annotation positions. When panels stack vertically, check that readers can match each paragraph to its chart. Enlarge the text and check for clipped labels, minus signs, interval endpoints, and footnotes. Disconnect the network to test offline dependencies and fallback content. Reopen the file after fixes. If preview is unavailable, state exactly what you verified.
 
-暂时忽略标注，检查其他系列的交叉、持续偏离或抵消是否影响原判断。值得追查时[回到数据验证](playbooks/insight-discovery.md#从图里追查可能改变决定的线索)，先排除缩放、断档和降采样造成的假象。
+Temporarily ignore the annotations. Inspect other series for crossovers, persistent deviations, or offsetting changes that could alter the finding. Rule out artifacts from scaling, gaps, and downsampling, then [investigate material patterns in the underlying data](playbooks/insight-discovery.md#investigate-patterns-in-charts).
 
-看板分别标明全局与局部筛选、默认范围和空结果状态。试筛选、重置与跨图联动。发布前核对内嵌明细及动态连接的访问权限。
+In dashboards, label global and local filters, default scope, and empty states. Test filtering, reset, and linked interactions across charts. Before publication, verify access permissions for embedded records and live connections.
 
-## 自定义 HTML
+## Custom HTML
 
-仅当用户明确要求自定义页面，或必要的布局、交互无法通过[报告配置](worked-example.md#报告配置)实现时使用。沿用[报告规范](reports.md)，保留查询证据。并排比较、增加说明和变更章节顺序都可以直接使用 `blocks`。
+Use custom HTML only when the user explicitly requests it or when the [report specification](worked-example.md#report-specification) cannot accommodate the required layout or interaction. Follow the [report guidelines](reports.md) and retain query evidence. Standard `blocks` already support side-by-side comparisons, explanatory text, and reordered sections.
 
-图表仍用 GPT-Vis。按对应图型的数据结构映射每条记录。折线图用 `time` 和 `value`，条形图用 `category` 和 `value`，分组加 `group`。不要把报告配置的 `x`、`y` 和 `series` 直接当成原生渲染参数，也不要用手写 SVG、Canvas 或 CSS 代替图表。保留加载失败时可读的底表。
+Render charts with GPT-Vis. Map every row to the native schema for its chart type. Use `time` and `value` for lines, `category` and `value` for bars, and `group` for grouped series. Do not pass the report specification’s `x`, `y`, or `series` mappings directly to the renderer or substitute hand-coded SVG, Canvas, or CSS for GPT-Vis charts. Keep the underlying table readable if rendering fails.
 
-下面的原生示例演示分组定位和目标线。嵌入已校验的配置时沿用其字段，在图外放置可见标题和说明。
+This native example identifies a point by group and shows a target line. Preserve the fields of a validated configuration when embedding it. Keep a visible title and explanation outside the plot.
 
 ```html
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>线上周二率先超出目标，门店周五才超过目标</title>
+<title>Online orders first exceeded the target on Tuesday, in-store orders on Friday</title>
 <body style="margin:16px; background:#fff; color:#222; font:16px system-ui">
   <figure style="margin:0">
-    <figcaption id="chart-title">线上周二率先超出目标，门店周五才超过目标</figcaption>
-    <p id="chart-note">两个渠道每天的目标都是 10 单。线上周三回落，周五门店反而领先。</p>
+    <figcaption id="chart-title">Online orders first exceeded the target on Tuesday, in-store orders on Friday</figcaption>
+    <p id="chart-note">Each channel had a daily target of 10 orders. Online orders dipped on Wednesday, and stores led on Friday.</p>
     <div id="chart" style="height:240px" aria-labelledby="chart-title" aria-describedby="chart-note"></div>
   </figure>
 
@@ -118,26 +118,26 @@ ava viz --spec @chart.json --output chart.html
     new GPTVis.GPTVis({ container: "#chart" }).render({
       type: "line",
       theme: "light",
-      axisYTitle: "订单量（单）",
+      axisYTitle: "Orders",
       data: [
-        { time: "周一", group: "线上", value: 8 },
-        { time: "周一", group: "门店", value: 6 },
-        { time: "周二", group: "线上", value: 12 },
-        { time: "周二", group: "门店", value: 9 },
-        { time: "周三", group: "线上", value: 7 },
-        { time: "周三", group: "门店", value: 8 },
-        { time: "周四", group: "线上", value: 9 },
-        { time: "周四", group: "门店", value: 10 },
-        { time: "周五", group: "线上", value: 10 },
-        { time: "周五", group: "门店", value: 12 },
-        { time: "周六", group: "线上", value: 15 },
-        { time: "周六", group: "门店", value: 13 },
-        { time: "周日", group: "线上", value: 13 },
-        { time: "周日", group: "门店", value: 11 }
+        { time: "Mon", group: "Online", value: 8 },
+        { time: "Mon", group: "In store", value: 6 },
+        { time: "Tue", group: "Online", value: 12 },
+        { time: "Tue", group: "In store", value: 9 },
+        { time: "Wed", group: "Online", value: 7 },
+        { time: "Wed", group: "In store", value: 8 },
+        { time: "Thu", group: "Online", value: 9 },
+        { time: "Thu", group: "In store", value: 10 },
+        { time: "Fri", group: "Online", value: 10 },
+        { time: "Fri", group: "In store", value: 12 },
+        { time: "Sat", group: "Online", value: 15 },
+        { time: "Sat", group: "In store", value: 13 },
+        { time: "Sun", group: "Online", value: 13 },
+        { time: "Sun", group: "In store", value: 11 }
       ],
       annotations: [
-        { type: "thresholdY", threshold: 10, label: "目标 10 单" },
-        { type: "point", pulse: false, data: { time: "周二", group: "线上" }, label: "线上 12 单" }
+        { type: "thresholdY", threshold: 10, label: "Target of 10 orders" },
+        { type: "point", pulse: false, data: { time: "Tue", group: "Online" }, label: "12 online orders" }
       ],
       style: {
         palette: ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494", "#B3B3B3"]
@@ -148,8 +148,8 @@ ava viz --spec @chart.json --output chart.html
 </html>
 ```
 
-## 让选择条件可读
+## Making selection criteria explicit
 
-- 同一对象有不同标识时，按唯一键定位标注，图注引用同一记录。图上高亮最大差异时同时呈现分母与筛选资格。样本不足的对象可以展示原始值，避免把它画成优胜者。
-- 比较门槛时，用同单位、同尺度的上下界和门槛展示可能范围。标明是待定结果的极端情景还是抽样区间。若当前图型不能绑定端点，直接配[复验表](methods/statistics/binary-rates.md#报告映射)，保留空值和不可达说明。
-- 结构分解用瀑布图核对起点、贡献和终点。整数调配另用目标差额图和情景表展示“少一次”和“刚达标”的结果，避免把假设值接到实测趋势线上。
+- When an entity has multiple identifiers, anchor annotations by unique key and reference the same record in the caption. When highlighting the largest difference, include its denominator and eligibility criteria. Show raw values for undersampled entities without designating them as winners.
+- To convey a feasible range, show bounds and the threshold in the same units and on the same scale. Distinguish extreme scenarios for pending outcomes from sampling intervals. If the chart cannot bind the endpoints, include a [validation table](methods/statistics/binary-rates.md#report-mapping) that preserves nulls and explains infeasible targets.
+- For a composition decomposition, reconcile the initial value, contributions, and final value in a waterfall. For discrete reallocations, use a separate chart of gaps to target and a scenario table comparing the smallest feasible transfer with one fewer unit. Keep hypothetical results separate from observed time series.

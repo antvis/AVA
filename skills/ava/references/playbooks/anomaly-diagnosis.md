@@ -1,20 +1,20 @@
-# 异常诊断
+# Anomaly diagnosis
 
-先区分“越过业务阈值”和“偏离历史水平”。已定义阈值时直接按业务日历找越界时点和连续事件，检查边界是否含等号。负值、零值和过零都保留原单位，避免用增速描述。需要判断是否罕见时才估计历史基线。
+Distinguish a business threshold breach from a historical anomaly. For known thresholds, find breaches and consecutive runs on the business calendar. Verify whether equality counts. Express negative values, zeros and zero crossings in the original units. Estimate a historical baseline only to assess rarity.
 
-先按预期日期和分组生成完整网格，核实基线可比。检查逐格净差之和是否等于配对两侧的总量差。若有缺口，列出缺失原因，只报告配对部分的净差和覆盖率。缺日会中断可确认的连续时长。需要比较发生率时先用当期合格量乘基准率，不能把流量变化都归为异常。
+Construct the full grid of expected dates and groups. Verify baseline comparability and reconcile the sum of cell-level differences with the difference between the two matched totals. If any cells are missing, document the causes and report the net difference and coverage for matched cells only. Missing days interrupt confirmed runs. For rates, multiply the baseline rate by current eligible exposure first to isolate volume effects.
 
-1. 查数据新鲜度、覆盖、截止时点、时区、口径变化、节假日和促销，分别看分子与分母。用[持续趋势](../methods/trend/sustained-trend.md)了解已有方向。存在日历规律时，先核实[同一周期位置的常态](../methods/trend/seasonal-profile.md)。采集问题足以解释时，先交付覆盖发现。
-2. 用仅依赖历史的[动态基线](../methods/anomaly/dynamic-baseline.md)筛查，传实际值、同单位参考和有支持的标志给[持续异常](../methods/anomaly/persistent-anomaly.md)。保留关键单日冲击、缺期、历史不足和没有达标的情况。
-3. 在事件期选择相容、互斥的网格，用[多维异常](../methods/anomaly/multidimensional-anomaly.md)找主要带符号差与绝对偏离。重要格子在覆盖足够时按[递归下钻](../methods/contribution/recursive-drilldown.md)进一步查。
-4. 用[异常影响量](../methods/anomaly/anomaly-impact.md)核对同日期、同范围的实际与基准。分别给净差、缺口、超出和正向抵消。缺口份额以全事件的缺口总量为分母。比率同时给分母，或按同一有效人群换算成功数。优先级依赖基线时试另一套合理基线。
+1. Check freshness, coverage, cutoff, time zone, definition changes, holidays and promotions. Examine numerator and denominator separately. Check the [underlying trend](../methods/trend/sustained-trend.md). For seasonal data, check the [baseline at the same point in the cycle](../methods/trend/seasonal-profile.md). If data collection explains the deviation, lead with the coverage finding.
+2. Screen with a [dynamic baseline](../methods/anomaly/dynamic-baseline.md) using only prior observations. Pass actuals, a baseline in the same units and the anomaly screening flag (`screening_flag`) to [persistent anomaly detection](../methods/anomaly/persistent-anomaly.md). Retain material single-day shocks, gaps, insufficient history and negative findings.
+3. Use mutually exclusive, comparable cells during the event. Rank signed differences and absolute deviations with [multidimensional analysis](../methods/anomaly/multidimensional-anomaly.md). [Drill down](../methods/contribution/recursive-drilldown.md) on material cells with adequate coverage.
+4. Reconcile actuals and baseline for identical dates and scope using [anomaly impact](../methods/anomaly/anomaly-impact.md). Report net difference, shortfalls, excesses and positive offsets separately. Divide each shortfall by total event shortfall for its share. Include denominators for rates or convert to successes over the same eligible population. Test an alternative baseline if priorities depend on it.
 
-**检查漏掉的异常。** 触发条件一致时，找暴露量相近但未触发的时段作对照，查同一时点其他对象是否一起变化。若总体被反向变动抵消，在组内重算事件。尖峰已恢复时另查持续小偏离的累计影响，用同一尺度比较排查价值。
+**Check for missed anomalies.** Compare periods with similar exposure that did not trigger the same rule. Check concurrent changes in other entities. Recompute within groups when opposing changes cancel. Compare a resolved spike with the cumulative impact of persistent small deviations on the same scale.
 
-交付日期、参照区间、持续期、受影响分组与单位。图表可用实际／基线折线、区段标注、带符号条形或带覆盖与支持量的表。历史参考不足时说明观测变化和所缺证据。基线相对差仍是描述，因果损失需独立验证。
+Report dates, reference window, duration, affected groups and units. Use actual-versus-baseline lines, shaded intervals, diverging bars or a table with coverage and sample sizes. If history is insufficient, describe observed changes and missing evidence. Deviations from a historical baseline are descriptive. Estimating losses attributable to a specific cause requires independent validation.
 
-**时点与决策**。还原预警时，先限定决策时已入库的记录，再按业务时刻选择有效版本。迟到记录只能用于复盘。分开标记缺报、待结算和未达标。累计次数触发行动时，给出已确认次数和计入待定项后的上界。缺报如何处理若能改变决策，分别说明各口径下的结论。
+**Point-in-time reconstruction.** Restrict records to those ingested by decision time, then select the version effective at the business timestamp. Reserve late arrivals for retrospective analysis. Distinguish missing reports, pending outcomes and failures. For cumulative triggers, bound the count with confirmed events and all possible pending events. Show alternative conclusions if missing-data assumptions change the action.
 
-**复验预警**。用已成熟标签按[滚动起点回测](../statistics.md#先判断数据是否支持推断)，按事件核算漏报、误报、提前量及业务代价。若更换合理基线就不再异常，披露敏感性，暂停把它当作稳定预警。
+**Alert validation.** Use mature labels and [rolling-origin backtesting](../statistics.md#assess-the-study-design) to measure event-level misses, false alarms, lead time and business cost. If a plausible baseline removes the signal, disclose sensitivity and withhold a stable alert recommendation.
 
-**连续触发**。按约定频率补齐时间轴。逐期标记一定满足条件和可能满足条件的位置，分别求最长连续段。前者达到要求即可确认，后者仍不够长可排除。其余定位关键缺口及触发边界。各期存在共同约束时，再验证组合可行性。
+**Consecutive triggers.** Complete the time grid at the specified frequency. Compute longest runs for definite and possible breaches separately. Confirm if the definite run qualifies, rule out if even the possible run falls short. Otherwise locate pivotal gaps and trigger boundaries. Verify joint feasibility under shared constraints.

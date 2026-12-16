@@ -1,28 +1,28 @@
-# 多维贡献分析
+# Multidimensional contribution analysis
 
-按多个单维与交叉维度复算同一可加变化，找被边际汇总掩盖的重要交叉项。
+Decompose the same change in an additive metric by each dimension and by their cross-classification. Identify material changes masked by marginal aggregation.
 
-## 适用场景
+## When to use
 
-检查某地区的下滑是否集中在特定渠道等。
+Check whether a regional decline, for example, is concentrated in a particular channel.
 
-## 数据要求
+## Data requirements
 
-- `metric_facts(event_date DATE, region VARCHAR, channel VARCHAR, amount DOUBLE)`，两期左闭右开，完整且可比，金额非空可加、未知类别单列。
-- 每行归到一个交叉格子。验证连接没有放大金额，覆盖完整并确认零语义后才将缺组计零。
-- `region`、`channel` 是维度一、维度二的参数名，可绑定任意两个分类字段。图注写明实际名称。单维结果用 key1 存放所选维度的值，交叉结果按维度顺序使用 key1 和 key2。
+- `metric_facts(event_date DATE, region VARCHAR, channel VARCHAR, amount DOUBLE)` covers two complete, comparable periods with inclusive starts and exclusive ends. Require non-null, additive amounts. Keep unknown categories separate.
+- Assign each row to exactly one joint cell. Verify that joins preserve totals. Count missing segments as zero only after confirming full coverage and the meaning of zero activity.
+- Bind `region` and `channel` to any two categorical dimensions. Identify the actual dimensions in the caption. Marginal results store the selected dimension’s value in `key1`. Joint results use `key1` and `key2` in dimension order.
 
-## 分析逻辑
+## Method
 
-分别按两个单维和一个交叉维度计算，各自与同一总变化对账。
+Calculate both marginal partitions and the joint partition separately. Reconcile each to the same total change.
 
-## 限制
+## Limitations
 
-维度增加会扩大候选数量。保持搜索范围可解释，用绝对量和支持量复核小群体。
+Each additional dimension expands the search space. Keep the scope interpretable and assess small groups by absolute impact and sample size.
 
-## SQL 模板
+## SQL template
 
-DuckDB。比较窗口按时间递增，不能重叠。
+DuckDB. Use chronologically ordered, nonoverlapping comparison windows.
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{region}} AS region, {{channel}} AS channel,
@@ -64,8 +64,8 @@ SELECT (baseline_rows > 0 AND current_rows > 0 AND delta IS NOT NULL
              AND (SELECT baseline_start < baseline_end AND baseline_end <= current_start AND current_start < current_end FROM params)
              AND valid AND SUM(baseline_value) OVER w = baseline_total
              AND SUM(current_value) OVER w = current_total) IS TRUE AS ok_partition,
-       c.*, CASE partition_name WHEN 'region' THEN '维度一' WHEN 'channel' THEN '维度二'
-               WHEN 'region_channel' THEN '维度一 × 维度二' END AS dimension_role,
+       c.*, CASE partition_name WHEN 'region' THEN 'Dimension 1' WHEN 'channel' THEN 'Dimension 2'
+               WHEN 'region_channel' THEN 'Dimension 1 × Dimension 2' END AS dimension_role,
        SUM(delta) OVER w AS partition_net_change,
        SUM(baseline_value) OVER w AS partition_baseline,
        SUM(current_value) OVER w AS partition_current,
@@ -75,101 +75,101 @@ WINDOW w AS (PARTITION BY partition_name)
 ORDER BY partition_name, ABS(delta) DESC, key1 NULLS LAST, key2 NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-主导单元格在边际分组中被抵消时，保留交叉明细。不同分区不得叠加。
+Retain cell-level detail when aggregation masks a dominant cell through cancellation. Never sum contributions across partitions.
 
-各分区的两期合计及净变化都须独立对账。保留两个原始键以区分拼接显示名相似的格子。下钻前检查涉及实体数和两期记录。
+Independently reconcile each partition’s period totals and net change. Retain both original keys to distinguish cells whose concatenated labels look alike. Check entity counts and records in both periods before drilling down.
 
-**算出被单维汇总隐藏的减量。** 对每种分区分别把负 delta 的绝对值加总。交叉分区减量减去某单维分区减量，等于按该维度汇总时被组内增加抵消的减量。在同范围、相同净额下，也等于两分区绝对变动总和之差的一半。若差额为负，回查覆盖与分区。分别对两个单维计算，两份结果不能相加。交叉格的减量也不能直接当作可挽回损失。
+**Quantify losses masked by marginal aggregation.** Sum the absolute values of negative `delta` entries within each partition. Subtract a marginal partition’s gross losses from those of the joint partition. The difference measures losses offset by gains within groups when aggregating by that dimension. With identical scope and net change, it also equals half the difference in total absolute movement. Investigate coverage and partition definitions if the difference is negative. Calculate this separately for each dimension and keep the results separate. Cell-level declines alone cannot establish recoverable losses.
 
-## 后续分析
+## Further analysis
 
-选中一个重要交叉项，把范围传给[递归下钻](recursive-drilldown.md)。对照其他维度前，先读[变化贡献](change-contribution.md)。
+Select a material joint cell and pass its scope to [recursive drill-down](recursive-drilldown.md). Before comparing additional dimensions, review [contribution to change](change-contribution.md).
 
-## 报告映射
+## Report mapping
 
-条形图只取交叉分区，用两列原始键标识每个单元。单维边际和交叉分区在表中分别核对。组合名称发生冲突时只保留原键表。
+Plot only joint cells in the bar chart, identifying each with both original keys. Reconcile marginal and joint partitions separately in the table. If combined labels collide, use only the table with separate keys.
 
 ```ava-view
-{"type":"table","columns":["dimension_role","key1","key2","baseline_value","current_value","delta","movement_share"],"labels":{"partition_name":"分区代码","key1":"条件一","key2":"条件二","baseline_value":"基期","current_value":"本期","delta":"带符号贡献","partition_baseline":"分区基期合计","partition_current":"分区本期合计","movement_share":"绝对变动占比（%）","dimension_role":"维度组合"},"changes":[["baseline_value","current_value"],["partition_baseline","partition_current"]],"scale100":["movement_share"],"companions":[{"type":"bar","where":{"partition_name":"region_channel"},"keys":["key1","key2"],"y":"delta","caption":"仅比较交叉项的带符号贡献"}]}
+{"type":"table","columns":["dimension_role","key1","key2","baseline_value","current_value","delta","movement_share"],"labels":{"partition_name":"Partition code","key1":"Condition 1","key2":"Condition 2","baseline_value":"Baseline","current_value":"Current","delta":"Signed contribution","partition_baseline":"Partition baseline total","partition_current":"Partition current total","movement_share":"Share of absolute movement (%)","dimension_role":"Dimension combination"},"changes":[["baseline_value","current_value"],["partition_baseline","partition_current"]],"scale100":["movement_share"],"companions":[{"type":"bar","where":{"partition_name":"region_channel"},"keys":["key1","key2"],"y":"delta","caption":"Signed contributions by joint cell"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "table",
-  "title": "华东线上商城销售额减少 14.81 万元，减额最大",
+  "title": "East China online sales fell by CNY 148,100, the largest decline",
   "data": [
-    {"地区": "华东", "线上商城": -14.81, "合作渠道": -2.94, "直营门店": -0.73},
-    {"地区": "华南", "线上商城": 3.8, "合作渠道": 3.7, "直营门店": 3.6},
-    {"地区": "华北", "线上商城": -0.8, "合作渠道": -5.9, "直营门店": -0.7},
-    {"地区": "西部", "线上商城": 1.5, "合作渠道": 1.5, "直营门店": 7.9}
+    {"Region": "East China", "Online store": -14.81, "Partners": -2.94, "Company stores": -0.73},
+    {"Region": "South China", "Online store": 3.8, "Partners": 3.7, "Company stores": 3.6},
+    {"Region": "North China", "Online store": -0.8, "Partners": -5.9, "Company stores": -0.7},
+    {"Region": "West China", "Online store": 1.5, "Partners": 1.5, "Company stores": 7.9}
   ],
-  "subtitle": "销售额变化以万元计。色域 −15 至 +15，蓝正粉负，颜色越深表示变化的绝对值越大",
+  "subtitle": "Sales changes are in units of CNY 10,000. On the −15 to +15 scale, blue indicates gains and pink indicates losses. Darker colors indicate larger absolute changes.",
   "annotations": [
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "线上商城"},
+      "data": {"row": {"Region": "East China"}, "column": "Online store"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.59, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "East China"}, "column": "Partners"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.12, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "直营门店"},
+      "data": {"row": {"Region": "East China"}, "column": "Company stores"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "线上商城"},
+      "data": {"row": {"Region": "South China"}, "column": "Online store"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "South China"}, "column": "Partners"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "直营门店"},
+      "data": {"row": {"Region": "South China"}, "column": "Company stores"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.14, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "线上商城"},
+      "data": {"row": {"Region": "North China"}, "column": "Online store"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "North China"}, "column": "Partners"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.24, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "直营门店"},
+      "data": {"row": {"Region": "North China"}, "column": "Company stores"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "线上商城"},
+      "data": {"row": {"Region": "West China"}, "column": "Online store"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "West China"}, "column": "Partners"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "直营门店"},
+      "data": {"row": {"Region": "West China"}, "column": "Company stores"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
     }
   ]
 }
 ```
-将一组比较的 `delta` 转成地区行、渠道列的 `table`。通过单元格 `highlight` 的 `data.row` 与 `data.column` 着色，对正负用不同色且共用对称量级；已确认的零与未知分开。高亮前对账整张网格，证据保留两轴合计、带分母的占比和两期支持量。
+Pivot `delta` for a single comparison into a `table` with regions as rows and channels as columns. Target each cell using `highlight` with `data.row` and `data.column`. Use distinct hues by sign and a symmetric magnitude scale. Distinguish verified zeros from unknowns. Reconcile the entire grid before highlighting. Include row and column totals, shares with denominators and support in both periods in the evidence.

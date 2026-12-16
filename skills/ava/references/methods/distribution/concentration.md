@@ -1,27 +1,27 @@
-# 集中度分析
+# Concentration analysis
 
-用头部占比、份额平方和（HHI）及其倒数衡量对少数实体的依赖。
+Measure dependence on a few entities using the top-N share, the Herfindahl–Hirschman Index (HHI), and its reciprocal.
 
-## 适用场景
+## When to use
 
-比较定义一致的快照或总体。
+Compare snapshots or populations that use consistent definitions.
 
-## 数据要求
+## Data requirements
 
-- `segment_facts(segment VARCHAR, amount DOUBLE)`，互斥完整、单位一致、固定范围和非空非负数；同组多行先汇总。
-- 总量需为正。确认观测全集，业务需要时从权威全集补入已核实的零活动组。
+- Use `segment_facts(segment VARCHAR, amount DOUBLE)` with mutually exclusive, exhaustive segments, a fixed scope, consistent units, and nonnegative, non-null amounts. Aggregate multiple rows per segment first.
+- Require a positive total. Verify coverage of the population. When relevant, join to an authoritative roster to include segments with verified zero activity.
 
-## 分析逻辑
+## Method
 
-排序并计算各组份额。HHI 是份额平方和，范围为 1／组数到 1。倒数是得到同样集中度所需的等份组数。
+Rank segments by amount and compute their shares. HHI is the sum of squared shares and ranges from 1 divided by the segment count to 1. Its reciprocal is the effective number of segments, the number of equally sized segments that would yield the same concentration.
 
-## 限制
+## Limitations
 
-依赖强弱需结合业务、粒度和覆盖。总量为零时有效组数未知。
+Interpret dependence in the context of the business, the level of aggregation, and coverage. The effective number of segments is undefined when the total is zero.
 
-## SQL 模板
+## SQL template
 
-DuckDB，`top_n` 是所需前 N 组数，须为正。按输入的十进制表示转为 `DECIMAL(38,18)` 再汇总，转换失真或合计溢出时调整单位后复算。同额按分组键升序排列。
+In DuckDB, set `top_n` to the desired positive number of leading segments. Cast decimal representations to `DECIMAL(38,18)` before aggregation. If the cast loses precision or the sum overflows, rescale the units and recompute. Break ties by segment key in ascending order.
 ```sql
 WITH inputs AS (
   SELECT {{segment}} AS segment, {{amount}} AS raw_amount
@@ -54,68 +54,68 @@ SELECT ((SELECT count(*) FILTER (WHERE (amount = raw_amount AND amount >= 0) IS 
 FROM metrics ORDER BY position;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-头部份额与 HHI 方向不一致时，复核头部内部结构和成员进出。剔除最大成员后按剩余总量重算，判断集中是否由单一对象造成。若剔除后总量为零，直接报告完全依赖该成员。
+If the top-N share and HHI move in opposite directions, examine the composition of the leading segments and changes in membership. Exclude the largest segment and recompute shares using the remaining total to assess its influence. If the remainder is zero, report complete dependence on that segment.
 
-检查总量、份额之和、0–1 尺度和同一实体定义。只有一组时规范化 HHI 未定义。
+Reconcile the total and sum of shares. Verify that shares use a 0–1 scale and that entity definitions are consistent. Normalized HHI is undefined for a single segment.
 
-## 后续分析
+## Further analysis
 
-查看[帕累托与长尾](pareto.md)，再评估头部是否也解释了变化。
+Use [Pareto and long-tail analysis](pareto.md), then test whether the leading segments also account for the change.
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"line","x":"position","y":"share","labels":{"position":"名次","share":"份额（%）","top1_share":"最大组份额（%）","top_n_share":"头部份额（%）","segment":"分组","amount":"分组总量"},"scale100":["share","top1_share","top_n_share"],"evidenceColumns":["segment","amount"],"caption":"从头部到尾部的份额变化","companions":[{"caption":"各组在总量中的占比","type":"pie","x":"segment","y":"share","innerRadius":0.6}]}
+{"type":"line","x":"position","y":"share","labels":{"position":"Rank","share":"Share (%)","top1_share":"Largest segment share (%)","top_n_share":"Top-N share (%)","segment":"Segment","amount":"Segment total"},"scale100":["share","top1_share","top_n_share"],"evidenceColumns":["segment","amount"],"caption":"Share by rank","companions":[{"caption":"Share of total by segment","type":"pie","x":"segment","y":"share","innerRadius":0.6}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": 0, "value": 0, "group": "上季度"},
-    {"time": 0, "value": 0, "group": "本季度"},
-    {"time": 1, "value": 17, "group": "上季度"},
-    {"time": 1, "value": 27, "group": "本季度"},
-    {"time": 2, "value": 31, "group": "上季度"},
-    {"time": 2, "value": 44, "group": "本季度"},
-    {"time": 3, "value": 42, "group": "上季度"},
-    {"time": 3, "value": 57, "group": "本季度"},
-    {"time": 4, "value": 52, "group": "上季度"},
-    {"time": 4, "value": 66, "group": "本季度"},
-    {"time": 5, "value": 61, "group": "上季度"},
-    {"time": 5, "value": 73, "group": "本季度"},
-    {"time": 6, "value": 69, "group": "上季度"},
-    {"time": 6, "value": 79, "group": "本季度"},
-    {"time": 7, "value": 76, "group": "上季度"},
-    {"time": 7, "value": 83, "group": "本季度"},
-    {"time": 8, "value": 82, "group": "上季度"},
-    {"time": 8, "value": 87, "group": "本季度"},
-    {"time": 9, "value": 87, "group": "上季度"},
-    {"time": 9, "value": 90, "group": "本季度"},
-    {"time": 10, "value": 91, "group": "上季度"},
-    {"time": 10, "value": 93, "group": "本季度"},
-    {"time": 11, "value": 94, "group": "上季度"},
-    {"time": 11, "value": 95, "group": "本季度"},
-    {"time": 12, "value": 96, "group": "上季度"},
-    {"time": 12, "value": 97, "group": "本季度"},
-    {"time": 13, "value": 98, "group": "上季度"},
-    {"time": 13, "value": 98, "group": "本季度"},
-    {"time": 14, "value": 99, "group": "上季度"},
-    {"time": 14, "value": 99, "group": "本季度"},
-    {"time": 15, "value": 100, "group": "上季度"},
-    {"time": 15, "value": 100, "group": "本季度"}
+    {"time": 0, "value": 0, "group": "Previous quarter"},
+    {"time": 0, "value": 0, "group": "Current quarter"},
+    {"time": 1, "value": 17, "group": "Previous quarter"},
+    {"time": 1, "value": 27, "group": "Current quarter"},
+    {"time": 2, "value": 31, "group": "Previous quarter"},
+    {"time": 2, "value": 44, "group": "Current quarter"},
+    {"time": 3, "value": 42, "group": "Previous quarter"},
+    {"time": 3, "value": 57, "group": "Current quarter"},
+    {"time": 4, "value": 52, "group": "Previous quarter"},
+    {"time": 4, "value": 66, "group": "Current quarter"},
+    {"time": 5, "value": 61, "group": "Previous quarter"},
+    {"time": 5, "value": 73, "group": "Current quarter"},
+    {"time": 6, "value": 69, "group": "Previous quarter"},
+    {"time": 6, "value": 79, "group": "Current quarter"},
+    {"time": 7, "value": 76, "group": "Previous quarter"},
+    {"time": 7, "value": 83, "group": "Current quarter"},
+    {"time": 8, "value": 82, "group": "Previous quarter"},
+    {"time": 8, "value": 87, "group": "Current quarter"},
+    {"time": 9, "value": 87, "group": "Previous quarter"},
+    {"time": 9, "value": 90, "group": "Current quarter"},
+    {"time": 10, "value": 91, "group": "Previous quarter"},
+    {"time": 10, "value": 93, "group": "Current quarter"},
+    {"time": 11, "value": 94, "group": "Previous quarter"},
+    {"time": 11, "value": 95, "group": "Current quarter"},
+    {"time": 12, "value": 96, "group": "Previous quarter"},
+    {"time": 12, "value": 97, "group": "Current quarter"},
+    {"time": 13, "value": 98, "group": "Previous quarter"},
+    {"time": 13, "value": 98, "group": "Current quarter"},
+    {"time": 14, "value": 99, "group": "Previous quarter"},
+    {"time": 14, "value": 99, "group": "Current quarter"},
+    {"time": 15, "value": 100, "group": "Previous quarter"},
+    {"time": 15, "value": 100, "group": "Current quarter"}
   ],
-  "axisYTitle": "累计销售额占比（%）",
+  "axisYTitle": "Cumulative share of sales (%)",
   "annotations": [
-    {"type": "thresholdX", "threshold": 3, "label": "前三名"},
+    {"type": "thresholdX", "threshold": 3, "label": "Top three"},
     {"type": "point", "data": {"time": 3, "value": 42}, "label": "42%"},
     {"type": "point", "data": {"time": 3, "value": 57}, "label": "57%"}
   ],
-  "axisXTitle": "累计客户数"
+  "axisXTitle": "Cumulative customer count"
 }
 ```
-`position → time`，累计 `share × 100 → value`，从零组零占比开始。多期分别按各期全集排序和分母求份额，用日期区分系列。`thresholdX` 标 `top_n`，标注来自各期 `top_n_share` 的实际点。组数不足时保留真实范围。HHI 与有效组数写在图旁。
+Map `position` to `time` and cumulative `share × 100` to `value`. Start at zero segments and zero share. For multiple periods, rank the full population separately in each period, use period-specific denominators, and label each series by date. Mark `top_n` with `thresholdX` and annotate the actual `top_n_share` for each period. If fewer segments exist, stop at the observed count. Show HHI and the effective number of segments alongside the chart.

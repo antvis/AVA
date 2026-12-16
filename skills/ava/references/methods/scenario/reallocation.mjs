@@ -1,3 +1,4 @@
+import { isPercentagePoint } from '../../../scripts/facts.mjs';
 import {
   asPercent,
   checkedNumber as number,
@@ -125,10 +126,10 @@ function transferComparison(values, discrete, unit) {
     // A rounded coordinate may tie the target even though exact counts differ.
     if (data.some((r) => !r.ok_target)) return null;
     return {
-      caption: '各方案距目标的差额，正值表示超出目标',
+      caption: 'Difference from target by allocation. Positive values exceed the target.',
       projection: {
         visual: { type: 'bar', x: 'moved', y: 'gap', decimals: 4 },
-        labels: { moved: '迁移量（' + unit + '）', gap: '总体率减目标（个百分点）' },
+        labels: { moved: 'Volume reallocated (' + unit + ')', gap: 'Overall rate minus target (pp)' },
         data,
       },
     };
@@ -142,10 +143,14 @@ function transferComparison(values, discrete, unit) {
   });
   if (new Set(data.map((r) => r.moved)).size !== data.length || data.some((r) => !r.ok_target)) return null;
   return {
-    caption: '固定各组比率时，迁移份额与总体率的关系',
+    caption: 'Overall rate by share reallocated, holding segment rates constant',
     projection: {
       visual: { type: 'line', x: 'moved', y: 'rate', series: ['rate', 'targetPct'] },
-      labels: { moved: '迁移份额（个百分点）', rate: '情景总体率（%）', targetPct: '目标总体率（%）' },
+      labels: {
+        moved: 'Share reallocated (pp)',
+        rate: 'Projected overall rate (%)',
+        targetPct: 'Target overall rate (%)',
+      },
       data,
     },
   };
@@ -160,32 +165,32 @@ export function transferView(result, { method, scope, transfer: options }) {
       required.every((k) => scope.totals?.includes(k)),
     'A transfer scenario requires independently reconciled counts by segment.'
   );
-  const { unit = '个单位', ...scenario } = options ?? {};
+  const { unit = 'units', ...scenario } = options ?? {};
   check(
     typeof unit === 'string' &&
       unit &&
       unit.trim() === unit &&
       !/[()（）%％\r\n]/u.test(unit) &&
-      !['百分点', '个百分点'].includes(unit),
+      !isPercentagePoint(unit),
     'Use a count unit for discrete transfers.'
   );
   check(options?.unit === undefined || scenario.discrete === true, 'A count unit requires discrete transfers.');
   const values = analyze(result, scenario);
-  const route = options.from + ' 转向 ' + options.to;
+  const route = options.from + ' to ' + options.to;
   const labels = {
-    currentPct: '当前总体率（%）',
-    availablePP: '可迁移的份额（个百分点）',
-    slopePP: '分配份额转移一个百分点时的总体率变化（个百分点）',
-    targetPct: '目标总体率（%）',
-    maxRatePct: '约束内最高总体率（%）',
-    attainable: '能否达到目标',
-    shiftPP: '最少需转移的份额（个百分点）',
-    requiredSharePct: options.to + ' 所需份额的估计值（%）',
-    route: '分配调整情景',
-    requiredUnits: '最少需迁移量（' + unit + '）',
-    availableUnits: '最多可迁移量（' + unit + '）',
-    rateAtRequiredPct: '最小可行方案总体率（%）',
-    rateBeforeRequiredPct: '少迁移一个单位时的总体率（%）',
+    currentPct: 'Current overall rate (%)',
+    availablePP: 'Maximum transferable share (pp)',
+    slopePP: 'Change in overall rate per 1 pp reallocated (pp)',
+    targetPct: 'Target overall rate (%)',
+    maxRatePct: 'Maximum feasible overall rate (%)',
+    attainable: 'Target attainable',
+    shiftPP: 'Minimum share to reallocate (pp)',
+    requiredSharePct: 'Estimated share required for ' + options.to + ' (%)',
+    route: 'Reallocation scenario',
+    requiredUnits: 'Minimum required transfer (' + unit + ')',
+    availableUnits: 'Maximum feasible transfer (' + unit + ')',
+    rateAtRequiredPct: 'Overall rate at the minimum required transfer (%)',
+    rateBeforeRequiredPct: 'Overall rate with one fewer unit transferred (%)',
   };
   const adjusted = values.currentPct / 100 + (values.slopePP * (values.shiftPP ?? 0)) / 100;
   const reconciled = values.attainable ? adjusted >= options.target - 1e-12 : values.maxRatePct < values.targetPct;

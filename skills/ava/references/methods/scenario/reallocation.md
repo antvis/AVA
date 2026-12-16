@@ -1,26 +1,32 @@
-# 固定总量再分配
+# Reallocation under fixed total volume
 
-[脚本方法](reallocation.mjs)估算在总量不变、各组成功率不变时，从一组向另一组转移多少份额才可能达到目标。适用于容量受限、可按比例或整数单位调整的情景。扩量影响效率、存在多个接收方或新增部分成功率不同，需要另建情景。
+The [reallocation script](reallocation.mjs) estimates the minimum share of total volume that must move from one segment to another to meet an overall rate target. It holds total volume and each segment’s success rate constant. Use it for capacity-constrained allocations in continuous shares or whole units. Model changes in efficiency at scale, multiple recipients or a different success rate for incremental volume in separate scenarios.
 
-## 数据要求
+## Data requirements
 
-以当前各组计数为输入，每个 segment 一行，n1 是成功数，d1 是正的合格数。组间互斥且覆盖全体。只有当前一期也能计算。若已做[结构效应](../contribution/structural-effect.md)，直接复用包含这三列的查询结果。调整是对历史观测的假设推算，目标和容量需另行确认。
+Supply one row per `segment` with the current success count `n1` and a positive eligible count `d1`. Segments must be mutually exclusive and cover the entire population. A single snapshot is sufficient. If you have already [decomposed rate and composition effects](../contribution/structural-effect.md), reuse the query result containing these three fields. The scenario extrapolates from historical observations. Verify the target and capacity independently.
 
-## 计算
+## Calculation
 
-target 是最低总体成功率，capacity 是接收组最终份额上限，默认 1。from 和 to 要与原始组键的类型和值一致。只允许沿指定方向调整，其余组份额不变。
+Set `target` to the minimum acceptable overall success rate and `capacity` to the maximum final share of the receiving segment. Both are proportions in [0, 1]. The default capacity is 1. Match the values and types of `from` and `to` to the original segment keys. Transfers follow the specified direction and leave all other shares unchanged.
 
 ```sh
 printf '%s\n' '{"from":"B","to":"A","target":0.83,"capacity":0.8,"discrete":true}' > params.json
 node "$S/method.mjs" scenario/reallocation params.json --input result.json
 ```
 
-currentPct 是当前总体率，availablePP 是供给与容量共同允许的最大转移份额。用接收组与转出组的成功率之差推算总体率变化。达到目标无需调整时，最少转移量为零。目标不可达时，报告可行上限和仍有的差距，避免引用空门槛。
+`currentPct` is the observed overall rate. `availablePP` is the maximum transferable share in percentage points (pp), limited by the source segment’s volume and the recipient’s remaining capacity. The projected change in the overall rate depends on the difference between the recipient’s rate and the source segment’s rate. If the current rate meets the target, the minimum transfer is zero. If the target is infeasible, report the maximum feasible rate and the remaining shortfall.
 
-## 报告映射
+## Report mapping
 
-在原始查询来源的 transfer 中放入计算参数。scope 按 segment 独立核对 n1 和 d1。若来源绑定了结构效应方法，两期计数 n0、d0、n1、d1 均要核对。见[完整示例](../../worked-example.md)。
+Add the calculation parameters to `transfer` on the original query source. Use `scope` to reconcile `n1` and `d1` independently by `segment`. When the source is bound to the composition effects method, reconcile all four counts across the two periods (`n0`, `d0`, `n1`, `d1`). See the [worked example](../../worked-example.md).
 
-用 `"view":"transfer"` 取情景对照或 value 事实。需要调整且确有改善空间时，连续方案配目标线，整数方案对照可行量与目标的差距。slopePP 是每迁移一个百分点流量带来的总体率变化，maxRatePct 是可行上限，shiftPP 是达到目标最少需迁移的百分点，requiredSharePct 是接收组所需最终份额。达到目标无需迁移时 shiftPP 为零。不可达时后两项为空，报告上限及条件，不得把空值写成零。目标、承载量和扩量后效率需要业务确认。
+Use `"view":"transfer"` for the scenario comparison or a `value` fact. When improvement is both needed and possible, show the projected rate against the target line for continuous allocations. For discrete allocations, show the signed gap from target at feasible transfer quantities.
 
-如只能按整数调整，在参数中加 `"discrete":true`，使用原始整数计数。报告中的 transfer 还可指定实际计数单位，如 `"unit":"件"`。省略时使用中性表述。unit 只控制展示，不换算数值。容量向下取整，最少迁移量向上取整，预期成功数保留小数。先核对 availableUnits，再读 requiredUnits、rateAtRequiredPct 和 rateBeforeRequiredPct。若原方案已经满足要求，所需次数为零，少一个单位的结果为空。若不可达，改报 maxRatePct 和容量约束。
+- `slopePP` measures the change in the overall rate, in pp, for each percentage point of total volume reallocated. `maxRatePct` is the maximum feasible overall rate.
+- `shiftPP` is the minimum share to transfer in pp. It is zero if the target is already met. `requiredSharePct` is the recipient’s required final share as a percentage.
+- If the target is infeasible, both `shiftPP` and `requiredSharePct` are null. Report the attainable rate and the constraints. Preserve nulls, since zero would imply that no transfer is needed. Verify the target, capacity and expected performance at higher volume with the business owner.
+
+For whole units, set `"discrete":true` and supply the original integer counts. In the report’s `transfer` object, you can specify a count unit such as `"unit":"orders"`. The default label is `units`. This option affects display only. The script rounds capacity down and the minimum transfer up, retaining fractional expected successes.
+
+Check `availableUnits` before interpreting `requiredUnits`, `rateAtRequiredPct` and `rateBeforeRequiredPct`. If the original allocation meets the target, the required count is zero and the rate for one fewer unit is null. If the target is infeasible, report `maxRatePct` and the capacity constraint.

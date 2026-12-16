@@ -1,29 +1,29 @@
-# 显著变化分析
+# Material change analysis
 
-用指标原单位衡量值得解释的变化，同时保留相对变化作参考。
+Screen for changes large enough to warrant investigation in the metric’s original units. Include relative changes for context.
 
-## 适用场景
+## When to use
 
-比较同等完整的两期，筛出有业务影响的整体和分组变化。
+Compare two periods with equally complete coverage and identify material changes overall and by segment.
 
-## 数据要求
+## Data requirements
 
-- `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)` 每行一个合格记录，金额有限、非空、可加且单位一致。不分组可用常量。
-- 对齐业务时区、覆盖、持续长度与季节暴露；窗口采用互斥的左闭右开区间。覆盖需独立于记录数核对。
-- 比率从各期各组分子和分母重算，比较百分点。示例 SQL 计算金额。
-- 金额和门槛优先用整数最小单位或定点小数。模板按输入的十进制表示转为 `DECIMAL(38,18)` 后再求和与比较。超过精度、合计溢出或原始浮点数已丢失精度时，回到来源调整单位后复算。
+- Use `metric_facts(event_date DATE, segment VARCHAR, amount DOUBLE)` with one row per eligible record. Amounts must be finite, non-null, additive, and in common units. Use a constant segment for an ungrouped analysis.
+- Align the business time zone, coverage, duration, and seasonal exposure. Use disjoint windows with inclusive starts and exclusive ends. Verify coverage independently of row counts.
+- For rates, recompute each segment’s rate in each period from its numerator and denominator and compare in percentage points. The example SQL handles monetary amounts.
+- Prefer integer minor units or fixed-point decimals for amounts and thresholds. The template casts decimal representations to `DECIMAL(38,18)` before aggregation and comparison. If precision is insufficient, totals overflow, or upstream floating-point arithmetic has lost precision, rescale at the source and recompute.
 
-## 分析逻辑
+## Method
 
-按总计和组别汇总两期。两期有效时算本期减基期，正基期才算相对变化。按绝对差排序并保留符号，原单位的阈值决定业务上的实质变化。缺期组保留以核查覆盖和进出。
+Aggregate both periods overall and by segment. Where both periods are valid, subtract the baseline from the current value. Compute relative changes only for positive baselines. Rank by magnitude and retain the sign. Assess materiality against a threshold in the original units. Retain segments missing a period to investigate coverage, entry, and exit.
 
-## 限制
+## Limitations
 
-季节、缺期和定义变化会主导比较。此方法筛选业务量级，统计显著性需单独的推断设计。
+Seasonality, missing periods, and definition changes can dominate the comparison. This screen measures practical significance. Statistical significance requires a separate inferential design.
 
-## SQL 模板
+## SQL template
 
-DuckDB。替换四个期界和以指标原单位计的 `minimum_amount_change`。
+In DuckDB, set the four period boundaries and specify `minimum_amount_change` in the original units.
 ```sql
 WITH metric_facts AS (
   SELECT CAST({{event_date}} AS DATE) AS event_date, {{segment}} AS segment, {{amount}} AS raw_amount
@@ -69,54 +69,54 @@ FROM changes c CROSS JOIN params
 ORDER BY scope, ABS(absolute_change) DESC NULLS LAST, segment NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-绝对变化和相对变化排序不同时，检查低基数、新增组和暴露差异。
+If rankings by absolute and relative change differ, check for small baselines, new segments, and differences in exposure.
 
-总计和未知分组分开。即使零或负基期使相对增幅难以解释，仍可报告绝对变化。观测零与覆盖为空需核实；能证实零活动时可继续算贡献或进出。
+Distinguish the total row from unknown segments. Report changes in original units even when a zero or negative baseline makes relative changes hard to interpret. Distinguish observed zero activity from missing coverage. Verified zeros support further contribution or entry–exit analysis.
 
-## 后续分析
+## Further analysis
 
-若变化只见于某一端点，换相邻窗口做[持续趋势](sustained-trend.md)。持续变化的金额用[变化贡献](../contribution/change-contribution.md)拆分，去掉总体行。率的变化回取分子、分母做[结构效应](../contribution/structural-effect.md)。
+If a change appears at just one endpoint, check [sustained trends](sustained-trend.md) in adjacent windows. Decompose persistent changes in amounts using [change attribution](../contribution/change-contribution.md), excluding the total row. For rates, use the original counts to examine [composition effects](../contribution/structural-effect.md).
 
-## 报告映射
+## Report mapping
 
-可配对时用分组柱形图比较各组基期与本期，汇总表保留总体、绝对变化和门槛判断。缺期时只给表。对零或负基期避免按相对增幅着色。
+With paired observations, compare baseline and current values by segment using grouped columns. Retain overall values, signed changes, and threshold classifications in the summary table. If a period is missing, use only the table. Avoid coloring by relative growth for zero or negative baselines.
 
 ```ava-view
-{"type":"table","columns":["scope","segment","baseline_value","current_value","absolute_change","comparison_status","material_change_flag"],"labels":{"scope":"范围","segment":"分组","baseline_value":"基期","current_value":"本期","absolute_change":"绝对变化","comparison_status":"比较条件","material_change_flag":"达到实质变化门槛"},"changes":[["baseline_value","current_value"]],"companions":[{"type":"column","where":{"scope":"segment"},"x":"segment","y":"baseline_value","series":["baseline_value","current_value"],"caption":"各组在两个时期的实际量级"}]}
+{"type":"table","columns":["scope","segment","baseline_value","current_value","absolute_change","comparison_status","material_change_flag"],"labels":{"scope":"Scope","segment":"Segment","baseline_value":"Baseline","current_value":"Current period","absolute_change":"Change in original units","comparison_status":"Comparison status","material_change_flag":"Meets materiality threshold"},"changes":[["baseline_value","current_value"]],"companions":[{"type":"column","where":{"scope":"segment"},"x":"segment","y":"baseline_value","series":["baseline_value","current_value"],"caption":"Segment totals in both periods"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 [
   {
     "type": "bar",
     "data": [
-      {"category": "华东", "value": -18.48, "group": "下降达标"},
-      {"category": "华南", "value": 11.07, "group": "上升达标"},
-      {"category": "西部", "value": 10.91, "group": "上升达标"},
-      {"category": "华北", "value": -7.38, "group": "未达双门槛"}
+      {"category": "East China", "value": -18.48, "group": "Material decline"},
+      {"category": "South China", "value": 11.07, "group": "Material increase"},
+      {"category": "Western China", "value": 10.91, "group": "Material increase"},
+      {"category": "North China", "value": -7.38, "group": "Below the joint threshold"}
     ],
-    "axisYTitle": "销售额变动（万元）",
+    "axisYTitle": "Change in sales (10,000 CNY)",
     "style": {"palette": ["#b82b70", "#225ba7", "#626a75"]},
     "annotations": [
-      {"type": "thresholdY", "threshold": -8, "label": "−8 万元"},
-      {"type": "thresholdY", "threshold": 8, "label": "+8 万元"}
+      {"type": "thresholdY", "threshold": -8, "label": "−80,000 CNY"},
+      {"type": "thresholdY", "threshold": 8, "label": "+80,000 CNY"}
     ]
   },
   {
     "type": "table",
-    "title": "四个地区中，只有华北未达到双门槛",
-    "subtitle": "金额变化和相对变化均取绝对值，需分别达到 8 万元和 8%",
+    "title": "Only North China fell short of the joint threshold",
+    "subtitle": "The change must reach both 80,000 CNY and 8% in absolute magnitude",
     "data": [
-      {"地区": "华东", "相对变化（%）": -16.9, "双门槛": "达标"},
-      {"地区": "华南", "相对变化（%）": 9.8, "双门槛": "达标"},
-      {"地区": "西部", "相对变化（%）": 9.8, "双门槛": "达标"},
-      {"地区": "华北", "相对变化（%）": -6.8, "双门槛": "未达标"}
+      {"Region": "East China", "Relative change (%)": -16.9, "Both thresholds met": "Yes"},
+      {"Region": "South China", "Relative change (%)": 9.8, "Both thresholds met": "Yes"},
+      {"Region": "Western China", "Relative change (%)": 9.8, "Both thresholds met": "Yes"},
+      {"Region": "North China", "Relative change (%)": -6.8, "Both thresholds met": "No"}
     ]
   }
 ]
 ```
-摘要引用总体值及两期名称。条形用 `segment → category`、`absolute_change → value`，围绕零轴，以 `thresholdY` 标金额阈值。配套表按同序给百分比、支持量和分类，按确认的符号及阈值着色。示例可展示双阈值，SQL 的 `material_change_flag` 只检查金额；相对阈值需有业务依据，保留零／负基期、缺期和无法计算项。
+Name both periods and give overall values in the summary. Map `segment` to `category` and `absolute_change` to `value`. Center bars on zero and mark amount thresholds with `thresholdY`. Show percentages, support, and classifications in the same order in a companion table. Color by verified sign and threshold status. The example uses two thresholds, while the SQL `material_change_flag` tests only the amount. Justify any relative threshold and retain zero or negative baselines, missing periods, and undefined results.

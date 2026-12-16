@@ -1,115 +1,115 @@
-# 数据报告
+# Data analysis reports
 
-## 从第一次查询开始
+## Before the first query
 
-**常规 HTML 报告必须由 `report.mjs` 生成，图表统一使用 GPT-Vis。** 首次分析查询前，先依据数据说明和[分析策略](../SKILL.md#从问题出发)确定要比较什么。开放探索先读[主动洞察](playbooks/insight-discovery.md)和[方法索引](analysis.md#分析方法)，再读[报告配置](worked-example.md#报告配置)与[证据查询](evidence.md)。分开读取各节，确认正文完整。
+**Generate standard HTML reports with `report.mjs` and render every chart with GPT-Vis.** Before the first analytical query, use the data documentation and the [appropriate playbook](../SKILL.md#choose-a-workflow) to define the comparisons. For open-ended analysis, start with [exploratory data analysis](playbooks/insight-discovery.md) and the [method index](analysis.md#method-index). Then read the [report specification](worked-example.md#report-specification) and the [guide to recording query evidence](evidence.md). Read each section separately and check that the text is complete.
 
-将 `AVA_SKILL` 指向本技能目录，`id` 取自 AVA 会话。把示例中的 SQL 文件、来源名和输出路径换成实际值。
+Set `AVA_SKILL` to the skill directory and use the AVA session’s dataset ID for `id`. Substitute the actual SQL file, source name, and output path.
 
 ```sh
 S="$AVA_SKILL/scripts"
 node "$S/evidence.mjs" query "$id" --dsl query.sql --source sales --evidence proof > result.json
 ```
 
-每次关键查询沿用同一证据目录，使用返回的 `data` 分析，把 `queryId` 绑定到 `report.json` 的 `sources`。已有普通查询结果时，在同一快照上补跑报告所需的查询。用 `claims` 定义关键事实，按阅读顺序将 `text`、`claim`、`visual` 或 `pair` 写入每节的 `blocks`。脚本负责排版和绘图。用配置调整内容，保留可重建的成品。
+Use the same evidence directory for every query that supports a finding. Analyze the returned `data` and bind each `queryId` to an entry in `sources` in `report.json`. If you already have results from ordinary queries, rerun the queries needed for the report against the same snapshot. Define key facts in `claims` and arrange `text`, `claim`, `visual`, or `pair` entries in each section’s `blocks` in reading order. The script handles layout and chart rendering. Revise the specification to keep the report reproducible.
 
-只有用户明确要求自定义页面，或必要的交互和布局超出脚本能力时，才按[自定义 HTML](visualization.md#自定义-html)交付。选择自定义页面仍须留存证据、使用 GPT-Vis 并按本规范复核。
+Use [custom HTML](visualization.md#custom-html) only when the user explicitly requests a custom page or when the required interactions or layout exceed the script’s capabilities. Retain the evidence, render charts with GPT-Vis, and apply the same review criteria.
 
-## 组织内容
+## Organizing the argument
 
-先明确读者要判断什么、已经知道什么。按读者理解结论所需的顺序组织材料，省去无关的探索过程。开头直接回答主要问题，交代对象、时期、比较基准、差异有多大，以及最可能改变结论的限制。证据不足时，先给出仍能确定的部分。
+Identify the decision the reader faces and what they already know. Present the evidence in the order needed to understand the conclusion. Omit exploratory steps that have no bearing on it. Open with a direct answer identifying the population, period, benchmark, magnitude of the difference, and the limitation most likely to change the conclusion. If the evidence is incomplete, lead with what it establishes.
 
-主标题点明核心发现或报告范围。长报告的摘要应能单独读懂，保留关键数值、依据和适用条件。短报告可以直接进入正文，只有一个问题时常常几段话就够了。
+Use the title to state the main finding or define the scope. In a long report, make the summary self-contained with key figures, supporting evidence, and conditions under which the findings apply. A short report can begin with the analysis. A few paragraphs often suffice for a single question.
 
-## 篇章结构
+## Report structure
 
-先试着用一句话回答主问题，再看读者要接受这个回答，还需要理解哪些事实、排除哪些解释。把相互依赖的判断放在一起。换到另一个能独立回答的问题，或读者需要快速定位一组内容时，再分节。节标题写出判断或提出本节会回答的问题。章节的数量、名称和顺序由材料决定。
+Draft a one-sentence answer to the main question. Identify the facts the reader needs to assess that answer and the alternative explanations the evidence must address. Keep interdependent findings together. Start a section when the next question stands on its own or readers need to locate a group of findings quickly. State the finding in the heading or pose the question the section answers. Let the evidence determine the number, titles, and order of sections.
 
-**多项发现怎样组织**取决于它们之间的关系。同一份报告可以结合几种写法。
+Organize multiple findings according to how they relate to one another. A single report can combine several of these structures.
 
-| 发现之间的关系 | 怎样安排材料 |
+| Relationship between findings | How to present the evidence |
 | --- | --- |
-| 共同支持一个判断 | 围绕判断合并叙述，先给最有说服力的证据，再说明其余证据补足了什么。同一批数据的不同表达算一次依据 |
-| 一项发现引出下一问 | 先交代已知结果和仍有疑问的部分。下一项分析从这个疑问出发，说明结果怎样缩小了解释范围 |
-| 总体趋势中有重要例外 | 把例外放在总体判断附近，交代它覆盖多少对象、影响多大，以及原判断在哪些范围仍成立 |
-| 几种解释相互竞争 | 并置最能区分它们的证据，比较各自能解释和解释不了的现象。尚无法区分时说明还缺哪项信息 |
-| 各自回答不同问题 | 按读者的决策顺序或影响大小安排。需要排优先级时给出可比的尺度，无法直接比较就分别交代影响 |
+| Several findings support one conclusion | Lead with the strongest evidence and explain what each additional result contributes. Multiple views of the same data count as one source of evidence. |
+| One finding raises the next question | State what is known and what remains unresolved. Use that uncertainty to motivate the next comparison and show which explanations it rules out. |
+| A material exception qualifies the overall trend | Present the exception alongside the overall finding. Quantify its prevalence and impact and identify where the original conclusion still holds. |
+| Competing explanations fit some of the evidence | Compare the observations that best distinguish the explanations. Identify what each explains and what each leaves unresolved. If the evidence is inconclusive, specify the missing information. |
+| Findings address independent questions | Order them by decision sequence or impact. Use a common metric to rank priorities where possible. Otherwise, describe the consequences separately. |
 
-收尾时把各项发现合起来，说明对最初问题可以下多强的判断。证据方向不同时，分清哪些分歧能由范围、口径或假设解释，哪些仍未解决。需要建议时说明取舍、适用条件和验证办法。最后一段已经回答问题，就在这里结束。结尾不引入未经正文说明的新主张。
+Conclude by assessing how strongly the combined evidence answers the original question. When findings disagree, distinguish discrepancies attributable to scope, definitions, or assumptions from those that remain unresolved. For recommendations, state the trade-offs, conditions, and verification plan. Stop if the final paragraph already answers the question. Avoid introducing unsupported claims in the conclusion.
 
-## 文字的连贯性
+## Narrative coherence
 
-**让句子接得上。** 每段围绕一个读者关心的问题展开。先点明对象和比较关系，再用必要的数字交代差异及其含义。下一句承接刚提到的对象或结果，引出新信息。关系紧密的短句可以合成一段，长句中混有多个判断时分开解释。并列数字多到需要来回找对应关系时，改用表格。不要把几条自动生成的事实句直接拼成正文。
+**Focus each paragraph on one question.** Identify the entities and the comparison, then quantify and interpret the difference. Connect each new observation to a subject or result the reader has just encountered. Group closely related statements and separate distinct arguments embedded in long sentences. Use a table when readers would otherwise need to match several figures across sentences. Integrate generated facts into a coherent explanation.
 
-同一对象和指标沿用同一称呼。首次出现的术语用读者熟悉的语言解释。若“这项变化”“前者”可能指向多个对象，直接写出名称。用“因此”前检查前文是否足以推出后一句，用“但”时说清哪项预期被改变。
+Use consistent names for entities and metrics. Define technical terms at first use in language familiar to the reader. Replace ambiguous references such as “this change” or “the former” with the specific name. Use “therefore” only when the preceding evidence supports the inference. When signaling a contrast, identify the expectation the result challenges.
 
-**让下一步分析有来由。** 换指标、分组、时间窗或分母时，交代前一项结果还解释不了什么，以及新的比较怎样帮助分辨。得到结果后回到原问题，说明原判断得到支持、需要限定还是应当修正。独立发现可以另起一节。精简时先删重复报数和空泛的过渡语，保留比较理由、关键反例和回应前文的句子。
+**Explain the rationale for each comparison.** Before changing the metric, grouping, time window, or denominator, identify what the preceding result leaves unexplained and how the next comparison can resolve it. Return to the original question and state whether the evidence supports, qualifies, or changes the initial conclusion. Independent findings can occupy separate sections. When shortening a report, remove repeated figures and generic transitions first. Retain the rationale for comparisons, material counterexamples, and responses to earlier questions.
 
-| 读者关心什么 | 怎样推进解释 |
+| Reader’s question | How to develop the explanation |
 | --- | --- |
-| 为什么变了 | 从最需要解释的差异切入。可加总的指标先查各部分的增减和抵消，再用可比条件下的结果检验解释。各部分贡献多少与变化为何发生要分别回答 |
-| 是否值得警惕 | 先交代正常范围和这次偏离的后果。读者若会怀疑是漏采或偶然波动，就紧接着给覆盖、持续性或独立复验的结果 |
-| 谁更值得关注 | 把差异幅度和覆盖范围放在一起。交代最强反例或换一批样本后的表现，读者才能判断优先级是否可靠 |
-| 该采取什么行动 | 给出在已知约束下的选择和代价。说明哪项假设一变就要换方案，建议紧跟验证办法。只问现象时可以止于解释 |
+| Why did the metric change? | Start with the discrepancy that needs explaining. For additive metrics, identify increases, decreases, and offsetting contributions. Test explanations under comparable conditions. Distinguish the arithmetic decomposition from evidence about the underlying drivers. |
+| Should we be concerned? | Establish the expected range and the impact of the deviation. Address plausible undercoverage or random variation immediately with checks on completeness, persistence, or independent replication. |
+| Which groups deserve attention? | Pair the magnitude of each difference with its population coverage. Present the strongest counterexample or performance on a holdout sample so readers can assess whether the priorities are robust. |
+| What action should we take? | Give the preferred option under the known constraints and its cost. Identify the assumption that could change the choice and explain how to test it. A descriptive question can end with an explanation. |
 
-## 图文衔接
+## Integrating charts and text
 
-把图表放在读者需要核对证据的地方。正文讲清推理，跳过图表仍能读懂结论和依据。图表让读者看见比较关系，连同图题和图注应能独立读懂。
+Place each chart where readers need to assess the evidence. The narrative should explain the conclusion and its basis even without the charts. A chart with its title and caption should convey the comparison on its own.
 
-- **引出比较**。正文或节标题先说明为什么要看这张图、要比较哪些对象或哪个参照。把“如下图所示”换成具体的比较目的。
-- **帮助读图**。图题点出主要发现或比较内容。图注补足读图所需的范围、单位、分母、基准和特殊标记。直接在关键点附近标注转折、例外或差额。图题、图注和正文各自补充信息，避免重复同一句话。
-- **解释结果**。从图中选出最能改变判断的差异，说明量级、含义和限制。若图中存在明显反例，说明它是否改变总体判断。还有未决问题时，再引出下一项证据。
+- **Introduce the comparison.** Use the text or section heading to identify the analytical question, the entities to compare, and the relevant benchmark. Replace “as the chart shows” with a specific purpose for the comparison.
+- **Guide interpretation.** State the main finding or comparison in the chart title. Use the caption for scope, units, denominators, benchmarks, and special symbols. Annotate turning points, exceptions, and differences close to the relevant marks. Give the title, caption, and narrative distinct roles to avoid repetition.
+- **Explain the result.** Quantify and interpret the difference most likely to affect the decision. Explain its limitations and whether a prominent counterexample changes the overall conclusion. Use unresolved questions to introduce the next evidence.
 
-这些作用可以由相邻文字共同完成。简单图表一句话就能交代清楚时，不必在图前图后各写一段。同一问题的几张图可以共用引言和解释，逐图说明各自补充了什么。跨段引用用图号或明确的对象和指标，避免依赖“左图”“上图”等位置。
+A single sentence may suffice for a simple chart. Several charts addressing the same question can share an introduction and interpretation if the text identifies what each adds. Refer to figures by number or by entity and metric so references remain clear across layouts.
 
-**衔接示意**。以下数字仅用于说明写法。图前从已知结果引出一个需要看分布才能回答的问题。
+**Example.** The following figures illustrate how to connect an aggregate result to a distributional question.
 
-> 这批学员的平均成绩从 70 分升至 72 分。这 2 分的提升有多普遍？
+> The cohort’s mean score rose from 70 to 72 points. How many students improved?
 
-这里可以放一张个人成绩变化的分布图，以零为参照。图注交代只比较两次都参加测验的 100 人。图后回到均分变化的含义。
+Show the distribution of individual score changes with a reference line at zero. The caption should specify that the comparison includes the 100 students who took both tests. Then explain the change in the mean.
 
-> 100 人中有 90 人的成绩没有变化，另外 10 人平均提高了 20 分。正是这 10 人的进步，把整组的平均成绩拉高了 2 分。
+> Scores were unchanged for 90 of the 100 students. The other 10 gained an average of 20 points each, accounting for the entire two-point increase in the cohort mean.
 
-## 视觉表达
+## Visual presentation
 
-先确定读者需要看清的关系，再选[图型与标注](visualization.md#问题与视觉表达)。少量数值直接写进正文。需要逐项查数或精确核对时用表格，表头标单位，数值对齐，缺失和零分开表示。
+Identify the relationship readers need to assess before choosing a [chart and annotations](visualization.md#choosing-a-chart). State a few values directly in the text. For lookup or precise comparisons, use a table with units in the headers, aligned numbers, and distinct representations for zero and missing values.
 
-| 读者要看清的关系 | 优先采用的表达 | 保留的参照 |
+| Relationship | Preferred display | Essential context |
 | --- | --- | --- |
-| 时间变化、转折与持续性 | 折线或按期排列的柱图 | 真实时间间隔、完整比较窗口、缺期和口径变化 |
-| 对象间的大小与差距 | 共用尺度的条形图或点图 | 自然顺序或有目的的排序、基准与并列项 |
-| 整体构成与变化来源 | 构成条形图、带方向的贡献图 | 总体分母、正负方向、合计与未覆盖部分 |
-| 分布与关联 | 直方图、箱线图或散点图 | 样本量、离散程度、密集区域和极端观测 |
+| Trends, turning points, and persistence | Line chart or chronological columns | Actual time intervals, full comparison window, gaps, and changes in definition |
+| Magnitudes and differences across entities | Bars or dots on a common scale | Natural or intentional ordering, benchmarks, and ties |
+| Composition and contributions to change | Stacked bars or signed contributions | Overall denominator, direction, totals, and any uncovered portion |
+| Distributions and associations | Histogram, box plot, or scatter plot | Sample size, dispersion, dense regions, and extreme observations |
 
-柱条的长度表示大小时从零起算。跨图直接比较同一指标时统一单位、尺度和对象顺序。放大局部、改变基准或截取范围时显著说明。突出重点时仍要看得见其余对象和相反证据。区间、估计和情景要有明确标识，解释不确定性是否足以改变结论。
+Start bars at zero when length encodes magnitude. Match units, scales, and entity order for direct comparisons of the same metric across charts. Clearly flag magnification, changes of baseline, and restricted ranges. Keep other entities and contradictory evidence visible when emphasizing key observations. Label intervals, estimates, and scenarios explicitly and explain whether uncertainty could change the conclusion.
 
-颜色的含义在全文保持一致。用标签、线型或形状辅助区分，确保去掉颜色或无法悬停时仍能读懂。关键图表配可读的文字说明，交代主要关系和必要数值。需要逐项核对时提供可访问的数据表。
+Use colors consistently throughout the report. Supplement color with labels, line styles, or shapes so readers can interpret the data without color or hover interactions. Describe the main relationship and essential values of each key chart in accessible text. Provide an accessible data table when readers need to verify individual values.
 
-## 报告样式
+## Report layout
 
-用户指定的格式和风格优先。AVA 的 HTML 报告默认采用白底深字的单栏流式布局。桌面主标题 30–36 px、节标题 18–22 px、正文 15–16 px，数据说明稍小。用字重、留白和细线分层。使用浅色渐变时只强调一处重点，保持深色文字。窄屏缩小边距，宽表在局部横向滚动。
+Follow the user’s format and style preferences. AVA HTML reports default to a responsive single column with dark text on white. On desktop, use 30–36 px for the main title, 18–22 px for section headings, 15–16 px for body text, and slightly smaller text for data notes. Establish hierarchy with font weight, white space, and fine rules. Reserve a subtle gradient for one focal point and keep text dark. Reduce margins on small screens and confine horizontal scrolling to wide tables.
 
-**用间距表达关系。** 让同一判断、图表和说明靠近，换问题时留出更明显的空白。标题贴近下文，分页时避免标题单独落在页尾，尽量让图题、图表和关键图注同页。指标卡注明时期、单位和比较基准。
+**Use spacing to group related material.** Keep a finding, its chart, and its explanation together. Leave more space when changing questions. Keep headings close to the text they introduce and avoid isolated headings at page breaks. Where possible, keep a figure, its title, and its key caption on one page. Include the period, unit, and benchmark in metric cards.
 
-**按阅读难度安排图文。** 先让读者看清主要差异，再按需展开明细。需要来回比对的图表就近排，宽屏可并排，窄屏按论证顺序排列。读完复杂图表后，用一两句话说清最重要的结果，让读者带着这个认识进入下一项比较。连续几屏都是图时，检查哪些可以合看、哪些只是重复。连续几屏都是文字时，检查哪些比较用一张图或表更容易看清。
+**Sequence the evidence by complexity.** Establish the main difference before introducing detail. Place frequently compared charts together. Use adjacent panels on wide screens and stack them in the order of the argument on narrow screens. After a complex chart, summarize the key finding in one or two sentences before introducing the next comparison. If several screens contain only charts, consider which views can be combined or omitted. If several screens contain only text, look for comparisons a chart or table could clarify.
 
-图表过密时减少次要标注、拆分视图或改用表格，避免缩小文字挤进页面。图表下方不堆放重复数据表。配色和标注见[图表样式](visualization.md#默认图表样式)。
+For crowded charts, remove secondary labels, split the view, or switch to a table. Keep type legible and avoid duplicating the data in tables below charts. Follow the [chart style guidelines](visualization.md#default-chart-style) for colors and annotations.
 
-## 数字与口径
+## Metrics and definitions
 
-编写 `report.json` 前读[按判断复核](validation.md#按判断复核)，独立复算主结论。把准备写进标题和摘要的判断还原成可检验的比较。用查询或脚本得到比较双方、差值和方向，检查实际入选的对象及其数量。解释超出证据时，写明仍成立的范围。
+Before writing `report.json`, review the [claim verification procedures](validation.md#verifying-individual-claims) and independently recompute the main findings. Translate each proposed title and summary claim into a testable comparison. Use a query or script to obtain both values, the difference, and its direction. Verify the identities and count of selected entities. Narrow interpretations to the scope supported by the evidence.
 
-同一事实在标题、正文和图表中共用查询结果。首次出现时明确单位、比较对象和分母。关键比率旁给出原始计数。若一次成败便能改变排名，写清差距对小样本的敏感性。统一实体名和展示精度，区分百分比与百分点、增量与增速、期数与间隔。用程序换算单位，遇到并列或接近阈值时增加精度。外部解释附来源。
+Use the same query result for each occurrence of a fact in titles, text, and charts. Define units, comparisons, and denominators at first use. Show raw counts alongside key rates. If one outcome could change a ranking, explain its sensitivity to small samples. Use consistent entity names and precision. Distinguish percentages from percentage points, absolute changes from growth rates, and periods from intervals. Convert units programmatically. Increase precision around ties or thresholds. Cite sources for external explanations.
 
-交代数据来源、覆盖范围、截止时间和影响解读的处理方法。共用口径可集中列在末尾，局部筛选、缺测、尚未结束的统计期和定义变化要在相关判断附近说明。区分观测、推算和假设。相关性只能支持关联描述，声称因果需要相应的研究设计和证据。
+Document the sources, coverage, cutoff date, and processing decisions that affect interpretation. Collect shared definitions at the end if useful. State local filters, missing observations, incomplete periods, and definition changes alongside the affected claims. Distinguish observations, estimates, and assumptions. Correlation supports a claim of association. Causal inference requires an appropriate study design and supporting evidence.
 
-## 生成与复核
+## Generation and verification
 
 ```sh
 node "$S/report/report.mjs" report.json proof report.html
 node "$S/report/report.mjs" check --evidence proof --spec report.json --html report.html
 ```
 
-核对 `coverage` 为 `facts-and-rendered-artifact` 且 `checks.artifact` 为 `matched`。这只确认成品与证据配置一致。对照独立复算结果，逐句检查最终标题、摘要、正文和图注中的判断，尤其留意修改后沿用的旧解释。有错误时回到证据或配置修正，用新路径重建。不要改写生成的 HTML 或以静态检查替代整页核验。
+Confirm that `coverage` is `facts-and-rendered-artifact` and `checks.artifact` is `matched`. This establishes consistency between the deliverable, recorded evidence, and specification. Compare each claim in the final headings, summary, narrative, and captions with the independent calculations. Pay particular attention to explanations carried over from previous versions. Correct the evidence or specification and rebuild to a new path. Do not edit the generated HTML or substitute static checks for full-page verification.
 
-交付前按[成品复核](validation.md)检查最终文件。[分别读正文、看图表，再合起来读](validation.md#从头读一遍)。实际打开页面，对照查询结果逐图确认系列、范围和关键读数，检查宽窄屏和图表加载失败时的可读性。无法预览时明确说明尚未核验的部分。
+Before delivery, apply the [final review](validation.md) to the actual file. [Read the narrative and charts separately, then together](validation.md#read-the-full-report). Open the page and verify the series, scope, and key values in each chart against the query results. Check the layout on wide and narrow screens. Verify that the report remains readable if charts fail to load. If preview is unavailable, state what remains unverified.

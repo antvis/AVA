@@ -1,27 +1,27 @@
-# 多维异常定位
+# Multidimensional anomaly localization
 
-定位总体偏离由哪些互斥格子贡献，分别看异常程度和绝对影响。
+Attribute an aggregate deviation to mutually exclusive cells. Distinguish statistical extremity from impact in the original units.
 
-## 适用场景
+## When to use
 
-把某天或某期已确认的偏离拆到地区 × 渠道等能下钻的范围。
+Decompose a confirmed deviation on a date or in a period by dimensions such as region and channel.
 
-## 数据要求
+## Data requirements
 
-- `cell_baselines(day DATE, region VARCHAR, channel VARCHAR, value DOUBLE, baseline DOUBLE, baseline_sd DOUBLE, baseline_n INTEGER)` 每个预期的可加单元一条；必要时先建完整网格，未知为 NULL。
-- `region`、`channel` 分别绑定维度一、维度二。交付时在图注说明各自含义。格子和总体的参考用同一时间定义和历史口径，均值按同一组合法历史期可加时才汇总。给正的异常阈值和至少两个历史观测。
+- `cell_baselines(day DATE, region VARCHAR, channel VARCHAR, value DOUBLE, baseline DOUBLE, baseline_sd DOUBLE, baseline_n INTEGER)` contains one row per expected cell of an additive metric. Construct a complete grid if necessary. Keep unknowns as NULL.
+- Bind `region` and `channel` to the first and second dimensions. Define both in the caption. Use the same time conventions and historical reference for cells and totals. Sum means only when they are additive over the same valid historical periods. Set a positive anomaly threshold and require at least two historical observations.
 
-## 分析逻辑
+## Method
 
-计算带符号差值、标准化分数及当日绝对偏离中的份额。边际小计只用于对照或下钻。
+Compute signed gaps, z-scores and each cell’s share of the sum of absolute daily gaps. Reserve marginal subtotals for comparison or drill-down.
 
-## 限制
+## Limitations
 
-稀疏、重叠或不兼容参考会扭曲定位。
+Sparsity, overlapping cells and incompatible baselines can distort attribution.
 
-## SQL 模板
+## SQL template
 
-DuckDB。在 `params` 设置阈值和历史支持数。
+DuckDB. Set the screening threshold and minimum historical sample size in `params`.
 ```sql
 WITH cell_baselines AS (
   SELECT CAST({{day}} AS DATE) AS day, {{region}} AS region, {{channel}} AS channel, {{value}} AS value,
@@ -54,99 +54,99 @@ FROM coverage c CROSS JOIN params p
 ORDER BY day, ABS(gap) DESC NULLS LAST, region NULLS LAST, channel NULLS LAST;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-同向偏离查共同基线，方向相反时按格拆开并核对抵消。
+Check the common baseline when cells move in the same direction. When signs differ, reconcile the offsetting gaps by cell.
 
-独立验证实际和基线总计、预期网格和覆盖。缺失行不能仅靠空值计数识别。大分数可能对应小业务量，方向讲原单位差。恒定基线下分数未知，标志仅说明发生了偏离。
+Independently verify observed and expected totals, the expected grid and coverage. Null counts alone cannot detect absent rows. Large z-scores can represent small volumes. Describe direction using the signed gap in the original units. With a constant baseline, the z-score is undefined and the flag indicates only a departure from that baseline.
 
-## 后续分析
+## Further analysis
 
-若某格贡献集中，在保留父条件和同一基线后[下钻](../contribution/recursive-drilldown.md)。若正负相抵，用[异常影响量](anomaly-impact.md)分别汇总缺口与超出，不能再加地区小计。
+If one cell dominates, [drill down](../contribution/recursive-drilldown.md) with the same parent filters and baseline. If gains offset losses, use [anomaly impact analysis](anomaly-impact.md) to sum shortfalls and excesses separately. Adding regional subtotals again would double-count the impact.
 
-## 报告映射
+## Report mapping
 
-默认按日期和两个维度的组合比较偏差。保留各格基准、历史样本和筛查标志。有格子无法计算时只给表，缺口不能填零。
+Compare deviations by date and dimension pair. Retain each cell’s baseline, historical sample size and screening flag. If any gap is undefined, use a table and leave missing gaps blank.
 
 ```ava-view
-{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share","baseline_n","screening_flag","missing_cells"],"labels":{"day":"日期","region":"维度一","channel":"维度二","value":"实测","baseline":"基准","gap":"偏差","movement_share":"绝对偏差份额","baseline_n":"历史样本量","screening_flag":"触发筛查","missing_cells":"当日缺失格数"},"changes":[["baseline","value"]],"companions":[{"type":"bar","keys":["day","region","channel"],"y":"gap","caption":"各日交叉单元的偏差，按实测减基准计算"}]}
+{"type":"table","columns":["day","region","channel","value","baseline","gap","movement_share","baseline_n","screening_flag","missing_cells"],"labels":{"day":"Date","region":"Dimension 1","channel":"Dimension 2","value":"Observed value","baseline":"Baseline","gap":"Gap","movement_share":"Share of absolute deviations","baseline_n":"Historical sample size","screening_flag":"Flagged","missing_cells":"Missing cells that day"},"changes":[["baseline","value"]],"companions":[{"type":"bar","keys":["day","region","channel"],"y":"gap","caption":"Daily gaps by cell, measured as observed minus baseline"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "table",
-  "title": "华东线上商城少了 112 单，华北合作渠道偏离基准最远",
+  "title": "East China online orders fell short by 112, while North China partners had the largest standardized deviation",
   "data": [
-    {"地区": "华东", "线上商城": "−112 / −3.5", "合作渠道": "−53 / −1.9", "直营门店": "−9 / −0.5"},
-    {"地区": "华南", "线上商城": "+37 / +1.8", "合作渠道": "−9 / −0.6", "直营门店": "+1 / +0.1"},
-    {"地区": "华北", "线上商城": "−9 / −0.8", "合作渠道": "−55 / −4.6", "直营门店": "+10 / +0.8"},
-    {"地区": "西部", "线上商城": "−4 / −0.2", "合作渠道": "+10 / +0.6", "直营门店": "+20 / +1.3"}
+    {"Region": "East China", "Online store": "−112 / −3.5", "Partners": "−53 / −1.9", "Company stores": "−9 / −0.5"},
+    {"Region": "South China", "Online store": "+37 / +1.8", "Partners": "−9 / −0.6", "Company stores": "+1 / +0.1"},
+    {"Region": "North China", "Online store": "−9 / −0.8", "Partners": "−55 / −4.6", "Company stores": "+10 / +0.8"},
+    {"Region": "West China", "Online store": "−4 / −0.2", "Partners": "+10 / +0.6", "Company stores": "+20 / +1.3"}
   ],
-  "subtitle": "每格为变化量（单）和 z 值。色域 −5 至 +5，蓝正粉负，颜色越深表示 z 的绝对值越大",
+  "subtitle": "Each cell shows the order gap and z-score. On the −5 to +5 scale, blue indicates positive scores and pink indicates negative scores. Darker shades indicate larger absolute z-scores.",
   "annotations": [
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "线上商城"},
+      "data": {"row": {"Region": "East China"}, "column": "Online store"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "East China"}, "column": "Partners"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.23, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华东"}, "column": "直营门店"},
+      "data": {"row": {"Region": "East China"}, "column": "Company stores"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "线上商城"},
+      "data": {"row": {"Region": "South China"}, "column": "Online store"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.22, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "South China"}, "column": "Partners"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华南"}, "column": "直营门店"},
+      "data": {"row": {"Region": "South China"}, "column": "Company stores"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "线上商城"},
+      "data": {"row": {"Region": "North China"}, "column": "Online store"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "North China"}, "column": "Partners"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.55, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "华北"}, "column": "直营门店"},
+      "data": {"row": {"Region": "North China"}, "column": "Company stores"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "线上商城"},
+      "data": {"row": {"Region": "West China"}, "column": "Online store"},
       "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "合作渠道"},
+      "data": {"row": {"Region": "West China"}, "column": "Partners"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
     },
     {
       "type": "highlight",
-      "data": {"row": {"地区": "西部"}, "column": "直营门店"},
+      "data": {"row": {"Region": "West China"}, "column": "Company stores"},
       "style": {"fill": "#225ba7", "fillOpacity": 0.16, "dimOpacity": 1, "lineWidth": 0}
     }
   ]
 }
 ```
-选定日期，转成地区行和渠道列的 `table`。显示 `gap` 与有支持的 `screening_score`；用 `highlight` 的 `data.row`、`data.column` 着色，正负异色、同一对称强度尺度，零与未知分开。头部偏离单独标，整网格覆盖时才报告 `movement_share`，将份额和着色分数分别标注。
+For the selected date, pivot regions into rows and channels into columns in a `table`. Display `gap` and any supported `screening_score`. Target cells with `highlight` using `data.row` and `data.column`. Encode signs with distinct hues on a symmetric intensity scale and distinguish zero from unknown. Annotate the largest deviations. Report `movement_share` only for a complete grid. Label shares separately from the scores encoded by color.

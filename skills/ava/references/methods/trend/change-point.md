@@ -1,27 +1,27 @@
-# 变化点分析
+# Retrospective change-point analysis
 
-扫描边界附近的平均水平变化，用于回顾性定位诊断窗口。
+Compare local means on either side of candidate dates to locate potential level shifts for retrospective diagnosis.
 
-## 适用场景
+## When to use
 
-适合需要大致确定水平在哪个时段出现变化的问题。
+Estimate when the level of a series may have changed.
 
-## 数据要求
+## Data requirements
 
-- `daily_metric(day DATE, value DOUBLE)` 每个完整业务日一个有限非空值，候选日前后均需覆盖所选窗口。
-- 候选范围左闭右开。星期组成重要时使用整周，另查节日、活动、已有趋势与定义变化。
+- Use `daily_metric(day DATE, value DOUBLE)` with one finite, non-null observation per complete business day. Provide enough data on both sides of each candidate date for the specified windows.
+- Use an inclusive start and exclusive end for the candidate interval. Choose whole weeks when weekday composition matters. Check holidays, campaigns, preexisting trends, and changes in metric definitions separately.
 
-## 分析逻辑
+## Method
 
-对每个候选日比较前窗与从候选日开始的同长后窗均值，只给完整窗口评分。按绝对变化找峰值，按日期顺序展示。相邻高分和重叠窗口视作候选区域。
+For each candidate date, compare the preceding window with an equally long window starting on that date. Score only complete windows. Identify peaks by absolute mean difference and display results chronologically. Treat adjacent peaks with overlapping windows as a candidate interval.
 
-## 限制
+## Limitations
 
-分数使用候选日之后的数据，适用于回顾判断。渐变、节日和口径变化也会给出同类信号。形式化推断需要额外假设和校准。
+The score uses observations after the candidate date, so it is retrospective. Gradual drift, holidays, and metric definition changes can produce similar signals. Formal inference requires additional assumptions and calibration.
 
-## SQL 模板
+## SQL template
 
-DuckDB。设候选范围与两侧正整数 `window_days` 并提供前后覆盖。
+In DuckDB, specify the candidate interval and a positive integer `window_days` for each side. Include observations before and after the interval for full coverage.
 ```sql
 WITH daily_metric AS (
   SELECT CAST({{day}} AS DATE) AS day, {{value}} AS value
@@ -55,67 +55,67 @@ FROM windows w CROSS JOIN params p
 ORDER BY candidate_day;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-换前后窗口并排除单次冲击。若变点漂移，报告候选区间。
+Vary the window length and exclude isolated shocks. If the estimated change point shifts, report a candidate interval.
 
-检查原始路径，并用另一个合理窗长复核主边界。报告选取规则、适用窗口与前后水平。
+Inspect the original series and recheck the main boundary using another plausible window length. Report the selection rule, applicable windows, and levels before and after the boundary.
 
-## 后续分析
+## Further analysis
 
-对照采集和业务事件，建立可比窗口，再做[持续趋势](sustained-trend.md)或[变化贡献](../contribution/change-contribution.md)。
+Compare the timing with data collection and business events. Define comparable windows, then examine [sustained trends](sustained-trend.md) or [contributions to change](../contribution/change-contribution.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"候选日期","level_shift":"窗口均值差","before_mean":"前窗均值","after_mean":"后窗均值","before_n":"前窗观测数","after_n":"后窗观测数","status":"窗口状态"},"changes":[["before_mean","after_mean"]],"evidenceColumns":["before_n","after_n","before_mean","after_mean","status"],"caption":"候选日期前后的均值差","companions":[{"caption":"变化前后各自的水平","type":"line","x":"candidate_day","y":"before_mean","series":["before_mean","after_mean"]}]}
+{"type":"line","x":"candidate_day","y":"level_shift","labels":{"candidate_day":"Candidate date","level_shift":"Difference in window means","before_mean":"Pre-change mean","after_mean":"Post-change mean","before_n":"Pre-change observations","after_n":"Post-change observations","status":"Window status"},"changes":[["before_mean","after_mean"]],"evidenceColumns":["before_n","after_n","before_mean","after_mean","status"],"caption":"Difference in means across each candidate date","companions":[{"caption":"Levels before and after the candidate date","type":"line","x":"candidate_day","y":"before_mean","series":["before_mean","after_mean"]}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "line",
   "data": [
-    {"time": "10/29", "value": 41.6, "group": "前段"},
-    {"time": "10/30", "value": 55, "group": "前段"},
-    {"time": "10/31", "value": 45.2, "group": "前段"},
-    {"time": "11/01", "value": 44.7, "group": "前段"},
-    {"time": "11/02", "value": 43.2, "group": "前段"},
-    {"time": "11/03", "value": 42.1, "group": "前段"},
-    {"time": "11/04", "value": 38.8, "group": "前段"},
-    {"time": "11/05", "value": 40.8, "group": "前段"},
-    {"time": "11/06", "value": 43.2, "group": "前段"},
-    {"time": "11/07", "value": 44.4, "group": "前段"},
-    {"time": "11/08", "value": 29.8, "group": "后段"},
-    {"time": "11/08", "value": 29.8, "group": "前段"},
-    {"time": "11/09", "value": 28.3, "group": "后段"},
-    {"time": "11/10", "value": 27.2, "group": "后段"},
-    {"time": "11/11", "value": 27.8, "group": "后段"},
-    {"time": "11/12", "value": 29.8, "group": "后段"},
-    {"time": "11/13", "value": 28.4, "group": "后段"},
-    {"time": "11/14", "value": 29.5, "group": "后段"}
+    {"time": "10/29", "value": 41.6, "group": "Before"},
+    {"time": "10/30", "value": 55, "group": "Before"},
+    {"time": "10/31", "value": 45.2, "group": "Before"},
+    {"time": "11/01", "value": 44.7, "group": "Before"},
+    {"time": "11/02", "value": 43.2, "group": "Before"},
+    {"time": "11/03", "value": 42.1, "group": "Before"},
+    {"time": "11/04", "value": 38.8, "group": "Before"},
+    {"time": "11/05", "value": 40.8, "group": "Before"},
+    {"time": "11/06", "value": 43.2, "group": "Before"},
+    {"time": "11/07", "value": 44.4, "group": "Before"},
+    {"time": "11/08", "value": 29.8, "group": "After"},
+    {"time": "11/08", "value": 29.8, "group": "Before"},
+    {"time": "11/09", "value": 28.3, "group": "After"},
+    {"time": "11/10", "value": 27.2, "group": "After"},
+    {"time": "11/11", "value": 27.8, "group": "After"},
+    {"time": "11/12", "value": 29.8, "group": "After"},
+    {"time": "11/13", "value": 28.4, "group": "After"},
+    {"time": "11/14", "value": 29.5, "group": "After"}
   ],
-  "axisYTitle": "拣货耗时（分钟）",
+  "axisYTitle": "Picking time (min)",
   "annotations": [
     {"type": "rangeX", "range": ["11/08", "11/14"], "label": "", "style": {"fill": "#b82b70", "fillOpacity": 0.08}},
-    {"type": "thresholdX", "threshold": "11/08", "label": "11/08 候选变化点"},
+    {"type": "thresholdX", "threshold": "11/08", "label": "Candidate change point on Nov 8"},
     {
       "type": "path",
       "data": [{"time": "11/01", "value": 42.5}, {"time": "11/07", "value": 42.5}],
-      "label": "前段均值 42.5",
+      "label": "Pre-change mean 42.5",
       "style": {"lineDash": [4, 3], "stroke": "#225ba7"}
     },
     {
       "type": "path",
       "data": [{"time": "11/08", "value": 28.7}, {"time": "11/14", "value": 28.7}],
-      "label": "后段均值 28.7",
+      "label": "Post-change mean 28.7",
       "style": {"lineDash": [4, 3], "stroke": "#b82b70"}
     },
-    {"type": "point", "data": {"time": "11/08", "group": "后段"}},
-    {"type": "point", "data": {"time": "10/30", "group": "前段"}, "label": "单日尖峰"}
+    {"type": "point", "data": {"time": "11/08", "group": "After"}},
+    {"type": "point", "data": {"time": "10/30", "group": "Before"}, "label": "One-day spike"}
   ],
   "style": {"palette": ["#225ba7", "#b82b70"]}
 }
 ```
-默认曲线仅展示候选日的均值差。若展示原始走势，另取相同 daily_metric 的日值及前后窗口，按 `candidate_day` 将日值按阶段分组；用 `thresholdX` 标边界、`rangeX` 标可见后窗，用 `path` 分别绘前后窗均值和实际适用范围。用 `point` 标有观测的边界或尖峰。示例的七天窗可在两条线交接处重复边界观测用于连线，SQL 均值按不交叠窗口计算。缺窗时画可用观测并说明覆盖。
+The default line shows the difference in means for each candidate date. To show the original series, retrieve daily values and both windows from the same `daily_metric` data. Split the series at `candidate_day`. Mark the boundary with `thresholdX`, shade the visible post-change window with `rangeX`, and draw each mean over its actual window with `path`. Use `point` for observed boundary values or spikes. In the seven-day example, repeat the boundary observation only to join the lines. Compute SQL means on disjoint windows. If a window is incomplete, plot available observations and explain coverage.

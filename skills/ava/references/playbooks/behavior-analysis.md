@@ -1,21 +1,21 @@
-# 行为分析
+# Behavioral analysis
 
-关心对象经历了什么、在哪一步离开、之后是否返回时使用。先确定一次过程的起止和可追踪的对象，再根据问题选一项比较。
+Use this playbook to investigate event sequences, funnel attrition and retention. Define the start and end of an episode and identify the entity you can track throughout it.
 
-## 识别可用证据
+## Assess the available evidence
 
-明确对象键、过程边界、事件含义和时间精度。核对事件数、对象数、每个对象的记录数和观察期限。分清真实重复、重试与重复采集。只有各期汇总时，可以比较[数量或构成变化](change-attribution.md)，无法反推个体迁移。
+Verify the entity key, episode boundaries, event definitions and timestamp precision. Check the number of events, unique entities, records per entity and duration of follow-up. Distinguish repeated behavior from retries and duplicate ingestion. Period aggregates support [comparisons of volume or composition](change-attribution.md), but cannot identify individual transitions.
 
-## 按问题选择比较
+## Choose a comparison
 
-| 需要回答的问题 | 所需证据与方法 | 哪些情况会改变判断 |
+| Analytical question | Required evidence and method | Sensitivity checks |
 | --- | --- | --- |
-| 实际从哪里来、下一步去哪 | 同一过程内存在可靠顺序。先查起止事件、过程长度与覆盖，再以[相邻事件转移](../methods/behavior/event-transitions.md)比较各起点的去向 | 同一步骤反复出现时，分开自转移和跨状态转移。比较按次数与按对象等权的结果。需要完整路径时直接统计有序事件序列，不能拼接不同对象的高频转移 |
-| 指定步骤在哪里损失最多 | 明确进入资格、阶段顺序、是否允许中间事件、随访期限和重复进入规则。用[有序漏斗](../methods/opportunity/funnel-bottleneck.md)核对各步到达、环节转化和最终完成 | 分开绝对损失与条件流失率。若快慢差异影响结论，对齐随访窗并检查等待时长。只有顺序号时不能计算耗时 |
-| 首次进入后是否再次出现 | 跨期身份稳定，明确入组事件和回访事件。用[同期群留存](../methods/behavior/cohort-retention.md)比较相同入组时长下的回访率 | 逐期回访、连续回访和截至某日曾经回访是不同指标。确认观察窗已结束且记录完整，避免把未成熟对象当作流失 |
+| Which events precede or follow a given state? | Establish a reliable event order within each episode. Inspect initial and terminal events, episode length and coverage. Compare destinations by origin using [transitions between consecutive events](../methods/behavior/event-transitions.md). | Separate self-transitions from changes of state. Compare transition-weighted estimates with estimates that weight each entity equally. For complete paths, count observed sequences directly. Combining frequent transitions across entities can produce a path no entity followed. |
+| Which required step accounts for the most attrition? | Define entry criteria, stage order, permitted intervening events, follow-up duration and reentry rules. Use an [ordered funnel](../methods/opportunity/funnel-bottleneck.md) to measure stage reach, conditional conversion and completion. | Report the absolute loss and conditional drop-off rate separately. If timing affects the conclusion, align follow-up windows and compare waiting times. Sequence numbers alone cannot establish elapsed time. |
+| Do entities return after initial entry? | Require stable identifiers across periods. Define the qualifying entry and return events. Compare [cohort retention](../methods/behavior/cohort-retention.md) at the same elapsed time since entry. | Distinguish retention in a specific period, uninterrupted retention and any return by a cutoff. Check that follow-up is complete before classifying an entity as lost. |
 
-## 解释与复核
+## Interpretation and validation
 
-- 过程最后一条记录只能说明观测在此结束。明确退出事件或不活跃判据、等待上限和随访覆盖后才判断流失。只有会话键时结论止于会话内。
-- 核对分母和重复计数。比较群体时保持相同资格与追踪期限，检查少数长过程或进入批次构成是否主导结果。按结果挑出群体后再推广，先做[独立复验](segment-discovery.md)。
-- 交付关键路径或阶段、规模、条件比例、可比较的时间窗及缺失覆盖。若用户还要决定改进顺序，再用[机会发现](opportunity-discovery.md)测算可达收益。行为先后本身不能证明干预效果。
+- The last recorded event marks the end of observation. To infer churn, establish an explicit exit event or inactivity criterion, the maximum waiting time and sufficient follow-up. With session identifiers alone, restrict conclusions to within-session behavior.
+- Reconcile denominators and check for double counting. Apply consistent eligibility and follow-up across groups. Assess whether unusually long episodes or the mix of entry cohorts drives the result. [Validate subgroups independently](segment-discovery.md) before generalizing from outcome-based selection.
+- Report the key path or stage, counts, conditional probabilities, comparable observation windows and coverage gaps. To prioritize interventions, estimate feasible gains through [opportunity assessment](opportunity-discovery.md). Temporal ordering alone cannot establish an intervention effect.

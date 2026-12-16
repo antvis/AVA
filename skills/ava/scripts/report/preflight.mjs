@@ -23,13 +23,13 @@ function checkColumns({ number, rows }, error) {
   const width = header.count;
   for (const [index, { section, count, headersOnly, startsWithHeader }] of rows.entries()) {
     if (!index || section === 'tfoot' || headersOnly) continue;
-    const where = `第 ${number} 张表第 ${index + 1} 行`;
+    const where = `Table ${number}, row ${index + 1}`;
     if (count !== width) {
       const fix =
         count === width + 1 && startsWithHeader
-          ? '行标题也占一列，请检查表头首列是否需要补列名或空单元格。'
-          : '请逐列核对表头和数据单元格。';
-      error('table-columns', `${where}有 ${count} 列，表头有 ${width} 列。${fix}`);
+          ? 'The row header counts as a column. Check whether the first column needs a heading or a blank header cell.'
+          : 'Check the alignment of header and data cells in each column.';
+      error('table-columns', `${where} has ${count} column${count === 1 ? '' : 's'}. The header has ${width}. ${fix}`);
       break;
     }
   }
@@ -118,9 +118,13 @@ export function inspectHTML(blocks, claims = {}) {
       'missing-claim',
       'Evidence claims missing or changed in report HTML: ' + missing.map(([id]) => id).join(', ')
     );
-  if (!blocks.trim()) error('empty-report', '报告为空，请先生成报告。');
+  if (!blocks.trim()) error('empty-report', 'The report is empty. Generate the report before verification.');
   else if (!reportText)
-    issues.push({ code: 'no-static-text', severity: 'review', message: '未找到静态正文，请检查实际渲染结果。' });
+    issues.push({
+      code: 'no-static-text',
+      severity: 'review',
+      message: 'No static body text found. Inspect the rendered report.',
+    });
 
   // Keep arithmetic within a single statement. Never combine cells or use
   // nearby percentages to guess the subject of an unrelated heading.
@@ -138,11 +142,14 @@ export function inspectHTML(blocks, claims = {}) {
         d = Number(b.replaceAll(',', ''));
       if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) continue;
       ratios++;
-      if (!d) error('zero-denominator', expr + ' 的分母为零，无法计算百分比。');
+      if (!d) error('zero-denominator', expr + ' has a zero denominator. The percentage is undefined.');
       else {
         const expected = (n / d) * 100;
         if (Math.abs(Number(shown) - expected) > 0.5 * 10 ** -fraction.length + 1e-10)
-          error('percentage', expr + ' 不成立，按分子和分母复算约为 ' + expected.toFixed(fraction.length) + '%。');
+          error(
+            'percentage',
+            expr + ' is incorrect. The counts imply approximately ' + expected.toFixed(fraction.length) + '%.'
+          );
       }
     }
   }

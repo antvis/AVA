@@ -1,16 +1,16 @@
-# 帕累托与长尾分析
+# Pareto and long-tail analysis
 
-按分组规模从大到小计算累计份额。已知覆盖目标时，找出至少需要多少组，以及其余长尾合计有多大。
+Rank segments by amount in descending order and compute their cumulative share of the total. For a specified coverage target, identify the minimum number of segments needed to meet it and quantify the combined contribution of the remaining segments.
 
-## 数据要求
+## Data requirements
 
-- segment 是互斥且完整的分组，amount 是同单位、非空、非负的可加量。同组多行先汇总。若要计入无活动对象，先核对实体全集，再补已确认的零值。
-- head_share 是任务指定的头部覆盖比例，严格介于 0 和 1 之间，例如 0.8。只看帕累托分布时将参数写成 `"head_share":"NULL"`，保留累计结果，分桶相关列留空。
-- 金额支持小数点后 8 位，比例支持 14 位。超出精度或乘积溢出时调整计量单位后重算。负净额改用[变化贡献](../contribution/change-contribution.md)。
+- Bind `segment` to mutually exclusive, exhaustive groups. Bind `amount` to a nonnegative, non-null, additive measure in consistent units. Aggregate multiple rows per segment. To include inactive entities, verify the full roster and fill in confirmed zeros.
+- Set `head_share` to the requested coverage target as a fraction strictly between 0 and 1, such as 0.8. For a Pareto curve without a cutoff, pass `"head_share":"NULL"`. The query retains cumulative results and leaves the head and tail fields null.
+- The template supports eight decimal places for amounts and fourteen for the target share. If precision is insufficient or multiplication overflows, rescale the amounts and recompute. For negative net amounts, use [contribution to change](../contribution/change-contribution.md).
 
-## SQL 模板
+## SQL template
 
-DuckDB。金额降序，同额按组键升序。用前一位的累计金额和精确分界比较，首次达到目标的组仍在头部。
+DuckDB. Sort by amount in descending order and break ties by segment key in ascending order. Compare the cumulative amount through the preceding rank with the exact cutoff amount. This includes the first segment that reaches or exceeds the target in the head.
 
 ```sql
 WITH inputs AS (
@@ -55,97 +55,97 @@ WINDOW by_bucket AS (PARTITION BY bucket)
 ORDER BY position;
 ```
 
-## 判读与复验
+## Interpretation and validation
 
-累计份额最后一行应为 1。截取展示前核对总量与分母。要衡量对少数对象的依赖，可再看[集中度](concentration.md)。
+Verify that the final cumulative share equals 1. Reconcile totals and denominators before truncating the ranking for display. Use [concentration analysis](concentration.md) to assess dependence on a few entities.
 
-### 长尾价值
+### Contribution of the long tail
 
-head 是头部，tail 是余下的分组。每个桶的组数、金额和份额在成员行上重复，按桶只取一次。核对头尾合计，尾部可能为空。报告分界、实际覆盖份额和首次达标位置。不要用四舍五入后的份额决定归属。
+The `head` bucket includes all segments through the first rank that meets the target. The `tail` bucket contains the remaining segments and may be empty. Each bucket’s segment count, total amount and share repeat on every member row. Use each summary once per bucket and reconcile both buckets to the overall totals. Report the target, the actual share covered and the first qualifying rank. Always classify segments using unrounded amounts.
 
-换用有依据的分界，并将边界同额对象整批划入头部复算。若结论改变，说明可行范围。服务成本和收益另查[投入产出效率](../opportunity/input-output-efficiency.md)。
+Test sensitivity to alternative, defensible cutoffs and to including all segments tied at the boundary in the head. If the conclusion changes, report the range of plausible outcomes. Assess costs and benefits separately using [input-output efficiency](../opportunity/input-output-efficiency.md).
 
-## 报告映射
+## Report mapping
 
 ```ava-view
-{"type":"column","x":"segment","y":"amount","labels":{"segment":"分组","amount":"规模","cumulative_share":"累计份额（%）","cumulative_segment_share":"累计组数占比（%）","amount_share":"分组份额（%）","head_share":"头部分界（%）","bucket":"头尾归属","bucket_amount":"桶内总量","bucket_segments":"桶内组数","bucket_amount_share":"分桶份额（%）","position":"名次","total_amount":"总体规模","segment_count":"总组数","cumulative_amount":"累计规模"},"scale100":["cumulative_share","cumulative_segment_share","amount_share","head_share","bucket_amount_share"],"evidenceColumns":["cumulative_share","bucket","bucket_amount_share"],"caption":"各组规模，按降序排列","companions":[{"caption":"按相同顺序累计的贡献（%）","type":"line","x":"segment","y":"cumulative_share"}]}
+{"type":"column","x":"segment","y":"amount","labels":{"segment":"Segment","amount":"Amount","cumulative_share":"Cumulative share (%)","cumulative_segment_share":"Cumulative share of segments (%)","amount_share":"Segment share (%)","head_share":"Target coverage (%)","bucket":"Head or tail","bucket_amount":"Bucket total","bucket_segments":"Segments in bucket","bucket_amount_share":"Bucket share (%)","position":"Rank","total_amount":"Overall total","segment_count":"Total segments","cumulative_amount":"Cumulative amount"},"scale100":["cumulative_share","cumulative_segment_share","amount_share","head_share","bucket_amount_share"],"evidenceColumns":["cumulative_share","bucket","bucket_amount_share"],"caption":"Segment totals in descending order","companions":[{"caption":"Cumulative contribution in rank order (%)","type":"line","x":"segment","y":"cumulative_share"}]}
 ```
 
-## 图表表达
+## Chart design
 
 ```gpt-vis
 {
   "type": "column",
-  "axisXTitle": "商品排名",
-  "axisYTitle": "销售额占比（%）",
+  "axisXTitle": "Product rank",
+  "axisYTitle": "Share of sales (%)",
   "label": false,
   "data": [
-    {"category": "1", "value": 29.33, "group": "单品占比"},
-    {"category": "1", "value": 29.33, "group": "累计占比"},
-    {"category": "2", "value": 13.83, "group": "单品占比"},
-    {"category": "2", "value": 43.16, "group": "累计占比"},
-    {"category": "3", "value": 8.97, "group": "单品占比"},
-    {"category": "3", "value": 52.13, "group": "累计占比"},
-    {"category": "4", "value": 6.5, "group": "单品占比"},
-    {"category": "4", "value": 58.63, "group": "累计占比"},
-    {"category": "5", "value": 5.14, "group": "单品占比"},
-    {"category": "5", "value": 63.77, "group": "累计占比"},
-    {"category": "6", "value": 4.26, "group": "单品占比"},
-    {"category": "6", "value": 68.03, "group": "累计占比"},
-    {"category": "7", "value": 3.54, "group": "单品占比"},
-    {"category": "7", "value": 71.57, "group": "累计占比"},
-    {"category": "8", "value": 3.09, "group": "单品占比"},
-    {"category": "8", "value": 74.66, "group": "累计占比"},
-    {"category": "9", "value": 2.78, "group": "单品占比"},
-    {"category": "9", "value": 77.44, "group": "累计占比"},
-    {"category": "10", "value": 2.39, "group": "单品占比"},
-    {"category": "10", "value": 79.83, "group": "累计占比"},
-    {"category": "11", "value": 2.2, "group": "单品占比"},
-    {"category": "11", "value": 82.03, "group": "累计占比"},
-    {"category": "12", "value": 2.04, "group": "单品占比"},
-    {"category": "12", "value": 84.07, "group": "累计占比"},
-    {"category": "13", "value": 1.78, "group": "单品占比"},
-    {"category": "13", "value": 85.85, "group": "累计占比"},
-    {"category": "14", "value": 1.69, "group": "单品占比"},
-    {"category": "14", "value": 87.54, "group": "累计占比"},
-    {"category": "15", "value": 1.61, "group": "单品占比"},
-    {"category": "15", "value": 89.15, "group": "累计占比"},
-    {"category": "16", "value": 1.55, "group": "单品占比"},
-    {"category": "16", "value": 90.7, "group": "累计占比"},
-    {"category": "17", "value": 1.36, "group": "单品占比"},
-    {"category": "17", "value": 92.06, "group": "累计占比"},
-    {"category": "18", "value": 1.33, "group": "单品占比"},
-    {"category": "18", "value": 93.39, "group": "累计占比"},
-    {"category": "19", "value": 1.3, "group": "单品占比"},
-    {"category": "19", "value": 94.69, "group": "累计占比"},
-    {"category": "20", "value": 1.13, "group": "单品占比"},
-    {"category": "20", "value": 95.82, "group": "累计占比"},
-    {"category": "21", "value": 1.13, "group": "单品占比"},
-    {"category": "21", "value": 96.95, "group": "累计占比"},
-    {"category": "22", "value": 1.11, "group": "单品占比"},
-    {"category": "22", "value": 98.06, "group": "累计占比"},
-    {"category": "23", "value": 0.97, "group": "单品占比"},
-    {"category": "23", "value": 99.03, "group": "累计占比"},
-    {"category": "24", "value": 0.97, "group": "单品占比"},
-    {"category": "24", "value": 100, "group": "累计占比"}
+    {"category": "1", "value": 29.33, "group": "Product share"},
+    {"category": "1", "value": 29.33, "group": "Cumulative share"},
+    {"category": "2", "value": 13.83, "group": "Product share"},
+    {"category": "2", "value": 43.16, "group": "Cumulative share"},
+    {"category": "3", "value": 8.97, "group": "Product share"},
+    {"category": "3", "value": 52.13, "group": "Cumulative share"},
+    {"category": "4", "value": 6.5, "group": "Product share"},
+    {"category": "4", "value": 58.63, "group": "Cumulative share"},
+    {"category": "5", "value": 5.14, "group": "Product share"},
+    {"category": "5", "value": 63.77, "group": "Cumulative share"},
+    {"category": "6", "value": 4.26, "group": "Product share"},
+    {"category": "6", "value": 68.03, "group": "Cumulative share"},
+    {"category": "7", "value": 3.54, "group": "Product share"},
+    {"category": "7", "value": 71.57, "group": "Cumulative share"},
+    {"category": "8", "value": 3.09, "group": "Product share"},
+    {"category": "8", "value": 74.66, "group": "Cumulative share"},
+    {"category": "9", "value": 2.78, "group": "Product share"},
+    {"category": "9", "value": 77.44, "group": "Cumulative share"},
+    {"category": "10", "value": 2.39, "group": "Product share"},
+    {"category": "10", "value": 79.83, "group": "Cumulative share"},
+    {"category": "11", "value": 2.2, "group": "Product share"},
+    {"category": "11", "value": 82.03, "group": "Cumulative share"},
+    {"category": "12", "value": 2.04, "group": "Product share"},
+    {"category": "12", "value": 84.07, "group": "Cumulative share"},
+    {"category": "13", "value": 1.78, "group": "Product share"},
+    {"category": "13", "value": 85.85, "group": "Cumulative share"},
+    {"category": "14", "value": 1.69, "group": "Product share"},
+    {"category": "14", "value": 87.54, "group": "Cumulative share"},
+    {"category": "15", "value": 1.61, "group": "Product share"},
+    {"category": "15", "value": 89.15, "group": "Cumulative share"},
+    {"category": "16", "value": 1.55, "group": "Product share"},
+    {"category": "16", "value": 90.7, "group": "Cumulative share"},
+    {"category": "17", "value": 1.36, "group": "Product share"},
+    {"category": "17", "value": 92.06, "group": "Cumulative share"},
+    {"category": "18", "value": 1.33, "group": "Product share"},
+    {"category": "18", "value": 93.39, "group": "Cumulative share"},
+    {"category": "19", "value": 1.3, "group": "Product share"},
+    {"category": "19", "value": 94.69, "group": "Cumulative share"},
+    {"category": "20", "value": 1.13, "group": "Product share"},
+    {"category": "20", "value": 95.82, "group": "Cumulative share"},
+    {"category": "21", "value": 1.13, "group": "Product share"},
+    {"category": "21", "value": 96.95, "group": "Cumulative share"},
+    {"category": "22", "value": 1.11, "group": "Product share"},
+    {"category": "22", "value": 98.06, "group": "Cumulative share"},
+    {"category": "23", "value": 0.97, "group": "Product share"},
+    {"category": "23", "value": 99.03, "group": "Cumulative share"},
+    {"category": "24", "value": 0.97, "group": "Product share"},
+    {"category": "24", "value": 100, "group": "Cumulative share"}
   ],
   "style": {"palette": ["#225ba7", "#b82b70"]},
   "annotations": [
-    {"type": "highlight", "data": {"group": "累计占比"}, "style": {"fillOpacity": 0}},
+    {"type": "highlight", "data": {"group": "Cumulative share"}, "style": {"fillOpacity": 0}},
     {
       "type": "highlight",
       "data": [
-        {"category": "1", "group": "单品占比"},
-        {"category": "2", "group": "单品占比"},
-        {"category": "3", "group": "单品占比"},
-        {"category": "4", "group": "单品占比"},
-        {"category": "5", "group": "单品占比"},
-        {"category": "6", "group": "单品占比"},
-        {"category": "7", "group": "单品占比"},
-        {"category": "8", "group": "单品占比"},
-        {"category": "9", "group": "单品占比"},
-        {"category": "10", "group": "单品占比"},
-        {"category": "11", "group": "单品占比"}
+        {"category": "1", "group": "Product share"},
+        {"category": "2", "group": "Product share"},
+        {"category": "3", "group": "Product share"},
+        {"category": "4", "group": "Product share"},
+        {"category": "5", "group": "Product share"},
+        {"category": "6", "group": "Product share"},
+        {"category": "7", "group": "Product share"},
+        {"category": "8", "group": "Product share"},
+        {"category": "9", "group": "Product share"},
+        {"category": "10", "group": "Product share"},
+        {"category": "11", "group": "Product share"}
       ]
     },
     {
@@ -178,15 +178,15 @@ head 是头部，tail 是余下的分组。每个桶的组数、金额和份额�
       ],
       "style": {"stroke": "#b82b70"}
     },
-    {"type": "thresholdY", "threshold": 80, "label": "80% 门槛"},
+    {"type": "thresholdY", "threshold": 80, "label": "80% threshold"},
     {
       "type": "path",
       "data": [{"category": "11", "value": 0}, {"category": "11", "value": 82.03}],
       "label": "",
       "style": {"lineDash": [4, 3]}
     },
-    {"type": "point", "data": {"category": "11", "value": 82.03}, "label": "前 11 款 · 82.0%"}
+    {"type": "point", "data": {"category": "11", "value": 82.03}, "label": "Top 11 products · 82.0%"}
   ]
 }
 ```
-按 `position` 作类目，柱为 `amount_share × 100`。将累计值留在比例尺度中，用 `highlight` 隐藏其柱并以 `path` 绘累计曲线。仅在已指定阈值时用首次达标的位置与累计值驱动高亮、`thresholdY` 和标注。截取展示仍用完整分母，保留交叉点并说明省略项；省略的排名间隔在图上保留。份额未定义时用量值表。
+Use `position` as the category and `amount_share × 100` as the column height. Keep cumulative percentages on the same scale, hide their columns with `highlight` and draw the cumulative curve with `path`. Only when a target is specified, mark it with `thresholdY` and use the first qualifying rank and its cumulative share to highlight and annotate the crossing. When displaying a subset, retain the full denominator, the crossing point and gaps in the ranking. Explain omissions. When shares are undefined, tabulate amounts.

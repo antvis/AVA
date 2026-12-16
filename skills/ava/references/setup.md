@@ -1,41 +1,41 @@
-# 环境准备
+# Environment setup
 
-使用 Node.js ≥22.13 和 `@antv/ava` 的 CLI。仅当缺少兼容版本时安装，先检查 `node --version`、`ava --help` 及相应子命令帮助。
+Use Node.js ≥22.13 and the CLI from `@antv/ava`. Check `node --version`, `ava --help` and the relevant subcommand help first. Install only if no compatible version is available.
 
 ```sh
 npm install -g @antv/ava
 ```
 
-将兼容的 Node 的 `bin` 加入任务的 `PATH`，使 `node` 和 `ava` 运行在兼容环境。报告渲染需支持 `ava viz --spec -` 在不写文件时返回配置。
+Add the compatible Node.js `bin` directory to the task's `PATH` so both `node` and `ava` use it. Report rendering requires a version of `ava viz --spec -` that returns a configuration without writing a file.
 
-## PowerShell 7（Windows）
+## PowerShell 7 on Windows
 
 ```powershell
 ava source ".\sales.csv" > session.json
 $datasetId = (Get-Content -Raw session.json | ConvertFrom-Json).datasetId
 ava schema $datasetId > schema.json
-# 写查询前查看字段并确认业务口径。
+# Inspect the fields and confirm metric definitions before writing SQL.
 ava query $datasetId --dsl "@query.sql" > result.json
 ```
 
-## 会话
+## Sessions
 
-`ava source` 会启动本地后台进程，后续命令通过进程间通信（IPC）访问该会话。即使只查一个本地文件，运行环境也需允许这两项操作。若遇到 `listen EPERM`，检查本地通信权限，在允许建立会话的授权环境中执行。
+`ava source` starts a local background process. Subsequent commands communicate with it through interprocess communication (IPC). Even a single local file requires permission to start the process and open the local socket. If you encounter `listen EPERM`, check IPC permissions and run the session in an authorized environment that supports them.
 
-`ava query` 默认最多返回 200 行、1 MiB 数据。需要更多行时可加 `--max-rows 10000`，仍需检查结果是否截断。
+By default, `ava query` returns at most 200 rows or 1 MiB. For larger results, use `--max-rows 10000` and check for truncation under both limits.
 
-同一会话沿用相同用户和环境。从会话 JSON 取 `datasetId` 供后续调用。闲置 30 分钟或主动关闭后会话失效。仍有访问授权时重新接入、刷新字段并载入适用的已保存口径。诊断会话失联、客户端输入错误或执行异常后再重试。新版本安装或更新需符合当前环境授权。
+Use the same account and environment throughout a session. Read `datasetId` from the session JSON for subsequent calls. Sessions expire after 30 minutes of inactivity or on explicit disposal. If still authorized, reconnect, refresh the schema and reload applicable saved definitions. Distinguish session loss, client input errors and execution failures before retrying. Follow the environment's authorization rules for installations and upgrades.
 
-## 可选的模型调用
+## Optional model calls
 
-仅在环境已配置 `OPENAI_API_KEY`、数据允许发往相应服务且需要模型辅助时使用。前三个命令须在创建会话前完成配置。已能直接执行查询或绘图时跳过本节。
+Use model assistance only when needed, `OPENAI_API_KEY` is configured and the data may be sent to the service. For the first three commands, configure access before creating the session. Skip this section when you can query or chart directly.
 
-| 需要的能力 | 命令与返回 |
+| Goal | Command and result |
 | --- | --- |
-| 根据已有口径寻找备选问题 | `ava suggest "$id" --count 3` |
-| 先审后算 | `ava translate "$id" "问题"` 只返回 DSL。核对口径后再执行 |
-| 用自然语言直接分析 | `ava analyze "$id" "问题" --strategy direct`，多步探索可选 `loop` |
-| 由分析结果推荐图表 | `ava recommend --query "读图目的" --data @rows.json`，只传允许共享的行数组。返回配置可交给 `ava viz`，返回 null 时按[图型索引](visualization.md#问题与视觉表达)选图 |
-| 推荐并生成独立页面 | `ava visualize --query "读图目的" --data @rows.json --output chart.html` |
+| Suggest questions based on existing definitions | `ava suggest "$id" --count 3` |
+| Review before execution | `ava translate "$id" "question"` returns the DSL only. Check definitions before running it |
+| Analyze a natural-language question | `ava analyze "$id" "question" --strategy direct`. Use `loop` for multi-step exploration |
+| Recommend a chart | `ava recommend --query "analytical objective" --data @rows.json`. Share only authorized rows as an array. Pass the configuration to `ava viz`. For a null result, use the [chart selection guide](visualization.md#choosing-a-chart) |
+| Recommend and render a standalone page | `ava visualize --query "analytical objective" --data @rows.json --output chart.html` |
 
-推荐结果需核对字段、聚合和单位。正式报告仍用[查询证据](evidence.md)绑定事实。
+Verify the recommended fields, aggregations and units. Bind report claims to [query evidence](evidence.md).
