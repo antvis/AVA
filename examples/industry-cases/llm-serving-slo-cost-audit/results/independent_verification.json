@@ -1,0 +1,95 @@
+{
+  "q1_independent_python": {
+    "2026-07": {
+      "total_requests": 6000,
+      "short_prompt_share_pct": 30.0,
+      "long_prompt_share_pct": 34.0,
+      "mean_ttft_ms": 262.64,
+      "p50_ttft_ms": 276.2,
+      "p95_ttft_ms": 485.52,
+      "p99_ttft_ms": 611.51,
+      "slo_breach_pct": 0.0,
+      "final_error_pct": 0.47
+    },
+    "2026-08": {
+      "total_requests": 6000,
+      "short_prompt_share_pct": 67.0,
+      "long_prompt_share_pct": 15.0,
+      "mean_ttft_ms": 244.62,
+      "p50_ttft_ms": 95.13,
+      "p95_ttft_ms": 1074.1,
+      "p99_ttft_ms": 1630.39,
+      "slo_breach_pct": 5.88,
+      "final_error_pct": 0.95
+    }
+  },
+  "q3_independent_python": {
+    "2026-07|dep_70b_v1": {
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 3600,
+      "naive_joined_rows": 3704,
+      "naive_token_inflation_pct": 2.7,
+      "total_cost_usd": 83.27,
+      "naive_usd_per_1m_eff_tok": 3.6674,
+      "exact_usd_per_1m_eff_tok": 3.7664,
+      "wasted_gpu_time_pct": 0.11
+    },
+    "2026-07|dep_8b_v1": {
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 2400,
+      "naive_joined_rows": 2473,
+      "naive_token_inflation_pct": 2.2,
+      "total_cost_usd": 2.26,
+      "naive_usd_per_1m_eff_tok": 1.0492,
+      "exact_usd_per_1m_eff_tok": 1.0723,
+      "wasted_gpu_time_pct": 0.14
+    },
+    "2026-08|dep_70b_v1": {
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 840,
+      "naive_joined_rows": 868,
+      "naive_token_inflation_pct": 3.4,
+      "total_cost_usd": 16.75,
+      "naive_usd_per_1m_eff_tok": 5.1273,
+      "exact_usd_per_1m_eff_tok": 5.3014,
+      "wasted_gpu_time_pct": 0.12
+    },
+    "2026-08|dep_70b_v2": {
+      "model_version": "llama-70b-v2",
+      "routing_policy": "round_robin",
+      "exact_requests": 1140,
+      "naive_joined_rows": 1744,
+      "naive_token_inflation_pct": 65.74,
+      "total_cost_usd": 39.76,
+      "naive_usd_per_1m_eff_tok": 3.3417,
+      "exact_usd_per_1m_eff_tok": 5.5386,
+      "wasted_gpu_time_pct": 5.14
+    },
+    "2026-08|dep_8b_v1": {
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 2040,
+      "naive_joined_rows": 2100,
+      "naive_token_inflation_pct": 2.98,
+      "total_cost_usd": 0.99,
+      "naive_usd_per_1m_eff_tok": 1.1235,
+      "exact_usd_per_1m_eff_tok": 1.1569,
+      "wasted_gpu_time_pct": 0.2
+    },
+    "2026-08|dep_8b_v2": {
+      "model_version": "llama-8b-v2",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 1980,
+      "naive_joined_rows": 2037,
+      "naive_token_inflation_pct": 3.07,
+      "total_cost_usd": 0.92,
+      "naive_usd_per_1m_eff_tok": 1.0748,
+      "exact_usd_per_1m_eff_tok": 1.1078,
+      "wasted_gpu_time_pct": 0.17
+    }
+  },
+  "ava_cli_cross_check_passed": true
+}

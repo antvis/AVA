@@ -1,0 +1,5 @@
+deployment_id,cluster_name,model_version,routing_policy,gpu_type,hourly_gpu_usd
+dep_70b_v1,cluster-east-a,llama-70b-v1,prefix_sticky,H100-80GB,3.6
+dep_70b_v2,cluster-east-b,llama-70b-v2,round_robin,H100-80GB,3.9
+dep_8b_v1,cluster-west-a,llama-8b-v1,prefix_sticky,L40S-48GB,1.25
+dep_8b_v2,cluster-west-b,llama-8b-v2,prefix_sticky,L40S-48GB,1.2

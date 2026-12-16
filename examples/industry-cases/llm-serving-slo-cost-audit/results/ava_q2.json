@@ -1,0 +1,209 @@
+{
+  "data": [
+    {
+      "req_month": "2026-07",
+      "tenant_tier": "enterprise",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "long_>4096",
+      "requests_cnt": 2040,
+      "prefix_cache_hit_pct": 80.05,
+      "mean_ttft_ms": 380.43,
+      "p95_ttft_ms": 571.83,
+      "p99_ttft_ms": 661.27,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.029,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-07",
+      "tenant_tier": "pro",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "medium_513_4096",
+      "requests_cnt": 1560,
+      "prefix_cache_hit_pct": 64.17,
+      "mean_ttft_ms": 298.85,
+      "p95_ttft_ms": 452.13,
+      "p99_ttft_ms": 496.67,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.029,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-07",
+      "tenant_tier": "pro",
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "medium_513_4096",
+      "requests_cnt": 600,
+      "prefix_cache_hit_pct": 65.33,
+      "mean_ttft_ms": 296.58,
+      "p95_ttft_ms": 443.76,
+      "p99_ttft_ms": 486.6,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.017,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-07",
+      "tenant_tier": "starter",
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "short_<=512",
+      "requests_cnt": 1800,
+      "prefix_cache_hit_pct": 53.78,
+      "mean_ttft_ms": 86.44,
+      "p95_ttft_ms": 115.67,
+      "p99_ttft_ms": 127.82,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.035,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "enterprise",
+      "model_version": "llama-70b-v2",
+      "routing_policy": "round_robin",
+      "prompt_bucket": "long_>4096",
+      "requests_cnt": 720,
+      "prefix_cache_hit_pct": 18.61,
+      "mean_ttft_ms": 982.48,
+      "p95_ttft_ms": 1739.19,
+      "p99_ttft_ms": 2032.68,
+      "slo_breach_pct": 49.03,
+      "avg_attempts_per_req": 1.767,
+      "total_kv_oom_attempts": 452
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "enterprise",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "long_>4096",
+      "requests_cnt": 180,
+      "prefix_cache_hit_pct": 79.44,
+      "mean_ttft_ms": 382.31,
+      "p95_ttft_ms": 588.34,
+      "p99_ttft_ms": 686.23,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.039,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "pro",
+      "model_version": "llama-70b-v2",
+      "routing_policy": "round_robin",
+      "prompt_bucket": "medium_513_4096",
+      "requests_cnt": 420,
+      "prefix_cache_hit_pct": 32.14,
+      "mean_ttft_ms": 390.54,
+      "p95_ttft_ms": 512.93,
+      "p99_ttft_ms": 542.92,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.124,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "pro",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "medium_513_4096",
+      "requests_cnt": 660,
+      "prefix_cache_hit_pct": 64.39,
+      "mean_ttft_ms": 296.49,
+      "p95_ttft_ms": 448.87,
+      "p99_ttft_ms": 492.82,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.032,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "starter",
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "short_<=512",
+      "requests_cnt": 2040,
+      "prefix_cache_hit_pct": 53.63,
+      "mean_ttft_ms": 86.58,
+      "p95_ttft_ms": 115.81,
+      "p99_ttft_ms": 125.01,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.029,
+      "total_kv_oom_attempts": 0
+    },
+    {
+      "req_month": "2026-08",
+      "tenant_tier": "starter",
+      "model_version": "llama-8b-v2",
+      "routing_policy": "prefix_sticky",
+      "prompt_bucket": "short_<=512",
+      "requests_cnt": 1980,
+      "prefix_cache_hit_pct": 55.2,
+      "mean_ttft_ms": 78.39,
+      "p95_ttft_ms": 107.57,
+      "p99_ttft_ms": 117.88,
+      "slo_breach_pct": 0,
+      "avg_attempts_per_req": 1.029,
+      "total_kv_oom_attempts": 0
+    }
+  ],
+  "schema": [
+    {
+      "name": "req_month",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "tenant_tier",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "model_version",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "routing_policy",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "prompt_bucket",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "requests_cnt",
+      "type": "BIGINT"
+    },
+    {
+      "name": "prefix_cache_hit_pct",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "mean_ttft_ms",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "p95_ttft_ms",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "p99_ttft_ms",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "slo_breach_pct",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "avg_attempts_per_req",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "total_kv_oom_attempts",
+      "type": "HUGEINT"
+    }
+  ],
+  "rowCount": 10
+}

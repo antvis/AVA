@@ -1,0 +1,119 @@
+{
+  "data": [
+    {
+      "req_month": "2026-07",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 3600,
+      "naive_joined_rows": 3704,
+      "naive_token_inflation_pct": 2.7,
+      "total_cost_usd": 83.27,
+      "naive_usd_per_1m_eff_tok": 3.6674,
+      "exact_usd_per_1m_eff_tok": 3.7664,
+      "wasted_gpu_time_pct": 0.11
+    },
+    {
+      "req_month": "2026-07",
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 2400,
+      "naive_joined_rows": 2473,
+      "naive_token_inflation_pct": 2.2,
+      "total_cost_usd": 2.26,
+      "naive_usd_per_1m_eff_tok": 1.0492,
+      "exact_usd_per_1m_eff_tok": 1.0723,
+      "wasted_gpu_time_pct": 0.14
+    },
+    {
+      "req_month": "2026-08",
+      "model_version": "llama-70b-v2",
+      "routing_policy": "round_robin",
+      "exact_requests": 1140,
+      "naive_joined_rows": 1744,
+      "naive_token_inflation_pct": 65.74,
+      "total_cost_usd": 39.76,
+      "naive_usd_per_1m_eff_tok": 3.3417,
+      "exact_usd_per_1m_eff_tok": 5.5386,
+      "wasted_gpu_time_pct": 5.14
+    },
+    {
+      "req_month": "2026-08",
+      "model_version": "llama-70b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 840,
+      "naive_joined_rows": 868,
+      "naive_token_inflation_pct": 3.4,
+      "total_cost_usd": 16.75,
+      "naive_usd_per_1m_eff_tok": 5.1273,
+      "exact_usd_per_1m_eff_tok": 5.3014,
+      "wasted_gpu_time_pct": 0.12
+    },
+    {
+      "req_month": "2026-08",
+      "model_version": "llama-8b-v1",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 2040,
+      "naive_joined_rows": 2100,
+      "naive_token_inflation_pct": 2.98,
+      "total_cost_usd": 0.99,
+      "naive_usd_per_1m_eff_tok": 1.1235,
+      "exact_usd_per_1m_eff_tok": 1.1569,
+      "wasted_gpu_time_pct": 0.2
+    },
+    {
+      "req_month": "2026-08",
+      "model_version": "llama-8b-v2",
+      "routing_policy": "prefix_sticky",
+      "exact_requests": 1980,
+      "naive_joined_rows": 2037,
+      "naive_token_inflation_pct": 3.07,
+      "total_cost_usd": 0.92,
+      "naive_usd_per_1m_eff_tok": 1.0748,
+      "exact_usd_per_1m_eff_tok": 1.1078,
+      "wasted_gpu_time_pct": 0.17
+    }
+  ],
+  "schema": [
+    {
+      "name": "req_month",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "model_version",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "routing_policy",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "exact_requests",
+      "type": "BIGINT"
+    },
+    {
+      "name": "naive_joined_rows",
+      "type": "BIGINT"
+    },
+    {
+      "name": "naive_token_inflation_pct",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "total_cost_usd",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "naive_usd_per_1m_eff_tok",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "exact_usd_per_1m_eff_tok",
+      "type": "DOUBLE"
+    },
+    {
+      "name": "wasted_gpu_time_pct",
+      "type": "DOUBLE"
+    }
+  ],
+  "rowCount": 6
+}
