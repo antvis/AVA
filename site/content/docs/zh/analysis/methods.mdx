@@ -1,4 +1,5 @@
 import { Heading } from '../../../../mdx-components';
+import { methodLinks, skillHref } from '../../../../lib/analysis-skill';
 import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
 
 分析方法用来回答具体的数据问题。分析策略围绕一个目标组织所需的方法，并明确每一步需要获得什么证据。无论是识别变化、解释原因还是比较方案，选择方法都取决于要回答的问题，以及数据能支持怎样的判断。
@@ -9,14 +10,14 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
 
 | 要回答的问题 | 分析策略 | 从哪里开始 |
 | --- | --- | --- |
-| 数据里有哪些值得关注的现象？ | [主动洞察](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/insight-discovery.md) | 确认范围和数据覆盖，筛查变化、趋势、集中度或特殊分布，再复核重要发现。 [分布与集中度](#distribution)、[趋势与变化](#trends) |
-| 指标为什么涨了或跌了？ | [变化归因](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/change-attribution.md) | 确认总变动，按指标口径选择贡献拆解、因素拆解或结构拆解，再下钻主要分组。 [变化归因与指标拆解](#attribution)、[趋势与变化](#trends) |
-| 最近的表现偏离正常范围了吗？ | [异常诊断](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/anomaly-diagnosis.md) | 检查覆盖，建立可比基线，识别异常区段、定位相关分组并计算影响量。 [异常检测与诊断](#anomalies) |
-| 哪些客群表现与其他群体不同？ | [群体发现](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/segment-discovery.md) | 定义结果指标，按样本量与差异筛选群体，再用可比周期或独立样本复核。 [群体与用户行为](#behavior) |
-| 哪些因素与留存或转化有关？ | [驱动因素](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/driver-analysis.md) | 检查指标计算方式和样本构成，再比较相关、非线性及分层结果。 [关联分析与模式挖掘](#relationships) |
+| 数据里有哪些值得关注的现象？ | <a href={skillHref('playbooks/insight-discovery.md')}>主动洞察</a> | 确认范围和数据覆盖，筛查变化、趋势、集中度或特殊分布，再复核重要发现。 [分布与集中度](#distribution)、[趋势与变化](#trends) |
+| 指标为什么涨了或跌了？ | <a href={skillHref('playbooks/change-attribution.md')}>变化归因</a> | 确认总变动，按指标口径选择贡献拆解、因素拆解或结构拆解，再下钻主要分组。 [变化归因与指标拆解](#attribution)、[趋势与变化](#trends) |
+| 最近的表现偏离正常范围了吗？ | <a href={skillHref('playbooks/anomaly-diagnosis.md')}>异常诊断</a> | 检查覆盖，建立可比基线，识别异常区段、定位相关分组并计算影响量。 [异常检测与诊断](#anomalies) |
+| 哪些客群表现与其他群体不同？ | <a href={skillHref('playbooks/segment-discovery.md')}>群体发现</a> | 定义结果指标，按样本量与差异筛选群体，再用可比周期或独立样本复核。 [群体与用户行为](#behavior) |
+| 哪些因素与留存或转化有关？ | <a href={skillHref('playbooks/driver-analysis.md')}>驱动因素</a> | 检查指标计算方式和样本构成，再比较相关、非线性及分层结果。 [关联分析与模式挖掘](#relationships) |
 | 商品、事件或用户是否存在潜在组合？ | 模式挖掘 | [关联分析与模式挖掘](#relationships) |
-| 用户通常怎么走，在哪一步退出？ | 行为分析 | [群体与用户行为](#behavior)、[增长与转化](#growth) |
-| 哪里还有增长或效率改善的空间？ | [机会发现](https://github.com/antvis/AVA/blob/ai/skills/ava/references/analysis/playbooks/opportunity-discovery.md) | 圈定符合条件的人群，比较基准、漏斗或效率，再用明确假设估算改善价值。 [增长与转化](#growth)、[情景与不确定性](#scenarios) |
+| 用户通常怎么走，在哪一步退出？ | <a href={skillHref('playbooks/behavior-analysis.md')}>行为分析</a> | [群体与用户行为](#behavior)、[增长与转化](#growth) |
+| 哪里还有增长或效率改善的空间？ | <a href={skillHref('playbooks/opportunity-discovery.md')}>机会发现</a> | 圈定符合条件的人群，比较基准、漏斗或效率，再用明确假设估算改善价值。 [增长与转化](#growth)、[情景与不确定性](#scenarios) |
 | 观察到的差异能否经受检验？ | 假设验证 | [统计推断](#inference) |
 | 某项业务调整带来了什么效果？ | 效果评估 | [实验与效果评估](#evaluation) |
 | 未来的销量或需求可能是多少？ | 预测分析 | [预测分析](#forecasting) |
@@ -33,7 +34,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按非负指标从高到低排序，计算累计占比，找出达到目标占比所需的对象数。",
       scenario: "销售额排在前多少名的商品合计贡献了 80% 的销售额？",
       tag: "累计占比",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/pareto.md",
+      href: methodLinks.M11,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*bcMBQob-BoMAAAAAQNAAAAgAegfkAQ/original",
     },
     {
@@ -41,7 +42,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "用头部份额和份额平方和（HHI）量化集中程度。",
       scenario: "销售额是否比上期更依赖少数头部客户？",
       tag: "份额集中",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/concentration.md",
+      href: methodLinks.M12,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*kpbeTL4tABAAAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -49,7 +50,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按累计份额界定头部，汇总其余对象的数量和价值。",
       scenario: "排除头部商品后，长尾商品合计贡献了多少销售额？",
       tag: "长尾分布",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/long-tail.md",
+      href: methodLinks.M13,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*S8fKS4tJ5VEAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -57,7 +58,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "用分位数、零值比例和分箱结果检查偏态、零值聚集与长尾。",
       scenario: "平均值背后是否有偏态、大量零值或长尾？",
       tag: "分布形态",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/distribution/distribution-pattern.md",
+      href: methodLinks.M14,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*6a9_Tp19A04AAAAAQKAAAAgAegfkAQ/original",
     },
     {
@@ -77,7 +78,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较两个完整、可比周期，找出超过业务阈值的增减。",
       scenario: "两个完整、可比的周期之间，哪些变动大到值得进一步分析？",
       tag: "同期对比",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/significant-change.md",
+      href: methodLinks.M01,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5oPZRJcTeQAAAAAAQGAAAAgAegfkAQ/original",
     },
     {
@@ -85,7 +86,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较相邻时间窗口中的指标，识别超出阈值的连续同向变化。",
       scenario: "最近的上涨或下跌是否持续了一段时间？",
       tag: "滚动窗口",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/sustained-trend.md",
+      href: methodLinks.M02,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*9PUxS6kXvI8AAAAAQ5AAAAgAegfkAQ/original",
     },
     {
@@ -93,7 +94,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "在同一时间范围内比较整体与各组的走势和斜率。",
       scenario: "哪些地区、产品或渠道的走势和整体不同？",
       tag: "分组趋势",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/trend-divergence.md",
+      href: methodLinks.M03,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-PHVSaJTU4QAAAAAQ2AAAAgAegfkAQ/original",
     },
     {
@@ -101,7 +102,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较候选日期前后两个完整窗口的指标均值，定位水平变化。",
       scenario: "指标大约从哪天开始偏离此前的水平？",
       tag: "时间分段",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/trend/change-point.md",
+      href: methodLinks.M04,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*UH8uSbwGW7gAAAAARDAAAAgAegfkAQ/original",
     },
     {
@@ -109,6 +110,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "识别周期规律，避免错误判断增长或异常",
       scenario: "销量的波动是否随着星期、月份或节假日重复出现？",
       tag: "周期规律",
+      href: skillHref('methods/trend/seasonal-profile.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*wSEuTpV-6bUAAAAAQRAAAAgAegfkAQ/original",
     },
     {
@@ -128,7 +130,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "从可比历史日期构造动态波动区间，再判断当前观测偏离多少。",
       scenario: "和过去几周的周一相比，这个周一的订单量是否超出常见波动范围？",
       tag: "历史基线",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md",
+      href: methodLinks.M15,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BJ4tTpFfpsUAAAAAQJAAAAgAegfkAQ/original",
     },
     {
@@ -136,7 +138,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "把相邻且同方向的异常连成区段，按最短持续时间筛选。",
       scenario: "订单量是否已经连续几天低于各自的基线范围？",
       tag: "异常区段",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md",
+      href: methodLinks.M16,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mYsmT5aDg7oAAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -144,7 +146,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按互斥的维度组合计算基线偏差，同时比较异常程度和绝对差额。",
       scenario: "订单量的异常变动集中在哪些地区与渠道的组合？",
       tag: "交叉维度",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md",
+      href: methodLinks.M17,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*W7TNTKjktngAAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -152,7 +154,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "汇总异常期间实际值与基线的差额，分别计算短缺和超出。",
       scenario: "异常期间的实际订单量比基线少了多少？",
       tag: "基线差额",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md",
+      href: methodLinks.M18,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*_ydnRqnLrK4AAAAAQGAAAAgAegfkAQ/original",
     },
     {
@@ -172,7 +174,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "计算互斥分组的增减额，核对分组变动加总后是否等于整体变动。",
       scenario: "每个地区的销售额增减了多少，合起来如何解释整体变动？",
       tag: "分组加总",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/change-contribution.md",
+      href: methodLinks.M05,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*g3QVR4iwWMkAAAAAQyAAAAgAegfkAQ/original",
     },
     {
@@ -180,7 +182,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "对同一变动分别按单维及交叉维度拆分，定位被汇总掩盖的组合。",
       scenario: "整体变动是否集中在某个地区与渠道的组合？",
       tag: "多维交叉",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md",
+      href: methodLinks.M06,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*ZCMbTJ4cl5QAAAAAQzAAAAgAegfkAQ/original",
     },
     {
@@ -188,7 +190,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "固定上级范围，逐层拆分并核对子级变动之和。",
       scenario: "找到变化最大的地区后，哪些渠道贡献了该地区的变动？",
       tag: "层级拆分",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md",
+      href: methodLinks.M07,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xVBcR64wXhoAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -196,7 +198,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按已确认的指标算式拆分变化，对两个因素的交互作用做对称分摊。",
       scenario: "销售额的变动中，销量和实际成交单价各贡献了多少？",
       tag: "因素分解",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/factor-decomposition.md",
+      href: methodLinks.M08,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*eQwsSo1Gaw0AAAAAQzAAAAgAegfkAQ/original",
     },
     {
@@ -204,7 +206,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "将整体比率的变化拆为组内比率变化与各组分母占比变化。",
       scenario: "整体转化率的变化中，各组自身转化率和各组流量占比各贡献了多少？",
       tag: "加权比率",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/structural-effect.md",
+      href: methodLinks.M09,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*T61_R4UbkyEAAAAAQwAAAAgAegfkAQ/original",
     },
     {
@@ -212,7 +214,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按实体是否在两期出现分组，分别计算新增、流失和续存实体的变动。",
       scenario: "只在本期出现、只在基期出现、两期都出现的客户分别贡献了多少销售额变动？",
       tag: "实体流动",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md",
+      href: methodLinks.M10,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Ky__Q6Wesq0AAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -239,7 +241,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "计算数值变量两两之间的 Pearson 相关，并记录各对的有效样本数。",
       scenario: "哪些数值变量与客单价呈线性关联，哪些变量彼此高度相关？",
       tag: "线性相关",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/correlation-matrix.md",
+      href: methodLinks.M26,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mPH5R5g6j_8AAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -247,7 +249,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "结合原始散点与分箱后的结果，查看阈值、饱和或 U 形等关系。",
       scenario: "折扣与销量的关系有没有阈值、饱和或 U 形趋势？",
       tag: "非线性",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/nonlinear-association.md",
+      href: methodLinks.M27,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*UIeCRYxSozQAAAAAQ1AAAAgAegfkAQ/original",
     },
     {
@@ -255,7 +257,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "分别计算各层和整体的相关方向及强度，检查它们是否一致。",
       scenario: "各地区内部的折扣与销量关系，和汇总后的关系是否一致？",
       tag: "分层对比",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/stratified-association.md",
+      href: methodLinks.M28,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*a0-CSq5qrewAAAAAQrAAAAgAegfkAQ/original",
     },
     {
@@ -263,7 +265,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较汇总差异与每个可比层的差异，用统一权重复核构成影响。",
       scenario: "A 的总转化率比 B 高时，在每个可比客群里是否都反过来？",
       tag: "汇总反转",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/association/simpsons-paradox.md",
+      href: methodLinks.M29,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*rJoDTb9OuGAAAAAAQ1AAAAgAegfkAQ/original",
     },
     {
@@ -311,7 +313,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "按业务属性筛选差异群体，比较结果率并用独立样本复核。",
       scenario: "按用户属性划分后，哪些群体样本量足够，转化率也明显偏高或偏低？",
       tag: "属性组合",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/subgroup-discovery.md",
+      href: methodLinks.M23,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Bm8nT6IvOU4AAAAAQHAAAAgAegfkAQ/original",
     },
     {
@@ -319,7 +321,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "用比值和百分点差表示群体结果率与指定基准之间的差异。",
       scenario: "某群体的转化率是基准的多少倍，相差几个百分点？",
       tag: "相对差异",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-lift.md",
+      href: methodLinks.M24,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*om0HRZjJu10AAAAAQ0AAAAgAegfkAQ/original",
     },
     {
@@ -327,7 +329,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "在多个可比周期内用同类基准重复比较，检查差距的方向和幅度。",
       scenario: "这个群体的转化优势在多个可比周期里都成立吗？",
       tag: "跨期验证",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/segment/segment-stability.md",
+      href: methodLinks.M25,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xs3NTJvbqAsAAAAAQ9AAAAgAegfkAQ/original",
     },
     {
@@ -342,6 +344,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较不同批次群体的生命周期表现",
       scenario: "不同月份注册的用户在入门后第 30 天表现是否不同？",
       tag: "同期群",
+      href: skillHref('methods/behavior/cohort-retention.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*9RqcTahL1RcAAAAAQLAAAAgAegfkAQ/original",
     },
     {
@@ -370,6 +373,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "分析对象在不同生命周期状态间的转移",
       scenario: "试用用户有多少转为付费，又有多少转为不活跃？",
       tag: "状态转移",
+      href: skillHref('methods/behavior/event-transitions.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*kkvNQqF2YHMAAAAAQFAAAAgAegfkAQ/original",
     },
     {
@@ -396,7 +400,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "用两项业务指标及各自阈值划分象限，筛选值得进一步查看的对象。",
       scenario: "哪些高价值客群的服务覆盖率仍然偏低？",
       tag: "多指标筛选",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md",
+      href: methodLinks.M19,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-D3PTJUqznAAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -404,7 +408,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "比较实际值与目标或可比基准，结合符合条件的人数估计差距规模。",
       scenario: "如果各地区达到目标转化率，按当前流量分别能多转化多少人？",
       tag: "目标对标",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md",
+      href: methodLinks.M20,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*zEJRQaPT_D8AAAAARCAAAAgAegfkAQ/original",
     },
     {
@@ -412,7 +416,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "在统一口径下计算单位投入的产出，并区分收入回报和利润回报。",
       scenario: "按同一核算口径比较，哪些渠道每投入一元带来的收入更高？",
       tag: "单位投入",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md",
+      href: methodLinks.M21,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*aqkpT7pAYiwAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -420,7 +424,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "统计有序步骤的流失与转化，估算改善单步对最终转化的影响。",
       scenario: "从浏览到付款，哪一步流失人数最多，改善哪一步可能带来更多付款？",
       tag: "转化漏斗",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md",
+      href: methodLinks.M22,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*2lpyTLO6zkkAAAAAQyAAAAgAegfkAQ/original",
     },
 ]} />
@@ -454,6 +458,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "验证转化率、留存率等比例差异",
       scenario: "新版页面的转化率与旧版有多大差异？",
       tag: "比例指标",
+      href: skillHref('methods/statistics/binary-rates.md'),
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*LYg9ToNsPpsAAAAAQIAAAAgAegfkAQ/original",
     },
     {
@@ -574,7 +579,7 @@ import AnalysisMethodGrid from '../../../../components/docs/AnalysisMethodGrid';
       description: "在给定采用率、转化提升、单位收益和成本后估算净收益。",
       scenario: "在给定采用率、转化提升和实施成本的情况下，这项改进可能带来多少净收益？",
       tag: "潜在收益",
-      href: "https://github.com/antvis/AVA/blob/f2de403727bfacf11d6ab5071a9143f171aa1949/skills/ava/references/analysis/methods/scenario/opportunity-impact.md",
+      href: methodLinks.M30,
       illustration: "https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*mgGtQq9GjigAAAAAQGAAAAgAegfkAQ/original",
     },
     {
