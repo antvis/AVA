@@ -28,7 +28,7 @@ def packet(run, name, html, aliases):
     csv, = inputs.glob("*.csv")
     shutil.copyfile(csv, review / csv.name)
     shutil.copyfile(inputs / "README.md", review / "fields.md")
-    shutil.copyfile(ROOT / "references" / (name[:2] + ".toml"), review / "reference.toml")
+    shutil.copyfile(ROOT / "tasks" / name / "tests/reference.toml", review / "reference.toml")
     shutil.copyfile(ROOT / "rubric/v1.md", review / "rubric.md")
     # Remove only the known bundled runtime, leaving custom scripts as inert evidence.
     html = re.sub(r"(?is)<script>(.*?)</script>", omit_runtime, html)

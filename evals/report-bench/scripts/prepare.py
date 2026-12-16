@@ -61,6 +61,7 @@ def main():
     cli.add_argument("--cases", nargs="+", default=["all"])
     cli.add_argument("--model", required=True, help="Harbor provider/model")
     cli.add_argument("--baseline", action="store_true", help="Omit the AVA Skill")
+    cli.add_argument("--ant-harbor", action="store_true", help="Prepare the remote Ant-Harbor job")
     args = cli.parse_args()
     tasks = {p.name[:2]: p for p in sorted((ROOT / "tasks").glob("[0-9][0-9]-*"))}
     selected = list(tasks) if args.cases == ["all"] else args.cases
@@ -75,11 +76,19 @@ def main():
     for case in selected:
         task = tasks[case]
         manifest[task.name] = prepare(task, run / "tasks" / task.name, skill)
-    job = yaml.safe_load((ROOT / "configs/job.yaml").read_text())
-    job["agents"][0]["model_name"] = args.model
-    job["datasets"][0]["path"] = str(run / "tasks")
-    job["jobs_dir"] = str(run / "raw")
-    (run / "job.yaml").write_text(yaml.safe_dump(job))
+    template = "ant-harbor.yaml" if args.ant_harbor else "job.yaml"
+    job = yaml.safe_load((ROOT / "configs" / template).read_text())
+    if args.ant_harbor:
+        job["name"] = f"ava-report-{run.name}"
+        job["tasks"] = {"path": str(run / "tasks")}
+        job["output_dir"] = str(run / "raw")
+    else:
+        job["agents"][0]["model_name"] = args.model
+        job["datasets"][0]["path"] = str(run / "tasks")
+        job["jobs_dir"] = str(run / "raw")
+    config = run / "job.yaml"
+    config.touch(mode=0o600, exist_ok=False)
+    config.write_text(yaml.safe_dump(job))
     plan = {"model": args.model, "variant": "baseline" if args.baseline else "ava", "tasks": manifest}
     write_json(run / "plan.json", plan)
     print(f"{len(manifest)} tasks prepared in {run}")

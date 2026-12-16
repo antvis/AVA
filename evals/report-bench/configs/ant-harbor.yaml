@@ -1,0 +1,16 @@
+agents:
+  - name: terminus-2
+    model_name: "${oc.env:OPENAI_MODEL}"
+    route: custom
+    base_url: "${oc.env:OPENAI_BASE_URL}"
+    api_key: "${oc.env:OPENAI_API_KEY}"
+    kwargs:
+      record_terminal_session: false
+environment:
+  backend: akernel
+  override_storage_mb: 20480
+verifier:
+  disable: true
+n_attempts: 1
+max_retries: 0
+n_concurrent_trials: 1

@@ -1,12 +1,14 @@
 # AVA Report Benchmark
 
-评测模型根据问题和 CSV 数据生成的中文 HTML 分析报告。Harbor 在本地 Docker 中运行生成任务。Codex CLI 对匿名报告进行盲评，评分脚本按 [Rubric 1.0](rubric/v1.md) 计算得分。
+评测模型根据问题和 CSV 数据生成的中文 HTML 分析报告。Harbor 在本地 Docker 中运行生成任务。多模态模型对匿名报告进行盲评，评分脚本按 [Rubric 1.0](rubric/v1.md) 计算得分。
+
+以下步骤使用社区版 Harbor。蚂蚁内部用户可按 [Ant-Harbor 远程运行指南](ant-harbor.md) 使用沙箱。
 
 ## 1. 准备环境
 
 - 安装 uv、Python 3.12、Node.js 22.13+ 和 Chrome，启动支持 Compose 的 Docker。
 - 在仓库根目录的 `.env` 中填写 `OPENAI_MODEL`、`OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，见[配置示例](../../.env.example)。使用兼容 OpenAI 的接口，模型名无需加 `openai/`。
-- 登录 Codex CLI。盲评使用独立登录，评审模型会收到 CSV、核查参考、匿名报告和截图。
+- 默认用 `OPENAI_MODEL` 盲评。评审模型须支持 Chat Completions 图文输入和 JSON 文本输出。若生成模型只支持文本，在第 3 步用 `--model` 指定同一网关下的多模态模型。
 
 从仓库根目录开始，在同一终端执行。
 
@@ -15,7 +17,6 @@ cd evals/report-bench
 uv venv --python 3.12 .venv
 . .venv/bin/activate
 uv pip install -r pyproject.toml
-codex login status
 ```
 
 ## 2. 生成报告
@@ -38,7 +39,7 @@ node scripts/run.mjs "$RUN" --cases 01
 
 ## 3. 评分并查看结果
 
-等 Harbor 完成后执行。回收数量应与所选任务数一致。
+等 Harbor 完成后执行。盲评会向模型发送评分规则、逐题核查参考、字段说明、匿名报告和全部截图。盲评请求不包含完整 CSV，证据不足的项目按规则标为待核验。
 
 ```sh
 python scripts/collect.py "$RUN"
@@ -47,6 +48,8 @@ python scripts/judge.py "$RUN"
 python scripts/summary.py "$RUN"
 echo "$RUN/index.html"
 ```
+
+对比不同生成模型时，在两次 `judge.py` 命令中都加 `--model <同一评审模型名>`。脚本会复用已有的 `review.json`，新评审的配置记录在 `judge.json`。
 
 打开 `index.html` 查看报告长图、评分理由和得分。分析可靠性、分析专业性、洞察质量、叙事表达和可视化表达各占 20 分。均分仅计入已评分报告，比较时请同时核对已评分数量和任务范围。明细见 `scores.csv` 和 `summary.json`。
 

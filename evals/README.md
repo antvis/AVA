@@ -2,7 +2,7 @@
 
 | 想比较什么 | 评测方式 | 环境 |
 | --- | --- | --- |
-| HTML 报告的分析、洞察和表达质量 | [Report Benchmark](report-bench/README.md) · Rubric 1.0 盲评 | Python 3.12、Docker、Node.js 22.13+、Chrome、Codex CLI |
+| HTML 报告的分析、洞察和表达质量 | [Report Benchmark](report-bench/README.md) · Rubric 1.0 盲评 | Python 3.12、Docker、Node.js 22.13+、Chrome、多模态评审模型 |
 | Agent 使用和不使用 AVA Skill 的答题准确率 | [AVA Agent](ava-agent/README.md) | Node.js 24+、Docker |
 | 固定分析流程中 `direct` 和 `loop` 的答题准确率 | [AVA Workflow](ava-workflow/README.md) | Node.js 22.18+ |
 

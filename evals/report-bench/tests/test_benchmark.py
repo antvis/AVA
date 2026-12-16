@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -11,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import collect
+import judge
 import prepare
 import summary
 from anonymize import packet, pattern
@@ -104,6 +106,23 @@ echo "Harbor checked"
                 if path.is_file():
                     self.assertNotIn(b"test-key", path.read_bytes(), path)
 
+    def test_remote_uses_same_task_bundle(self):
+        import yaml
+
+        args = ["--model", "openai/test", "--cases", "01"]
+        self.run_cli(prepare, *args)
+        local = read_json(self.run_dir / "plan.json")
+        self.run_dir = self.run_dir.parent / "remote"
+        self.run_cli(prepare, *args, "--ant-harbor")
+        self.assertEqual(local, read_json(self.run_dir / "plan.json"))
+        config = self.run_dir / "job.yaml"
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        job = yaml.safe_load(config.read_text())
+        self.assertEqual(job["agents"][0]["api_key"], "${oc.env:OPENAI_API_KEY}")
+        self.assertEqual(job["environment"]["backend"], "akernel")
+        self.assertEqual(job["tasks"]["path"], str(self.run_dir.resolve() / "tasks"))
+        self.assertTrue(job["verifier"]["disable"])
+
     def test_six_tasks(self):
         self.run_cli(prepare, "--model", "openai/test")
         tasks = read_json(self.run_dir / "plan.json")["tasks"]
@@ -114,7 +133,11 @@ echo "Harbor checked"
             guides = report_guides([task / "environment/terminus-skills/ava"])
             self.assertEqual(len(guides), 10)
             prompt = (task / "instruction.md").read_text()
-            reference = tomllib.loads((ROOT / f"references/{name[:2]}.toml").read_text())
+            source = ROOT / "tasks" / name / "tests/reference.toml"
+            reference = tomllib.loads(source.read_text())
+            self.assertFalse(list(task.rglob("reference.toml")))
+            review = packet(self.run_dir, name, "<p>Report</p>", pattern("openai/test"))
+            self.assertEqual((review / "reference.toml").read_bytes(), source.read_bytes())
             self.assertTrue(prompt.startswith(reference["question"].strip()))
             self.assertNotIn(reference["reference"], prompt)
             self.assertTrue(all(prompt.count(g.instruction) == 1 for g in guides))
@@ -157,8 +180,7 @@ echo "Harbor checked"
         with self.assertRaises(ValueError):
             collect.verify_files(task, read_json(self.run_dir / "plan.json")["tasks"][task.name])
 
-    def test_offline_recalculation(self):
-        import judge
+    def review_fixture(self):
         from anonymize import fingerprint
         from common import digest
         run = self.run_dir
@@ -171,10 +193,42 @@ echo "Harbor checked"
         checksum = digest(dest / "report.html")
         write_json(run / "collection.json", {"accepted": {task.name: {"sha256": checksum}}, "errors": {}})
         review = packet(run, task.name, html, pattern("openai/test"))
+        (review / "part-000.png").write_bytes(b"screenshot")
         write_json(run / "map.json", {task.name: {"id": review.name, "sha256": checksum, "files": fingerprint(review)}})
         answer = rating()
         answer["reason"] = "<script>danger</script>"
         answer["criteria"]["R4.4"].update(status="Not Applicable", grade=None)
+        return dest, review, answer
+
+    def test_default_api_validates_before_caching(self):
+        dest, review, answer = self.review_fixture()
+        with patch.object(judge.subprocess, "run") as request:
+            request.return_value.stdout = json.dumps({"model": "vision", "answer": "{}"})
+            with self.assertRaises(ValueError):
+                self.run_cli(judge)
+            self.assertFalse((dest / "review.json").exists())
+            request.return_value.stdout = json.dumps({"model": "vision", "answer": json.dumps(answer)})
+            self.run_cli(judge, "--model", "vision")
+            command = request.call_args.args[0]
+            self.assertEqual(command[0], "node")
+            self.assertEqual(command[-2:], ["vision", "part-000.png"])
+            self.assertEqual(request.call_args.kwargs["cwd"], review.resolve())
+            self.assertEqual(read_json(dest / "judge.json"), {"provider": "api", "model": "vision"})
+            self.run_cli(judge, "--offline")
+            self.assertEqual(request.call_count, 2)
+
+    def test_codex_is_opt_in(self):
+        dest, _, answer = self.review_fixture()
+        with patch.object(judge.subprocess, "run") as request:
+            request.return_value.stdout = json.dumps(answer)
+            self.run_cli(judge, "--provider", "codex")
+            self.assertEqual(request.call_args.args[0][:2], ["codex", "exec"])
+            self.assertNotIn("OPENAI_API_KEY", request.call_args.kwargs["env"])
+            self.assertEqual(read_json(dest / "judge.json")["provider"], "codex")
+
+    def test_offline_recalculation(self):
+        run = self.run_dir
+        dest, review, answer = self.review_fixture()
         write_json(dest / "review.json", answer)
         self.run_cli(judge, "--offline")
         self.run_cli(summary)
