@@ -412,3 +412,99 @@
 .blog-reading .docs-table:has(.eval-note) td:last-child {
   width: 45%;
 }
+
+.blog-reading .docs-skill-install > strong {
+  font-size: 20px;
+}
+.blog-reading .docs-skill-install-action {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+.blog-reading .docs-table:has(.eval-delta) td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .eval-delta {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: #08674c;
+  background: #def6eb;
+  font-weight: 600;
+  font-size: 12px;
+}
+.eval-gallery {
+  margin: 18px 0 32px;
+  border: 1px solid var(--docs-border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.eval-gallery summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--docs-link);
+  background: var(--docs-tint);
+  border-radius: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.eval-gallery summary::-webkit-details-marker {
+  display: none;
+}
+.eval-gallery summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.eval-gallery[open] summary::before {
+  transform: rotate(45deg);
+}
+.eval-gallery summary span:last-child {
+  margin-left: auto;
+  color: var(--docs-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+}
+.eval-gallery summary:hover {
+  background: var(--color-primary-light);
+}
+.eval-gallery-body {
+  padding: 0 16px 16px;
+}
+.eval-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 20px;
+}
+.eval-pair > strong {
+  grid-column: 1 / -1;
+}
+.blog-reading .eval-pair a {
+  display: block;
+  font-size: 13px;
+  text-decoration: none;
+}
+.blog-reading .eval-pair a > span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.blog-reading .docs-prose .eval-pair img {
+  margin: 0;
+  width: 100%;
+  height: clamp(195px, 42vw, 340px);
+  object-fit: cover;
+  object-position: top;
+  cursor: zoom-in;
+}
+.blog-reading .eval-pair a:is(:hover, :focus-visible) img {
+  border-color: var(--docs-link);
+}

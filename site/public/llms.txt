@@ -135,8 +135,8 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 
 - [AVA Blog](https://ava.antv.vision/blog/): Practical guides, engineering ideas, and product updates.
 - [AVA 中文 Blog](https://ava.antv.vision/zh/blog/): 应用实践、技术思考与产品进展。
-- [AVA Skill 效果评测](https://ava.antv.vision/zh/blog/ava-skill-evaluation/): 三个模型、六个公开数据集的 18 组同题盲评。
-- [Evaluating AVA Skill](https://ava.antv.vision/blog/ava-skill-evaluation/): Results from 18 blind comparisons across three models and six public datasets.
+- [给三大旗舰配齐数据分析技能后的实测观察](https://ava.antv.vision/zh/blog/ava-skill-evaluation/): 三个模型、六个公开数据集的 18 组同题盲评。
+- [Testing Three Flagship Models with AVA Skill for Data Analysis](https://ava.antv.vision/blog/ava-skill-evaluation/): Results from 18 blind comparisons across three models and six public datasets.
 - [AVA Rubric 1.0](https://ava.antv.vision/zh/blog/ava-rubric-1.0/): 数据分析报告质量评估标准，五个维度各占 20%。
 - [AVA Rubric 1.0](https://ava.antv.vision/blog/ava-rubric-1.0/): Five equally weighted dimensions for assessing data analysis reports.
 - [数据分析方法体系](https://ava.antv.vision/zh/blog/data-analysis-methods/): 梳理数据分析的四个阶段和 20 类方法，用销售额下降的例子说明怎样搭配不同方法。

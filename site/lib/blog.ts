@@ -15,12 +15,12 @@ export const posts: readonly BlogPost[] = [
   {
     slug: 'ava-skill-evaluation',
     title: {
-      zh: 'AVA Skill 效果评测：三个模型、六个数据集、18 组同题盲评',
-      en: 'Evaluating AVA Skill Across Three Models and Six Datasets',
+      zh: '给三大旗舰配齐数据分析技能后的实测观察',
+      en: 'Testing Three Flagship Models with AVA Skill for Data Analysis',
     },
     description: {
-      zh: '使用 AVA Skill 后，报告综合均分从 6.35 升至 8.01（满分 10 分）。逐题对照数据核算、分析方法、洞察和表达上的变化。',
-      en: 'Mean scores rose from 6.35 to 8.01 in 18 blind comparisons. A task-by-task look at the gains and errors across 36 reports.',
+      zh: '在 18 组同题盲评中，使用 AVA Skill 的报告综合分全部更高，均分从 6.35 升至 8.01（满分 10 分）。',
+      en: 'Reports produced with AVA Skill scored higher in all 18 blind comparisons. The mean rose from 6.35 to 8.01 out of 10.',
     },
     category: { zh: '效果评测', en: 'Evaluation' },
     cover: { src: '/blog/images/ava-skill-evaluation.svg', width: 1200, height: 600 },
