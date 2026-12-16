@@ -1,3 +1,6 @@
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -63,6 +66,43 @@ class PipelineTest(unittest.TestCase):
     def run_cli(self, module, *args):
         with patch.object(sys, "argv", ["test", str(self.run_dir), *args]):
             module.main()
+
+    def test_run_uses_only_root_model_config(self):
+        root = self.run_dir.parent
+        bench = root / "evals/report-bench"
+        scripts = bench / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy(ROOT / "scripts/run.mjs", scripts)
+        (scripts / "prepare.py").symlink_to(ROOT / "scripts/prepare.py")
+        (bench.parent / "_shared").mkdir()
+        shutil.copy(ROOT.parent / "_shared/model-env.js", bench.parent / "_shared")
+        shutil.copy(ROOT.parent / "package.json", bench.parent)
+        (root / ".env").write_text("OPENAI_MODEL=test\nOPENAI_API_KEY=test-key\nOPENAI_BASE_URL=https://root.invalid/v1\n")
+        (bench / ".env").write_text("OPENAI_MODEL=wrong\nOPENAI_API_KEY=wrong\n")
+        harbor = root / "harbor"
+        harbor.write_text("""#!/bin/sh
+set -eu
+test "$OPENAI_API_KEY" = test-key
+test "$OPENAI_BASE_URL" = https://root.invalid/v1
+test "$OPENAI_API_BASE" = "$OPENAI_BASE_URL"
+test "$*" = "run --config $PWD/experiment/job.yaml --dry-run"
+echo "Harbor checked"
+""")
+        harbor.chmod(0o700)
+        path = os.pathsep.join([str(root), str(Path(sys.executable).parent), os.environ["PATH"]])
+        env = dict(os.environ, PATH=path, OPENAI_API_KEY="wrong",
+                   OPENAI_MODEL="wrong", OPENAI_BASE_URL="https://wrong.invalid")
+        command = ["node", str(scripts / "run.mjs"), "experiment", "--cases", "01", "--dry-run"]
+        for cwd in (root, bench):
+            result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Harbor checked", result.stdout)
+            run = cwd / "experiment"
+            self.assertEqual(read_json(run / "plan.json")["model"], "openai/test")
+            self.assertNotIn("test-key", result.stdout + result.stderr)
+            for path in run.rglob("*"):
+                if path.is_file():
+                    self.assertNotIn(b"test-key", path.read_bytes(), path)
 
     def test_six_tasks(self):
         self.run_cli(prepare, "--model", "openai/test")

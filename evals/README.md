@@ -2,15 +2,17 @@
 
 | 想比较什么 | 评测方式 | 环境 |
 | --- | --- | --- |
-| HTML 报告的分析、洞察和表达质量 | [Report Benchmark](report-bench/README.md) · 六个案例，按 Rubric 1.0 盲评 | Python 3.12、Docker、Node.js 22.13+、Chrome、Codex CLI |
+| HTML 报告的分析、洞察和表达质量 | [Report Benchmark](report-bench/README.md) · Rubric 1.0 盲评 | Python 3.12、Docker、Node.js 22.13+、Chrome、Codex CLI |
 | Agent 使用和不使用 AVA Skill 的答题准确率 | [AVA Agent](ava-agent/README.md) | Node.js 24+、Docker |
 | 固定分析流程中 `direct` 和 `loop` 的答题准确率 | [AVA Workflow](ava-workflow/README.md) | Node.js 22.18+ |
 
-生成 HTML 报告请按 [Report Benchmark 指南](report-bench/README.md) 操作。下文以 DataBench 为例，介绍 Agent 和 Workflow 的答题评测。
+三种评测都从仓库根目录的 `.env` 读取生成模型配置。按 [配置示例](../.env.example) 填写 `OPENAI_MODEL`、`OPENAI_BASE_URL` 和 `OPENAI_API_KEY`。
+
+报告评测请按 [Report Benchmark 指南](report-bench/README.md) 操作。下文以 DataBench 为例，介绍 Agent 和 Workflow 的答题评测。
 
 ## 准备环境
 
-在仓库根目录的 `.env` 填写 `OPENAI_MODEL`、`OPENAI_API_KEY` 和 `OPENAI_BASE_URL`。两种方式都只从这个文件读取模型配置。安装依赖、构建 AVA 并下载 [DataBench](databench/README.md)。
+安装依赖、构建 AVA 并下载 [DataBench](databench/README.md)。
 
 ```sh
 npm install

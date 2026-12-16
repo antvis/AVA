@@ -1,14 +1,14 @@
 # AVA Report Benchmark
 
-用六个数据案例评测中文 HTML 报告。Harbor 在本地 Docker 中生成报告，Codex CLI 按 [Rubric 1.0](rubric/v1.md) 独立盲评。
+评测模型根据问题和 CSV 数据生成的中文 HTML 分析报告。Harbor 在本地 Docker 中运行生成任务。Codex CLI 对匿名报告进行盲评，评分脚本按 [Rubric 1.0](rubric/v1.md) 计算得分。
 
 ## 1. 准备环境
 
-- 安装 uv、Python 3.12、Node.js 22.13+、Chrome，启动支持 Compose 的 Docker。
-- 在终端导出 `OPENAI_API_KEY`。使用自定义网关时再设置 `OPENAI_BASE_URL`，见 [.env.example](.env.example)。
-- 登录 Codex CLI。盲评会将 CSV、核查参考、匿名报告和截图发送给评审模型。
+- 安装 uv、Python 3.12、Node.js 22.13+ 和 Chrome，启动支持 Compose 的 Docker。
+- 在仓库根目录的 `.env` 中填写 `OPENAI_MODEL`、`OPENAI_BASE_URL` 和 `OPENAI_API_KEY`，见[配置示例](../../.env.example)。使用兼容 OpenAI 的接口，模型名无需加 `openai/`。
+- 登录 Codex CLI。盲评使用独立登录，评审模型会收到 CSV、核查参考、匿名报告和截图。
 
-从仓库根目录开始，在同一终端依次执行。
+从仓库根目录开始，在同一终端执行。
 
 ```sh
 cd evals/report-bench
@@ -18,22 +18,27 @@ uv pip install -r pyproject.toml
 codex login status
 ```
 
-## 2. 生成一份报告
+## 2. 生成报告
 
-生成和盲评会消耗模型额度，先试跑 01 全球人口。将 `MODEL` 换成可用的模型，保留提供商前缀。预检应显示 1 个 Trial。
+从[任务列表](tasks/README.md)选择编号。下例只运行一项任务。生成和盲评会消耗模型额度。
 
 ```sh
 umask 077
 RUN="runs/local-$(date +%Y%m%d-%H%M%S)"
-MODEL=openai/gpt-4.1
-python scripts/prepare.py "$RUN" --cases 01 --model "$MODEL"
-harbor run --config "$RUN/job.yaml" --dry-run
-harbor run --config "$RUN/job.yaml"
+node scripts/run.mjs "$RUN" --cases 01
 ```
+
+每次运行使用新目录。可按需要调整命令。
+
+| 目标 | 参数 |
+| --- | --- |
+| 仅预检环境和任务 | 加 `--dry-run`，不调用生成模型 |
+| 指定多项任务或全部任务 | `--cases 01 03` 或 `--cases all` |
+| 对比 AVA Skill 的影响 | 固定模型和任务，另跑一轮并加 `--baseline`。该组移除 [Skill](../../skills/ava/SKILL.md) 和参考指南，两组均保留 AVA CLI |
 
 ## 3. 评分并查看结果
 
-等 Harbor 完成后执行。第一步应显示 `Collected 1/1`。
+等 Harbor 完成后执行。回收数量应与所选任务数一致。
 
 ```sh
 python scripts/collect.py "$RUN"
@@ -43,22 +48,7 @@ python scripts/summary.py "$RUN"
 echo "$RUN/index.html"
 ```
 
-**打开终端打印的 `index.html`**，查看五维得分、评分理由和报告长图。批量分析用同目录的 `scores.csv` 或 `summary.json`。只有正式得分计入均分。
-
-## 换案例或做对照
-
-每轮从第 2 步开始，使用新的 `RUN`。在 `prepare.py` 命令中用 `--cases 01 03` 选多题，或用 `--cases all` 跑全部六题。加 `--baseline` 可去掉 [AVA Skill](../../skills/ava/SKILL.md) 和参考指南，两组都保留 AVA CLI。
-
-| 编号 | 案例与数据来源 | 核查参考 |
-| --- | --- | --- |
-| 01 | [全球人口增长](tasks/01-global-population/sources.md) | [人口与增速](references/01.toml) |
-| 02 | [美股历史表现](tasks/02-us-stock-performance/sources.md) | [个股与指数](references/02.toml) |
-| 03 | [加拿大零售价格](tasks/03-canada-retail-prices/sources.md) | [商品与地区](references/03.toml) |
-| 04 | [电商浏览行为](tasks/04-online-shopping-clickstream/sources.md) | [会话与点击](references/04.toml) |
-| 05 | [新加坡组屋转售](tasks/05-singapore-hdb-resale/sources.md) | [价格与成交结构](references/05.toml) |
-| 06 | [北京空气质量](tasks/06-beijing-air-quality/sources.md) | [监测站与污染物](references/06.toml) |
-
-固定数据随仓库提供，准备任务时自动解压并校验。分发数据时请保留各题 `sources.md` 中的署名、许可和改动说明。
+打开 `index.html` 查看报告长图、评分理由和得分。分析可靠性、分析专业性、洞察质量、叙事表达和可视化表达各占 20 分。均分仅计入已评分报告，比较时请同时核对已评分数量和任务范围。明细见 `scores.csv` 和 `summary.json`。
 
 <details>
 <summary>排错与离线重算</summary>

@@ -3,7 +3,6 @@ job_name: reports
 jobs_dir: ./raw
 agents:
   - name: terminus-2
-    model_name: openai/gpt-4.1
     kwargs:
       record_terminal_session: false
 datasets:
