@@ -343,3 +343,181 @@
     font-size: 12px;
   }
 }
+
+/* Editorial highlights, opt-in for rubric articles. */
+.blog-reading .docs-prose .blog-rubric-highlight {
+  margin: 24px 0;
+  padding: 18px 22px;
+  border: 1px solid #cce3fc;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #e1efff 0%, #f2f8ff 70%, #f7fbff 100%);
+  color: #174b83;
+  font-size: 1.05em;
+  font-weight: 500;
+  line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .blog-reading .docs-prose .blog-rubric-highlight {
+    padding: 14px 16px;
+  }
+}
+
+/* The legend and the per-task comparisons share the same labels and colors. */
+.blog-reading .eval-strength {
+  --eval-ink: #1854ac;
+  --eval-bg: #e8f0ff;
+}
+.blog-reading .eval-weakness {
+  --eval-ink: #8c4b06;
+  --eval-bg: #fff1d6;
+}
+.blog-reading .eval-gain {
+  --eval-ink: #06694b;
+  --eval-bg: #def6eb;
+}
+.blog-reading .eval-decline {
+  --eval-ink: #ac2633;
+  --eval-bg: #ffe6e7;
+}
+.blog-reading .eval-check {
+  --eval-ink: #465873;
+  --eval-bg: #e9eef4;
+}
+.blog-reading .docs-prose :is(.eval-tag, strong.eval-strength, strong.eval-gain, strong.eval-decline) {
+  color: var(--eval-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .eval-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--eval-bg);
+  font-size: 0.92em;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.blog-reading .eval-note {
+  display: block;
+}
+.blog-reading .eval-note + .eval-note {
+  margin-top: 10px;
+}
+.blog-reading .docs-table:has(.eval-note) td:first-child {
+  width: 21%;
+  background: #f8fafd;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .docs-table:has(.eval-note) td:last-child {
+  width: 45%;
+}
+
+.blog-reading .docs-skill-install > strong {
+  font-size: 20px;
+}
+.blog-reading .docs-skill-install-action {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+.blog-reading .docs-table:has(.eval-delta) td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.blog-reading .eval-delta {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: #08674c;
+  background: #def6eb;
+  font-weight: 600;
+  font-size: 12px;
+}
+.eval-gallery {
+  margin: 18px 0 32px;
+  border: 1px solid var(--docs-border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.eval-gallery summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--docs-link);
+  background: var(--docs-tint);
+  border-radius: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.eval-gallery summary::-webkit-details-marker {
+  display: none;
+}
+.eval-gallery summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.eval-gallery[open] summary::before {
+  transform: rotate(45deg);
+}
+.eval-gallery summary span:last-child {
+  margin-left: auto;
+  color: var(--docs-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+}
+.eval-gallery summary:hover {
+  background: var(--color-primary-light);
+}
+.eval-gallery-body {
+  padding: 0 16px 16px;
+}
+.eval-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 20px;
+}
+.eval-pair > strong {
+  grid-column: 1 / -1;
+}
+.blog-reading .eval-pair a {
+  display: block;
+  font-size: 13px;
+  text-decoration: none;
+}
+.blog-reading .eval-pair a > span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.blog-reading .docs-prose .eval-pair img {
+  margin: 0;
+  width: 100%;
+  height: clamp(195px, 42vw, 340px);
+  object-fit: cover;
+  object-position: top;
+  cursor: zoom-in;
+}
+.blog-reading .eval-pair a:is(:hover, :focus-visible) img {
+  border-color: var(--docs-link);
+}
+
+.eval-radars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.eval-radars svg {
+  width: 100%;
+  border: 1px solid var(--docs-border);
+  border-radius: var(--radius-chip);
+  fill: var(--docs-ink);
+}

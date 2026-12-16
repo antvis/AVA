@@ -1,0 +1,150 @@
+import AbilityChart from '../../../components/blog/AbilityChart';
+import ReportScreenshots from '../../../components/blog/ReportScreenshots';
+import CopyCode from '../../../components/docs/CopyCode';
+
+在 18 组同题对照中，使用 AVA Skill 的报告综合分都更高，均分从 **63.47 分**升至 **80.08 分**，平均高出 <strong className="eval-gain">16.61 分</strong>（满分 100 分）。
+
+我们让 GLM-5.3、Kimi-K3 和 DeepSeek V4.1 Flash 分别在有、无 AVA Skill 的条件下分析相同的数据。六道题涵盖人口、股价、零售价、网店点击、住房交易和空气质量。GPT-6.3 Astra High 对 36 份报告逐份盲评。
+
+<aside className="docs-skill-install">
+  <span className="docs-skill-install-eyebrow">AVA AGENT SKILL</span>
+  <strong>用 AVA Skill 分析你的数据</strong>
+  <p>把安装提示词发给终端里的 AI Agent，再给它一份 CSV 或 Excel。它会用 AVA 核对数据、生成图表，附上实际执行的 SQL。无需额外配置 AVA 模型密钥。</p>
+  <div className="docs-skill-install-action">
+    <CopyCode label="复制安装提示词" text="请在当前项目安装 AVA Skill。先检查 Node.js 22.13 或更高版本和 npm，再执行 npm install -g @antv/ava 和 npx --yes skills add antvis/AVA --skill ava --yes。阅读安装的 ava/SKILL.md，用一份小型示例 CSV 验证数据加载、结构查看和聚合查询，确认后释放测试会话。告诉我安装结果和是否需要新开会话。使用你自己的模型，无需额外的 AVA 模型密钥。" />
+    <a href="/zh/documentation/agent-skill/#demo-explain-a-revenue-change">用 8 行销售数据试一遍 →</a>
+  </div>
+</aside>
+
+## 评测结果
+
+<AbilityChart locale="zh" />
+
+蓝色实线代表使用 AVA Skill，灰色虚线代表未使用。越靠外，得分越高。仅能力图采用 10 分制，图中 8 分对应单项 16 分。
+
+## 六题得分对照
+
+每格依次列出**未使用 Skill → 使用 AVA Skill** 的综合分，绿色数字为分差。分差按未舍入的原始分计算，可能与表中两数相减相差 0.01 分。点击题目可查看逐项对照和报告截图。
+
+| 案例 | GLM-5.3 | Kimi-K3 | DeepSeek V4.1 Flash | 三模型均分 |
+| --- | ---: | ---: | ---: | ---: |
+| [全球人口](#01--全球人口) | 69.38 → 86.50<br /><span className="eval-delta">+17.12</span> | 61.70 → 72.75<br /><span className="eval-delta">+11.05</span> | 62.77 → 74.15<br /><span className="eval-delta">+11.38</span> | 64.62 → 77.80<br /><span className="eval-delta">+13.18</span> |
+| [美股表现](#02--美股历史表现) | 75.20 → 87.75<br /><span className="eval-delta">+12.55</span> | 68.20 → 78.87<br /><span className="eval-delta">+10.67</span> | 67.32 → 81.50<br /><span className="eval-delta">+14.18</span> | 70.24 → 82.71<br /><span className="eval-delta">+12.47</span> |
+| [加拿大零售价](#03--加拿大日用品零售价格) | 59.00 → 92.93<br /><span className="eval-delta">+33.93</span> | 68.81 → 77.95<br /><span className="eval-delta">+9.13</span> | 41.53 → 74.90<br /><span className="eval-delta">+33.37</span> | 56.45 → 81.93<br /><span className="eval-delta">+25.48</span> |
+| [孕装网店](#04--孕装网店浏览行为) | 77.70 → 91.81<br /><span className="eval-delta">+14.12</span> | 49.00 → 75.95<br /><span className="eval-delta">+26.95</span> | 60.60 → 74.08<br /><span className="eval-delta">+13.48</span> | 62.43 → 80.62<br /><span className="eval-delta">+18.18</span> |
+| [组屋转售](#05--新加坡组屋转售) | 65.25 → 84.91<br /><span className="eval-delta">+19.66</span> | 68.33 → 69.00<br /><span className="eval-delta">+0.67</span> | 63.23 → 74.27<br /><span className="eval-delta">+11.04</span> | 65.61 → 76.06<br /><span className="eval-delta">+10.46</span> |
+| [北京空气质量](#06--北京空气质量) | 76.86 → 89.11<br /><span className="eval-delta">+12.25</span> | 49.00 → 77.30<br /><span className="eval-delta">+28.30</span> | 58.53 → 77.75<br /><span className="eval-delta">+19.22</span> | 61.47 → 81.39<br /><span className="eval-delta">+19.92</span> |
+| <strong className="eval-strength">六题均分</strong> | 70.57 → 88.84<br /><span className="eval-delta">+18.27</span> | 60.84 → 75.30<br /><span className="eval-delta">+14.46</span> | 59.00 → 76.11<br /><span className="eval-delta">+17.11</span> | <strong className="eval-strength">63.47 → 80.08</strong><br /><span className="eval-delta">+16.61</span> |
+
+## 公开数据集
+
+| 数据集 | 样本范围 | 分析重点 |
+| --- | --- | --- |
+| [世界银行全球人口](https://data.worldbank.org/indicator/SP.POP.TOTL) | 1960–2024 年 | 区分人口增速与新增人口贡献 |
+| [Plotly 美股历史行情](https://github.com/plotly/datasets/blob/0f7c47868a3393316098a8bf97d548e1ee23d22a/stockdata.csv) | 截至 2016 年 3 月 1 日 | 同时比较累计涨幅与最大回撤 |
+| [加拿大统计局零售价格](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501) | 2017 年 1 月至 2026 年 10 月，110 种商品规格 | 对齐地区、商品和月份 |
+| [UCI 孕装网店点击流](https://doi.org/10.24432/C5QK7X) | 24,026 个会话，165,474 次点击 | 区分访问次数与每次访问的浏览深度 |
+| [新加坡 HDB 组屋转售记录](https://data.gov.sg/datasets/d_8b84c4ee58e3cfc0ece0d773c8ca6abc/view) | 26 个市镇，246,901 笔交易 | 处理末月数据不完整和房型构成差异 |
+| [UCI 北京多站点空气质量](https://doi.org/10.24432/C5RK5G) | 12 个站点，420,768 条逐小时观测 | 检验时间窗口对污染物趋势的影响 |
+
+## 评分方法
+
+**同题盲评。** 每组两份报告使用相同的模型、数据和问题。我们隐去模型名称和是否使用 Skill 的信息，由 **GPT-6.3 Astra High** 在独立上下文中逐份打分。评分时对照报告长图、HTML 和原始数据，复算关键结果，评分完成后再揭盲配对。
+
+**五个维度各 20 分，合计 100 分。** 六道题侧重解释数据，20 个指标中有 19 项参与计分，叙事表达中的 R4.4「行动指导性」不计分。
+
+| 维度 | 评审核对的内容 | 细项相对权重（按指标编号排列） |
+| --- | --- | --- |
+| 分析可靠性 | 数据、计算与推断能否复核 | 5∶10∶6∶4 |
+| 分析专业性 | 方法是否适合问题，是否检查了可能改变结论的条件 | 3∶3∶3∶3 |
+| 洞察质量 | 是否量化关键差异，解释差异的来源和意义 | 6∶9∶7∶8 |
+| 叙事表达 | 能否快速找到结论、证据与适用范围 | 4∶3∶4 |
+| 可视化 | 图表是否准确、清晰，能否直接读出关键差异 | 4∶6∶5∶5 |
+
+各细项按证据评为 0–4 级。要求提供却缺失的内容记 0 级，证据不足、无法核验时不发布正式总分。每个维度内的加权平均等级乘以 5，得到该维度的得分。五项得分相加，若触发总分上限，则取合计分与各项上限中的最低值。例如，核心计算错误导致主要结论错误时，综合分最高为 49 分。分差用未舍入的带技能得分减去裸模型得分，最后保留两位小数。
+
+**样本范围。** 未使用 Skill 的报告和评分来自 2026 年 12 月 15 日，使用 Skill 的一组来自 12 月 16 日。每个模型在每道题下各纳入一对报告。结果只描述这 18 组样本，无法据此估计重复运行的波动。
+
+## 逐题对照
+
+每个维度满分 **20 分**。分差 = 带 AVA Skill 的维度分 − 裸模型的维度分。
+
+<span className="eval-tag eval-strength">优势</span> 和 <span className="eval-tag eval-weakness">短板</span> 描述裸模型在本题的表现。<span className="eval-tag eval-gain">提升</span> 标出一项有代表性的进步，<span className="eval-tag eval-decline">退步</span> 列出全部下降维度。<span className="eval-tag eval-check">仍需核对</span> 表示五个维度均未降分，但报告仍有局限。
+
+## 01 · 全球人口
+
+三模型均分从 <strong className="eval-strength">64.62 升至 77.80</strong>。区分人口总量、增长速度和净增人数后，各地区对全球人口增长的贡献更清楚了。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />69.38 → 86.50<br /><strong className="eval-gain">综合 +17.12</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>趋势概括</strong><br />能从长期数据中识别人口增长放缓和集中度下降。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>量级辨析</strong><br />混淆减少人数和下降比例，图表也没能呈现总体趋势。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析专业性 +5.00</strong><br />分阶段比较新增人口的地区构成，看出增长重心如何转移。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 合并占比可能掩盖地区差异，还需拆开核对各自的变化方向。</span> |
+| **Kimi-K3**<br />61.70 → 72.75<br /><strong className="eval-gain">综合 +11.05</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>基础统计</strong><br />能准确计算全球人口趋势和主要经济体的排名。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>样本界定</strong><br />排名缺少入选条件，读者难以判断换一批样本后名次是否改变。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +6.50</strong><br />区分人口已过峰值和全期净减少，避免把局部回落当成长期萎缩。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">可视化 −1.25</strong><br />地区标签被截断，图表难以展示增长贡献的转移。文字概括也未核准比例是否跨过阈值。</span> |
+| **DeepSeek V4.1 Flash**<br />62.77 → 74.15<br /><strong className="eval-gain">综合 +11.38</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>集中度分析</strong><br />能量化人口大国在全球总量中的份额。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>排名解释</strong><br />样本计数有偏差，也未解释主要经济体的名次为何变化。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +4.00</strong><br />对照增长速度和实际新增人数，解释增速更快的地区为何未必贡献更多增量。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 判断近期贡献时仍沿用全期排名，对未来趋势的推断也缺少证据。</span> |
+
+<ReportScreenshots locale="zh" topic="population" title="全球人口" />
+
+## 02 · 美股历史表现
+
+三模型均分从 <strong className="eval-strength">70.24 升至 82.71</strong>。把全期涨幅和持有期间的最大跌幅并列，能看出累计收益相似的标的经历了怎样的波动。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />75.20 → 87.75<br /><strong className="eval-gain">综合 +12.55</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>多指标比较</strong><br />能准确比较累计涨幅、价格高低点和相关性。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>例外核验</strong><br />概括年度表现时漏掉了逆势上涨的个股。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +3.50</strong><br />把累计收益与最大回撤放在一起比较，揭示高收益背后的持有风险。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 衡量恢复速度时需统一计时起点，从前高或谷底计算可能得到相反的排名。</span> |
+| **Kimi-K3**<br />68.20 → 78.87<br /><strong className="eval-gain">综合 +10.67</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>基准对齐</strong><br />能把不同价格水平的走势放到同一起点比较。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>关系解读</strong><br />把收益率相关性解释为影响程度，图中也缺少时间参照。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +6.17</strong><br />结合全期和逐年表现，识别长期跑赢指数的个股曾连续多年下跌。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −2.00</strong><br />判断波动最低的标的时漏掉了指数，市场见顶的年份也未核准。</span> |
+| **DeepSeek V4.1 Flash**<br />67.32 → 81.50<br /><strong className="eval-gain">综合 +14.18</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>风险度量</strong><br />能准确比较各标的的涨幅、波动率和最大回撤。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>差异判断</strong><br />缺少比较尺度，容易夸大相关系数之间的小幅差异。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +5.00</strong><br />把长期表现放到市场普跌的年份复核，发现长期赢家也可能在危机中跌得最多。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 图表还需交代年度收益的计算起点，并标明末月数据不完整。</span> |
+
+<ReportScreenshots locale="zh" topic="stocks" title="美股历史表现" />
+
+## 03 · 加拿大日用品零售价格
+
+三模型均分从 <strong className="eval-strength">56.45 升至 81.93</strong>，是六题中分差最大的一题。不同地区的同一种商品、相隔 11 个月的两个价格，都可能被误当成可以直接比较的样本。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />59.00 → 92.93<br /><strong className="eval-gain">综合 +33.93</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>样本匹配</strong><br />能筛选各地区共同覆盖的商品，构建可复算的价格指数。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>时间对齐</strong><br />把不足一年的价格变化当作同比，影响涨跌方向和排名。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +8.80</strong><br />识别样本扩充带来的断点，分段跟踪同一批商品，使前后变化更可比。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 两个阶段覆盖的月份数不同，比较地区排名前还需检验时段长短的影响。</span> |
+| **Kimi-K3**<br />68.81 → 77.95<br /><strong className="eval-gain">综合 +9.13</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>基础统计</strong><br />能准确汇总价格变化，识别哪些商品涨价、哪些降价。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>分布分析</strong><br />主要靠排行榜呈现结果，读者很难判断大幅涨价有多普遍。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +7.83</strong><br />按涨幅分组，区分少数商品大涨和普遍涨价，让读者看清涨价的覆盖面。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −7.20</strong><br />概括价格趋势时漏掉了后续新高，未核对完整时间序列是否支持结论。</span> |
+| **DeepSeek V4.1 Flash**<br />41.53 → 74.90<br /><strong className="eval-gain">综合 +33.37</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>数据汇总</strong><br />按月计算的全国均价能从原表逐项复算。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>口径一致性</strong><br />混用不同地区的价格，导致商品涨幅排名失真。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +11.80</strong><br />分开计算全国趋势和地区差异，跨地区比较时只使用共同覆盖的商品。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 品类划分可能改变涨幅排名，还需列明商品归类规则。</span> |
+
+<ReportScreenshots locale="zh" topic="retail" title="加拿大日用品零售价格" />
+
+## 04 · 孕装网店浏览行为
+
+三模型均分从 <strong className="eval-strength">62.43 升至 80.62</strong>。会话和点击采用不同的分母。一次访问可以贡献多次点击，少数长会话足以改变整体分布。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />77.70 → 91.81<br /><strong className="eval-gain">综合 +14.12</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>访问行为分析</strong><br />能比较日均点击量，也能追踪一次访问中的首末点击。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>结果核对</strong><br />分地区汇总与会话总量不符，图例和颜色也不一致。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +2.67</strong><br />对照会话占比与点击贡献，发现少数长会话贡献了多数点击，并进一步区分来源差异。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 末日点击量偏低，需检验剔除当天后星期排名是否稳定。</span> |
+| **Kimi-K3**<br />49.00 → 75.95<br /><strong className="eval-gain">综合 +26.95</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>分类统计</strong><br />能准确汇总各品类的点击次数和占比。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>图文一致性</strong><br />正文对品类份额和名次的概括与表中数字不符。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +8.00</strong><br />用原始点击数复核排序，并量化相邻名次之间的差距。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 点击记录无法区分用户没看到和看到后没点击，仍需曝光数据。</span> |
+| **DeepSeek V4.1 Flash**<br />60.60 → 74.08<br /><strong className="eval-gain">综合 +13.48</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>数据概览</strong><br />能准确统计点击与会话总量，分类结果便于查阅。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>因果推断</strong><br />缺少曝光量和同款对照，却把点击差异归因于展示方式。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +6.50</strong><br />跟踪各品类份额的月度变化，区分份额稳定的品类与持续上升的点击份额。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −2.20 · 可视化 −0.25</strong><br />分组标签在边界值处重叠，读者按图统计的会话数会与实际计算不一致。</span> |
+
+<ReportScreenshots locale="zh" topic="shopping" title="孕装网店浏览行为" />
+
+## 05 · 新加坡组屋转售
+
+三模型均分从 <strong className="eval-strength">65.61 升至 76.06</strong>。数据于 2026 年 12 月 15 日下载，12 月的成交记录尚未收齐。比较年度成交量时，需要先对齐月份。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />65.25 → 84.91<br /><strong className="eval-gain">综合 +19.66</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>分组分析</strong><br />能按房型和市镇汇总成交记录，识别高价交易。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>数据完整性</strong><br />未标明末月记录不全，首图也未正确显示数值。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析专业性 +6.25</strong><br />按各年共同覆盖的月份比较单价，区分长期上涨与最近一年的小幅回落。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 首图标题仍概括为持续上涨，未反映阶段性回落。</span> |
+| **Kimi-K3**<br />68.33 → 69.00<br /><strong className="eval-gain">综合 +0.67</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>事实核验</strong><br />能准确汇总成交概况、排名和高价个案。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>比较基准</strong><br />过度关注榜首，还把相对峰值的比例标成了成交占比。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +7.67</strong><br />追踪高价成交占比，在同一市镇和年份内比较不同剩余租期的单价。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −7.20 · 可视化 −1.25</strong><br />用成交记录推断购房动机，声称控制了实际未控制的楼层差异，触发总分上限。截图也缺少低价对照。</span> |
+| **DeepSeek V4.1 Flash**<br />63.23 → 74.27<br /><strong className="eval-gain">综合 +11.04</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>描述统计</strong><br />能按市镇准确汇总价格和成交频数。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>覆盖检查</strong><br />交易量表漏掉关键市镇，未提示末月数据不完整。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">叙事表达 +8.64</strong><br />从全国走势逐步聚焦到同一房型的地区差异，读者能跟上每一步比较。</span><span className="eval-note"><span className="eval-tag eval-decline">退步</span> <strong className="eval-decline">分析可靠性 −6.60</strong><br />把全期中位价用于近期判断，混用时间范围导致价格水平被低估。</span> |
+
+<ReportScreenshots locale="zh" topic="housing" title="新加坡组屋转售" />
+
+## 06 · 北京空气质量
+
+三模型均分从 <strong className="eval-strength">61.47 升至 81.39</strong>。GLM 和 Kimi 按每年 3 月至次年 2 月统计，DeepSeek 只比较每年共同覆盖的 3 至 12 月。两种时间窗口下，PM2.5 的末段走势不同。
+
+| 模型与综合分 | 裸模型的表现 | 带 AVA Skill 后的变化 |
+| --- | --- | --- |
+| **GLM-5.3**<br />76.86 → 89.11<br /><strong className="eval-gain">综合 +12.25</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>多维比较</strong><br />能按季节、时段和站点识别差异，还能发现指标排名反转。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>推断边界</strong><br />缺测统计有误，且缺乏对照就把污染物下降归因于治理。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +8.00</strong><br />区分多年净改善与末年反弹，再逐站核对反弹是否普遍。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 改用完整自然年后反弹消失，报告没有展示结论对时间窗口的敏感性。</span> |
+| **Kimi-K3**<br />49.00 → 77.30<br /><strong className="eval-gain">综合 +28.30</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>数据复算</strong><br />图表中的多项浓度读数都能追溯到原始记录。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>趋势判断</strong><br />比较两个不完整年份时读反了变化方向，又据此判断治理有效。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">分析可靠性 +8.40</strong><br />采用等长的跨年窗口，区分不同污染物的持续下降与先降后升。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 标题对臭氧趋势的概括仍与实际均值的变化方向相反。</span> |
+| **DeepSeek V4.1 Flash**<br />58.53 → 77.75<br /><strong className="eval-gain">综合 +19.22</strong> | <span className="eval-note"><span className="eval-tag eval-strength">优势</span> <strong>数据汇总</strong><br />能按原始计量单位准确汇总多项污染物数据。</span><span className="eval-note"><span className="eval-tag eval-weakness">短板</span> <strong>可比性检查</strong><br />混用完整年份和残年，单位标注还可能造成数量级误读。</span> | <span className="eval-note"><span className="eval-tag eval-gain">提升</span> <strong className="eval-gain">洞察质量 +5.17</strong><br />限定各年共同覆盖的月份，识别同一季节范围内的连续改善。</span><span className="eval-note"><span className="eval-tag eval-check">仍需核对</span> 用宽泛时段概括浓度高低，遗漏了其中一个小时恰好是全天最低点。</span> |
+
+<ReportScreenshots locale="zh" topic="air" title="北京空气质量" />
+
+## 数据来源与授权
+
+世界银行人口数据、Mariusz Łapczyński 和 Sylwester Białowąs 的网店点击流、Song Chen 的北京空气质量数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。人口数据仅转换行尾，点击流改为逗号分隔，空气质量数据合并了 12 个站点并保留缺测。美股行情取自上表链接的 Plotly 示例文件。
+
+加拿大零售价格改编自加拿大统计局表 18-10-0245-01，按 [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) 使用。加拿大统计局未对本产品作出背书。组屋转售记录来自 data.gov.sg，按 [Singapore Open Data Licence 1.0](https://data.gov.sg/open-data-licence) 使用。

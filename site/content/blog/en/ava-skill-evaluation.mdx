@@ -1,0 +1,150 @@
+import AbilityChart from '../../../components/blog/AbilityChart';
+import ReportScreenshots from '../../../components/blog/ReportScreenshots';
+import CopyCode from '../../../components/docs/CopyCode';
+
+Reports with AVA Skill scored higher in all 18 comparisons. The average rose from **63.47 to 80.08** out of 100, a difference of <strong className="eval-gain">16.61 points</strong>.
+
+GLM-5.3, Kimi-K3 and DeepSeek V4.1 Flash each analyzed the same data with and without AVA Skill. The six tasks covered population, stock prices, retail prices, online shopping, home sales and air quality. GPT-6.3 Astra High scored all 36 reports blind.
+
+<aside className="docs-skill-install">
+  <span className="docs-skill-install-eyebrow">AVA AGENT SKILL</span>
+  <strong>Try AVA Skill on your own data</strong>
+  <p>Send the installation prompt to your terminal agent, then give it a CSV or Excel file. Your agent can check the data, generate charts and share the SQL it ran. No additional AVA model key is required.</p>
+  <div className="docs-skill-install-action">
+    <CopyCode label="Copy install prompt" text="Install AVA Skill in this project. Check for Node.js 22.13 or later and npm, then run npm install -g @antv/ava and npx --yes skills add antvis/AVA --skill ava --yes. Read the installed ava/SKILL.md, then test loading, schema inspection and an aggregate query on a small sample CSV. Dispose of the test session and tell me the results and whether to start a new session. Use your own model without a separate AVA model key." />
+    <a href="/documentation/agent-skill/#demo-explain-a-revenue-change">Try the eight-row sales demo →</a>
+  </div>
+</aside>
+
+## Results
+
+<AbilityChart locale="en" />
+
+Solid blue lines show results with AVA Skill. Dashed gray lines show results without it. Farther out means a higher score. Only these charts use a 10-point scale, so 8 here equals 16 out of 20 in the tables.
+
+## Scores by task
+
+Each cell shows the overall score **without the skill → with AVA Skill**. The difference in green uses unrounded scores, so it can differ by 0.01 from the subtraction of displayed scores. Select a task to compare reports and screenshots.
+
+| Task | GLM-5.3 | Kimi-K3 | DeepSeek V4.1 Flash | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| [Population](#01--global-population) | 69.38 → 86.50<br /><span className="eval-delta">+17.12</span> | 61.70 → 72.75<br /><span className="eval-delta">+11.05</span> | 62.77 → 74.15<br /><span className="eval-delta">+11.38</span> | 64.62 → 77.80<br /><span className="eval-delta">+13.18</span> |
+| [US stocks](#02--us-stocks) | 75.20 → 87.75<br /><span className="eval-delta">+12.55</span> | 68.20 → 78.87<br /><span className="eval-delta">+10.67</span> | 67.32 → 81.50<br /><span className="eval-delta">+14.18</span> | 70.24 → 82.71<br /><span className="eval-delta">+12.47</span> |
+| [Retail prices](#03--canadian-retail-prices) | 59.00 → 92.93<br /><span className="eval-delta">+33.93</span> | 68.81 → 77.95<br /><span className="eval-delta">+9.13</span> | 41.53 → 74.90<br /><span className="eval-delta">+33.37</span> | 56.45 → 81.93<br /><span className="eval-delta">+25.48</span> |
+| [Online shopping](#04--online-shopping) | 77.70 → 91.81<br /><span className="eval-delta">+14.12</span> | 49.00 → 75.95<br /><span className="eval-delta">+26.95</span> | 60.60 → 74.08<br /><span className="eval-delta">+13.48</span> | 62.43 → 80.62<br /><span className="eval-delta">+18.18</span> |
+| [HDB resales](#05--singapore-housing-resales) | 65.25 → 84.91<br /><span className="eval-delta">+19.66</span> | 68.33 → 69.00<br /><span className="eval-delta">+0.67</span> | 63.23 → 74.27<br /><span className="eval-delta">+11.04</span> | 65.61 → 76.06<br /><span className="eval-delta">+10.46</span> |
+| [Air quality](#06--beijing-air-quality) | 76.86 → 89.11<br /><span className="eval-delta">+12.25</span> | 49.00 → 77.30<br /><span className="eval-delta">+28.30</span> | 58.53 → 77.75<br /><span className="eval-delta">+19.22</span> | 61.47 → 81.39<br /><span className="eval-delta">+19.92</span> |
+| <strong className="eval-strength">Mean</strong> | 70.57 → 88.84<br /><span className="eval-delta">+18.27</span> | 60.84 → 75.30<br /><span className="eval-delta">+14.46</span> | 59.00 → 76.11<br /><span className="eval-delta">+17.11</span> | <strong className="eval-strength">63.47 → 80.08</strong><br /><span className="eval-delta">+16.61</span> |
+
+## Public datasets
+
+| Dataset | Sample | Analytical focus |
+| --- | --- | --- |
+| [World Bank population](https://data.worldbank.org/indicator/SP.POP.TOTL) | 1960–2024 | Growth rates and contributions to global population growth |
+| [Plotly stock prices](https://github.com/plotly/datasets/blob/0f7c47868a3393316098a8bf97d548e1ee23d22a/stockdata.csv) | Through March 1, 2016 | Cumulative returns and maximum drawdowns |
+| [Statistics Canada retail prices](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501) | 110 product specifications, January 2017 to October 2026 | Matching regions, products and months |
+| [UCI online shopping clickstream](https://doi.org/10.24432/C5QK7X) | 24,026 sessions, 165,474 clicks | Visit frequency and browsing depth |
+| [Singapore HDB resales](https://data.gov.sg/datasets/d_8b84c4ee58e3cfc0ece0d773c8ca6abc/view) | 246,901 transactions across 26 towns | Incomplete final month and differences in flat mix |
+| [UCI Beijing air quality](https://doi.org/10.24432/C5RK5G) | 420,768 hourly observations across 12 stations | Sensitivity of trends to the time window |
+
+## Scoring
+
+**Blind review.** Each pair used the same model, data and question. We hid the model name and skill status. **GPT-6.3 Astra High** scored each report in a separate context, checked the full-page screenshot and HTML against the source data, and recomputed key results. We revealed the labels and paired the reports after scoring.
+
+**Five dimensions, 20 points each.** The six tasks focused on explaining data, so we scored 19 of the 20 criteria and excluded R4.4 (actionability).
+
+| Dimension | Review focus | Relative weights in criterion order |
+| --- | --- | --- |
+| Reliability | Verifiable data, calculations and inferences | 5∶10∶6∶4 |
+| Methodology | Appropriate comparisons and checks on assumptions | 3∶3∶3∶3 |
+| Insight | Size, source and implications of key differences | 6∶9∶7∶8 |
+| Narrative | Ease of finding conclusions, evidence and limits | 4∶3∶4 |
+| Visualization | Accuracy, clarity and ease of comparison | 4∶6∶5∶5 |
+
+The judge rated each applicable criterion from 0 to 4. Missing required content received zero. If evidence was insufficient for verification, the judge withheld the official score. We multiplied each dimension’s weighted mean rating by 5, summed the five scores for a total out of 100 and applied any confirmed caps. For example, a core calculation error that invalidates the main conclusion caps the score at 49. We subtracted the unrounded baseline from each unrounded score with the skill and rounded the difference to two decimal places.
+
+**Scope.** Baseline reports and scores came from December 15, 2026. Reports and scores with AVA Skill came from December 16. We included one pair per model and task. These 18 pairs cannot establish how scores vary across repeated runs.
+
+## Task comparisons
+
+Each dimension is worth **20 points**. Changes are the score with AVA Skill minus the baseline score.
+
+<span className="eval-tag eval-strength">Strength</span> and <span className="eval-tag eval-weakness">Weakness</span> describe the baseline. <span className="eval-tag eval-gain">Gain</span> highlights one representative improvement. <span className="eval-tag eval-decline">Decline</span> lists every dimension that lost points. <span className="eval-tag eval-check">Check</span> flags a limitation when none of the five scores fell.
+
+## 01 · Global population
+
+The mean rose from <strong className="eval-strength">64.62 to 77.80</strong>. Separating total population, growth rates and absolute increases made regional contributions easier to compare.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />69.38 → 86.50<br /><strong className="eval-gain">Overall +17.12</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Trend analysis</strong><br />Identified slower population growth and a decline in population concentration over time.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Absolute and relative change</strong><br />Confused the number of people lost with the percentage decline. The chart also obscured the overall trend.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Methodology +5.00</strong><br />Compared regional shares of population growth across periods to show how the center of growth shifted.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> A combined share can hide opposing trends. Check whether each region’s share rose or fell.</span> |
+| **Kimi-K3**<br />61.70 → 72.75<br /><strong className="eval-gain">Overall +11.05</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Descriptive statistics</strong><br />Calculated global population trends and ranked major economies accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Sample definition</strong><br />The ranking omitted its inclusion criteria, making it hard to tell how sensitive it was to the sample.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +6.50</strong><br />Distinguished a decline after a peak from a net loss over the full period.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Visualization −1.25</strong><br />Clipped regional labels made shifts in growth contributions hard to follow. The text also misstated whether a share crossed a threshold.</span> |
+| **DeepSeek V4.1 Flash**<br />62.77 → 74.15<br /><strong className="eval-gain">Overall +11.38</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Concentration analysis</strong><br />Measured how much of the world’s population lived in the most populous countries.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Ranking analysis</strong><br />Miscounted the sample and left changes in major economies’ ranks unexplained.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +4.00</strong><br />Compared growth rates with the number of people added to explain why faster growth can contribute less to the total.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Used full-period rankings to assess recent contributions and offered little evidence for its projections.</span> |
+
+<ReportScreenshots locale="en" topic="population" title="Global population" />
+
+## 02 · US stocks
+
+The mean rose from <strong className="eval-strength">70.24 to 82.71</strong>. Maximum drawdown showed how far prices fell along the way to their cumulative gains.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />75.20 → 87.75<br /><strong className="eval-gain">Overall +12.55</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Metric comparison</strong><br />Compared cumulative returns, price extremes and correlations accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Exception checks</strong><br />Missed a stock that rose in a down year.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +3.50</strong><br />Paired cumulative returns with maximum drawdowns to show the risks of holding high-return stocks.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Recovery rankings can reverse depending on whether timing starts at the prior peak or the trough. Use a consistent starting point.</span> |
+| **Kimi-K3**<br />68.20 → 78.87<br /><strong className="eval-gain">Overall +10.67</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Normalization</strong><br />Rebased prices to a common starting value for comparison.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Interpreting relationships</strong><br />Treated return correlations as evidence of influence. The chart also lacked time references.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +6.17</strong><br />Compared annual and cumulative performance to show that a stock that beat the index overall fell for several consecutive years.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −2.00</strong><br />Left the index out of the search for the least volatile asset and misidentified the market peak year.</span> |
+| **DeepSeek V4.1 Flash**<br />67.32 → 81.50<br /><strong className="eval-gain">Overall +14.18</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Risk measurement</strong><br />Compared returns, volatility and maximum drawdowns accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Interpreting differences</strong><br />Without a benchmark, the report overstated small gaps between correlations.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +5.00</strong><br />Checked long-term results against a broad market downturn and found that the long-term winner could suffer the largest loss in a crisis.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Charts still need to show the starting point for annual returns and flag the incomplete final month.</span> |
+
+<ReportScreenshots locale="en" topic="stocks" title="US stocks" />
+
+## 03 · Canadian retail prices
+
+The mean rose from <strong className="eval-strength">56.45 to 81.93</strong>, the largest difference across the six tasks. Both regional coverage and the interval between observations affected the rankings.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />59.00 → 92.93<br /><strong className="eval-gain">Overall +33.93</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Sample matching</strong><br />Built a reproducible price index from products available across regions.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Time alignment</strong><br />Treated changes over less than a year as year-over-year comparisons, affecting directions and rankings.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +8.80</strong><br />Identified a break when the sample expanded and tracked a fixed basket within each period.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The periods cover different numbers of months. Check how the duration affects regional rankings.</span> |
+| **Kimi-K3**<br />68.81 → 77.95<br /><strong className="eval-gain">Overall +9.13</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Descriptive statistics</strong><br />Summarized price changes accurately and identified which products rose or fell in price.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Distribution analysis</strong><br />Rankings gave little indication of how widespread large price increases were.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +7.83</strong><br />Grouped products by the size of the increase to distinguish isolated spikes from broad inflation.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −7.20</strong><br />The trend summary missed a later high. The full time series did not support the claim.</span> |
+| **DeepSeek V4.1 Flash**<br />41.53 → 74.90<br /><strong className="eval-gain">Overall +33.37</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Aggregation</strong><br />Monthly national averages could be reproduced from the source records.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Consistent definitions</strong><br />Mixed prices from different regions, distorting product rankings.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +11.80</strong><br />Separated national trends from regional differences and limited regional comparisons to shared products.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Category definitions can change the rankings. The report still needs to explain how it grouped products.</span> |
+
+<ReportScreenshots locale="en" topic="retail" title="Canadian retail prices" />
+
+## 04 · Online shopping
+
+The mean rose from <strong className="eval-strength">62.43 to 80.62</strong>. A small share of long sessions accounted for most clicks in this maternity clothing store.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />77.70 → 91.81<br /><strong className="eval-gain">Overall +14.12</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Session analysis</strong><br />Compared daily clicks and traced the first and last clicks of a session.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Reconciliation</strong><br />Regional counts did not add up to the session total, and legend colors did not match the chart.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +2.67</strong><br />Compared shares of sessions and clicks to show that a few long sessions accounted for most clicks, then examined differences by source.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Clicks were unusually low on the last day. Check whether weekday rankings change when that day is excluded.</span> |
+| **Kimi-K3**<br />49.00 → 75.95<br /><strong className="eval-gain">Overall +26.95</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Category analysis</strong><br />Calculated clicks and shares by category accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Consistency checks</strong><br />The narrative disagreed with the table on category shares and ranks.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +8.00</strong><br />Verified the rankings against raw click counts and measured the gaps between adjacent ranks.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> Click logs alone cannot distinguish unseen products from products seen but ignored. That requires impression data.</span> |
+| **DeepSeek V4.1 Flash**<br />60.60 → 74.08<br /><strong className="eval-gain">Overall +13.48</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Data summaries</strong><br />Counted clicks and sessions accurately and organized the category results clearly.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Causal reasoning</strong><br />Attributed click differences to presentation without impression counts or comparisons of the same product.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +6.50</strong><br />Tracked monthly category shares to distinguish stable patterns from sustained gains.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −2.20 · Visualization −0.25</strong><br />Overlapping interval labels would lead readers to count a different number of sessions from the underlying calculation.</span> |
+
+<ReportScreenshots locale="en" topic="shopping" title="Online shopping" />
+
+## 05 · Singapore housing resales
+
+The mean rose from <strong className="eval-strength">65.61 to 76.06</strong>. The December 15, 2026 download included only part of December, so annual comparisons needed matching months.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />65.25 → 84.91<br /><strong className="eval-gain">Overall +19.66</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Group comparisons</strong><br />Summarized transactions by flat type and town and identified high-priced sales.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Data completeness</strong><br />Failed to flag missing records in the last month. The first chart also displayed values incorrectly.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Methodology +6.25</strong><br />Compared unit prices across matching months to distinguish a long-term rise from a small decline in the latest year.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The first chart title still described a steady rise and missed the recent dip.</span> |
+| **Kimi-K3**<br />68.33 → 69.00<br /><strong className="eval-gain">Overall +0.67</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Fact checking</strong><br />Summarized sales, rankings and high-priced transactions accurately.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Choice of baseline</strong><br />Focused on the leader and mislabeled a ratio to the peak as a share of transactions.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +7.67</strong><br />Tracked the share of high-priced sales and compared unit prices by remaining lease within the same town and year.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −7.20 · Visualization −1.25</strong><br />Inferred buyer motives and claimed to control for floor level without doing so, triggering a score cap. The screenshot also lacked a lower-price comparison.</span> |
+| **DeepSeek V4.1 Flash**<br />63.23 → 74.27<br /><strong className="eval-gain">Overall +11.04</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Descriptive statistics</strong><br />Summarized prices and sales counts accurately by town.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Coverage checks</strong><br />Omitted a key town from the volume table and failed to flag the incomplete final month.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Narrative +8.64</strong><br />Moved from national trends to regional differences for a single flat type, making each comparison easy to follow.</span><span className="eval-note"><span className="eval-tag eval-decline">Decline</span> <strong className="eval-decline">Reliability −6.60</strong><br />Using a full-period median to describe recent prices understated the current price level.</span> |
+
+<ReportScreenshots locale="en" topic="housing" title="Singapore housing resales" />
+
+## 06 · Beijing air quality
+
+The mean rose from <strong className="eval-strength">61.47 to 81.39</strong>. GLM and Kimi compared March through the following February. DeepSeek used March through December each year. The windows yielded different trends for PM2.5 at the end of the series.
+
+| Model and score | Without the skill | With AVA Skill |
+| --- | --- | --- |
+| **GLM-5.3**<br />76.86 → 89.11<br /><strong className="eval-gain">Overall +12.25</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Multidimensional comparison</strong><br />Found seasonal, hourly and station differences, including ranking reversals across indicators.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Limits of inference</strong><br />Miscounted missing readings and credited pollution controls for a decline without a comparison group.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +8.00</strong><br />Separated long-term improvement from a final-year rebound and checked how widely the rebound occurred across stations.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The rebound disappears with complete calendar years. The report did not show this sensitivity to the time window.</span> |
+| **Kimi-K3**<br />49.00 → 77.30<br /><strong className="eval-gain">Overall +28.30</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Reproducibility</strong><br />Several concentration readings in the charts could be traced to the raw records.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Trend interpretation</strong><br />Reversed the direction of change between two partial years and used it to claim that controls worked.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Reliability +8.40</strong><br />Used equal-length windows spanning calendar years to distinguish sustained declines from declines followed by rebounds.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> The headline still described ozone levels moving in the opposite direction to the observed averages.</span> |
+| **DeepSeek V4.1 Flash**<br />58.53 → 77.75<br /><strong className="eval-gain">Overall +19.22</strong> | <span className="eval-note"><span className="eval-tag eval-strength">Strength</span> <strong>Aggregation</strong><br />Summarized several pollutants accurately in their original units.</span><span className="eval-note"><span className="eval-tag eval-weakness">Weakness</span> <strong>Comparability</strong><br />Mixed full and partial years. Unit labels also risked an order-of-magnitude error.</span> | <span className="eval-note"><span className="eval-tag eval-gain">Gain</span> <strong className="eval-gain">Insight +5.17</strong><br />Compared the same months across years and identified sustained improvement over comparable seasons.</span><span className="eval-note"><span className="eval-tag eval-check">Check</span> A broad time-of-day summary missed the fact that one hour in the interval had the day’s lowest concentration.</span> |
+
+<ReportScreenshots locale="en" topic="air" title="Beijing air quality" />
+
+## Sources and licenses
+
+The World Bank population data, online clickstream by Mariusz Łapczyński and Sylwester Białowąs, and Beijing air quality data by Song Chen are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We normalized population file line endings, converted the clickstream to comma-separated values and combined 12 air monitoring stations while retaining missing observations. The stock data comes from the Plotly file linked above.
+
+Adapted from Statistics Canada, Table 18-10-0245-01, Monthly average retail prices for selected products, January 2017 to October 2026, under the [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence). This does not constitute an endorsement by Statistics Canada of this product. HDB resale data from data.gov.sg is used under the [Singapore Open Data Licence 1.0](https://data.gov.sg/open-data-licence).

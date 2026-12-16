@@ -13,6 +13,36 @@ export type BlogPost = {
 // SVG covers use standard filter primitives: Huamei lowercases feDropShadow, hiding filtered artwork.
 export const posts: readonly BlogPost[] = [
   {
+    slug: 'ava-skill-evaluation',
+    title: {
+      zh: '实测 AVA Skill 对三大旗舰模型的数据分析提升',
+      en: 'Testing Three Flagship Models with AVA Skill for Data Analysis',
+    },
+    description: {
+      zh: 'GLM-5.3、Kimi-K3 和 DeepSeek V4.1 Flash 同做 6 道数据分析题。GPT-6.3 Astra High 按五个维度盲评 36 份报告，使用 AVA Skill 的一组均分高出 16.61 分。',
+      en: 'GLM-5.3, Kimi-K3 and DeepSeek V4.1 Flash ran six tasks with and without AVA Skill. GPT-6.3 Astra High scored 36 reports blind across five dimensions. The mean difference was +16.61 points out of 100.',
+    },
+    category: { zh: '效果评测', en: 'Evaluation' },
+    cover: { src: '/blog/images/ava-skill-cover.webp', width: 1200, height: 600 },
+    date: '2026-12-16',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
+    slug: 'ava-rubric-1.0',
+    title: { zh: 'AVA Rubric 1.0：数据分析报告质量评估标准', en: 'AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports' },
+    description: { zh: '从一份销售分析报告出发，逐项核对数据、方法、洞察、叙事和图表。用 20 项指标算出百分制得分，举例说明哪些错误会限制总分。', en: 'A sales report illustrates how to check data, methods, insights, narrative and charts, combine 20 criteria into a score out of 100, and apply caps for critical errors.' },
+    category: { zh: '分析方法', en: 'Analysis Methods' },
+    cover: { src: '/blog/images/ava-rubric-cover.webp', width: 1200, height: 600 },
+    date: '2026-12-09',
+    author: {
+      name: 'yvonneyx',
+      avatar: 'https://avatars.githubusercontent.com/u/55794321?s=64&v=4',
+    },
+  },
+  {
     slug: 'data-analysis-methods',
     title: {
       zh: '数据分析方法体系',
