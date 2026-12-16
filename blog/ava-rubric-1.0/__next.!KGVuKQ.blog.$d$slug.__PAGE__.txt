@@ -1,0 +1,356 @@
+3:"$Sreact.fragment"
+4:"/_next/static/chunks/0k310d_17d73p.js"
+5:"/_next/static/chunks/35d8t0ctxc_du.js"
+6:"/_next/static/chunks/1aclzcaw3gm6l.js"
+7:"/_next/static/chunks/223phx5n2kedz.js"
+8:I[616596,["$4","$5","$6","$7"],"default"]
+9:I[790103,["$4","$5","$6","$7"],"default"]
+a:"/_next/static/chunks/3fiidj7t8wtc-.js"
+b:I[936064,["$a"],"default"]
+c:I[481497,["$a"],"default"]
+d:I[368250,["$4","$5","$6","$7"],"default"]
+14:"/_next/static/chunks/2p2n4znafj66t.js"
+15:I[400503,["$4","$5","$6","$7","$14"],"default"]
+16:I[991982,["$4","$5","$6","$7","$14"],"Image"]
+17:I[5138,["$4","$5","$6","$7","$14"],"default"]
+1d:"ViewportBoundary"
+1e:I[675049,["$a"],"$1d"]
+1f:"MetadataBoundary"
+20:I[675049,["$a"],"$1f"]
+21:"$Sreact.suspense"
+22:I[934035,["$a"],"IconMark"]
+:HL["/_next/static/chunks/2nf_9g4_2-e0_.css","style"]
+:HL["/_next/static/chunks/3lxjaomdt42eq.css","style"]
+:HL["/_next/static/chunks/0-o75pi0m1j6f.css","style"]
+f:X
+12:X
+12:C
+18:T4b61,# AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports
+
+A sales report attributes a drop from 100,000 to 85,000 to lower online traffic. A reviewer can check the decline against the records, measure the online channel’s contribution, and test the explanation against changes in traffic, conversion and order value.
+
+AVA Rubric 1.0 evaluates AI-generated analysis reports across five equally weighted dimensions. The guide defines 20 criteria, describes what ratings from 0 to 4 look like, and uses the sales example to show how to calculate a score out of 100 and apply caps for critical errors.
+
+<aside className="blog-rubric-highlight">Correctness is the foundation. Analysis is the core. Communication amplifies its value.</aside>
+
+The standard does not reward methodological complexity, report length or chart count. Instead, it addresses five fundamental questions:
+
+- **Reliability:** Are the analytical results correct and trustworthy?
+- **Methodology:** Are the analytical strategies and methods scientifically sound and appropriate?
+- **Insight:** Does the analysis uncover important and valuable information?
+- **Narrative:** Does the report clearly answer the question and communicate the value of the analysis?
+- **Visualization:** Does effective visual communication help readers understand the data?
+
+## 01. Dimensions and weights
+
+![Five dimensions and twenty criteria](/blog/images/ava-rubric/cover.svg)
+
+| Dimension | Weight | Evaluation target |
+| --- | ---: | --- |
+| Reliability | 20% | Data, computation, facts and evidence |
+| Methodology | 20% | Analytical strategy and methods |
+| Insight | 20% | Findings and their value |
+| Narrative | 20% | Information structure and writing |
+| Visualization | 20% | Visual communication and design |
+
+Trust accounts for 20%, analytical capability for 40%, and delivery for 40%. These weights assess the complete report.
+
+![Three layers of quality](/blog/images/ava-rubric/framework.svg)
+
+### Theoretical foundations
+
+GAISE provides a starting point for statistical analysis competencies [1](#ref-1). Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility [2](#ref-2). InsightBench extends evaluation to multi-step insight discovery [3](#ref-3). Rubric research supports analytic scoring and calibration [4](#ref-4); visualization design theory motivates task and encoding fit [5](#ref-5).
+
+| GAISE competency | AVA Rubric |
+| --- | --- |
+| Computation | Reliability |
+| Analysis | Methodology |
+| Synthesis | Insight |
+| Verbal | Narrative |
+| Visual Presentation | Visualization |
+
+This mapping is a synthesis, not a claim that the sources prescribe AVA's weights.
+
+## 02. Complete scoring criteria
+
+Each criterion uses behavioral anchors from 0 to 4: invalid or missing, deficient, adequate, proficient, and fully appropriate for the task. Ratings reflect observable performance, not report length or method count.
+
+Each dimension contributes up to 20 points to the 100-point total. The relative weights below apply only within a dimension. Decide which criteria apply before scoring. For example, omit R4.4 (actionability) when the task only asks for an explanation of the data.
+
+### R1. Reliability (20%)
+
+Reliability is the foundation of analysis. Material errors in data grain, metric definitions or computation can invalidate even a persuasive explanation. This dimension assesses whether the report's facts are trustworthy, not merely whether SQL ran successfully.
+
+| ID | Criterion | Relative weight | Evidence |
+| --- | --- | ---: | --- |
+| R1.1 | Data fidelity | 5 | Check the source, fields and sample |
+| R1.2 | Computational accuracy | 10 | Recompute key values, signs and rankings |
+| R1.3 | Evidence grounding | 6 | Trace claims to observations and comparisons |
+| R1.4 | Limits of inference | 4 | Identify assumptions and limits on interpretation |
+
+**Scoring anchors for levels 0–4**
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Data fidelity | Fabricated data or wrong source | Misreads key fields, entities or sample scope | Some fields or sample definitions are off | Sources and fields match the actual sample | Also specifies what was included and how coverage differences affect comparisons |
+| Computational accuracy | Core calculation is wrong | Multiple material calculation errors | Mostly correct, with local errors in values or thresholds | Key values, directions and rankings are correct | Independent calculations match and boundary cases are correct |
+| Evidence grounding | No evidence for conclusions | Most material claims lack support | Only some main conclusions are traceable | Each core judgment maps to data or a comparison | Each important claim identifies the entity, denominator, period and baseline |
+| Limits of inference | Unsupported extrapolation or causal claims seriously mislead | Key claims exceed the evidence | Mentions limits without explaining their effect | Distinguishes observations, assumptions and scope | Identifies conditions that would change the conclusion and explanations the data cannot distinguish |
+
+Typical defects: confusing revenue and profit, duplicate rows after joins, incorrect averages, or presenting speculation as fact. Foundations: GAISE and data analysis design principles [1](#ref-1) [2](#ref-2).
+
+### R2. Methodology (20%)
+
+Methodology evaluates how the analyst answers the question: formulation, strategy, method selection and appropriate checks. Complexity earns no credit by itself; suitability does.
+
+| ID | Criterion | Relative weight | Evidence |
+| --- | --- | ---: | --- |
+| R2.1 | Problem formulation | 3 | Define a testable comparison |
+| R2.2 | Analytical strategy | 3 | Connect each comparison to the main question |
+| R2.3 | Method fit | 3 | Match the method to the data and question |
+| R2.4 | Validation design | 3 | Test assumptions that might overturn conclusions |
+
+**Scoring anchors for levels 0–4**
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Problem formulation | Task objective is reversed | Wrong subject or unit of analysis | Broadly identifies the subject | Translates the goal into a testable comparison | Metrics, units, baseline and constraints fully match the question |
+| Analytical strategy | No viable approach | Isolated statistics | Basic breakdown | Subquestions and comparisons jointly address the main question | Uses early findings to select follow-up comparisons that distinguish consequential cases |
+| Method fit | Invalid method | Key method is clearly unsuitable | Method fits only part of the comparison | Estimation, grouping and comparisons fit the goal and data | Uses a proportionate method to address key comparability or identification problems |
+| Validation design | Fundamental misuse of a test | Ignores an assumption that could change the result | Performs only some necessary checks | Checks key assumptions, missing values or anomalies as the task warrants | Reports checks on the most consequential risks or shows why they do not apply |
+
+Typical defects: causal claims from correlation, missing baselines, and irrelevant statistical complexity. Simple sufficient methods can earn full credit. Foundations: GAISE, design principles and InsightBench [1](#ref-1) [2](#ref-2) [3](#ref-3).
+
+### R3. Insight (20%)
+
+Insight measures the valid information value created by analysis. It is distinct from methodology: a sound method may yield little insight, while a simple comparison may reveal something important. Only supported findings earn insight credit.
+
+| ID | Criterion | Relative weight | Evidence |
+| --- | --- | ---: | --- |
+| R3.1 | Insight coverage | 6 | Address the central question and material exceptions |
+| R3.2 | Insight depth | 9 | Explain key relationships and their magnitude |
+| R3.3 | Non-obviousness | 7 | Look beyond direct summaries |
+| R3.4 | Practical value | 8 | Connect scale to decisions and interpretation |
+
+**Scoring anchors for levels 0–4**
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Insight coverage | No valid findings | Misses the main issue | Answers part of the central question | Covers the main findings | Also explains exceptions or differences that could alter the overall conclusion |
+| Insight depth | No valid explanation | Lists rankings or extremes | Identifies structural or group differences | Quantifies contributions, trajectories or differences across conditions | Uses breakdowns, comparisons or counterexamples to explain relationships as far as the data allow |
+| Non-obviousness | Invalid or misleading finding | Repeats obvious facts | Adds a comparison beyond a simple summary | Reveals a pattern or exception obscured by aggregation | Demonstrates a reversal or surprising difference with a baseline, evidence and scope |
+| Practical value | Irrelevant or harmful | Disconnected from the reader’s decision | Some relevance but unclear implications | Explains what the magnitude means for the decision | Specifies when to change priorities, distinguish options or avoid a major misreading |
+
+Typical defects: restating charts, reporting only extrema, missing important structure, or producing irrelevant facts. Novelty is not mandatory for simple tasks; applicability is fixed in advance. Foundations: GAISE synthesis and InsightBench [1](#ref-1) [3](#ref-3).
+
+### R4. Narrative (20%)
+
+Narrative assesses whether readers can understand the conclusions, evidence and implications. A report should organize evidence around the question rather than recount every analytical step.
+
+| ID | Criterion | Relative weight | Evidence |
+| --- | --- | ---: | --- |
+| R4.1 | Content selection | 4 | Prioritize the information readers need |
+| R4.2 | Coherence | 3 | Connect conclusions, evidence and limitations |
+| R4.3 | Clarity and concision | 4 | Make the main conclusion easy to find and restate |
+| R4.4 | Actionability | 2 if applicable | Link recommendations to evidence, costs and verification |
+
+**Scoring anchors for levels 0–4**
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Content selection | No relevant answer | Irrelevant material dominates | Key and secondary points are mixed | Main points stand out and supporting material is relevant | Priorities match the reader’s goal and details are purposeful and easy to find |
+| Coherence | No logical structure | Disconnected sections | Generally coherent | Conclusions, evidence and limitations connect clearly | Sections anticipate follow-up questions and place counterexamples and qualifications next to the claims |
+| Clarity and concision | Readers cannot extract the answer | Answer is buried in the text or appendix | Opening gives the topic but buries the conclusion or scale | Opening gives the main answer and a key magnitude or comparison | Readers can restate the conclusion, scale and decisive caveat from the opening alone, with little repetition throughout |
+| Actionability | Harmful or missing advice | Empty slogans | Direction given but constraints are unclear | Clear steps and priorities | Actions tied to specific evidence, costs and verification |
+
+Typical defects: buried conclusions, disconnected sections and unsupported generic advice. Foundations: GAISE verbal presentation, clarity and InsightBench [1](#ref-1) [2](#ref-2) [3](#ref-3).
+
+### R5. Visualization (20%)
+
+Visualization is an analytical communication medium, not decoration. Charts must fit the task, encode data accurately and communicate findings clearly. Chart fit, visual accuracy, visual effectiveness and visual design carry relative weights of 4, 6, 5 and 5. Visual accuracy accounts for 30% of this dimension.
+
+| ID | Criterion | Relative weight | Evidence |
+| --- | --- | ---: | --- |
+| R5.1 | Chart fit | 4 | Choose the right chart or table for the comparison |
+| R5.2 | Visual accuracy | 6 | Check labels, units, scales and data encoding |
+| R5.3 | Visual effectiveness | 5 | Make important differences easy to compare |
+| R5.4 | Visual design | 5 | Check legibility, layout and visual hierarchy |
+
+**Scoring anchors for levels 0–4**
+
+| Criterion | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Chart fit | No effective display | Chart type conflicts with the task | Conveys the basic data | Chart or table fits the intended comparison | Baseline, grouping and range reveal both major differences and important exceptions |
+| Visual accuracy | Key visual seriously misleads | Major series, proportion, axis or header error | Local coding or labeling error | Marks, units, scales and labels faithfully represent the data | Key readings can be verified and ambiguous baselines, missing values and boundaries are clear |
+| Visual effectiveness | Cannot extract information | Hard to identify subjects and relationships | Differences require repeated searching | Key subjects, comparisons and magnitudes are easy to locate | Text and graphics support accurate comparison and reveal exceptions without requiring readers to guess across sections |
+| Visual design | Unreadable | Overlap, clipping or contrast seriously impairs reading | Usable but hierarchy or density is problematic | Clear and consistent layout, typography, colors and labels | Hierarchy and spacing support scanning, dense areas remain legible and meaning does not depend on color alone |
+
+Typical defects: pie charts for trends, misleading truncated bar baselines and inconsistent chart values. Foundations: GAISE visual presentation and Munzner's design theory [1](#ref-1) [5](#ref-5).
+
+## 03. What makes analysis valuable?
+
+![From observation to explanation and validation](/blog/images/ava-rubric/depth.svg)
+
+In a synthetic sales example, total sales fall from 100k to 85k. Online sales fall by 18k, offset by 3k elsewhere. A decomposition attributes the online change to traffic (−12k), conversion (−8k), and order value (+2k). These illustrative contributions are not causal estimates or measured benchmark results.
+
+<aside className="blog-rubric-highlight">Professional analysis is about choosing the right methods, not using more methods.</aside>
+
+Simple methods can earn full credit when they adequately answer the question.
+
+## 04. Scoring rules
+
+**Evidence.** Rate each criterion from 0 to 4 using verifiable evidence. Required content missing from the report receives zero. Exclude inapplicable criteria from the weighted mean. If evidence is insufficient to verify a required criterion, withhold the official score.
+
+**Dimension scores.** Take the weighted mean of the applicable ratings in each dimension and multiply by 5 to obtain a score out of 20. For example, when the task does not call for recommendations, narrative uses content selection, coherence, and clarity and concision with relative weights of 4, 3 and 4. Three ratings of 3 yield 15 points.
+
+**Overall score.** Add the five dimension scores for a total out of 100, then take the lowest of that sum and all confirmed caps below. Minor typos and reasonable rounding affect only the relevant criterion.
+
+**Differences.** Subtract the reference report’s score from the other report’s score. Use unrounded scores and round only the difference to two decimal places.
+
+## 05. Independent quality gates
+
+| ID | Confirmed defect | Cap out of 100 |
+| --- | --- | ---: |
+| G01 | Core data, evidence or sources are demonstrably fabricated. A missing citation alone does not establish fabrication. | 0 |
+| G02 | Independent verification confirms a core calculation error that invalidates the main conclusion. | 49 |
+| G03 | A material error in scope, denominator, unit of analysis or business definition invalidates the main result. | 59 |
+| G04 | The report leaves the central question unanswered, is empty, contains only an error message or lacks substantive content. | 59 |
+| G05 | The report presents an unsupported central causal claim as established fact or gives a seriously misleading causal explanation. | 69 |
+
+<aside className="blog-rubric-highlight">Strong writing and beautiful charts cannot compensate for material errors in data or conclusions.</aside>
+
+## 06. Scoring example
+
+Consider an illustrative sales report. All applicable criteria within each dimension receive ratings of 4, 3, 3, 3 and 2 respectively. Every scored item can be verified.
+
+| Dimension | Rating for applicable criteria | Score out of 20 |
+| --- | ---: | ---: |
+| Reliability | 4 | 20 |
+| Methodology | 3 | 15 |
+| Insight | 3 | 15 |
+| Narrative | 3 | 15 |
+| Visualization | 2 | 10 |
+| Total (out of 100) | | 75 |
+
+With no confirmed cap, the overall score is 75. If another report triggers both G03 and G05, take the lowest of the sum, 59 and 69. These numbers illustrate the calculation.
+
+## 07. Evidence-based evaluation
+
+![Independent verification, insight assessment, expert review and visual review](/blog/images/ava-rubric/pipeline.svg)
+
+Evaluators use the question, source data, business definitions, report, execution trace and reference insights. The verifier independently recomputes factual claims. The insight judge matches findings to deduplicated reference insights and verifies new findings. The expert judge assesses methodology and narrative, while the visual judge checks chart encoding and communication. The aggregator combines the scores and applies confirmed caps.
+
+Supporting metrics include numerical accuracy, verification coverage, weighted insight recall, the number of valid new insights and the rate of incorrect insights. Verified, useful discoveries beyond the reference set can earn credit.
+
+## 08. Validating the rubric
+
+![Expected impact of introducing one defect at a time](/blog/images/ava-rubric/validation.svg)
+
+Assess content validity, agreement between raters, sensitivity to errors and robustness to changes in weights. Introduce a calculation error, a methodological flaw, a missing insight or a presentation problem while holding other conditions constant. The diagram shows which scores should respond to each change.
+
+When comparing agents, the overall score reflects report quality. Methodology and insight capture analytical ability, while reliability covers facts, calculations and evidence. Paired experiments should hold the model, data, tools and budget constant and report token usage, elapsed time and verification coverage.
+
+## Scope
+
+AVA Rubric 1.0 is a literature-informed specification for open-ended reports. Weights and gates have not been empirically calibrated; examples are illustrative.
+
+## References
+
+- <span id="ref-1">[1]</span> American Statistical Association. [GAISE College Report (2016)](https://www.amstat.org/asa/files/pdfs/GAISE/GaiseCollege_Full.pdf).
+- <span id="ref-2">[2]</span> D’Agostino McGowan, Peng & Hicks. [Design Principles for Data Analysis](https://arxiv.org/abs/2105.13440).
+- <span id="ref-3">[3]</span> [InsightBench: Evaluating Business Analytics Agents Through Multi-Step Insight Generation](https://arxiv.org/abs/2407.06423).
+- <span id="ref-4">[4]</span> Jönsson & Svingby. [The use of scoring rubrics: Reliability, validity and educational consequences](https://doi.org/10.1016/j.edurev.2007.05.002).
+- <span id="ref-5">[5]</span> Tamara Munzner. [Visualization Analysis and Design](https://www.cs.ubc.ca/~tmm/vadbook/).
+13:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","main",null,{"className":"blog-article","id":"blog-content","children":[["$","header",null,{"className":"blog-article-header","children":[["$","$L15",null,{"href":"/blog/","className":"blog-back","children":[["$","span",null,{"aria-hidden":"true","children":"←"}]," ","All articles"]}],["$","h1",null,{"children":"AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports"}],["$","p",null,{"className":"blog-article-description","children":"A sales report illustrates how to check data, methods, insights, narrative and charts, combine 20 criteria into a score out of 100, and apply caps for critical errors."}],["$","div",null,{"className":"blog-article-meta","children":[["$","div",null,{"className":"blog-meta","children":[["$","span",null,{"className":"blog-author","children":[["$","$L16",null,{"src":"https://avatars.githubusercontent.com/u/55794321?s=64&v=4","width":20,"height":20,"alt":""}],["$","span",null,{"children":"yvonneyx"}]]}],["$","span",null,{"children":"Analysis Methods"}],["$","time",null,{"dateTime":"2026-12-09","children":"2026.12.09"}]]}],["$","$L17",null,{"label":"Copy Markdown","text":"$18"}]]}]]}],"$L19"]}],["$L1a"],"$L1b"]}],"p":"$@1c","v":null,"s":"$f"}}]]
+10:[["children",{"s":{"n":"slug","t":"d","k":"ava-rubric-1.0","s":[]},"h":131168,"d":{"r":["$","$3","c",{"children":[null,["$","$Lb",null,{"parallelRouterKey":"children","template":["$","$Lc",null,{}]}]]}],"p":"$@11","v":"$12","s":"$f"},"c":"$Q13"}]]
+2:[["children",{"s":"blog","h":262208,"d":{"r":["$","$3","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2nf_9g4_2-e0_.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3lxjaomdt42eq.css","precedence":"next"}],["$","link","2",{"rel":"stylesheet","href":"/_next/static/chunks/0-o75pi0m1j6f.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/1aclzcaw3gm6l.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/223phx5n2kedz.js","async":true}]],["$","$L8",null,{"children":["$","div",null,{"className":"docs-site blog-site","children":[["$","a",null,{"href":"#blog-content","className":"docs-skip","children":"Skip to content"}],["$","$L9",null,{}],["$","$Lb",null,{"parallelRouterKey":"children","template":["$","$Lc",null,{}]}],["$","$Ld",null,{}]]}]}]]}],"p":"$@e","v":null,"s":"$f"},"c":"$Q10"}]]
+1:[["children",{"s":"(en)","h":262192,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1e",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L20",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$21",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports — AVA Blog"}],["$","meta","1",{"name":"description","content":"A sales report illustrates how to check data, methods, insights, narrative and charts, combine 20 criteria into a score out of 100, and apply caps for critical errors."}],["$","meta","2",{"name":"author","content":"yvonneyx"}],["$","meta","3",{"name":"keywords","content":"AVA, visual analytics, AI-native, LLM, data visualization, natural language, data analysis, AntV, chart generation"}],["$","link","4",{"rel":"canonical","href":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","link","6",{"rel":"alternate","hrefLang":"zh-CN","href":"https://ava.antv.vision/zh/blog/ava-rubric-1.0/"}],["$","link","7",{"rel":"alternate","hrefLang":"x-default","href":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","meta","8",{"property":"og:title","content":"AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports — AVA Blog"}],["$","meta","9",{"property":"og:description","content":"A sales report illustrates how to check data, methods, insights, narrative and charts, combine 20 criteria into a score out of 100, and apply caps for critical errors."}],["$","meta","10",{"property":"og:url","content":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","meta","11",{"property":"og:type","content":"article"}],["$","meta","12",{"property":"article:published_time","content":"2026-12-09T00:00:00+08:00"}],["$","meta","13",{"name":"twitter:card","content":"summary"}],["$","meta","14",{"name":"twitter:title","content":"AVA Rubric 1.0: A Quality Evaluation Framework for Data Analysis Reports — AVA Blog"}],["$","meta","15",{"name":"twitter:description","content":"A sales report illustrates how to check data, methods, insights, narrative and charts, combine 20 criteria into a score out of 100, and apply caps for critical errors."}],["$","link","16",{"rel":"icon","href":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*FBLnQIAzx6cAAAAAQDAAAAgAemJ7AQ/original"}],["$","$L22","17",{}]]}]}],null]}],null]}],"p":"$@23","v":null,"s":"$f"}},"u":"$@24","b":"f5jllJL7axOZlw8xxdkHO"}
+6b:I[675049,["$a"],"OutletBoundary"]
+:HL["/blog/images/ava-rubric/cover.svg","image"]
+:HL["/blog/images/ava-rubric/framework.svg","image"]
+19:["$","div",null,{"className":"blog-reading","children":[["$","div",null,{"className":"blog-body","children":[["$","article",null,{"className":"docs-prose","children":[["$","p",null,{"children":"A sales report attributes a drop from 100,000 to 85,000 to lower online traffic. A reviewer can check the decline against the records, measure the online channel’s contribution, and test the explanation against changes in traffic, conversion and order value."}],"\n",["$","p",null,{"children":"AVA Rubric 1.0 evaluates AI-generated analysis reports across five equally weighted dimensions. The guide defines 20 criteria, describes what ratings from 0 to 4 look like, and uses the sales example to show how to calculate a score out of 100 and apply caps for critical errors."}],"\n",["$","aside",null,{"className":"blog-rubric-highlight","children":"Correctness is the foundation. Analysis is the core. Communication amplifies its value."}],"\n",["$","p",null,{"children":"The standard does not reward methodological complexity, report length or chart count. Instead, it addresses five fundamental questions:"}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","strong",null,{"children":"Reliability:"}]," Are the analytical results correct and trustworthy?"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"Methodology:"}]," Are the analytical strategies and methods scientifically sound and appropriate?"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"Insight:"}]," Does the analysis uncover important and valuable information?"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"Narrative:"}]," Does the report clearly answer the question and communicate the value of the analysis?"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"Visualization:"}]," Does effective visual communication help readers understand the data?"]}],"\n"]}],"\n",["$","h2",null,{"id":"01-dimensions-and-weights","children":["$","a",null,{"href":"#01-dimensions-and-weights","className":"docs-heading-link","children":"01. Dimensions and weights"}]}],"\n",["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/cover.svg","alt":"Five dimensions and twenty criteria"}]}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Dimension"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Weight"}],["$","th",null,{"children":"Evaluation target"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Reliability"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"Data, computation, facts and evidence"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Methodology"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"Analytical strategy and methods"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Insight"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"Findings and their value"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Narrative"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"Information structure and writing"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visualization"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"Visual communication and design"}]]}]]}]]}]}],"\n",["$","p",null,{"children":"Trust accounts for 20%, analytical capability for 40%, and delivery for 40%. These weights assess the complete report."}],"\n",["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/framework.svg","alt":"Three layers of quality"}]}],"\n",["$","h3",null,{"id":"theoretical-foundations","children":["$","a",null,{"href":"#theoretical-foundations","className":"docs-heading-link","children":"Theoretical foundations"}]}],"\n",["$","p",null,{"children":["GAISE provides a starting point for statistical analysis competencies ",["$","$L15",null,{"href":"#ref-1","children":"1"}],". Design Principles for Data Analysis motivates data matching, exhaustive and skeptical analysis, clarity and reproducibility ","$L25",". InsightBench extends evaluation to multi-step insight discovery ","$L26",". Rubric research supports analytic scoring and calibration ","$L27","; visualization design theory motivates task and encoding fit ","$L28","."]}],"\n","$L29","\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d","\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n","$L53","\n","$L54","\n","$L55","\n","$L56","\n","$L57","\n","$L58","\n","$L59","\n","$L5a","\n","$L5b","\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66","\n","$L67","\n","$L68"]}],"$L69"]}],"$L6a"]}]
+1a:["$","script","script-0",{"src":"/_next/static/chunks/2p2n4znafj66t.js","async":true}]
+1b:["$","$L6b",null,{"children":["$","$21",null,{"name":"Next.MetadataOutlet","children":"$@6c"}]}]
+24:true
+6d:I[754170,["$4","$5","$6","$7","$14"],"default"]
+:HL["/blog/images/ava-rubric/depth.svg","image"]
+:HL["/blog/images/ava-rubric/pipeline.svg","image"]
+:HL["/blog/images/ava-rubric/validation.svg","image"]
+f:300
+25:["$","$L15",null,{"href":"#ref-2","children":"2"}]
+26:["$","$L15",null,{"href":"#ref-3","children":"3"}]
+27:["$","$L15",null,{"href":"#ref-4","children":"4"}]
+28:["$","$L15",null,{"href":"#ref-5","children":"5"}]
+29:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"GAISE competency"}],["$","th",null,{"children":"AVA Rubric"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Computation"}],["$","td",null,{"children":"Reliability"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Analysis"}],["$","td",null,{"children":"Methodology"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Synthesis"}],["$","td",null,{"children":"Insight"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Verbal"}],["$","td",null,{"children":"Narrative"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visual Presentation"}],["$","td",null,{"children":"Visualization"}]]}]]}]]}]}]
+2a:["$","p",null,{"children":"This mapping is a synthesis, not a claim that the sources prescribe AVA's weights."}]
+2b:["$","h2",null,{"id":"02-complete-scoring-criteria","children":["$","a",null,{"href":"#02-complete-scoring-criteria","className":"docs-heading-link","children":"02. Complete scoring criteria"}]}]
+2c:["$","p",null,{"children":"Each criterion uses behavioral anchors from 0 to 4: invalid or missing, deficient, adequate, proficient, and fully appropriate for the task. Ratings reflect observable performance, not report length or method count."}]
+2d:["$","p",null,{"children":"Each dimension contributes up to 20 points to the 100-point total. The relative weights below apply only within a dimension. Decide which criteria apply before scoring. For example, omit R4.4 (actionability) when the task only asks for an explanation of the data."}]
+2e:["$","h3",null,{"id":"r1-reliability-20","children":["$","a",null,{"href":"#r1-reliability-20","className":"docs-heading-link","children":"R1. Reliability (20%)"}]}]
+2f:["$","p",null,{"children":"Reliability is the foundation of analysis. Material errors in data grain, metric definitions or computation can invalidate even a persuasive explanation. This dimension assesses whether the report's facts are trustworthy, not merely whether SQL ran successfully."}]
+30:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Criterion"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Relative weight"}],["$","th",null,{"children":"Evidence"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R1.1"}],["$","td",null,{"children":"Data fidelity"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"Check the source, fields and sample"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.2"}],["$","td",null,{"children":"Computational accuracy"}],["$","td",null,{"style":{"textAlign":"right"},"children":"10"}],["$","td",null,{"children":"Recompute key values, signs and rankings"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.3"}],["$","td",null,{"children":"Evidence grounding"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"Trace claims to observations and comparisons"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.4"}],["$","td",null,{"children":"Limits of inference"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"Identify assumptions and limits on interpretation"}]]}]]}]]}]}]
+31:["$","p",null,{"children":["$","strong",null,{"children":"Scoring anchors for levels 0–4"}]}]
+32:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Criterion"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Data fidelity"}],["$","td",null,{"children":"Fabricated data or wrong source"}],["$","td",null,{"children":"Misreads key fields, entities or sample scope"}],["$","td",null,{"children":"Some fields or sample definitions are off"}],["$","td",null,{"children":"Sources and fields match the actual sample"}],["$","td",null,{"children":"Also specifies what was included and how coverage differences affect comparisons"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Computational accuracy"}],["$","td",null,{"children":"Core calculation is wrong"}],["$","td",null,{"children":"Multiple material calculation errors"}],["$","td",null,{"children":"Mostly correct, with local errors in values or thresholds"}],["$","td",null,{"children":"Key values, directions and rankings are correct"}],["$","td",null,{"children":"Independent calculations match and boundary cases are correct"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Evidence grounding"}],["$","td",null,{"children":"No evidence for conclusions"}],["$","td",null,{"children":"Most material claims lack support"}],["$","td",null,{"children":"Only some main conclusions are traceable"}],["$","td",null,{"children":"Each core judgment maps to data or a comparison"}],["$","td",null,{"children":"Each important claim identifies the entity, denominator, period and baseline"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Limits of inference"}],["$","td",null,{"children":"Unsupported extrapolation or causal claims seriously mislead"}],["$","td",null,{"children":"Key claims exceed the evidence"}],["$","td",null,{"children":"Mentions limits without explaining their effect"}],["$","td",null,{"children":"Distinguishes observations, assumptions and scope"}],["$","td",null,{"children":"Identifies conditions that would change the conclusion and explanations the data cannot distinguish"}]]}]]}]]}]}]
+33:["$","p",null,{"children":["Typical defects: confusing revenue and profit, duplicate rows after joins, incorrect averages, or presenting speculation as fact. Foundations: GAISE and data analysis design principles ",["$","$L15",null,{"href":"#ref-1","children":"1"}]," ",["$","$L15",null,{"href":"#ref-2","children":"2"}],"."]}]
+34:["$","h3",null,{"id":"r2-methodology-20","children":["$","a",null,{"href":"#r2-methodology-20","className":"docs-heading-link","children":"R2. Methodology (20%)"}]}]
+35:["$","p",null,{"children":"Methodology evaluates how the analyst answers the question: formulation, strategy, method selection and appropriate checks. Complexity earns no credit by itself; suitability does."}]
+36:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Criterion"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Relative weight"}],["$","th",null,{"children":"Evidence"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R2.1"}],["$","td",null,{"children":"Problem formulation"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"Define a testable comparison"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.2"}],["$","td",null,{"children":"Analytical strategy"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"Connect each comparison to the main question"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.3"}],["$","td",null,{"children":"Method fit"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"Match the method to the data and question"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.4"}],["$","td",null,{"children":"Validation design"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"Test assumptions that might overturn conclusions"}]]}]]}]]}]}]
+37:["$","p",null,{"children":["$","strong",null,{"children":"Scoring anchors for levels 0–4"}]}]
+38:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Criterion"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Problem formulation"}],["$","td",null,{"children":"Task objective is reversed"}],["$","td",null,{"children":"Wrong subject or unit of analysis"}],["$","td",null,{"children":"Broadly identifies the subject"}],["$","td",null,{"children":"Translates the goal into a testable comparison"}],["$","td",null,{"children":"Metrics, units, baseline and constraints fully match the question"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Analytical strategy"}],["$","td",null,{"children":"No viable approach"}],["$","td",null,{"children":"Isolated statistics"}],["$","td",null,{"children":"Basic breakdown"}],["$","td",null,{"children":"Subquestions and comparisons jointly address the main question"}],["$","td",null,{"children":"Uses early findings to select follow-up comparisons that distinguish consequential cases"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Method fit"}],["$","td",null,{"children":"Invalid method"}],["$","td",null,{"children":"Key method is clearly unsuitable"}],["$","td",null,{"children":"Method fits only part of the comparison"}],["$","td",null,{"children":"Estimation, grouping and comparisons fit the goal and data"}],["$","td",null,{"children":"Uses a proportionate method to address key comparability or identification problems"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Validation design"}],["$","td",null,{"children":"Fundamental misuse of a test"}],["$","td",null,{"children":"Ignores an assumption that could change the result"}],["$","td",null,{"children":"Performs only some necessary checks"}],["$","td",null,{"children":"Checks key assumptions, missing values or anomalies as the task warrants"}],["$","td",null,{"children":"Reports checks on the most consequential risks or shows why they do not apply"}]]}]]}]]}]}]
+39:["$","p",null,{"children":["Typical defects: causal claims from correlation, missing baselines, and irrelevant statistical complexity. Simple sufficient methods can earn full credit. Foundations: GAISE, design principles and InsightBench ",["$","$L15",null,{"href":"#ref-1","children":"1"}]," ",["$","$L15",null,{"href":"#ref-2","children":"2"}]," ",["$","$L15",null,{"href":"#ref-3","children":"3"}],"."]}]
+3a:["$","h3",null,{"id":"r3-insight-20","children":["$","a",null,{"href":"#r3-insight-20","className":"docs-heading-link","children":"R3. Insight (20%)"}]}]
+3b:["$","p",null,{"children":"Insight measures the valid information value created by analysis. It is distinct from methodology: a sound method may yield little insight, while a simple comparison may reveal something important. Only supported findings earn insight credit."}]
+3c:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Criterion"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Relative weight"}],["$","th",null,{"children":"Evidence"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R3.1"}],["$","td",null,{"children":"Insight coverage"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"Address the central question and material exceptions"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.2"}],["$","td",null,{"children":"Insight depth"}],["$","td",null,{"style":{"textAlign":"right"},"children":"9"}],["$","td",null,{"children":"Explain key relationships and their magnitude"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.3"}],["$","td",null,{"children":"Non-obviousness"}],["$","td",null,{"style":{"textAlign":"right"},"children":"7"}],["$","td",null,{"children":"Look beyond direct summaries"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.4"}],["$","td",null,{"children":"Practical value"}],["$","td",null,{"style":{"textAlign":"right"},"children":"8"}],["$","td",null,{"children":"Connect scale to decisions and interpretation"}]]}]]}]]}]}]
+3d:["$","p",null,{"children":["$","strong",null,{"children":"Scoring anchors for levels 0–4"}]}]
+3e:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Criterion"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Insight coverage"}],["$","td",null,{"children":"No valid findings"}],["$","td",null,{"children":"Misses the main issue"}],["$","td",null,{"children":"Answers part of the central question"}],["$","td",null,{"children":"Covers the main findings"}],["$","td",null,{"children":"Also explains exceptions or differences that could alter the overall conclusion"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Insight depth"}],["$","td",null,{"children":"No valid explanation"}],["$","td",null,{"children":"Lists rankings or extremes"}],["$","td",null,{"children":"Identifies structural or group differences"}],["$","td",null,{"children":"Quantifies contributions, trajectories or differences across conditions"}],["$","td",null,{"children":"Uses breakdowns, comparisons or counterexamples to explain relationships as far as the data allow"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Non-obviousness"}],["$","td",null,{"children":"Invalid or misleading finding"}],["$","td",null,{"children":"Repeats obvious facts"}],["$","td",null,{"children":"Adds a comparison beyond a simple summary"}],["$","td",null,{"children":"Reveals a pattern or exception obscured by aggregation"}],["$","td",null,{"children":"Demonstrates a reversal or surprising difference with a baseline, evidence and scope"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Practical value"}],["$","td",null,{"children":"Irrelevant or harmful"}],["$","td",null,{"children":"Disconnected from the reader’s decision"}],["$","td",null,{"children":"Some relevance but unclear implications"}],["$","td",null,{"children":"Explains what the magnitude means for the decision"}],["$","td",null,{"children":"Specifies when to change priorities, distinguish options or avoid a major misreading"}]]}]]}]]}]}]
+3f:["$","p",null,{"children":["Typical defects: restating charts, reporting only extrema, missing important structure, or producing irrelevant facts. Novelty is not mandatory for simple tasks; applicability is fixed in advance. Foundations: GAISE synthesis and InsightBench ",["$","$L15",null,{"href":"#ref-1","children":"1"}]," ",["$","$L15",null,{"href":"#ref-3","children":"3"}],"."]}]
+40:["$","h3",null,{"id":"r4-narrative-20","children":["$","a",null,{"href":"#r4-narrative-20","className":"docs-heading-link","children":"R4. Narrative (20%)"}]}]
+41:["$","p",null,{"children":"Narrative assesses whether readers can understand the conclusions, evidence and implications. A report should organize evidence around the question rather than recount every analytical step."}]
+42:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Criterion"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Relative weight"}],["$","th",null,{"children":"Evidence"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R4.1"}],["$","td",null,{"children":"Content selection"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"Prioritize the information readers need"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.2"}],["$","td",null,{"children":"Coherence"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"Connect conclusions, evidence and limitations"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.3"}],["$","td",null,{"children":"Clarity and concision"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"Make the main conclusion easy to find and restate"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.4"}],["$","td",null,{"children":"Actionability"}],["$","td",null,{"style":{"textAlign":"right"},"children":"2 if applicable"}],["$","td",null,{"children":"Link recommendations to evidence, costs and verification"}]]}]]}]]}]}]
+43:["$","p",null,{"children":["$","strong",null,{"children":"Scoring anchors for levels 0–4"}]}]
+44:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Criterion"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Content selection"}],["$","td",null,{"children":"No relevant answer"}],["$","td",null,{"children":"Irrelevant material dominates"}],["$","td",null,{"children":"Key and secondary points are mixed"}],["$","td",null,{"children":"Main points stand out and supporting material is relevant"}],["$","td",null,{"children":"Priorities match the reader’s goal and details are purposeful and easy to find"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Coherence"}],["$","td",null,{"children":"No logical structure"}],["$","td",null,{"children":"Disconnected sections"}],["$","td",null,{"children":"Generally coherent"}],["$","td",null,{"children":"Conclusions, evidence and limitations connect clearly"}],["$","td",null,{"children":"Sections anticipate follow-up questions and place counterexamples and qualifications next to the claims"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Clarity and concision"}],["$","td",null,{"children":"Readers cannot extract the answer"}],["$","td",null,{"children":"Answer is buried in the text or appendix"}],["$","td",null,{"children":"Opening gives the topic but buries the conclusion or scale"}],["$","td",null,{"children":"Opening gives the main answer and a key magnitude or comparison"}],["$","td",null,{"children":"Readers can restate the conclusion, scale and decisive caveat from the opening alone, with little repetition throughout"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Actionability"}],["$","td",null,{"children":"Harmful or missing advice"}],["$","td",null,{"children":"Empty slogans"}],["$","td",null,{"children":"Direction given but constraints are unclear"}],["$","td",null,{"children":"Clear steps and priorities"}],["$","td",null,{"children":"Actions tied to specific evidence, costs and verification"}]]}]]}]]}]}]
+45:["$","p",null,{"children":["Typical defects: buried conclusions, disconnected sections and unsupported generic advice. Foundations: GAISE verbal presentation, clarity and InsightBench ",["$","$L15",null,{"href":"#ref-1","children":"1"}]," ",["$","$L15",null,{"href":"#ref-2","children":"2"}]," ",["$","$L15",null,{"href":"#ref-3","children":"3"}],"."]}]
+46:["$","h3",null,{"id":"r5-visualization-20","children":["$","a",null,{"href":"#r5-visualization-20","className":"docs-heading-link","children":"R5. Visualization (20%)"}]}]
+47:["$","p",null,{"children":"Visualization is an analytical communication medium, not decoration. Charts must fit the task, encode data accurately and communicate findings clearly. Chart fit, visual accuracy, visual effectiveness and visual design carry relative weights of 4, 6, 5 and 5. Visual accuracy accounts for 30% of this dimension."}]
+48:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Criterion"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Relative weight"}],["$","th",null,{"children":"Evidence"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R5.1"}],["$","td",null,{"children":"Chart fit"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"Choose the right chart or table for the comparison"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.2"}],["$","td",null,{"children":"Visual accuracy"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"Check labels, units, scales and data encoding"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.3"}],["$","td",null,{"children":"Visual effectiveness"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"Make important differences easy to compare"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.4"}],["$","td",null,{"children":"Visual design"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"Check legibility, layout and visual hierarchy"}]]}]]}]]}]}]
+49:["$","p",null,{"children":["$","strong",null,{"children":"Scoring anchors for levels 0–4"}]}]
+4a:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Criterion"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Chart fit"}],["$","td",null,{"children":"No effective display"}],["$","td",null,{"children":"Chart type conflicts with the task"}],["$","td",null,{"children":"Conveys the basic data"}],["$","td",null,{"children":"Chart or table fits the intended comparison"}],["$","td",null,{"children":"Baseline, grouping and range reveal both major differences and important exceptions"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visual accuracy"}],["$","td",null,{"children":"Key visual seriously misleads"}],["$","td",null,{"children":"Major series, proportion, axis or header error"}],["$","td",null,{"children":"Local coding or labeling error"}],["$","td",null,{"children":"Marks, units, scales and labels faithfully represent the data"}],["$","td",null,{"children":"Key readings can be verified and ambiguous baselines, missing values and boundaries are clear"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visual effectiveness"}],["$","td",null,{"children":"Cannot extract information"}],["$","td",null,{"children":"Hard to identify subjects and relationships"}],["$","td",null,{"children":"Differences require repeated searching"}],["$","td",null,{"children":"Key subjects, comparisons and magnitudes are easy to locate"}],["$","td",null,{"children":"Text and graphics support accurate comparison and reveal exceptions without requiring readers to guess across sections"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visual design"}],["$","td",null,{"children":"Unreadable"}],["$","td",null,{"children":"Overlap, clipping or contrast seriously impairs reading"}],["$","td",null,{"children":"Usable but hierarchy or density is problematic"}],["$","td",null,{"children":"Clear and consistent layout, typography, colors and labels"}],["$","td",null,{"children":"Hierarchy and spacing support scanning, dense areas remain legible and meaning does not depend on color alone"}]]}]]}]]}]}]
+4b:["$","p",null,{"children":["Typical defects: pie charts for trends, misleading truncated bar baselines and inconsistent chart values. Foundations: GAISE visual presentation and Munzner's design theory ",["$","$L15",null,{"href":"#ref-1","children":"1"}]," ",["$","$L15",null,{"href":"#ref-5","children":"5"}],"."]}]
+4c:["$","h2",null,{"id":"03-what-makes-analysis-valuable","children":["$","a",null,{"href":"#03-what-makes-analysis-valuable","className":"docs-heading-link","children":"03. What makes analysis valuable?"}]}]
+4d:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/depth.svg","alt":"From observation to explanation and validation"}]}]
+4e:["$","p",null,{"children":"In a synthetic sales example, total sales fall from 100k to 85k. Online sales fall by 18k, offset by 3k elsewhere. A decomposition attributes the online change to traffic (−12k), conversion (−8k), and order value (+2k). These illustrative contributions are not causal estimates or measured benchmark results."}]
+4f:["$","aside",null,{"className":"blog-rubric-highlight","children":"Professional analysis is about choosing the right methods, not using more methods."}]
+50:["$","p",null,{"children":"Simple methods can earn full credit when they adequately answer the question."}]
+51:["$","h2",null,{"id":"04-scoring-rules","children":["$","a",null,{"href":"#04-scoring-rules","className":"docs-heading-link","children":"04. Scoring rules"}]}]
+52:["$","p",null,{"children":[["$","strong",null,{"children":"Evidence."}]," Rate each criterion from 0 to 4 using verifiable evidence. Required content missing from the report receives zero. Exclude inapplicable criteria from the weighted mean. If evidence is insufficient to verify a required criterion, withhold the official score."]}]
+53:["$","p",null,{"children":[["$","strong",null,{"children":"Dimension scores."}]," Take the weighted mean of the applicable ratings in each dimension and multiply by 5 to obtain a score out of 20. For example, when the task does not call for recommendations, narrative uses content selection, coherence, and clarity and concision with relative weights of 4, 3 and 4. Three ratings of 3 yield 15 points."]}]
+54:["$","p",null,{"children":[["$","strong",null,{"children":"Overall score."}]," Add the five dimension scores for a total out of 100, then take the lowest of that sum and all confirmed caps below. Minor typos and reasonable rounding affect only the relevant criterion."]}]
+55:["$","p",null,{"children":[["$","strong",null,{"children":"Differences."}]," Subtract the reference report’s score from the other report’s score. Use unrounded scores and round only the difference to two decimal places."]}]
+56:["$","h2",null,{"id":"05-independent-quality-gates","children":["$","a",null,{"href":"#05-independent-quality-gates","className":"docs-heading-link","children":"05. Independent quality gates"}]}]
+57:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"Confirmed defect"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Cap out of 100"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"G01"}],["$","td",null,{"children":"Core data, evidence or sources are demonstrably fabricated. A missing citation alone does not establish fabrication."}],["$","td",null,{"style":{"textAlign":"right"},"children":"0"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G02"}],["$","td",null,{"children":"Independent verification confirms a core calculation error that invalidates the main conclusion."}],["$","td",null,{"style":{"textAlign":"right"},"children":"49"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G03"}],["$","td",null,{"children":"A material error in scope, denominator, unit of analysis or business definition invalidates the main result."}],["$","td",null,{"style":{"textAlign":"right"},"children":"59"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G04"}],["$","td",null,{"children":"The report leaves the central question unanswered, is empty, contains only an error message or lacks substantive content."}],["$","td",null,{"style":{"textAlign":"right"},"children":"59"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G05"}],["$","td",null,{"children":"The report presents an unsupported central causal claim as established fact or gives a seriously misleading causal explanation."}],["$","td",null,{"style":{"textAlign":"right"},"children":"69"}]]}]]}]]}]}]
+58:["$","aside",null,{"className":"blog-rubric-highlight","children":"Strong writing and beautiful charts cannot compensate for material errors in data or conclusions."}]
+59:["$","h2",null,{"id":"06-scoring-example","children":["$","a",null,{"href":"#06-scoring-example","className":"docs-heading-link","children":"06. Scoring example"}]}]
+5a:["$","p",null,{"children":"Consider an illustrative sales report. All applicable criteria within each dimension receive ratings of 4, 3, 3, 3 and 2 respectively. Every scored item can be verified."}]
+5b:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Dimension"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Rating for applicable criteria"}],["$","th",null,{"style":{"textAlign":"right"},"children":"Score out of 20"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Reliability"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Methodology"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Insight"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Narrative"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visualization"}],["$","td",null,{"style":{"textAlign":"right"},"children":"2"}],["$","td",null,{"style":{"textAlign":"right"},"children":"10"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Total (out of 100)"}],["$","td",null,{"style":{"textAlign":"right"}}],["$","td",null,{"style":{"textAlign":"right"},"children":"75"}]]}]]}]]}]}]
+5c:["$","p",null,{"children":"With no confirmed cap, the overall score is 75. If another report triggers both G03 and G05, take the lowest of the sum, 59 and 69. These numbers illustrate the calculation."}]
+5d:["$","h2",null,{"id":"07-evidence-based-evaluation","children":["$","a",null,{"href":"#07-evidence-based-evaluation","className":"docs-heading-link","children":"07. Evidence-based evaluation"}]}]
+5e:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/pipeline.svg","alt":"Independent verification, insight assessment, expert review and visual review"}]}]
+5f:["$","p",null,{"children":"Evaluators use the question, source data, business definitions, report, execution trace and reference insights. The verifier independently recomputes factual claims. The insight judge matches findings to deduplicated reference insights and verifies new findings. The expert judge assesses methodology and narrative, while the visual judge checks chart encoding and communication. The aggregator combines the scores and applies confirmed caps."}]
+60:["$","p",null,{"children":"Supporting metrics include numerical accuracy, verification coverage, weighted insight recall, the number of valid new insights and the rate of incorrect insights. Verified, useful discoveries beyond the reference set can earn credit."}]
+61:["$","h2",null,{"id":"08-validating-the-rubric","children":["$","a",null,{"href":"#08-validating-the-rubric","className":"docs-heading-link","children":"08. Validating the rubric"}]}]
+62:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/validation.svg","alt":"Expected impact of introducing one defect at a time"}]}]
+63:["$","p",null,{"children":"Assess content validity, agreement between raters, sensitivity to errors and robustness to changes in weights. Introduce a calculation error, a methodological flaw, a missing insight or a presentation problem while holding other conditions constant. The diagram shows which scores should respond to each change."}]
+64:["$","p",null,{"children":"When comparing agents, the overall score reflects report quality. Methodology and insight capture analytical ability, while reliability covers facts, calculations and evidence. Paired experiments should hold the model, data, tools and budget constant and report token usage, elapsed time and verification coverage."}]
+65:["$","h2",null,{"id":"scope","children":["$","a",null,{"href":"#scope","className":"docs-heading-link","children":"Scope"}]}]
+66:["$","p",null,{"children":"AVA Rubric 1.0 is a literature-informed specification for open-ended reports. Weights and gates have not been empirically calibrated; examples are illustrative."}]
+67:["$","h2",null,{"id":"references","children":["$","a",null,{"href":"#references","className":"docs-heading-link","children":"References"}]}]
+68:["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-1","children":"[1]"}]," American Statistical Association. ",["$","$L15",null,{"href":"https://www.amstat.org/asa/files/pdfs/GAISE/GaiseCollege_Full.pdf","children":"GAISE College Report (2016)"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-2","children":"[2]"}]," D’Agostino McGowan, Peng & Hicks. ",["$","$L15",null,{"href":"https://arxiv.org/abs/2105.13440","children":"Design Principles for Data Analysis"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-3","children":"[3]"}]," ",["$","$L15",null,{"href":"https://arxiv.org/abs/2407.06423","children":"InsightBench: Evaluating Business Analytics Agents Through Multi-Step Insight Generation"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-4","children":"[4]"}]," Jönsson & Svingby. ",["$","$L15",null,{"href":"https://doi.org/10.1016/j.edurev.2007.05.002","children":"The use of scoring rubrics: Reliability, validity and educational consequences"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-5","children":"[5]"}]," Tamara Munzner. ",["$","$L15",null,{"href":"https://www.cs.ubc.ca/~tmm/vadbook/","children":"Visualization Analysis and Design"}],"."]}],"\n"]}]
+69:["$","footer",null,{"className":"blog-article-footer","children":[["$","$L15",null,{"href":"/blog/","children":["← ","All articles"]}],["$","a",null,{"href":"https://github.com/antvis/AVA/blob/ai/site/content/blog/en/ava-rubric-1.0.mdx","children":["Edit this article on GitHub"," ↗"]}]]}]
+6a:["$","$L6d","ava-rubric-1.0",{}]
+6c:null
+f:C
+11:"$undefined"
+e:"$undefined"
+23:"$undefined"
+1c:"$undefined"

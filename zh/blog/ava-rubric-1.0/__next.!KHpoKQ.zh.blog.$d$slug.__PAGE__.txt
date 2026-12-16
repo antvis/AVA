@@ -1,0 +1,364 @@
+3:"$Sreact.fragment"
+4:"/_next/static/chunks/3fiidj7t8wtc-.js"
+5:I[936064,["$4"],"default"]
+6:I[481497,["$4"],"default"]
+b:"/_next/static/chunks/0k310d_17d73p.js"
+c:"/_next/static/chunks/35d8t0ctxc_du.js"
+d:"/_next/static/chunks/1aclzcaw3gm6l.js"
+e:"/_next/static/chunks/223phx5n2kedz.js"
+f:I[616596,["$b","$c","$d","$e"],"default"]
+10:I[790103,["$b","$c","$d","$e"],"default"]
+11:I[368250,["$b","$c","$d","$e"],"default"]
+16:"/_next/static/chunks/2p2n4znafj66t.js"
+17:I[400503,["$b","$c","$d","$e","$16"],"default"]
+18:I[991982,["$b","$c","$d","$e","$16"],"Image"]
+19:I[5138,["$b","$c","$d","$e","$16"],"default"]
+1f:"ViewportBoundary"
+20:I[675049,["$4"],"$1f"]
+21:"MetadataBoundary"
+22:I[675049,["$4"],"$21"]
+23:"$Sreact.suspense"
+24:I[934035,["$4"],"IconMark"]
+:HL["/_next/static/chunks/2nf_9g4_2-e0_.css","style"]
+:HL["/_next/static/chunks/3lxjaomdt42eq.css","style"]
+:HL["/_next/static/chunks/0-o75pi0m1j6f.css","style"]
+8:X
+8:C
+9:X
+1a:T48c8,# AVA Rubric 1.0：数据分析报告质量评估标准
+
+一份销售报告写道，销售额从 10 万降至 8.5 万，主要原因是线上流量减少。核对这句话，需要分别检查三件事。销售额是否真的少了 1.5 万？线上渠道占了多少？流量、转化率和客单价的变化，能否支持对原因的判断？
+
+AVA Rubric 1.0 用五个维度评估 AI 生成的数据分析报告，每个维度满分 20 分。下文列出 20 项指标和 0–4 级的判定依据，再用销售案例演示如何计算百分制得分，以及哪些错误会限制总分。
+
+<aside className="blog-rubric-highlight">正确是底线，分析是核心，表达是放大器。</aside>
+
+这套标准不以分析方法的复杂程度、报告篇幅、图表数量作为质量依据，而是回答五个本质问题：
+
+- **可靠性：** 分析结果是否正确、可信？
+- **专业性：** 是否采用了科学、合理的分析策略与方法？
+- **洞察力：** 是否发现了重要且有价值的信息？
+- **叙事性：** 是否清晰地回答问题并传递分析价值？
+- **可视化：** 是否通过有效的视觉表达帮助用户理解数据？
+
+## 01. 评测维度与权重
+
+![五维二十项指标全览](/blog/images/ava-rubric/cover.svg)
+
+| 维度 | 权重 | 评价对象 |
+| --- | ---: | --- |
+| Reliability 分析可靠性 | 20% | 数据、计算、事实及证据 |
+| Methodology 分析专业性 | 20% | 分析策略与方法 |
+| Insight 洞察质量 | 20% | 分析发现及其价值 |
+| Narrative 叙事表达 | 20% | 信息组织与文字表达 |
+| Visualization 可视化 | 20% | 图表的信息表达与视觉设计 |
+
+五个维度对应三个层次：可信基础（20%）、核心分析能力（40%）和信息交付能力（40%）。权重面向完整报告，而非单独衡量 Agent 的执行能力。
+
+![三层质量框架](/blog/images/ava-rubric/framework.svg)
+
+### 理论基础
+
+美国统计协会的 GAISE 报告从计算、分析、综合、文字和视觉表达等方面为划分评分维度提供了参考 [1](#ref-1)。*Design Principles for Data Analysis* 强调数据与问题的匹配、分析的充分性、批判性思维、清晰性和可复现性 [2](#ref-2)。
+
+InsightBench 将评测扩展到多步业务分析和洞察发现 [3](#ref-3)。对评分量规的研究为分项评分、用样例校准评分和检验评分者一致性提供了依据 [4](#ref-4)。可视化设计理论则强调任务、数据与视觉编码的匹配 [5](#ref-5)。
+
+| GAISE 能力 | AVA Rubric |
+| --- | --- |
+| Computation | Reliability |
+| Analysis | Methodology |
+| Synthesis | Insight |
+| Verbal | Narrative |
+| Visual Presentation | Visualization |
+
+上述映射是 AVA 对文献的综合应用，权重并非文献原始规定。
+
+## 02. 完整评分标准
+
+每个指标采用 0–4 分的行为锚定评分（Behaviorally Anchored Scoring）。评分依据是可观察的实际表现，而不是报告长度、方法数量或图表数量。
+
+| 等级 | 含义 |
+| --- | --- |
+| 0 | 无效或缺失 |
+| 1 | 存在重大不足 |
+| 2 | 基本满足要求 |
+| 3 | 达到专业水平 |
+| 4 | 充分满足任务所需质量 |
+
+五个维度各 20 分，合计 100 分。下表中的相对权重只用于计算同一维度内的得分。评分前需根据任务要求确定适用的指标。例如，只要求解释数据变化时，R4.4「行动指导性」不参与计分。
+
+### R1. 分析可靠性 (20%)
+
+可靠性是分析成立的前提。即使报告给出了令人信服的解释，只要数据粒度、业务口径或计算结果存在实质性错误，结论就可能失去意义。这个维度关注的是报告中的事实是否可信，而不是 SQL 是否成功执行。
+
+| ID | 指标 | 相对权重 | 评价依据 |
+| --- | --- | ---: | --- |
+| R1.1 | 数据忠实性 | 5 | 核对数据来源、字段、范围及覆盖差异 |
+| R1.2 | 计算准确性 | 10 | 复算数值、方向、排名和边界判断 |
+| R1.3 | 证据支撑 | 6 | 将重要判断追溯到数据和比较基准 |
+| R1.4 | 推断边界 | 4 | 说明结论成立的条件与数据的局限 |
+
+**0–4 级评分细则**
+
+| 指标 | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| 数据忠实性 | 捏造数据或来源错误 | 误解关键字段、实体或样本范围 | 局部字段或样本口径有偏差 | 数据来源、字段和实际样本匹配 | 还准确说明影响比较的覆盖差异及实际纳入范围 |
+| 计算准确性 | 核心计算错误 | 多处实质性计算错误 | 主体正确，局部数值或阈值判断有误 | 重要数值、方向和排名均正确 | 关键结果经独立复算吻合，边界判断也成立 |
+| 证据支撑 | 结论无依据 | 多数重要结论找不到依据 | 仅部分主要结论可追溯 | 核心判断都能定位到相应数据或对照 | 重要判断均能追溯到具体对象、分母、时间和比较基准 |
+| 推断边界 | 无依据的外推或因果断言严重误导 | 关键结论超出数据支持范围 | 提示限制但其影响不清 | 区分观察、假设和适用范围 | 指明哪些条件会改变判断，明确数据不能区分的解释 |
+
+典型缺陷：混淆销售额与利润、Join 导致重复计算、错误使用平均值、将未经验证的推测写成事实。理论依据：GAISE 的 Computation 与数据分析设计原则 [1](#ref-1) [2](#ref-2)。
+
+### R2. 分析专业性 (20%)
+
+专业性衡量的是分析者如何回答问题：能否将业务目标转化为可分析的问题，选择适合数据条件的方法，并沿着发现逐步深入。复杂的方法不是加分项，恰当的方法才是。
+
+| ID | 指标 | 相对权重 | 评价依据 |
+| --- | --- | ---: | --- |
+| R2.1 | 问题建模 | 3 | 把用户目标转化为可检验的比较 |
+| R2.2 | 分析策略 | 3 | 用相互关联的子问题和对照回答核心问题 |
+| R2.3 | 方法适配性 | 3 | 所用方法符合分析目标与数据条件 |
+| R2.4 | 验证设计 | 3 | 复核可能改变判断的假设、缺失或异常 |
+
+**0–4 级评分细则**
+
+| 指标 | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| 问题建模 | 目标与任务相悖 | 研究对象或分析单位错误 | 界定了大致对象 | 将目标转为可检验的比较 | 指标、分析单位、基准及约束完整对应问题 |
+| 分析策略 | 无有效分析路径 | 仅有零散统计 | 有基本拆解 | 子问题和对照能共同回答核心问题 | 根据初步结果选择后续对照，区分影响结论的不同情形 |
+| 方法适配性 | 方法无效 | 关键方法明显不适用 | 方法只适合部分比较 | 估算、分组和比较方法与目标及数据匹配 | 采用适度的方法处理关键可比性或识别难题 |
+| 验证设计 | 检验本身严重误用 | 忽略明显能改变结果的假设 | 只做部分必要检查 | 对重要假设、缺失或异常做了与任务相称的检查 | 针对最可能推翻判断的条件复核并报告结果，或证明该风险已排除 |
+
+典型缺陷：用相关性证明因果关系、缺少比较基准、堆砌无关统计方法。简单且充分的方法可以获得满分。理论依据：GAISE 的 Analysis、数据分析设计原则与多步洞察评测 [1](#ref-1) [2](#ref-2) [3](#ref-3)。
+
+### R3. 洞察质量 (20%)
+
+洞察质量衡量分析创造了多少有效的信息价值。它与方法专业性独立：合理的方法未必产生重要发现，而简单的对比也可能揭示关键问题。只有得到证据支持的发现才能获得洞察分。
+
+| ID | 指标 | 相对权重 | 评价依据 |
+| --- | --- | ---: | --- |
+| R3.1 | 洞察覆盖度 | 6 | 覆盖关键发现及重要例外 |
+| R3.2 | 洞察深度 | 9 | 解释关键贡献、变化路径或条件差异 |
+| R3.3 | 非显而易见性 | 7 | 揭示直接汇总难以观察的规律或例外 |
+| R3.4 | 实际价值 | 8 | 说明差异的量级如何影响判断 |
+
+**0–4 级评分细则**
+
+| 指标 | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| 洞察覆盖度 | 无有效发现 | 遗漏最重要的问题 | 回答部分核心问题 | 覆盖主要关键发现 | 还交代足以影响整体判断的重要例外或差异 |
+| 洞察深度 | 无有效解释 | 罗列排名或极值 | 指出结构或分组差异 | 量化关键贡献、变化路径或条件差异 | 通过分解、对照或反例解释关键关系，达到数据允许的深度 |
+| 非显而易见性 | 发现失效或误导 | 重复显见事实 | 提供简单汇总之外的比较 | 揭示难从直接汇总中看出的规律或例外 | 以明确基准和证据揭示反转或反直觉差异，交代成立范围 |
+| 实际价值 | 判断无关或有害 | 发现与读者判断脱节 | 有参考价值但影响不明 | 说明量级对目标判断的意义 | 明确哪些条件下应改变优先级、区分可选判断或避免重要误读 |
+
+典型缺陷：复述图表、只报告最大最小值、遗漏关键结构、输出大量正确但无关的信息。简单任务不必强行产生新颖洞察；适用性须事先确定。理论依据：GAISE 的 Synthesis 与 InsightBench [1](#ref-1) [3](#ref-3)。
+
+### R4. 叙事表达 (20%)
+
+叙事表达关注读者能否快速理解报告的核心结论、依据及其意义。好的报告不是分析过程的流水账，而是围绕问题组织证据，让读者知道发生了什么、为什么值得关注，以及在适用时下一步该做什么。
+
+| ID | 指标 | 相对权重 | 评价依据 |
+| --- | --- | ---: | --- |
+| R4.1 | 内容取舍 | 4 | 按读者目标安排内容的优先级 |
+| R4.2 | 叙事连贯性 | 3 | 讲清结论、证据和限制之间的关系 |
+| R4.3 | 结论获取与简洁性 | 4 | 让读者从开头就能复述结论、量级与限制 |
+| R4.4 | 行动指导性 | 2（需要建议时） | 将建议与具体证据、代价和验证办法对应 |
+
+**0–4 级评分细则**
+
+| 指标 | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| 内容取舍 | 未呈现任务相关答案 | 无关信息占据主要篇幅 | 关键与次要内容混杂 | 核心内容突出，辅助材料相关 | 内容优先级与读者目标匹配，细节有明确用途且便于按需查阅 |
+| 叙事连贯性 | 前后难以衔接 | 段落彼此割裂 | 能辨认基本顺序 | 结论、证据与限制衔接清楚 | 各段依次回答自然追问，反例和限定条件紧邻对应判断 |
+| 结论获取与简洁性 | 看完仍无法提炼答案 | 需在长文或附表中寻找答案 | 开头交代主题，主要结论或尺度仍需翻找 | 开头可看出主要答案和关键量级或对照 | 只读开头即可准确复述核心判断、必要尺度及决定性限制，全文少重复 |
+| 行动指导性 | 建议有害或缺失 | 空泛口号 | 有方向但约束不明 | 步骤和优先级明确 | 行动与具体证据、代价和验证办法对应 |
+
+典型缺陷：核心结论被淹没、章节割裂、建议空泛或缺少依据。理论依据：GAISE 的 Verbal、Clarity 原则与 InsightBench [1](#ref-1) [2](#ref-2) [3](#ref-3)。
+
+### R5. 可视化 (20%)
+
+可视化不是报告的装饰，而是分析结果的重要表达载体。图表应匹配分析任务，准确编码数据，突出关键发现，并保持良好的可读性。图表适配性、视觉准确性、视觉传达效率和视觉设计质量的相对权重为 4∶6∶5∶5，其中视觉准确性占本维度的 30%。
+
+| ID | 指标 | 相对权重 | 评价依据 |
+| --- | --- | ---: | --- |
+| R5.1 | 图表适配性 | 4 | 选择适合比较目标的图表和范围 |
+| R5.2 | 视觉准确性 | 6 | 核对数据、编码、单位、刻度和标签 |
+| R5.3 | 视觉传达效率 | 5 | 让读者准确比较差异并识别重要例外 |
+| R5.4 | 视觉设计质量 | 5 | 检查排版、层次、配色与可读性 |
+
+**0–4 级评分细则**
+
+| 指标 | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| 图表适配性 | 无有效表达 | 图表类型与任务冲突 | 基本能呈现数据 | 图形或表格适合目标比较 | 选用的基准、分组及展示范围适合同时比较主要差异和重要例外 |
+| 视觉准确性 | 关键画面严重误导 | 重要系列、比例、轴或表头错误 | 局部编码或标注有偏差 | 标记、单位、刻度和标签忠实表达所列数据 | 关键读数可复核，易混的基准、缺失和边界处理明确 |
+| 视觉传达效率 | 无法提取信息 | 很难辨认对象和关系 | 反复查找才能读出差异 | 能迅速定位关键对象、对照及量级 | 图文互补，读者无需跨区猜测即可准确比较并看到重要例外 |
+| 视觉设计质量 | 无法正常阅读 | 重叠、裁切或对比度严重影响阅读 | 基本可读但层次或密度有问题 | 排版、字号、色彩和标注清晰一致 | 版式成熟，层次与留白帮助扫读，密集区域仍能辨认，不靠颜色单独传意 |
+
+典型缺陷：用饼图展示时间趋势、截断柱形图基线造成误导、图表与正文数据不一致。理论依据：GAISE 的 Visual Presentation 与 Munzner 的可视化设计理论 [1](#ref-1) [5](#ref-5)。
+
+## 03. 什么是有价值的分析
+
+![从描述到定位、分解与验证](/blog/images/ava-rubric/depth.svg)
+
+以模拟销售诊断为例，总销售额从 100k 降至 85k，线上减少 18k，其他渠道增加 3k。进一步分解线上降幅，流量、转化率和客单价的贡献分别为 −12k、−8k、+2k（k 表示千个货币单位）。这些数字用于说明分析思路，不代表真实实验或因果估计。
+
+<aside className="blog-rubric-highlight">专业分析不在于使用多少种方法，而在于能否用恰当的方法回答问题，并给出经得起验证的结论。</aside>
+
+简单任务同样可以获得高分，不必强行挖掘深层模式。
+
+## 04. 评分计算规则
+
+**评分依据**　每项按可核查的证据评为 0–4 级。要求提供却缺失的内容记 0 级，证据不足、无法核验时不发布正式总分。不适用的指标不进入加权平均的分母。
+
+**维度分**　将适用细项的等级按相对权重求平均，再乘以 5，得到满分 20 分的维度分。例如，当任务不要求提出行动建议时，叙事表达只计算内容取舍、叙事连贯性、结论获取与简洁性。三项的相对权重为 4∶3∶4，若均为 3 级，维度分为 15 分。
+
+**综合分**　五个维度的得分相加，满分 100 分。若有确凿证据触发下列条件，综合分取五维合计和所有适用上限中的最低值。轻微笔误或合理舍入只按细项判断。
+
+**分差**　比较两份报告时，用待比较报告的得分减去基准报告的得分。两者都用未舍入的原始分，只在最后将分差保留两位小数。
+
+## 05. 独立质量门槛
+
+| 编号 | 经确认的缺陷 | 总分上限（满分 100 分） |
+| --- | --- | ---: |
+| G01 | 确认捏造核心数据、证据或来源。仅缺少引用不足以认定捏造。 | 0 |
+| G02 | 经独立核对，核心计算有误，并导致主要结论错误。 | 49 |
+| G03 | 关键统计范围、分母、分析单位或业务口径有实质错误，导致主要结果失去原意。 | 59 |
+| G04 | 未回答核心问题，或报告为空、只显示报错、没有实质内容。 | 59 |
+| G05 | 把缺乏证据的关键因果关系当作定论，或给出严重误导的因果解释。 | 69 |
+
+<aside className="blog-rubric-highlight">严重的数据或结论错误，不能被优秀的叙事和视觉设计抵消。</aside>
+
+## 06. 评分示例
+
+以一份模拟销售诊断报告为例，假设五个维度内的适用指标分别获得 4、3、3、3、2 级，所有计分项均可验证。
+
+| 维度 | 适用指标的等级 | 维度分（满分 20 分） |
+| --- | ---: | ---: |
+| 分析可靠性 | 4 | 20 |
+| 分析专业性 | 3 | 15 |
+| 洞察质量 | 3 | 15 |
+| 叙事表达 | 3 | 15 |
+| 可视化 | 2 | 10 |
+| 五维合计（满分 100 分） | | 75 |
+
+未触发质量门槛时，综合分为 75 分。若另一份报告同时触发 G03 和 G05，综合分取五维合计、59 和 69 中的最低值。以上仅为计分示例，不是实测结果。
+
+## 07. 证据驱动的评测机制
+
+![独立验证、洞察评测、专家评分与视觉评测](/blog/images/ava-rubric/pipeline.svg)
+
+评测使用用户问题、原始数据、业务语义、分析报告、执行记录和参考洞察。Verifier 通过独立重算逐项核对报告中的事实。Insight Judge 将报告中的发现与去重后的参考洞察匹配，并验证新增发现。Expert Judge 评估分析方法与叙事，Visual Judge 检查图表编码与表达。聚合器将五个维度的得分相加，再应用已确认的总分上限。
+
+辅助指标包括数值准确率、事实验证覆盖率、加权洞察召回率、有效新增洞察数和错误洞察率。超出参考范围的新发现，经验证且有实际价值，也可以计入洞察评价。
+
+## 08. 评测有效性
+
+![控制变量的缺陷注入实验](/blog/images/ava-rubric/validation.svg)
+
+评测有效性从内容效度、评分者一致性、缺陷敏感性和权重稳健性四个方面检验。通过控制其他条件、分别引入计算错误、方法缺陷、洞察缺失或表达问题，可以检验得分是否反映相应的质量变化。图中展示的是各类缺陷预期影响的评分维度。
+
+比较 Data Agent 时，综合质量得分反映报告的整体质量。分析智能得分反映分析专业性和洞察质量，可靠性得分反映事实、计算与证据的质量。开展配对实验时，需要控制模型、数据、工具和预算，并报告 Token 用量、耗时和验证覆盖率。
+
+## 适用范围
+
+AVA Rubric 1.0 是有文献依据的开放式数据分析报告评测规范。权重和门槛尚未经实证校准；示例不代表真实评测成绩。
+
+## 参考文献
+
+- <span id="ref-1">[1]</span> American Statistical Association. [GAISE College Report (2016)](https://www.amstat.org/asa/files/pdfs/GAISE/GaiseCollege_Full.pdf).
+- <span id="ref-2">[2]</span> D’Agostino McGowan, Peng & Hicks. [Design Principles for Data Analysis](https://arxiv.org/abs/2105.13440).
+- <span id="ref-3">[3]</span> [InsightBench: Evaluating Business Analytics Agents Through Multi-Step Insight Generation](https://arxiv.org/abs/2407.06423).
+- <span id="ref-4">[4]</span> Jönsson & Svingby. [The use of scoring rubrics: Reliability, validity and educational consequences](https://doi.org/10.1016/j.edurev.2007.05.002).
+- <span id="ref-5">[5]</span> Tamara Munzner. [Visualization Analysis and Design](https://www.cs.ubc.ca/~tmm/vadbook/).
+15:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","main",null,{"className":"blog-article","id":"blog-content","children":[["$","header",null,{"className":"blog-article-header","children":[["$","$L17",null,{"href":"/blog/","className":"blog-back","children":[["$","span",null,{"aria-hidden":"true","children":"←"}]," ","全部文章"]}],["$","h1",null,{"children":"AVA Rubric 1.0：数据分析报告质量评估标准"}],["$","p",null,{"className":"blog-article-description","children":"从一份销售分析报告出发，逐项核对数据、方法、洞察、叙事和图表。用 20 项指标算出百分制得分，举例说明哪些错误会限制总分。"}],["$","div",null,{"className":"blog-article-meta","children":[["$","div",null,{"className":"blog-meta","children":[["$","span",null,{"className":"blog-author","children":[["$","$L18",null,{"src":"https://avatars.githubusercontent.com/u/55794321?s=64&v=4","width":20,"height":20,"alt":""}],["$","span",null,{"children":"yvonneyx"}]]}],["$","span",null,{"children":"分析方法"}],["$","time",null,{"dateTime":"2026-12-09","children":"2026.12.09"}]]}],["$","$L19",null,{"label":"复制 Markdown","text":"$1a"}]]}]]}],"$L1b"]}],["$L1c"],"$L1d"]}],"p":"$@1e","v":null,"s":"$9"}}]]
+13:[["children",{"s":{"n":"slug","t":"d","k":"ava-rubric-1.0","s":[]},"h":131168,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@14","v":"$8","s":"$9"},"c":"$Q15"}]]
+a:[["children",{"s":"blog","h":262240,"d":{"r":["$","$3","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2nf_9g4_2-e0_.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3lxjaomdt42eq.css","precedence":"next"}],["$","link","2",{"rel":"stylesheet","href":"/_next/static/chunks/0-o75pi0m1j6f.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/1aclzcaw3gm6l.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/223phx5n2kedz.js","async":true}]],["$","$Lf",null,{"children":["$","div",null,{"className":"docs-site blog-site","children":[["$","a",null,{"href":"#blog-content","className":"docs-skip","children":"跳至正文"}],["$","$L10",null,{}],["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}],["$","$L11",null,{}]]}]}]]}],"p":"$@12","v":null,"s":"$9"},"c":"$Q13"}]]
+2:[["children",{"s":"zh","h":262208,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+1:[["children",{"s":"(zh)","h":262192,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L20",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L22",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$23",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"AVA Rubric 1.0：数据分析报告质量评估标准 — AVA Blog"}],["$","meta","1",{"name":"description","content":"从一份销售分析报告出发，逐项核对数据、方法、洞察、叙事和图表。用 20 项指标算出百分制得分，举例说明哪些错误会限制总分。"}],["$","meta","2",{"name":"author","content":"yvonneyx"}],["$","meta","3",{"name":"keywords","content":"AVA, visual analytics, AI-native, LLM, data visualization, natural language, data analysis, AntV, chart generation"}],["$","link","4",{"rel":"canonical","href":"https://ava.antv.vision/zh/blog/ava-rubric-1.0/"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","link","6",{"rel":"alternate","hrefLang":"zh-CN","href":"https://ava.antv.vision/zh/blog/ava-rubric-1.0/"}],["$","link","7",{"rel":"alternate","hrefLang":"x-default","href":"https://ava.antv.vision/blog/ava-rubric-1.0/"}],["$","meta","8",{"property":"og:title","content":"AVA Rubric 1.0：数据分析报告质量评估标准 — AVA Blog"}],["$","meta","9",{"property":"og:description","content":"从一份销售分析报告出发，逐项核对数据、方法、洞察、叙事和图表。用 20 项指标算出百分制得分，举例说明哪些错误会限制总分。"}],["$","meta","10",{"property":"og:url","content":"https://ava.antv.vision/zh/blog/ava-rubric-1.0/"}],["$","meta","11",{"property":"og:type","content":"article"}],["$","meta","12",{"property":"article:published_time","content":"2026-12-09T00:00:00+08:00"}],["$","meta","13",{"name":"twitter:card","content":"summary"}],["$","meta","14",{"name":"twitter:title","content":"AVA Rubric 1.0：数据分析报告质量评估标准 — AVA Blog"}],["$","meta","15",{"name":"twitter:description","content":"从一份销售分析报告出发，逐项核对数据、方法、洞察、叙事和图表。用 20 项指标算出百分制得分，举例说明哪些错误会限制总分。"}],["$","link","16",{"rel":"icon","href":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*FBLnQIAzx6cAAAAAQDAAAAgAemJ7AQ/original"}],["$","$L24","17",{}]]}]}],null]}],null]}],"p":"$@25","v":null,"s":"$9"}},"u":"$@26","b":"f5jllJL7axOZlw8xxdkHO"}
+69:I[675049,["$4"],"OutletBoundary"]
+:HL["/blog/images/ava-rubric/cover.svg","image"]
+:HL["/blog/images/ava-rubric/framework.svg","image"]
+1b:["$","div",null,{"className":"blog-reading","children":[["$","div",null,{"className":"blog-body","children":[["$","article",null,{"className":"docs-prose","children":[["$","p",null,{"children":"一份销售报告写道，销售额从 10 万降至 8.5 万，主要原因是线上流量减少。核对这句话，需要分别检查三件事。销售额是否真的少了 1.5 万？线上渠道占了多少？流量、转化率和客单价的变化，能否支持对原因的判断？"}],"\n",["$","p",null,{"children":"AVA Rubric 1.0 用五个维度评估 AI 生成的数据分析报告，每个维度满分 20 分。下文列出 20 项指标和 0–4 级的判定依据，再用销售案例演示如何计算百分制得分，以及哪些错误会限制总分。"}],"\n",["$","aside",null,{"className":"blog-rubric-highlight","children":"正确是底线，分析是核心，表达是放大器。"}],"\n",["$","p",null,{"children":"这套标准不以分析方法的复杂程度、报告篇幅、图表数量作为质量依据，而是回答五个本质问题："}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","strong",null,{"children":"可靠性："}]," 分析结果是否正确、可信？"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"专业性："}]," 是否采用了科学、合理的分析策略与方法？"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"洞察力："}]," 是否发现了重要且有价值的信息？"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"叙事性："}]," 是否清晰地回答问题并传递分析价值？"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"可视化："}]," 是否通过有效的视觉表达帮助用户理解数据？"]}],"\n"]}],"\n",["$","h2",null,{"id":"01-评测维度与权重","children":["$","a",null,{"href":"#01-评测维度与权重","className":"docs-heading-link","children":"01. 评测维度与权重"}]}],"\n",["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/cover.svg","alt":"五维二十项指标全览"}]}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"维度"}],["$","th",null,{"style":{"textAlign":"right"},"children":"权重"}],["$","th",null,{"children":"评价对象"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Reliability 分析可靠性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"数据、计算、事实及证据"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Methodology 分析专业性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"分析策略与方法"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Insight 洞察质量"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"分析发现及其价值"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Narrative 叙事表达"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"信息组织与文字表达"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visualization 可视化"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20%"}],["$","td",null,{"children":"图表的信息表达与视觉设计"}]]}]]}]]}]}],"\n",["$","p",null,{"children":"五个维度对应三个层次：可信基础（20%）、核心分析能力（40%）和信息交付能力（40%）。权重面向完整报告，而非单独衡量 Agent 的执行能力。"}],"\n",["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/framework.svg","alt":"三层质量框架"}]}],"\n",["$","h3",null,{"id":"理论基础","children":["$","a",null,{"href":"#理论基础","className":"docs-heading-link","children":"理论基础"}]}],"\n",["$","p",null,{"children":["美国统计协会的 GAISE 报告从计算、分析、综合、文字和视觉表达等方面为划分评分维度提供了参考 ",["$","$L17",null,{"href":"#ref-1","children":"1"}],"。",["$","em",null,{"children":"Design Principles for Data Analysis"}]," 强调数据与问题的匹配、分析的充分性、批判性思维、清晰性和可复现性 ",["$","$L17",null,{"href":"#ref-2","children":"2"}],"。"]}],"\n",["$","p",null,{"children":["InsightBench 将评测扩展到多步业务分析和洞察发现 ",["$","$L17",null,{"href":"#ref-3","children":"3"}],"。对评分量规的研究为分项评分、用样例校准评分和检验评分者一致性提供了依据 ",["$","$L17",null,{"href":"#ref-4","children":"4"}],"。可视化设计理论则强调任务、数据与视觉编码的匹配 ",["$","$L17",null,{"href":"#ref-5","children":"5"}],"。"]}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"GAISE 能力"}],["$","th",null,{"children":"AVA Rubric"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"Computation"}],["$","td",null,{"children":"Reliability"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Analysis"}],["$","td",null,{"children":"Methodology"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Synthesis"}],["$","td",null,{"children":"Insight"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Verbal"}],["$","td",null,{"children":"Narrative"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Visual Presentation"}],["$","td",null,{"children":"Visualization"}]]}]]}]]}]}],"\n",["$","p",null,{"children":"上述映射是 AVA 对文献的综合应用，权重并非文献原始规定。"}],"\n",["$","h2",null,{"id":"02-完整评分标准","children":["$","a",null,{"href":"#02-完整评分标准","className":"docs-heading-link","children":"02. 完整评分标准"}]}],"\n",["$","p",null,{"children":"每个指标采用 0–4 分的行为锚定评分（Behaviorally Anchored Scoring）。评分依据是可观察的实际表现，而不是报告长度、方法数量或图表数量。"}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"等级"}],["$","th",null,{"children":"含义"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"0"}],["$","td",null,{"children":"无效或缺失"}]]}],"$L27","$L28","$L29","$L2a"]}]]}]}],"\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b","\n","$L3c","\n","$L3d","\n","$L3e","\n","$L3f","\n","$L40","\n","$L41","\n","$L42","\n","$L43","\n","$L44","\n","$L45","\n","$L46","\n","$L47","\n","$L48","\n","$L49","\n","$L4a","\n","$L4b","\n","$L4c","\n","$L4d","\n","$L4e","\n","$L4f","\n","$L50","\n","$L51","\n","$L52","\n","$L53","\n","$L54","\n","$L55","\n","$L56","\n","$L57","\n","$L58","\n","$L59","\n","$L5a","\n","$L5b","\n","$L5c","\n","$L5d","\n","$L5e","\n","$L5f","\n","$L60","\n","$L61","\n","$L62","\n","$L63","\n","$L64","\n","$L65","\n","$L66"]}],"$L67"]}],"$L68"]}]
+1c:["$","script","script-0",{"src":"/_next/static/chunks/2p2n4znafj66t.js","async":true}]
+1d:["$","$L69",null,{"children":["$","$23",null,{"name":"Next.MetadataOutlet","children":"$@6a"}]}]
+26:true
+6b:I[754170,["$b","$c","$d","$e","$16"],"default"]
+:HL["/blog/images/ava-rubric/depth.svg","image"]
+:HL["/blog/images/ava-rubric/pipeline.svg","image"]
+:HL["/blog/images/ava-rubric/validation.svg","image"]
+9:300
+27:["$","tr",null,{"children":[["$","td",null,{"children":"1"}],["$","td",null,{"children":"存在重大不足"}]]}]
+28:["$","tr",null,{"children":[["$","td",null,{"children":"2"}],["$","td",null,{"children":"基本满足要求"}]]}]
+29:["$","tr",null,{"children":[["$","td",null,{"children":"3"}],["$","td",null,{"children":"达到专业水平"}]]}]
+2a:["$","tr",null,{"children":[["$","td",null,{"children":"4"}],["$","td",null,{"children":"充分满足任务所需质量"}]]}]
+2b:["$","p",null,{"children":"五个维度各 20 分，合计 100 分。下表中的相对权重只用于计算同一维度内的得分。评分前需根据任务要求确定适用的指标。例如，只要求解释数据变化时，R4.4「行动指导性」不参与计分。"}]
+2c:["$","h3",null,{"id":"r1-分析可靠性-20","children":["$","a",null,{"href":"#r1-分析可靠性-20","className":"docs-heading-link","children":"R1. 分析可靠性 (20%)"}]}]
+2d:["$","p",null,{"children":"可靠性是分析成立的前提。即使报告给出了令人信服的解释，只要数据粒度、业务口径或计算结果存在实质性错误，结论就可能失去意义。这个维度关注的是报告中的事实是否可信，而不是 SQL 是否成功执行。"}]
+2e:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"指标"}],["$","th",null,{"style":{"textAlign":"right"},"children":"相对权重"}],["$","th",null,{"children":"评价依据"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R1.1"}],["$","td",null,{"children":"数据忠实性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"核对数据来源、字段、范围及覆盖差异"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.2"}],["$","td",null,{"children":"计算准确性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"10"}],["$","td",null,{"children":"复算数值、方向、排名和边界判断"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.3"}],["$","td",null,{"children":"证据支撑"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"将重要判断追溯到数据和比较基准"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R1.4"}],["$","td",null,{"children":"推断边界"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"说明结论成立的条件与数据的局限"}]]}]]}]]}]}]
+2f:["$","p",null,{"children":["$","strong",null,{"children":"0–4 级评分细则"}]}]
+30:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"指标"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"数据忠实性"}],["$","td",null,{"children":"捏造数据或来源错误"}],["$","td",null,{"children":"误解关键字段、实体或样本范围"}],["$","td",null,{"children":"局部字段或样本口径有偏差"}],["$","td",null,{"children":"数据来源、字段和实际样本匹配"}],["$","td",null,{"children":"还准确说明影响比较的覆盖差异及实际纳入范围"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"计算准确性"}],["$","td",null,{"children":"核心计算错误"}],["$","td",null,{"children":"多处实质性计算错误"}],["$","td",null,{"children":"主体正确，局部数值或阈值判断有误"}],["$","td",null,{"children":"重要数值、方向和排名均正确"}],["$","td",null,{"children":"关键结果经独立复算吻合，边界判断也成立"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"证据支撑"}],["$","td",null,{"children":"结论无依据"}],["$","td",null,{"children":"多数重要结论找不到依据"}],["$","td",null,{"children":"仅部分主要结论可追溯"}],["$","td",null,{"children":"核心判断都能定位到相应数据或对照"}],["$","td",null,{"children":"重要判断均能追溯到具体对象、分母、时间和比较基准"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"推断边界"}],["$","td",null,{"children":"无依据的外推或因果断言严重误导"}],["$","td",null,{"children":"关键结论超出数据支持范围"}],["$","td",null,{"children":"提示限制但其影响不清"}],["$","td",null,{"children":"区分观察、假设和适用范围"}],["$","td",null,{"children":"指明哪些条件会改变判断，明确数据不能区分的解释"}]]}]]}]]}]}]
+31:["$","p",null,{"children":["典型缺陷：混淆销售额与利润、Join 导致重复计算、错误使用平均值、将未经验证的推测写成事实。理论依据：GAISE 的 Computation 与数据分析设计原则 ",["$","$L17",null,{"href":"#ref-1","children":"1"}]," ",["$","$L17",null,{"href":"#ref-2","children":"2"}],"。"]}]
+32:["$","h3",null,{"id":"r2-分析专业性-20","children":["$","a",null,{"href":"#r2-分析专业性-20","className":"docs-heading-link","children":"R2. 分析专业性 (20%)"}]}]
+33:["$","p",null,{"children":"专业性衡量的是分析者如何回答问题：能否将业务目标转化为可分析的问题，选择适合数据条件的方法，并沿着发现逐步深入。复杂的方法不是加分项，恰当的方法才是。"}]
+34:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"指标"}],["$","th",null,{"style":{"textAlign":"right"},"children":"相对权重"}],["$","th",null,{"children":"评价依据"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R2.1"}],["$","td",null,{"children":"问题建模"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"把用户目标转化为可检验的比较"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.2"}],["$","td",null,{"children":"分析策略"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"用相互关联的子问题和对照回答核心问题"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.3"}],["$","td",null,{"children":"方法适配性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"所用方法符合分析目标与数据条件"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R2.4"}],["$","td",null,{"children":"验证设计"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"复核可能改变判断的假设、缺失或异常"}]]}]]}]]}]}]
+35:["$","p",null,{"children":["$","strong",null,{"children":"0–4 级评分细则"}]}]
+36:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"指标"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"问题建模"}],["$","td",null,{"children":"目标与任务相悖"}],["$","td",null,{"children":"研究对象或分析单位错误"}],["$","td",null,{"children":"界定了大致对象"}],["$","td",null,{"children":"将目标转为可检验的比较"}],["$","td",null,{"children":"指标、分析单位、基准及约束完整对应问题"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"分析策略"}],["$","td",null,{"children":"无有效分析路径"}],["$","td",null,{"children":"仅有零散统计"}],["$","td",null,{"children":"有基本拆解"}],["$","td",null,{"children":"子问题和对照能共同回答核心问题"}],["$","td",null,{"children":"根据初步结果选择后续对照，区分影响结论的不同情形"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"方法适配性"}],["$","td",null,{"children":"方法无效"}],["$","td",null,{"children":"关键方法明显不适用"}],["$","td",null,{"children":"方法只适合部分比较"}],["$","td",null,{"children":"估算、分组和比较方法与目标及数据匹配"}],["$","td",null,{"children":"采用适度的方法处理关键可比性或识别难题"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"验证设计"}],["$","td",null,{"children":"检验本身严重误用"}],["$","td",null,{"children":"忽略明显能改变结果的假设"}],["$","td",null,{"children":"只做部分必要检查"}],["$","td",null,{"children":"对重要假设、缺失或异常做了与任务相称的检查"}],["$","td",null,{"children":"针对最可能推翻判断的条件复核并报告结果，或证明该风险已排除"}]]}]]}]]}]}]
+37:["$","p",null,{"children":["典型缺陷：用相关性证明因果关系、缺少比较基准、堆砌无关统计方法。简单且充分的方法可以获得满分。理论依据：GAISE 的 Analysis、数据分析设计原则与多步洞察评测 ",["$","$L17",null,{"href":"#ref-1","children":"1"}]," ",["$","$L17",null,{"href":"#ref-2","children":"2"}]," ",["$","$L17",null,{"href":"#ref-3","children":"3"}],"。"]}]
+38:["$","h3",null,{"id":"r3-洞察质量-20","children":["$","a",null,{"href":"#r3-洞察质量-20","className":"docs-heading-link","children":"R3. 洞察质量 (20%)"}]}]
+39:["$","p",null,{"children":"洞察质量衡量分析创造了多少有效的信息价值。它与方法专业性独立：合理的方法未必产生重要发现，而简单的对比也可能揭示关键问题。只有得到证据支持的发现才能获得洞察分。"}]
+3a:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"指标"}],["$","th",null,{"style":{"textAlign":"right"},"children":"相对权重"}],["$","th",null,{"children":"评价依据"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R3.1"}],["$","td",null,{"children":"洞察覆盖度"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"覆盖关键发现及重要例外"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.2"}],["$","td",null,{"children":"洞察深度"}],["$","td",null,{"style":{"textAlign":"right"},"children":"9"}],["$","td",null,{"children":"解释关键贡献、变化路径或条件差异"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.3"}],["$","td",null,{"children":"非显而易见性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"7"}],["$","td",null,{"children":"揭示直接汇总难以观察的规律或例外"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R3.4"}],["$","td",null,{"children":"实际价值"}],["$","td",null,{"style":{"textAlign":"right"},"children":"8"}],["$","td",null,{"children":"说明差异的量级如何影响判断"}]]}]]}]]}]}]
+3b:["$","p",null,{"children":["$","strong",null,{"children":"0–4 级评分细则"}]}]
+3c:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"指标"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"洞察覆盖度"}],["$","td",null,{"children":"无有效发现"}],["$","td",null,{"children":"遗漏最重要的问题"}],["$","td",null,{"children":"回答部分核心问题"}],["$","td",null,{"children":"覆盖主要关键发现"}],["$","td",null,{"children":"还交代足以影响整体判断的重要例外或差异"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"洞察深度"}],["$","td",null,{"children":"无有效解释"}],["$","td",null,{"children":"罗列排名或极值"}],["$","td",null,{"children":"指出结构或分组差异"}],["$","td",null,{"children":"量化关键贡献、变化路径或条件差异"}],["$","td",null,{"children":"通过分解、对照或反例解释关键关系，达到数据允许的深度"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"非显而易见性"}],["$","td",null,{"children":"发现失效或误导"}],["$","td",null,{"children":"重复显见事实"}],["$","td",null,{"children":"提供简单汇总之外的比较"}],["$","td",null,{"children":"揭示难从直接汇总中看出的规律或例外"}],["$","td",null,{"children":"以明确基准和证据揭示反转或反直觉差异，交代成立范围"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"实际价值"}],["$","td",null,{"children":"判断无关或有害"}],["$","td",null,{"children":"发现与读者判断脱节"}],["$","td",null,{"children":"有参考价值但影响不明"}],["$","td",null,{"children":"说明量级对目标判断的意义"}],["$","td",null,{"children":"明确哪些条件下应改变优先级、区分可选判断或避免重要误读"}]]}]]}]]}]}]
+3d:["$","p",null,{"children":["典型缺陷：复述图表、只报告最大最小值、遗漏关键结构、输出大量正确但无关的信息。简单任务不必强行产生新颖洞察；适用性须事先确定。理论依据：GAISE 的 Synthesis 与 InsightBench ",["$","$L17",null,{"href":"#ref-1","children":"1"}]," ",["$","$L17",null,{"href":"#ref-3","children":"3"}],"。"]}]
+3e:["$","h3",null,{"id":"r4-叙事表达-20","children":["$","a",null,{"href":"#r4-叙事表达-20","className":"docs-heading-link","children":"R4. 叙事表达 (20%)"}]}]
+3f:["$","p",null,{"children":"叙事表达关注读者能否快速理解报告的核心结论、依据及其意义。好的报告不是分析过程的流水账，而是围绕问题组织证据，让读者知道发生了什么、为什么值得关注，以及在适用时下一步该做什么。"}]
+40:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"指标"}],["$","th",null,{"style":{"textAlign":"right"},"children":"相对权重"}],["$","th",null,{"children":"评价依据"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R4.1"}],["$","td",null,{"children":"内容取舍"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"按读者目标安排内容的优先级"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.2"}],["$","td",null,{"children":"叙事连贯性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"children":"讲清结论、证据和限制之间的关系"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.3"}],["$","td",null,{"children":"结论获取与简洁性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"让读者从开头就能复述结论、量级与限制"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R4.4"}],["$","td",null,{"children":"行动指导性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"2（需要建议时）"}],["$","td",null,{"children":"将建议与具体证据、代价和验证办法对应"}]]}]]}]]}]}]
+41:["$","p",null,{"children":["$","strong",null,{"children":"0–4 级评分细则"}]}]
+42:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"指标"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"内容取舍"}],["$","td",null,{"children":"未呈现任务相关答案"}],["$","td",null,{"children":"无关信息占据主要篇幅"}],["$","td",null,{"children":"关键与次要内容混杂"}],["$","td",null,{"children":"核心内容突出，辅助材料相关"}],["$","td",null,{"children":"内容优先级与读者目标匹配，细节有明确用途且便于按需查阅"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"叙事连贯性"}],["$","td",null,{"children":"前后难以衔接"}],["$","td",null,{"children":"段落彼此割裂"}],["$","td",null,{"children":"能辨认基本顺序"}],["$","td",null,{"children":"结论、证据与限制衔接清楚"}],["$","td",null,{"children":"各段依次回答自然追问，反例和限定条件紧邻对应判断"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"结论获取与简洁性"}],["$","td",null,{"children":"看完仍无法提炼答案"}],["$","td",null,{"children":"需在长文或附表中寻找答案"}],["$","td",null,{"children":"开头交代主题，主要结论或尺度仍需翻找"}],["$","td",null,{"children":"开头可看出主要答案和关键量级或对照"}],["$","td",null,{"children":"只读开头即可准确复述核心判断、必要尺度及决定性限制，全文少重复"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"行动指导性"}],["$","td",null,{"children":"建议有害或缺失"}],["$","td",null,{"children":"空泛口号"}],["$","td",null,{"children":"有方向但约束不明"}],["$","td",null,{"children":"步骤和优先级明确"}],["$","td",null,{"children":"行动与具体证据、代价和验证办法对应"}]]}]]}]]}]}]
+43:["$","p",null,{"children":["典型缺陷：核心结论被淹没、章节割裂、建议空泛或缺少依据。理论依据：GAISE 的 Verbal、Clarity 原则与 InsightBench ",["$","$L17",null,{"href":"#ref-1","children":"1"}]," ",["$","$L17",null,{"href":"#ref-2","children":"2"}]," ",["$","$L17",null,{"href":"#ref-3","children":"3"}],"。"]}]
+44:["$","h3",null,{"id":"r5-可视化-20","children":["$","a",null,{"href":"#r5-可视化-20","className":"docs-heading-link","children":"R5. 可视化 (20%)"}]}]
+45:["$","p",null,{"children":"可视化不是报告的装饰，而是分析结果的重要表达载体。图表应匹配分析任务，准确编码数据，突出关键发现，并保持良好的可读性。图表适配性、视觉准确性、视觉传达效率和视觉设计质量的相对权重为 4∶6∶5∶5，其中视觉准确性占本维度的 30%。"}]
+46:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"ID"}],["$","th",null,{"children":"指标"}],["$","th",null,{"style":{"textAlign":"right"},"children":"相对权重"}],["$","th",null,{"children":"评价依据"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"R5.1"}],["$","td",null,{"children":"图表适配性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"children":"选择适合比较目标的图表和范围"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.2"}],["$","td",null,{"children":"视觉准确性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"6"}],["$","td",null,{"children":"核对数据、编码、单位、刻度和标签"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.3"}],["$","td",null,{"children":"视觉传达效率"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"让读者准确比较差异并识别重要例外"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"R5.4"}],["$","td",null,{"children":"视觉设计质量"}],["$","td",null,{"style":{"textAlign":"right"},"children":"5"}],["$","td",null,{"children":"检查排版、层次、配色与可读性"}]]}]]}]]}]}]
+47:["$","p",null,{"children":["$","strong",null,{"children":"0–4 级评分细则"}]}]
+48:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"指标"}],["$","th",null,{"children":"0"}],["$","th",null,{"children":"1"}],["$","th",null,{"children":"2"}],["$","th",null,{"children":"3"}],["$","th",null,{"children":"4"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"图表适配性"}],["$","td",null,{"children":"无有效表达"}],["$","td",null,{"children":"图表类型与任务冲突"}],["$","td",null,{"children":"基本能呈现数据"}],["$","td",null,{"children":"图形或表格适合目标比较"}],["$","td",null,{"children":"选用的基准、分组及展示范围适合同时比较主要差异和重要例外"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"视觉准确性"}],["$","td",null,{"children":"关键画面严重误导"}],["$","td",null,{"children":"重要系列、比例、轴或表头错误"}],["$","td",null,{"children":"局部编码或标注有偏差"}],["$","td",null,{"children":"标记、单位、刻度和标签忠实表达所列数据"}],["$","td",null,{"children":"关键读数可复核，易混的基准、缺失和边界处理明确"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"视觉传达效率"}],["$","td",null,{"children":"无法提取信息"}],["$","td",null,{"children":"很难辨认对象和关系"}],["$","td",null,{"children":"反复查找才能读出差异"}],["$","td",null,{"children":"能迅速定位关键对象、对照及量级"}],["$","td",null,{"children":"图文互补，读者无需跨区猜测即可准确比较并看到重要例外"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"视觉设计质量"}],["$","td",null,{"children":"无法正常阅读"}],["$","td",null,{"children":"重叠、裁切或对比度严重影响阅读"}],["$","td",null,{"children":"基本可读但层次或密度有问题"}],["$","td",null,{"children":"排版、字号、色彩和标注清晰一致"}],["$","td",null,{"children":"版式成熟，层次与留白帮助扫读，密集区域仍能辨认，不靠颜色单独传意"}]]}]]}]]}]}]
+49:["$","p",null,{"children":["典型缺陷：用饼图展示时间趋势、截断柱形图基线造成误导、图表与正文数据不一致。理论依据：GAISE 的 Visual Presentation 与 Munzner 的可视化设计理论 ",["$","$L17",null,{"href":"#ref-1","children":"1"}]," ",["$","$L17",null,{"href":"#ref-5","children":"5"}],"。"]}]
+4a:["$","h2",null,{"id":"03-什么是有价值的分析","children":["$","a",null,{"href":"#03-什么是有价值的分析","className":"docs-heading-link","children":"03. 什么是有价值的分析"}]}]
+4b:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/depth.svg","alt":"从描述到定位、分解与验证"}]}]
+4c:["$","p",null,{"children":"以模拟销售诊断为例，总销售额从 100k 降至 85k，线上减少 18k，其他渠道增加 3k。进一步分解线上降幅，流量、转化率和客单价的贡献分别为 −12k、−8k、+2k（k 表示千个货币单位）。这些数字用于说明分析思路，不代表真实实验或因果估计。"}]
+4d:["$","aside",null,{"className":"blog-rubric-highlight","children":"专业分析不在于使用多少种方法，而在于能否用恰当的方法回答问题，并给出经得起验证的结论。"}]
+4e:["$","p",null,{"children":"简单任务同样可以获得高分，不必强行挖掘深层模式。"}]
+4f:["$","h2",null,{"id":"04-评分计算规则","children":["$","a",null,{"href":"#04-评分计算规则","className":"docs-heading-link","children":"04. 评分计算规则"}]}]
+50:["$","p",null,{"children":[["$","strong",null,{"children":"评分依据"}],"　每项按可核查的证据评为 0–4 级。要求提供却缺失的内容记 0 级，证据不足、无法核验时不发布正式总分。不适用的指标不进入加权平均的分母。"]}]
+51:["$","p",null,{"children":[["$","strong",null,{"children":"维度分"}],"　将适用细项的等级按相对权重求平均，再乘以 5，得到满分 20 分的维度分。例如，当任务不要求提出行动建议时，叙事表达只计算内容取舍、叙事连贯性、结论获取与简洁性。三项的相对权重为 4∶3∶4，若均为 3 级，维度分为 15 分。"]}]
+52:["$","p",null,{"children":[["$","strong",null,{"children":"综合分"}],"　五个维度的得分相加，满分 100 分。若有确凿证据触发下列条件，综合分取五维合计和所有适用上限中的最低值。轻微笔误或合理舍入只按细项判断。"]}]
+53:["$","p",null,{"children":[["$","strong",null,{"children":"分差"}],"　比较两份报告时，用待比较报告的得分减去基准报告的得分。两者都用未舍入的原始分，只在最后将分差保留两位小数。"]}]
+54:["$","h2",null,{"id":"05-独立质量门槛","children":["$","a",null,{"href":"#05-独立质量门槛","className":"docs-heading-link","children":"05. 独立质量门槛"}]}]
+55:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"编号"}],["$","th",null,{"children":"经确认的缺陷"}],["$","th",null,{"style":{"textAlign":"right"},"children":"总分上限（满分 100 分）"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"G01"}],["$","td",null,{"children":"确认捏造核心数据、证据或来源。仅缺少引用不足以认定捏造。"}],["$","td",null,{"style":{"textAlign":"right"},"children":"0"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G02"}],["$","td",null,{"children":"经独立核对，核心计算有误，并导致主要结论错误。"}],["$","td",null,{"style":{"textAlign":"right"},"children":"49"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G03"}],["$","td",null,{"children":"关键统计范围、分母、分析单位或业务口径有实质错误，导致主要结果失去原意。"}],["$","td",null,{"style":{"textAlign":"right"},"children":"59"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G04"}],["$","td",null,{"children":"未回答核心问题，或报告为空、只显示报错、没有实质内容。"}],["$","td",null,{"style":{"textAlign":"right"},"children":"59"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"G05"}],["$","td",null,{"children":"把缺乏证据的关键因果关系当作定论，或给出严重误导的因果解释。"}],["$","td",null,{"style":{"textAlign":"right"},"children":"69"}]]}]]}]]}]}]
+56:["$","aside",null,{"className":"blog-rubric-highlight","children":"严重的数据或结论错误，不能被优秀的叙事和视觉设计抵消。"}]
+57:["$","h2",null,{"id":"06-评分示例","children":["$","a",null,{"href":"#06-评分示例","className":"docs-heading-link","children":"06. 评分示例"}]}]
+58:["$","p",null,{"children":"以一份模拟销售诊断报告为例，假设五个维度内的适用指标分别获得 4、3、3、3、2 级，所有计分项均可验证。"}]
+59:["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"维度"}],["$","th",null,{"style":{"textAlign":"right"},"children":"适用指标的等级"}],["$","th",null,{"style":{"textAlign":"right"},"children":"维度分（满分 20 分）"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"分析可靠性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"4"}],["$","td",null,{"style":{"textAlign":"right"},"children":"20"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"分析专业性"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"洞察质量"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"叙事表达"}],["$","td",null,{"style":{"textAlign":"right"},"children":"3"}],["$","td",null,{"style":{"textAlign":"right"},"children":"15"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"可视化"}],["$","td",null,{"style":{"textAlign":"right"},"children":"2"}],["$","td",null,{"style":{"textAlign":"right"},"children":"10"}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"五维合计（满分 100 分）"}],["$","td",null,{"style":{"textAlign":"right"}}],["$","td",null,{"style":{"textAlign":"right"},"children":"75"}]]}]]}]]}]}]
+5a:["$","p",null,{"children":"未触发质量门槛时，综合分为 75 分。若另一份报告同时触发 G03 和 G05，综合分取五维合计、59 和 69 中的最低值。以上仅为计分示例，不是实测结果。"}]
+5b:["$","h2",null,{"id":"07-证据驱动的评测机制","children":["$","a",null,{"href":"#07-证据驱动的评测机制","className":"docs-heading-link","children":"07. 证据驱动的评测机制"}]}]
+5c:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/pipeline.svg","alt":"独立验证、洞察评测、专家评分与视觉评测"}]}]
+5d:["$","p",null,{"children":"评测使用用户问题、原始数据、业务语义、分析报告、执行记录和参考洞察。Verifier 通过独立重算逐项核对报告中的事实。Insight Judge 将报告中的发现与去重后的参考洞察匹配，并验证新增发现。Expert Judge 评估分析方法与叙事，Visual Judge 检查图表编码与表达。聚合器将五个维度的得分相加，再应用已确认的总分上限。"}]
+5e:["$","p",null,{"children":"辅助指标包括数值准确率、事实验证覆盖率、加权洞察召回率、有效新增洞察数和错误洞察率。超出参考范围的新发现，经验证且有实际价值，也可以计入洞察评价。"}]
+5f:["$","h2",null,{"id":"08-评测有效性","children":["$","a",null,{"href":"#08-评测有效性","className":"docs-heading-link","children":"08. 评测有效性"}]}]
+60:["$","p",null,{"children":["$","img",null,{"src":"/blog/images/ava-rubric/validation.svg","alt":"控制变量的缺陷注入实验"}]}]
+61:["$","p",null,{"children":"评测有效性从内容效度、评分者一致性、缺陷敏感性和权重稳健性四个方面检验。通过控制其他条件、分别引入计算错误、方法缺陷、洞察缺失或表达问题，可以检验得分是否反映相应的质量变化。图中展示的是各类缺陷预期影响的评分维度。"}]
+62:["$","p",null,{"children":"比较 Data Agent 时，综合质量得分反映报告的整体质量。分析智能得分反映分析专业性和洞察质量，可靠性得分反映事实、计算与证据的质量。开展配对实验时，需要控制模型、数据、工具和预算，并报告 Token 用量、耗时和验证覆盖率。"}]
+63:["$","h2",null,{"id":"适用范围","children":["$","a",null,{"href":"#适用范围","className":"docs-heading-link","children":"适用范围"}]}]
+64:["$","p",null,{"children":"AVA Rubric 1.0 是有文献依据的开放式数据分析报告评测规范。权重和门槛尚未经实证校准；示例不代表真实评测成绩。"}]
+65:["$","h2",null,{"id":"参考文献","children":["$","a",null,{"href":"#参考文献","className":"docs-heading-link","children":"参考文献"}]}]
+66:["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-1","children":"[1]"}]," American Statistical Association. ",["$","$L17",null,{"href":"https://www.amstat.org/asa/files/pdfs/GAISE/GaiseCollege_Full.pdf","children":"GAISE College Report (2016)"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-2","children":"[2]"}]," D’Agostino McGowan, Peng & Hicks. ",["$","$L17",null,{"href":"https://arxiv.org/abs/2105.13440","children":"Design Principles for Data Analysis"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-3","children":"[3]"}]," ",["$","$L17",null,{"href":"https://arxiv.org/abs/2407.06423","children":"InsightBench: Evaluating Business Analytics Agents Through Multi-Step Insight Generation"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-4","children":"[4]"}]," Jönsson & Svingby. ",["$","$L17",null,{"href":"https://doi.org/10.1016/j.edurev.2007.05.002","children":"The use of scoring rubrics: Reliability, validity and educational consequences"}],"."]}],"\n",["$","li",null,{"children":[["$","span",null,{"id":"ref-5","children":"[5]"}]," Tamara Munzner. ",["$","$L17",null,{"href":"https://www.cs.ubc.ca/~tmm/vadbook/","children":"Visualization Analysis and Design"}],"."]}],"\n"]}]
+67:["$","footer",null,{"className":"blog-article-footer","children":[["$","$L17",null,{"href":"/blog/","children":["← ","全部文章"]}],["$","a",null,{"href":"https://github.com/antvis/AVA/blob/ai/site/content/blog/zh/ava-rubric-1.0.mdx","children":["在 GitHub 编辑本文"," ↗"]}]]}]
+68:["$","$L6b","ava-rubric-1.0",{}]
+6a:null
+9:C
+14:"$undefined"
+12:"$undefined"
+7:"$undefined"
+25:"$undefined"
+1e:"$undefined"
