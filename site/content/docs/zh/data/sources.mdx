@@ -752,3 +752,39 @@ AVA 可以读取单个 GitHub 仓库中的 Issue 和 Pull Request。
 | `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭记录，以及从该时间起更新过的已关闭记录。 |
 | `maxRecords` | `number` | Issue 和 Pull Request 去重后的总数上限。默认 10,000，取值为 1 至 100,000 的整数。 |
 | `timeoutMs` | `number` | 读取时限，包含重试和限流等待。默认 60,000 毫秒，取值为 1 至 110,000 的整数。 |
+
+## GitLab
+
+通过 GitLab REST API v4 只读拉取单个项目的 Issue 与 Merge Request 快照，并在 DuckDB 中执行分析。该数据源需在 Node.js SDK 或 CLI 中配合 DuckDB 引擎使用。
+
+```typescript
+await ava.source({
+  type: 'gitlab',
+  options: { project: 'gitlab-org/cli', since: '2026-01-01' },
+});
+```
+
+`gitlab.com` 上的公开项目无需令牌即可读取；私有项目或自建实例可配置 `token`（或环境变量 `GITLAB_TOKEN`，需 `read_api` 权限）与 `baseUrl`（如 `https://gitlab.example.com`）。连接器仅调用只读 GET 接口（`/projects/:id/issues` 与 `/projects/:id/merge_requests`）。
+
+| 数据表 | 可读取字段 |
+| --- | --- |
+| `issues` | `iid`、`title`、`state`（`opened` / `closed`）、`issue_type`、`author`、`assignees`、`labels`、`milestone`、`comments`、`upvotes`、`confidential`、`created_at`、`updated_at`、`closed_at`、`web_url` |
+| `merge_requests` | `iid`、`title`、`state`（`opened` / `closed` / `merged` / `locked`）、`is_draft`、`is_merged`、`author`、`assignees`、`reviewers`、`labels`、`milestone`、`source_branch`、`target_branch`、`comments`、`upvotes`、`created_at`、`updated_at`、`closed_at`、`merged_at`、`web_url` |
+
+<Heading as="h3" id="gitlab-options">连接参数</Heading>
+
+通过 SDK 或 CLI 的 `@file` 配置时，将 `type` 设为 `gitlab`，把下列参数写在 `options` 中。
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `project` | `string` | 必填。填写 `group/project`（支持子群组）、数字项目 ID 或 GitLab 项目链接。 |
+| `baseUrl` | `string` | 可选的 GitLab 实例地址，默认 `https://gitlab.com`。 |
+| `token` | `string` | GitLab 访问令牌（`PRIVATE-TOKEN`）。省略时，CLI 读取 `GITLAB_TOKEN`。 |
+| `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭记录，以及从该时间起更新过的已关闭/已合并记录。 |
+| `maxRecords` | `number` | Issue 和 Merge Request 去重后的总数上限。默认 10,000，取值为 1 至 100,000 的整数。 |
+| `timeoutMs` | `number` | 读取时限，包含重试和限流等待。默认 60,000 毫秒，取值为 1 至 110,000 的整数。 |
+
+常用研发效能分析场景：
+
+1. **Issue 积压与月度关闭趋势**：按 `state` 与 `date_trunc('month', created_at)` / `closed_at` 统计积压量与关闭节奏。
+2. **Merge Request 合并耗时与评审负载**：筛选 `is_merged = true`，计算 `epoch(merged_at - created_at) / 3600.0` 平均/分位合并耗时及 `comments` 评审密度。

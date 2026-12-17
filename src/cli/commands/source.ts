@@ -2,6 +2,7 @@ import { resolve } from 'path';
 
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
+import { isGitLabProjectUrl } from '../../duckdb/loaders/gitlab/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
@@ -41,6 +42,9 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   } else if (isGitHubRepositoryUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitHub repository link.');
     input = { type: 'github', options: { repository: dataset } };
+  } else if (isGitLabProjectUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a GitLab project link.');
+    input = { type: 'gitlab', options: { project: dataset } };
   } else if (isFigmaFileUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
     input = { type: 'figma', options: { file: dataset } };
@@ -50,6 +54,11 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
       if (/^https?:\/\/(www\.)?github\.com(\/|$)/i.test(dataset)) {
         throw new Error(
           'Only GitHub repository links are supported: https://github.com/<owner>/<repo>, or its /issues or /pulls page.'
+        );
+      }
+      if (/^https?:\/\/(www\.)?gitlab\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only GitLab project links are supported: https://gitlab.com/<group>/<project>, or its /-/issues or /-/merge_requests page.'
         );
       }
       if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
@@ -62,14 +71,19 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     input =
       type === 'github'
         ? { type, options: { repository: dataset } }
+        : type === 'gitlab'
+        ? { type, options: { project: dataset } }
         : type === 'figma'
-          ? { type, options: { file: dataset } }
-          : { type, options: { path: dataset } };
+        ? { type, options: { file: dataset } }
+        : { type, options: { path: dataset } };
   }
 
   const config = sourceInputSchema.parse(input);
   if (config.type === 'github' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('GitHub sources require the duckdb engine.');
+  }
+  if (config.type === 'gitlab' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('GitLab sources require the duckdb engine.');
   }
   if (config.type === 'tencent-smartsheet' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
@@ -102,6 +116,11 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     if (token) config.options.token = token;
   }
 
+  if (config.type === 'gitlab' && config.options.token === undefined) {
+    const token = process.env.GITLAB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   if (config.type === 'figma' && config.options.token === undefined) {
     const token = process.env.FIGMA_TOKEN?.trim();
     if (token) config.options.token = token;
@@ -131,14 +150,14 @@ Arguments:
 
 Options:
   -t, --type <type>  Override the type inferred from the file extension.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github, figma.
-                    With github, dataset is owner/name; with figma, dataset is a file key.
-                    Cannot be used with @file, stdin configs, Feishu or GitHub/Figma links.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, figma.
+                    With github, dataset is owner/name; with gitlab, dataset is group/project or a numeric ID; with figma, dataset is a file key.
+                    Cannot be used with @file, stdin configs, Feishu or GitHub/GitLab/Figma links.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    github, notion, tencent-smartsheet and figma also require duckdb.
+                    github, gitlab, notion, tencent-smartsheet and figma also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -170,6 +189,7 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  GITLAB_TOKEN       GitLab personal or project access token for gitlab sources.
   FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
@@ -195,6 +215,7 @@ Examples:
   ava source @sqlserver.json
   ava source @snowflake.json
   ava source https://github.com/antvis/AVA
+  ava source https://gitlab.com/gitlab-org/cli
   ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:
@@ -263,6 +284,17 @@ GitHub (Node.js / DuckDB):
   github.json:
     { "type": "github", "options": { "repository": "antvis/AVA", "since": "2026-01-01" } }
   since keeps every open item and the closed ones updated since then (UTC).
+  More than maxRecords distinct items (default 10000) fail the load.
+  Response bodies are capped at 16 MiB each and 64 MiB per load.
+
+GitLab (Node.js / DuckDB):
+  A gitlab.com project link, or its /-/issues or /-/merge_requests page, is detected automatically;
+  group/project (including subgroups) or a numeric project ID works with --type gitlab.
+  For self-hosted instances, pass baseUrl in @file or stdin config.
+  Loads the tables issues and merge_requests (read-only). Set GITLAB_TOKEN for private projects.
+  gitlab.json:
+    { "type": "gitlab", "options": { "project": "gitlab-org/cli", "since": "2026-01-01" } }
+  since keeps every open item and the closed/merged ones updated since then (UTC).
   More than maxRecords distinct items (default 10000) fail the load.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
 

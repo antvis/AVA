@@ -20,6 +20,7 @@ import { bigquerySourceSchema } from './bigquery';
 import { feishuBitableSourceSchema } from './feishu-bitable';
 import { tencentDocsSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
+import { gitlabSourceSchema } from './gitlab';
 import { notionSourceSchema } from './notion';
 import { figmaSourceSchema } from './figma';
 
@@ -44,6 +45,7 @@ export const sourceSchemas = {
   'feishu-bitable': feishuBitableSourceSchema,
   'tencent-smartsheet': tencentDocsSourceSchema,
   github: githubSourceSchema,
+  gitlab: gitlabSourceSchema,
   notion: notionSourceSchema,
   figma: figmaSourceSchema,
 };
@@ -69,6 +71,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas['feishu-bitable'],
   sourceSchemas['tencent-smartsheet'],
   sourceSchemas.github,
+  sourceSchemas.gitlab,
   sourceSchemas.notion,
   sourceSchemas.figma,
 ]);

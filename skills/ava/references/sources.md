@@ -199,6 +199,19 @@ digits, `NUMERIC` decimals and temporal types keep their exact string forms.
 
 Load GitHub issues and pull requests with the DuckDB engine. See the [GitHub source documentation](https://ava.antv.vision/documentation/data/sources/#github) for available data and connection options.
 
+## GitLab
+
+Load a GitLab project's `issues` and `merge_requests` into DuckDB (read-only) via REST API v4:
+
+```json
+{
+  "type": "gitlab",
+  "options": { "project": "gitlab-org/cli", "since": "2026-01-01" }
+}
+```
+
+Accepts `group/project` (including nested subgroups), numeric project IDs, or `gitlab.com` project URLs (including `/-/issues` and `/-/merge_requests`). For self-hosted GitLab instances, pass `baseUrl` (e.g. `https://gitlab.example.com`). Public projects require no token; set `GITLAB_TOKEN` or `options.token` (`read_api` scope) for private projects. `since` keeps all opened items and closed/merged items updated since that UTC timestamp. `maxRecords` defaults to 10,000 (1–100,000); responses are capped at 16 MiB each and 64 MiB per load.
+
 ## Figma
 
 Load one Figma Design or FigJam file with the DuckDB engine:

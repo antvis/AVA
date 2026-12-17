@@ -76,6 +76,7 @@ export type {
   DataSourceConfig,
   TencentDocsSourceOptions,
   GitHubSourceOptions,
+  GitLabSourceOptions,
   NotionSourceOptions,
   FigmaSourceOptions,
   SchemaOptions,
