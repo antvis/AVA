@@ -595,6 +595,10 @@
   line-height: 1.5;
   white-space: nowrap;
 }
+.docs-version-3 {
+  color: #934609;
+  background: #ffedd8;
+}
 .docs-version-5 {
   color: #16569a;
   background: #e4f1ff;
@@ -602,6 +606,53 @@
 .docs-version-6 {
   color: #6735a4;
   background: #f0e7ff;
+}
+.docs-viz-example {
+  overflow: hidden;
+  border: 1px solid var(--docs-border);
+  border-radius: 8px;
+}
+.docs-viz-example img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.docs-viz-example figcaption {
+  padding: 10px 15px;
+  border-top: 1px solid var(--docs-border);
+  background: var(--color-hover);
+  color: var(--docs-muted);
+  font-size: 13px;
+}
+.docs-viz-table table {
+  min-width: 0;
+  font-size: 13px;
+}
+.docs-viz-table :is(th, td) {
+  min-width: 0;
+  vertical-align: middle;
+}
+.docs-viz-table td:first-child {
+  width: 24%;
+  color: var(--docs-ink);
+  font-weight: 500;
+  white-space: normal;
+}
+.docs-viz-types td:last-child > span:not(.docs-api-tag) {
+  display: inline-block;
+  margin: 2px 12px 2px 0;
+}
+@media (max-width: 540px) {
+  .docs-viz-table :is(th, td) {
+    padding: 10px 8px;
+  }
+  .docs-viz-table td:first-child {
+    width: 32%;
+  }
+  .docs-viz-types td:last-child > span:not(.docs-api-tag) {
+    display: block;
+    margin-right: 0;
+  }
 }
 .docs-benchmark-overview table {
   min-width: 0;
