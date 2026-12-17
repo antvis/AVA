@@ -12,6 +12,14 @@ The production build is a static export. Serve `out/` with a static web server; 
 
 Use Node.js 22.13 or newer. From a fresh checkout, build the root `@antv/ava` package before building the site.
 
+## Local uploads and tests
+
+The AI playground accepts CSV, JSON and XLSX uploads for local preview without a model API key. XLSX worksheets are kept as separate named tables with individual previews; analysis and suggested questions require model configuration and an explicit request. Uploading a file or editing semantics never automatically requests suggestions.
+
+The XLSX importer expects a single header row with nonempty, unique column names. Empty/header-only worksheets and worksheet names that collide after trimming/case normalization are rejected explicitly; the previous dataset is retained when an upload fails. It does not infer merged or multilevel headers.
+
+After building the root package, run `npm test` and `npx tsc --noEmit` in `site/`, then `npm run build`. The site tests use synthetic/local fixtures and session spies; they do not call an external model. Browser layout and live-model behavior require separate verification.
+
 ## Documentation
 
 Every topic is an independent MDX file in `content/docs/en/`:

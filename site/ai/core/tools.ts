@@ -2,7 +2,7 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import type { AnalysisResponse, AVA } from '@antv/ava/browser';
 import type { AIDataset } from './types';
-import { loadDataset } from './dataset';
+import { loadDataset, datasetRowCount, datasetTables } from './dataset';
 
 export function createTools({ ava, dataset }: { ava: AVA; dataset: AIDataset }) {
   return {
@@ -13,7 +13,8 @@ export function createTools({ ava, dataset }: { ava: AVA; dataset: AIDataset }) 
         await loadDataset(ava, dataset);
         return {
           name: dataset.name,
-          rows: dataset.rows.length,
+          rows: datasetRowCount(dataset),
+          tables: datasetTables(dataset).map((table) => ({ name: table.name, rows: table.rows.length })),
           engine: 'javascript',
         };
       },

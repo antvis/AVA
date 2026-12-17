@@ -29,7 +29,7 @@ jobs:
       - name: Build site with Next.js
         run: |
           cd site
-          npm install
+          npm install --legacy-peer-deps
           npm run build
       
       - uses: afc163/surge-preview@v1

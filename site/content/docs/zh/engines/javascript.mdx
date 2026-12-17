@@ -11,11 +11,11 @@ const ava = new AVA({
 });
 ```
 
-JavaScript 引擎支持内存 CSV、JSON 和文本，数据保存在一个内存数组中。加载文本需要调用模型。
+JavaScript 引擎支持内存 CSV、JSON 和文本，也可加载多个命名数据源，各自保存在独立数组中。加载文本需要调用模型。
 
 <Heading as="h2" id="query-bindings">查询中的变量</Heading>
 
-查询可以使用 `data` 和辅助对象 `stat`，并且必须将输出赋给 `result`。输入代码需非空；语法错误由所选运行时在执行前编译时报告。
+查询可以使用 `tables` 和辅助对象 `stat`，并且必须将输出赋给 `result`。单数据源保留原有 `data` 数组和名为 `data` 的 schema 模型，`tables.data` 与 `tables[数据源名称]` 都指向该数组。多数据源时 `data` 为 undefined，必须用 schema 中的精确名称通过 `tables[name]` 访问各表，并显式关联相关行。`getData()` 仅支持单数据源。输入代码需非空；语法错误由所选运行时在执行前编译时报告。
 
 ```typescript
 await ava.source({
@@ -26,6 +26,19 @@ const result = await ava.query('const result = [{ revenue: data.reduce((sum, row
 ```
 
 执行前会克隆输入数据。非数组结果会被规范化为包含 `value` 字段的一行，再应用结果限制。
+
+例如，销售和客户记录分别保存，再按客户 ID 关联：
+
+```typescript
+await ava.source([
+  { name: 'sales', type: 'json', options: { data: [{ customerId: 'A', revenue: 120 }] } },
+  { name: 'customers', type: 'json', options: { data: [{ id: 'A', city: 'Hangzhou' }] } },
+]);
+const joined = await ava.query(`
+  const customers = new Map(tables.customers.map(row => [row.id, row.city]));
+  const result = tables.sales.map(row => ({ city: customers.get(row.customerId), revenue: row.revenue }));
+`);
+```
 
 <Heading as="h2" id="execution-environments">执行环境</Heading>
 

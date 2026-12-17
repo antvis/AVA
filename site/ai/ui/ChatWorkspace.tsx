@@ -17,6 +17,7 @@ const ChatWorkspace: React.FC<{
 }> = ({ playback, activeArtifact, live, onReplay, heading, artifactDisplay }) => {
   const t = useTranslations('ChatWorkspace');
   const needsModel = !!live && !live.ready;
+  const modelGate = needsModel && !playback.visible.some((message) => message.dataset);
   const latestId = activeArtifact?.id;
   const [selection, setSelection] = useState<{ latestId?: string; selectedId: string | null }>({ selectedId: null });
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>('chart');
@@ -48,8 +49,8 @@ const ChatWorkspace: React.FC<{
         className="relative scroll-mt-24 overflow-hidden rounded-[25px] max-md:rounded-[18px] border-2 border-transparent shadow-[0_16px_45px_color-mix(in_srgb,var(--color-primary)_10%,transparent)]"
       >
         <div
-          inert={needsModel}
-          aria-hidden={needsModel || undefined}
+          inert={modelGate}
+          aria-hidden={modelGate || undefined}
           className={`grid gap-4 p-3 max-md:p-1 transition-all duration-500 ${
             artifact
               ? 'lg:grid-cols-[minmax(0,1fr)_minmax(320px,460px)] sm:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]'
@@ -69,7 +70,15 @@ const ChatWorkspace: React.FC<{
             />
           )}
         </div>
-        {needsModel && (
+        {needsModel && !modelGate && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-ink-2">
+            <span>{t('localPreviewNote')}</span>
+            <button type="button" onClick={live?.onConfigure} className="font-medium text-ink underline">
+              {t('configureModel')}
+            </button>
+          </div>
+        )}
+        {modelGate && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 px-6 py-10 backdrop-blur-[5px]">
             <section
               aria-labelledby="model-setup-title"
@@ -118,6 +127,26 @@ const ChatWorkspace: React.FC<{
                   <path d="M5 12h14m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
+              <label className="mt-4 block text-sm text-ink">
+                {t('uploadForLocalPreview')}
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.json"
+                  disabled={live?.busy}
+                  className="mt-2 block w-full text-xs file:mr-3 file:rounded-lg file:border file:border-line file:bg-field file:px-3 file:py-2"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) live?.onAttach(file);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              <p className="mt-3 text-xs text-ink-2">{t('localPreviewNote')}</p>
+              {live?.error && (
+                <p role="alert" className="mt-3 text-sm text-red-700">
+                  {live.error}
+                </p>
+              )}
             </section>
           </div>
         )}

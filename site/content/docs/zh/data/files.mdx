@@ -208,12 +208,21 @@ await ava.source({
 | `ignore_errors` | `boolean` | `false` | 仅 DuckDB：类型转换失败的单元格改为 NULL。 |
 | `stop_at_empty` | `boolean` | 有 `range` 时为 `false`，否则为 `true` | 仅 DuckDB：遇到第一个空行时停止读取。 |
 | `empty_as_varchar` | `boolean` | `false` | 仅 DuckDB：将空单元格推断为 VARCHAR，而非 DOUBLE。 |
+| `inference` | `'first_non_empty'` | 省略，保持旧推断 | 仅 DuckDB：只重新推断首格为空的列，加载时物化工作表。 |
 
 提供 `sheets` 时，列表不能为空；每个工作表名必须存在且只能出现一次。范围必须是有效、有界的 A1 矩形。无效选择及不受支持的字段会被拒绝。
 
 <Heading as="h3" id="engine-behavior">引擎行为</Heading>
 
-两种引擎都支持 `sheet`、`range` 和 `header`。Python 引擎会拒绝上表中的四个 DuckDB 专用选项。
+DuckDB 默认仅根据首条数据行推断类型，因此首格为空、后续为文本的列可能被推断为 DOUBLE。`empty_as_varchar: true` 可以绕过，但也会将首格为空的数值列变成 VARCHAR，导致 SUM 等聚合失效。既有默认保持不变。
+
+可用 `sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }]` 显式启用首个非空值策略。仅重新推断首格为空的列；数字、日期和布尔值由 DuckDB 原生类型处理，全空列保留旧推断，后续不兼容值仍报错。不能同时显式设置 `all_varchar`、`empty_as_varchar` 或 `ignore_errors`，即使值为 false 也会拒绝。`header: false` 必须给出 `range`；自动检测到不连续表头时也必须提供范围。该选项仅限 DuckDB。
+
+查找首个值时只跳过无值/NULL 单元格；显式空字符串属于文本值，不是 NULL。物化前会应用 DuckDB 资源限额，但它不约束解压和检查工作表 XML 所用的 Node.js 堆，并非整个进程的内存上限。
+
+该策略使用内部临时类型表和公共视图，而不是懒读取工作簿：加载时扫描并物化所有选中数据，转换错误提前到加载阶段出现。大工作簿需要额外加载时间、内存及临时磁盘容量。远程下载保留到引擎释放或加载失败清理；不改变 Python 引擎行为。
+
+两种引擎都支持 `sheet`、`range` 和 `header`。Python 引擎会拒绝上表中的 DuckDB 专用选项。
 
 DuckDB 的读取选项遵循 [`read_xlsx`](https://duckdb.org/docs/current/core_extensions/excel#reading-xlsx-files)，但 AVA 默认 `header` 为 true，而非自动推断。例如，要将混合类型单元格保留为文本，并继续读取空行之后的数据：
 

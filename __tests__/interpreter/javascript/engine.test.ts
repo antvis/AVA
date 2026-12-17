@@ -58,6 +58,103 @@ describe('interpreter/javascript/engine', () => {
     expect(data).toEqual(before);
   });
 
+  it('keeps named sources separate for schemas, profiles and cross-table queries', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    await engine.load([
+      {
+        type: 'json',
+        name: '订单',
+        options: {
+          data: [
+            { customer: 'A', amount: 12.5 },
+            { customer: 'B', amount: 7 },
+          ],
+        },
+      },
+      { type: 'json', name: '客户', options: { data: [{ id: 'A', city: '上海' }] } },
+    ]);
+    const schema = await engine.schema();
+    expect(schema.models.map(({ name, tableReference, columns }) => ({ name, tableReference, columns }))).toEqual([
+      {
+        name: '订单',
+        tableReference: { table: '订单' },
+        columns: [
+          { name: 'customer', type: 'string' },
+          { name: 'amount', type: 'number' },
+        ],
+      },
+      {
+        name: '客户',
+        tableReference: { table: '客户' },
+        columns: [
+          { name: 'id', type: 'string' },
+          { name: 'city', type: 'string' },
+        ],
+      },
+    ]);
+    const profile = await engine.profile(schema, { metrics: ['row_count', 'sum'] });
+    expect(profile.models.map(({ name, metrics }) => ({ name, metrics }))).toEqual([
+      { name: '订单', metrics: { row_count: 2 } },
+      { name: '客户', metrics: { row_count: 1 } },
+    ]);
+    expect(profile.models[0].columns[1].metrics.sum).toBe(19.5);
+    expect(
+      (
+        await engine.execute(
+          "const result = tables['订单'].filter(row => tables['客户'].some(c => c.id === row.customer));"
+        )
+      ).data
+    ).toEqual([{ customer: 'A', amount: 12.5 }]);
+    expect((await engine.execute('const result = typeof data;')).data).toEqual([{ value: 'undefined' }]);
+    expect(() => engine!.getData()).toThrow('multiple sources');
+    await engine.execute("tables['订单'][0].amount = 999; const result = tables['订单'];");
+    await expect(engine.execute("tables['客户'].pop(); throw new Error('failed');")).rejects.toThrow('failed');
+    expect(
+      (await engine.execute("const result = stat.sum(tables['订单'], 'amount') + tables['客户'].length;")).data
+    ).toEqual([{ value: 20.5 }]);
+    expect(engine.dialect.rules).toContain("tables['source name']");
+  });
+
+  it('normalizes names consistently and preserves the single-source data alias', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    const source = { type: 'json' as const, options: { data: [{ n: 2 }] } };
+    await engine.load([{ ...source, name: ' Sales ' }, { ...source, name: 'sales' }, source]);
+    expect((await engine.schema()).models.map(({ name }) => name)).toEqual(['Sales', 'data1', 'data2']);
+    await engine.load({ ...source, name: '__proto__' });
+    expect((await engine.schema()).models[0].name).toBe('data');
+    expect((await engine.execute("const result = data === tables['__proto__'] && data[0].n === 2;")).data).toEqual([
+      { value: true },
+    ]);
+    expect(engine.getData()).toEqual([{ n: 2 }]);
+  });
+
+  it('exposes a named single source under its legacy schema name as well', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    await engine.load({ type: 'json', name: 'Sales', options: { data: [{ amount: 12 }] } });
+    const model = (await engine.schema()).models[0].name;
+    expect(model).toBe('data');
+    expect((await engine.execute(`const result = tables[${JSON.stringify(model)}];`)).data).toEqual([{ amount: 12 }]);
+    expect((await engine.execute('const result = data === tables.data && data === tables.Sales;')).data).toEqual([
+      { value: true },
+    ]);
+  });
+
+  it('clears all loaded sources on empty, invalid or partially failed replacement loads', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    const source = { type: 'json' as const, options: { data: [{ n: 2 }] } };
+    for (const invalid of [
+      [],
+      [source, { type: 'csv-file' as const, options: { path: 'unused' } }],
+      [source, { type: 'json' as const, options: { data: [null] } }],
+    ]) {
+      await engine.load(source);
+      await expect(engine.load(invalid)).rejects.toThrow();
+      expect(engine.getData()).toBeNull();
+      await expect(engine.schema()).rejects.toThrow('No data loaded');
+      await expect(engine.execute('const result = 1;')).rejects.toThrow('No data loaded');
+    }
+  });
+
   describe('profile', () => {
     const metrics = BUILTIN_METRICS.map(({ id }) => ({ id }));
 

@@ -118,72 +118,74 @@ const ChatPanel: React.FC<{
               );
             return (
               <div key={i} className={live ? 'space-y-2' : 'space-y-3'}>
-                {msg.dataset && (
-                  <section
-                    aria-label={t('uploadedDataset')}
-                    className="overflow-hidden rounded-xl border border-line bg-surface"
-                  >
-                    <div className="border-b border-line bg-[color:var(--color-primary)]/10 px-4 py-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                        <span aria-hidden="true">📄</span>
-                        <span className="min-w-0 truncate" title={msg.dataset.name}>
-                          {msg.dataset.name}
-                        </span>
+                {msg.dataset &&
+                  (msg.dataset.tables ?? [msg.dataset]).map((table) => (
+                    <section
+                      key={table.name}
+                      aria-label={t('uploadedDataset')}
+                      className="overflow-hidden rounded-xl border border-line bg-surface"
+                    >
+                      <div className="border-b border-line bg-[color:var(--color-primary)]/10 px-4 py-3">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <span aria-hidden="true">📄</span>
+                          <span className="min-w-0 truncate" title={table.name}>
+                            {table.name}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs text-ink-2" role="status">
+                          {t('datasetStats', { rows: table.rowCount, columns: table.columns.length })}
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs text-ink-2" role="status">
-                        {t('datasetStats', { rows: msg.dataset.rowCount, columns: msg.dataset.columns.length })}
-                      </div>
-                    </div>
-                    <div className="soft-scroll max-h-56 overflow-auto">
-                      <table className="w-full text-left text-xs">
-                        <caption className="sr-only">{t('preview', { name: msg.dataset.name })}</caption>
-                        <thead className="bg-field text-ink-2">
-                          <tr>
-                            {msg.dataset.columns.slice(0, DATASET_PREVIEW_COLUMNS).map((column) => (
-                              <th
-                                key={column}
-                                scope="col"
-                                className="max-w-48 truncate px-4 py-2 font-medium"
-                                title={column}
-                              >
-                                {column}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="text-ink">
-                          {msg.dataset.preview.map((row, index) => (
-                            <tr key={index} className="border-t border-line">
-                              {msg.dataset!.columns.slice(0, DATASET_PREVIEW_COLUMNS).map((column) => {
-                                const value = row[column];
-                                const text =
-                                  value == null
-                                    ? '—'
-                                    : typeof value === 'object'
-                                    ? JSON.stringify(value)
-                                    : String(value);
-                                return (
-                                  <td key={column} className="max-w-48 truncate px-4 py-2" title={text}>
-                                    {text}
-                                  </td>
-                                );
-                              })}
+                      <div className="soft-scroll max-h-56 overflow-auto">
+                        <table className="w-full text-left text-xs">
+                          <caption className="sr-only">{t('preview', { name: table.name })}</caption>
+                          <thead className="bg-field text-ink-2">
+                            <tr>
+                              {table.columns.slice(0, DATASET_PREVIEW_COLUMNS).map((column) => (
+                                <th
+                                  key={column}
+                                  scope="col"
+                                  className="max-w-48 truncate px-4 py-2 font-medium"
+                                  title={column}
+                                >
+                                  {column}
+                                </th>
+                              ))}
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="border-t border-line px-4 py-2 text-[11px] text-ink-2">
-                      {t('previewNote', {
-                        rows: msg.dataset.preview.length,
-                        columns:
-                          msg.dataset.columns.length > DATASET_PREVIEW_COLUMNS
-                            ? t('previewColumns', { count: DATASET_PREVIEW_COLUMNS })
-                            : '',
-                      })}
-                    </div>
-                  </section>
-                )}
+                          </thead>
+                          <tbody className="text-ink">
+                            {table.preview.map((row, index) => (
+                              <tr key={index} className="border-t border-line">
+                                {table.columns.slice(0, DATASET_PREVIEW_COLUMNS).map((column) => {
+                                  const value = row[column];
+                                  const text =
+                                    value == null
+                                      ? '—'
+                                      : typeof value === 'object'
+                                      ? JSON.stringify(value)
+                                      : String(value);
+                                  return (
+                                    <td key={column} className="max-w-48 truncate px-4 py-2" title={text}>
+                                      {text}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="border-t border-line px-4 py-2 text-[11px] text-ink-2">
+                        {t('previewNote', {
+                          rows: table.preview.length,
+                          columns:
+                            table.columns.length > DATASET_PREVIEW_COLUMNS
+                              ? t('previewColumns', { count: DATASET_PREVIEW_COLUMNS })
+                              : '',
+                        })}
+                      </div>
+                    </section>
+                  ))}
                 {msg.parts ? (
                   msg.parts.map((part, partIndex) => {
                     if (part.type === 'text')
