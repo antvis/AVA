@@ -1,0 +1,351 @@
+{
+  "input_sha256": {
+    "retracted": "383a5fe99850646ea0ae9de40b00e0e40c185765dc7e6ace1e5c91296ccb0d34",
+    "other_notice": "9854a593a0fe88ce7a9d362cfb3b4b00f16a92b5a72d3bd40bc41678b6a68b3e",
+    "december_watch": "137ec7f38f1a484bfb774b245987a71d4541037a9845df7e10b6a39308cf8cdc"
+  },
+  "sample": [
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "after",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 3,
+      "start_date_after_pairs": 3
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "before",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 1,
+      "start_date_after_pairs": 1
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "citing_date_missing",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "overlap_uncertain",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 3,
+      "start_date_after_pairs": 3
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "neither_date",
+      "source_order": "no_dated_retraction",
+      "december_order": "no_dated_retraction",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 3,
+      "start_date_after_pairs": 3
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "after",
+      "december_order": "after",
+      "index_rows": 1,
+      "unique_pairs": 1,
+      "start_date_after_rows": 1,
+      "start_date_after_pairs": 1
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "before",
+      "december_order": "before",
+      "index_rows": 2,
+      "unique_pairs": 2,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "overlap_uncertain",
+      "december_order": "overlap_uncertain",
+      "index_rows": 2,
+      "unique_pairs": 2,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "after",
+      "december_order": "after",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 3,
+      "start_date_after_pairs": 3
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "before",
+      "december_order": "before",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "citing_date_missing",
+      "december_order": "citing_date_missing",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "overlap_uncertain",
+      "december_order": "overlap_uncertain",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "same_day",
+      "december_order": "same_day",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "after",
+      "december_order": "no_dated_retraction",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 3,
+      "start_date_after_pairs": 3
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "before",
+      "december_order": "no_dated_retraction",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "citing_date_missing",
+      "december_order": "no_dated_retraction",
+      "index_rows": 1,
+      "unique_pairs": 1,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "overlap_uncertain",
+      "december_order": "no_dated_retraction",
+      "index_rows": 3,
+      "unique_pairs": 3,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    }
+  ],
+  "full": [
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "after",
+      "index_rows": 35,
+      "unique_pairs": 35,
+      "start_date_after_rows": 35,
+      "start_date_after_pairs": 35
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "before",
+      "index_rows": 119,
+      "unique_pairs": 119,
+      "start_date_after_rows": 84,
+      "start_date_after_pairs": 84
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "citing_date_missing",
+      "index_rows": 5,
+      "unique_pairs": 5,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "december_only",
+      "source_order": "no_dated_retraction",
+      "december_order": "overlap_uncertain",
+      "index_rows": 7,
+      "unique_pairs": 7,
+      "start_date_after_rows": 7,
+      "start_date_after_pairs": 7
+    },
+    {
+      "cohort": "other_notice",
+      "date_change": "neither_date",
+      "source_order": "no_dated_retraction",
+      "december_order": "no_dated_retraction",
+      "index_rows": 202377,
+      "unique_pairs": 199831,
+      "start_date_after_rows": 116322,
+      "start_date_after_pairs": 115607
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "after",
+      "december_order": "after",
+      "index_rows": 1,
+      "unique_pairs": 1,
+      "start_date_after_rows": 1,
+      "start_date_after_pairs": 1
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "before",
+      "december_order": "before",
+      "index_rows": 2,
+      "unique_pairs": 2,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "date_changed",
+      "source_order": "overlap_uncertain",
+      "december_order": "overlap_uncertain",
+      "index_rows": 2,
+      "unique_pairs": 2,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "after",
+      "december_order": "after",
+      "index_rows": 330622,
+      "unique_pairs": 323544,
+      "start_date_after_rows": 330622,
+      "start_date_after_pairs": 323544
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "before",
+      "december_order": "before",
+      "index_rows": 610437,
+      "unique_pairs": 597973,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "citing_date_missing",
+      "december_order": "citing_date_missing",
+      "index_rows": 11188,
+      "unique_pairs": 10991,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "overlap_uncertain",
+      "december_order": "overlap_uncertain",
+      "index_rows": 31871,
+      "unique_pairs": 31308,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "same_date",
+      "source_order": "same_day",
+      "december_order": "same_day",
+      "index_rows": 15499,
+      "unique_pairs": 15492,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "after",
+      "december_order": "no_dated_retraction",
+      "index_rows": 211,
+      "unique_pairs": 211,
+      "start_date_after_rows": 211,
+      "start_date_after_pairs": 211
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "before",
+      "december_order": "no_dated_retraction",
+      "index_rows": 4,
+      "unique_pairs": 4,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "citing_date_missing",
+      "december_order": "no_dated_retraction",
+      "index_rows": 1,
+      "unique_pairs": 1,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    },
+    {
+      "cohort": "retracted",
+      "date_change": "source_only",
+      "source_order": "overlap_uncertain",
+      "december_order": "no_dated_retraction",
+      "index_rows": 4,
+      "unique_pairs": 4,
+      "start_date_after_rows": 0,
+      "start_date_after_pairs": 0
+    }
+  ]
+}

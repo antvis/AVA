@@ -1,0 +1,13 @@
+{
+  "plates-2019": {
+    "10.1001/archpedi.162.10.994": {
+      "paper_title": "餐盘大小与进食量研究（2019）",
+      "reference_label": "第 10 条参考文献",
+      "citing_location": "引言中讨论此前研究可靠性的段落",
+      "citing_paragraph_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#Par8",
+      "reference_entry_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6714429/#CR10",
+      "cited_catalog_url": "https://pubmed.ncbi.nlm.nih.gov/18838655/",
+      "context_note": "作者在此把被引论文列作先前已有研究被撤稿的例子。"
+    }
+  }
+}

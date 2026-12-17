@@ -1,0 +1,19 @@
+kind,record_id,doi,notice_doi,notice_type,notice_date
+reference,r01,https://doi.org/10.1159/000443123,,,
+reference,r02,DOI: 10.1159/000443123,,,
+reference,r03,http://dx.doi.org/10.1371/JOURNAL.PONE.0235755,,,
+reference,r04,10.1371/journal.pone.0235755,,,
+reference,r05,10.1371/journal.pone.0233206,,,
+reference,r06,10.1063/5.0008120,,,
+reference,r07,10.3390/app10175872,,,
+reference,r08,https://doi.org/10.18653/v1/N19-1423,,,
+reference,r09,10.33594/000000268,,,
+reference,r10,,,,
+reference,r11,not-a-doi,,,
+reference,r12,https://doi.org/10.1159/000443123?utm_source=library#entry,,,
+notice,24073,10.1159/000443123,10.33594/000000268,Retraction,2020-08-01
+notice,38190,10.1159/000443123,10.33594/000000297,Reinstatement,2020-09-01
+notice,41075,10.1063/5.0008120,10.1063/5.0027218,Correction,2020-09-17
+notice,24184,10.1371/journal.pone.0233206,10.1371/journal.pone.0239078,Expression of concern,2020-09-09
+notice,24390,10.1371/journal.pone.0235755,10.1371/journal.pone.0240917,Retraction,2020-10-13
+notice,25551,10.3390/app10175872,10.3390/app11031192,Retraction,2021-01-28
