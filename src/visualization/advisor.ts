@@ -12,11 +12,12 @@ import { chartDefinitions } from './vis';
 import type { LLMConfig, ChartType } from '../types';
 
 // Only accept a complete token from the same catalog the advisor sees.
-const chartTypes = new Map<string, ChartType>();
+const chartTypeByName = new Map<string, ChartType>();
 for (const { type, name } of chartDefinitions) {
-  chartTypes.set(type, type);
-  chartTypes.set(name.toLowerCase(), type);
+  chartTypeByName.set(type, type);
+  chartTypeByName.set(name.toLowerCase(), type);
 }
+
 const chartCatalog = chartDefinitions
   .map(
     ({ type, name, useCases, dataRequirements }) =>
@@ -24,44 +25,54 @@ const chartCatalog = chartDefinitions
   )
   .join('\n');
 
+// Bound memory for high-cardinality columns such as IDs.
 const distinctLimit = 100;
+
+/** Describe the shape of a column without including raw values in the selection prompt. */
+function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
+  const distinct = new Set<unknown>();
+  const itemTypes = new Set<string>();
+  let nullCount = 0;
+  let arrayCount = 0;
+  let itemCount = 0;
+  let maxLength = 0;
+
+  for (const row of rows) {
+    const value = row[name];
+    if (value == null) {
+      nullCount++;
+    } else if (Array.isArray(value)) {
+      arrayCount++;
+      itemCount += value.length;
+      for (const item of value) itemTypes.add(item === null ? 'null' : typeof item);
+    } else if (typeof value !== 'object') {
+      if (distinct.size < distinctLimit) distinct.add(value);
+      if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
+    }
+  }
+
+  const facts: string[] = [];
+  if (distinct.size) facts.push(`${distinct.size}${distinct.size === distinctLimit ? '+' : ''} distinct`);
+  if (nullCount) facts.push(`${nullCount} null`);
+  if (maxLength) facts.push(`max length ${maxLength}`);
+
+  const quotedName = JSON.stringify(name);
+  const column = `- ${quotedName.slice(1, -1)} (${type}) ${facts.join(', ')}`;
+  if (!arrayCount) return column;
+
+  const types = [...itemTypes].join(', ');
+  return `${column}\n  ${quotedName}: ${arrayCount} arrays, ${itemCount} items (${types})`;
+}
 
 function describeData(data: unknown): string {
   if (!Array.isArray(data)) return JSON.stringify(data);
-  const schema = extractDataSchema(data);
-  const details = ['# Data Model', `Rows: ${data.length}`];
-  for (const { name, type } of schema.models[0].columns) {
-    // Bounded cardinality distinguishes repeated dimensions from identifiers without sending raw records.
-    const distinct = new Set<unknown>();
-    const types = new Set<string>();
-    let missing = 0;
-    let arrays = 0;
-    let items = 0;
-    let maxLength = 0;
-    for (const row of data) {
-      const value = row[name];
-      if (value == null) {
-        missing++;
-      } else if (Array.isArray(value)) {
-        arrays++;
-        items += value.length;
-        for (const item of value) types.add(item === null ? 'null' : typeof item);
-      } else if (typeof value !== 'object') {
-        if (distinct.size < distinctLimit) distinct.add(value);
-        if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
-      }
-    }
-    const facts: string[] = [];
-    if (distinct.size) facts.push(`${distinct.size}${distinct.size === distinctLimit ? '+' : ''} distinct`);
-    if (missing) facts.push(`${missing} null`);
-    if (maxLength) facts.push(`max length ${maxLength}`);
-    details.push(`- ${JSON.stringify(name).slice(1, -1)} (${type}) ${facts.join(', ')}`);
-    if (arrays) details.push(`  ${JSON.stringify(name)}: ${arrays} arrays, ${items} items (${[...types].join(', ')})`);
-  }
-  return details.join('\n');
+
+  const { columns } = extractDataSchema(data).models[0];
+  const descriptions = columns.map(({ name, type }) => describeColumn(data, name, type));
+  return ['# Data Model', `Rows: ${data.length}`, ...descriptions].join('\n');
 }
 
-function buildAdvisorPrompt(query: string, dataInfoStr: string): string {
+function buildAdvisorPrompt(query: string, dataDescription: string): string {
   return `为用户选择一种最能展示回答依据的表达。只返回目录中的一个英文标识或 none，不加解释、引号或代码块。
 
 ## 判断方法
@@ -79,7 +90,7 @@ function buildAdvisorPrompt(query: string, dataInfoStr: string): string {
 ${chartCatalog}
 
 ## 数据结构
-${dataInfoStr}
+${dataDescription}
 
 ## 用户问题
 ${query}
@@ -87,14 +98,15 @@ ${query}
 只输出一个英文标识或 none。`;
 }
 
-/**
- * Select a chart using the question and the available data structure.
- *
- * @param query - The user's natural language query
- * @param data - Input records or structured data
- * @param llmConfig - LLM configuration
- * @returns Recommended ChartType, or null if no visualization is needed
- */
+function parseChartType(text: string): ChartType | null {
+  const name = text
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .toLowerCase();
+  return chartTypeByName.get(name) ?? null;
+}
+
+/** Return null for "none" and unrecognized model responses. */
 export async function adviseChartType(
   query: string,
   data: unknown,
@@ -110,12 +122,5 @@ export async function adviseChartType(
     prompt,
   });
 
-  const raw = text
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .toLowerCase();
-
-  if (!raw || raw === 'none') return null;
-
-  return chartTypes.get(raw) ?? null;
+  return parseChartType(text);
 }

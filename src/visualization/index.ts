@@ -3,4 +3,5 @@
  */
 
 export { adviseChartType } from './advisor';
-export { generateVisualizationConfig, wrapConfigInHTML } from './generator';
+export { generateVisualizationConfig } from './generator';
+export { wrapConfigInHTML } from './html';

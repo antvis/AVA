@@ -63,6 +63,27 @@ describe('native chart contracts', () => {
     }
   });
 
+  it('allows category thresholds only on the x axis and identifies the invalid field', () => {
+    const annotations = [
+      { type: 'thresholdX', threshold: 'Jan' },
+      { type: 'thresholdY', threshold: 'Jan' },
+    ];
+    const result = vizInputSchema.safeParse({ chartType: 'line', config: { ...fixtures.line, annotations } });
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([['config', 'annotations', 1, 'threshold']]);
+  });
+
+  it.each(['bar', 'column'])('checks group annotations against the %s layout', (chartType) => {
+    const config = {
+      data: [{ category: 'Jan', value: 10, group: 'A' }],
+      annotations: [{ type: 'group', data: { group: 'A' } }],
+    };
+    const result = vizInputSchema.safeParse({ chartType, config });
+    expect(result.error?.issues[0].path).toEqual(['config', 'annotations', 0, 'type']);
+    for (const layout of [{ group: true }, { stack: true }]) {
+      expect(vizInputSchema.safeParse({ chartType, config: { ...config, ...layout } }).success).toBe(true);
+    }
+  });
+
   it('renders native summary strings', async () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     const spec = { chartType: 'summary' as const, config: '# Sales report\nRevenue increased by 10%.' };
