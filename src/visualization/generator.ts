@@ -53,6 +53,25 @@ export function wrapConfigInHTML(config: ChartConfig): string {
 </html>`;
 }
 
+const cartesianAnnotations =
+  'highlight/point/text (data selector), thresholdX/thresholdY (threshold), target (target or data)';
+const rankingAnnotations =
+  'topN/bottomN (n), outlier (factor), contribution (data selector), thresholdHighlight (threshold)';
+const annotationGuidance: Partial<Record<ChartType, string>> = {
+  line: `${cartesianAnnotations}; ${rankingAnnotations}; event (axis and data); crossing (threshold or two series); range/rangeInside/rangeOutside (range: [[time, lower, upper], ...]); point can use dropTo: ["x", "y"].`,
+  area: `${cartesianAnnotations}; ${rankingAnnotations}; event (axis and data); crossing (threshold or two series).`,
+  column: `${cartesianAnnotations}; ${rankingAnnotations}; pareto (threshold in [0, 1], full nonnegative shares sorted descending).`,
+  bar: `${cartesianAnnotations}; ${rankingAnnotations}.`,
+  scatter: `${cartesianAnnotations}; ${rankingAnnotations}; quadrant (data: { x, y }, optional highlight: topRight/topLeft/bottomRight/bottomLeft). Use only supplied business dividers.`,
+  heatmap: `highlight (data: { row, column }); ${rankingAnnotations}. Retain null cells as missing, not zero.`,
+  pie: 'highlight (data selector), topN/bottomN (n), contribution (data selector).',
+  table:
+    'highlight (data: { row: row selector, column?: original field }); preserve original row IDs and column names.',
+  'network-graph': 'highlight/point/text by existing graph node or edge data; do not make up relationships.',
+  summary:
+    'When emphasizing existing text, use an object with text and highlight annotations with data: { text: "<exact phrase in the summary>" }. Otherwise use a Markdown string.',
+};
+
 /**
  * Generate a config matching the selected GPT-Vis chart schema.
  */
@@ -83,6 +102,15 @@ ${JSON.stringify(data, null, 2)}
 下面的 JSON Schema 来自 AVA 使用的原生图表输入契约，字段形状、主题与展示选项以它为准：
 
 ${JSON.stringify(z.toJSONSchema(chartSchema.shape.config, { io: 'input' }))}
+
+## 标注规则
+
+先回答用户真正关心的位置或差异，再决定是否需要标注。只有标注能帮助找到证据、阈值、转折或重点时才加；通常一到两个就够。只使用该图表支持的原生标注。
+
+- 数据选择器使用原始标识和明确的坐标。同名多系列补上分组，不要误标同名观察值。
+- 只有已给目标、事件、分界或上下界时才能标注它，并保留其粒度和单位。不要把历史均值当目标、把缺失填成零，或把截断数据凑成 100%。峰值、排名、异常等统计标注只能基于当前可见数据。
+- 事实不明时省略标注；不能由相关性、分组涨跌或候选假设推断因果。
+- 该类型常用且受支持的原生形状：${annotationGuidance[chartType] ?? '无，省略 annotations。'}
 
 ## 要求
 

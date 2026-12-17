@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AVA, vizInputSchema } from '../src/index.browser';
 import { chartDefinitions } from '../src/visualization/vis';
+import cases from '../evals/visualization/cases.json';
 
 import { charts as fixtures } from './fixtures/charts';
 
@@ -29,12 +30,37 @@ describe('native chart contracts', () => {
     }
   });
 
+  it('keeps implicit-intent eval expectations aligned with public contracts', async () => {
+    const ava = new AVA({ llm: { model: 'unused' } });
+    const keys = new Set(cases.map(({ id }) => id));
+    expect(keys.size).toBe(cases.length);
+    const covered = new Set(cases.flatMap(({ expected }) => expected.chartTypes));
+    expect(covered).toEqual(new Set([null, ...chartDefinitions.map(({ type }) => type)]));
+    expect(cases.some(({ expected }) => expected.chartTypes[0] === null)).toBe(true);
+    for (const item of cases) {
+      if (!item.referenceConfig) continue;
+      const spec = vizInputSchema.parse({ chartType: item.expected.chartTypes[0], config: item.referenceConfig });
+      expect(await ava.viz(spec)).toContain('gptVis.render(visConfig)');
+    }
+  });
+
   it('renders native summary strings', async () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     const spec = { chartType: 'summary' as const, config: '# Sales report\nRevenue increased by 10%.' };
     const html = await ava.viz(spec);
     expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 })).toBe(spec.config);
-    expect(() => vizInputSchema.parse({ ...spec, config: { type: 'summary', text: 'Report' } })).toThrow();
+    const annotated = vizInputSchema.parse({
+      chartType: 'summary',
+      config: { text: '# Revenue report', annotations: [{ type: 'highlight', data: { text: 'Revenue' } }] },
+    });
+    expect(annotated.config).toMatchObject({ type: 'summary', text: '# Revenue report' });
+    expect(await ava.viz(annotated)).toContain('Revenue report');
+    expect(() =>
+      vizInputSchema.parse({
+        ...spec,
+        config: { text: 'Report', annotations: [{ type: 'point', data: { text: 'Report' } }] },
+      })
+    ).toThrow();
     for (const config of ['', '   ', 'vis column\ndata\n  - category A\n    value 1']) {
       expect(() => vizInputSchema.parse({ ...spec, config })).toThrow();
     }

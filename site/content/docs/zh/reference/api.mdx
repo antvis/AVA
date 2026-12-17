@@ -369,11 +369,11 @@ Setter 接收选项并返回 `Semantic` 对象。AVA 校验并复制定义。输
 | ---------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------- |
 | `spec` | `ChartSpecInput` | 是 | 应用默认值之前的图表描述对象。 |
 | `spec.chartType` | `ChartType` | 是 | 下方类型之一；JSON 图表必须与 `config.type` 一致。 |
-| `spec.config` | `ChartSpecInput['config']` | 是 | 原生 GPT-Vis 配置；省略 `config.type` 时由 `chartType` 补齐。`summary` 使用 GPT-Vis 原生摘要字符串。 |
+| `spec.config` | `ChartSpecInput['config']` | 是 | 原生 GPT-Vis 配置；省略 `config.type` 时由 `chartType` 补齐。`summary` 接受 Markdown，也接受带 `text` 与可选高亮标注的原生对象。 |
 
 `ChartType` 可选值：`line`、`column`、`bar`、`area`、`dual-axes`、`scatter`、`histogram`、`boxplot`、`violin`、`heatmap`、`pie`、`treemap`、`sankey`、`waterfall`、`funnel`、`flow-diagram`、`network-graph`、`indented-tree`、`mindmap`、`organization-chart`、`fishbone-diagram`、`radar`、`liquid`、`word-cloud`、`venn`、`table`、`summary`。
 
-AVA 支持推荐和渲染 [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0) 的全部 27 种类型（含表格和摘要）。`summary` 使用 Markdown 字符串。`ChartSpec` 描述规范化后的结果，其中 JSON 图表的 `config.type` 已补齐。
+AVA 支持推荐和渲染 [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0) 的全部 27 种类型（含表格和摘要）。`summary` 接受 Markdown 字符串或 `{ text, annotations }`。`ChartSpec` 描述规范化后的结果，其中 JSON 图表的 `config.type` 已补齐。
 
 `spec.html?: string` 用于接收 `visualize()` 的完整返回值。渲染始终根据 `config` 生成新的 HTML，不复用已有 `html`；外层其他未知字段会被拒绝。
 

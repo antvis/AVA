@@ -97,7 +97,7 @@ if (spec) {
 | 关系与层级 | `flow-diagram`、`network-graph`、`indented-tree`、`mindmap`、`organization-chart`、`fishbone-diagram` |
 | 其他 | `radar`、`liquid`、`word-cloud`、`venn`、`table`、`summary` |
 
-AVA 支持 GPT-Vis 1.6.0 注册的全部 27 种类型。摘要使用原生 Markdown 字符串：`viz({ chartType: 'summary', config: '# 销售报告' })`。
+AVA 支持 GPT-Vis 1.6.0 注册的全部 27 种类型。摘要可用原生 Markdown 字符串，也可传入 `{ text, annotations }` 加高亮：`viz({ chartType: 'summary', config: '# 销售报告' })`。
 
 1.6.0 还支持热力图的单元格标签及排名、异常值和贡献度标注，散点图的气泡面积和象限标注，柱形图的帕累托标注，折线图的动态参考区间、折线图及面积图的事件交点，以及折线图的点位辅助线。这些能力通过对应图表的原生 `config` 使用，不是独立图表类型。
 

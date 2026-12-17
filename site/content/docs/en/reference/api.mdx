@@ -367,11 +367,11 @@ Neither requires a loaded source. Both use the model and return `null` for empty
 | ---------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------- |
 | `spec`           | `ChartSpecInput` | Yes      | Chart specification before defaults are applied. |
 | `spec.chartType` | `ChartType` | Yes      | One of the types below; must match `config.type` for JSON charts. |
-| `spec.config`    | `ChartSpecInput['config']` | Yes    | Native GPT-Vis config; a missing `config.type` is filled from `chartType`. For `summary`, pass a GPT-Vis summary string. |
+| `spec.config`    | `ChartSpecInput['config']` | Yes    | Native GPT-Vis config; a missing `config.type` is filled from `chartType`. For `summary`, pass Markdown or a native object with `text` and optional highlight annotations. |
 
 `ChartType` values: `line`, `column`, `bar`, `area`, `dual-axes`, `scatter`, `histogram`, `boxplot`, `violin`, `heatmap`, `pie`, `treemap`, `sankey`, `waterfall`, `funnel`, `flow-diagram`, `network-graph`, `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram`, `radar`, `liquid`, `word-cloud`, `venn`, `table`, `summary`.
 
-AVA recommends and renders all 27 types in [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0), including table and summary. Use a Markdown string for `summary`. `ChartSpec` describes the normalized result, with `config.type` filled for JSON charts.
+AVA recommends and renders all 27 types in [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0), including table and summary. Use a Markdown string or an annotated `{ text, annotations }` config for `summary`. `ChartSpec` describes the normalized result, with `config.type` filled for JSON charts.
 
 `spec.html?: string` accepts the complete result from `visualize()`. Rendering always uses `config` to generate fresh HTML; an existing `html` value is not reused. Other unknown envelope fields are rejected.
 

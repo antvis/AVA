@@ -111,14 +111,7 @@ const groupSelector = z.strictObject({ group: z.string() });
 const groupSelection = z.union([groupSelector, z.array(groupSelector).min(1)]);
 const annotation = z
   .looseObject({ type: z.string().min(1) })
-  .describe(
-    'Native GPT-Vis annotation. Use threshold for thresholdX/thresholdY, and highlight for ungrouped bars. ' +
-      'Use topN (n), outlier (factor) or contribution (data selector) to annotate heatmaps. ' +
-      'For column pareto, provide threshold in [0,1] and ranked shares covering the full total. ' +
-      'Line range/rangeInside/rangeOutside accept range: [[time, lower, upper], ...]. ' +
-      'Line/area event accepts an axis and a data selector; line point accepts dropTo: ["x", "y"]. ' +
-      'Scatter quadrant accepts data: { x, y } and optional highlight (topRight, topLeft, bottomRight, bottomLeft).'
-  )
+  .describe('Native GPT-Vis annotation; use the supported annotation types and fields for the selected chart.')
   .superRefine((value, context) => {
     const threshold = value.type === 'thresholdX' ? xThreshold : number;
     if ((value.type === 'thresholdX' || value.type === 'thresholdY') && !threshold.safeParse(value.threshold).success) {
@@ -161,6 +154,37 @@ function defineChart<T extends string, S extends z.ZodRawShape>(type: T, config:
     })
     .strict();
 }
+
+const summaryText = z
+  .string()
+  .refine((value) => value.trim().length > 0 && !value.trim().startsWith('vis '), {
+    message: 'Summary requires nonempty GPT-Vis summary text',
+  })
+  .describe('GPT-Vis summary text with Markdown headings and paragraphs.');
+const summarySchema = z.strictObject({
+  chartType: z.literal('summary'),
+  config: z.union([
+    summaryText,
+    z.looseObject({
+      type: z.literal('summary').default('summary'),
+      text: summaryText,
+      theme: theme.optional(),
+      style: style.optional(),
+      annotations: z
+        .array(
+          z.looseObject({
+            type: z.literal('highlight'),
+            data: z.union([
+              z.object({ text: z.string().min(1) }),
+              z.array(z.object({ text: z.string().min(1) })).min(1),
+            ]),
+          })
+        )
+        .optional(),
+    }),
+  ]),
+  html: z.string().optional(),
+});
 
 const chartSchemas = [
   defineChart('column', z.looseObject({ data: observations, label: dataLabel, ...axes, ...grouped })),
@@ -322,18 +346,7 @@ const chartSchemas = [
       axisXTitle: z.string().optional(),
     })
   ),
-  z
-    .object({
-      chartType: z.literal('summary'),
-      config: z
-        .string()
-        .refine((text) => text.trim().length > 0 && !text.trim().startsWith('vis '), {
-          message: 'Summary requires nonempty GPT-Vis summary text',
-        })
-        .describe('GPT-Vis summary text with Markdown headings and paragraphs.'),
-      html: z.string().optional(),
-    })
-    .strict(),
+  summarySchema,
 ] as const;
 export const vizInputSchema = z.discriminatedUnion('chartType', chartSchemas).superRefine((spec, context) => {
   if ((spec.chartType === 'bar' || spec.chartType === 'column') && !spec.config.group && !spec.config.stack) {
