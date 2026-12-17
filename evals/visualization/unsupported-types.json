@@ -1,0 +1,5 @@
+{
+  "resource-overlap": { "type": "gantt", "name": "甘特图" },
+  "estimate-uncertainty": { "type": "forest", "name": "森林图" },
+  "ohlc-session": { "type": "candlestick", "name": "K 线图" }
+}
