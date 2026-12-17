@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { evaluateVisualization } from './evaluate.mjs';
 
 const [mode, outputDir, ...ids] = process.argv.slice(2);
 if (!['--reference', '--live'].includes(mode) || !outputDir) {
@@ -46,20 +47,7 @@ for (const { id, question, data, expected, referenceConfig } of selected) {
     record.status = result ? 'html-generated' : 'no-visualization';
     record.chartType = result?.chartType ?? null;
     record.config = result?.config ?? null;
-    const annotations = Array.isArray(result?.config?.annotations) ? result.config.annotations : [];
-    record.annotationTypes = annotations.map(({ type }) => type);
-    const matches = (x, selector) => x && typeof x === 'object'
-      && Object.entries(selector).every(([key, value]) => x[key] === value);
-    const relevant = expected.annotationsAnyOf
-      ? annotations.filter(({ type }) => expected.annotationsAnyOf.includes(type))
-      : annotations;
-    record.checks = {
-      chartType: expected.chartTypes.includes(record.chartType),
-      requiredAnnotation: !expected.annotationsAnyOf || relevant.length > 0,
-      forbiddenAnnotation: !annotations.some(({ type }) => expected.forbiddenAnnotations?.includes(type)),
-      selector: !expected.selector || relevant.some(({ data: value }) =>
-        (Array.isArray(value) ? value : [value]).some((item) => matches(item, expected.selector))),
-    };
+    Object.assign(record, evaluateVisualization(record, expected));
     if (result) {
       record.html = `${id}.html`;
       await writeFile(resolve(directory, record.html), result.html, { flag: 'wx' });

@@ -69,6 +69,7 @@ function buildAdvisorPrompt(query: string, dataInfoStr: string): string {
 2. 根据字段和观测粒度判断可行性。Rows 是外层记录数，数值数组里的每个元素也是观测，嵌套子项可以形成层级。一个时点无法支持趋势。字段统计没有展示原值，不代表原值缺失。不要假定存在未给出的关系或指标。
 3. 优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
 - 时间顺序用 line，可加总的多系列构成用 area，量纲不同用 dual-axes。无序排名用 bar 或 column，长标签优先 bar。
+- 有明确基准且能计算完成比例时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
 - 原始样本看频数用 histogram，比较组间中位数或离群点用 boxplot，比较密度形态用 violin。保留多维度量时可用 scatter。
 - 分类交叉的单元格用 heatmap，父子类别的份额用 treemap。按贡献排序看累计覆盖用 column，按业务顺序累加有符号变动用 waterfall。
 - 有权重的流向用 sankey，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。

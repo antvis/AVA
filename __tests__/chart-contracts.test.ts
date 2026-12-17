@@ -34,8 +34,12 @@ describe('native chart contracts', () => {
   it('keeps implicit-intent eval expectations aligned with public contracts', async () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     const keys = new Set(cases.map(({ id }) => id));
-    expect(cases).toHaveLength(39);
+    expect(cases.filter(({ extension }) => !extension)).toHaveLength(39);
+    expect(cases.filter(({ extension }) => extension)).toHaveLength(6);
+    expect(new Set(cases.map(({ goal }) => goal)).size).toBe(cases.length);
     expect(keys.size).toBe(cases.length);
+    const primary = new Set(cases.map(({ expected }) => expected.chartTypes[0]));
+    expect(primary).toEqual(new Set([null, ...chartDefinitions.map(({ type }) => type)]));
     const covered = new Set(cases.flatMap(({ expected }) => expected.chartTypes));
     expect(covered).toEqual(new Set([null, ...chartDefinitions.map(({ type }) => type)]));
     expect(cases.some(({ expected }) => expected.chartTypes[0] === null)).toBe(true);

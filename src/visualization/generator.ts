@@ -71,7 +71,7 @@ const annotationGuidance: Partial<Record<ChartType, string>> = {
   'network-graph':
     'highlight/point/text: select existing nodes with data: { name } or edges with data: { source, target }. Never infer missing edges.',
   summary:
-    'When emphasizing existing text, use an object with text and highlight annotations with data: { text: "<exact phrase in the summary>" }. Otherwise use a Markdown string.',
+    '摘要可直接用 Markdown 字符串。重点需要突出时，可用含 text 和 annotations 的对象。highlight 的 data.text 从渲染后可见正文中原样截取，只出现一次。优先选择能独立说明结论的短语，可保留必要的数值、单位和上下文。',
 };
 
 /**
