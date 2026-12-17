@@ -1,0 +1,203 @@
+{
+  "dataset": "agent_audit.sqlite",
+  "queries": {
+    "01_naive_vs_correct_cost.sql": [
+      {
+        "month": "2026-10",
+        "total_runs": 300,
+        "naive_joined_rows": 992,
+        "success_rate_pct": 91.33,
+        "naive_orch_cost_usd": 18.0267,
+        "true_orch_cost_usd": 5.466,
+        "orch_inflation_factor": 3.3,
+        "true_tool_cost_usd": 5.3609,
+        "true_total_cost_usd": 10.8269,
+        "avg_cost_per_run_usd": 0.0361,
+        "avg_e2e_latency_s": 17.4
+      },
+      {
+        "month": "2026-11",
+        "total_runs": 300,
+        "naive_joined_rows": 1213,
+        "success_rate_pct": 86,
+        "naive_orch_cost_usd": 25.3296,
+        "true_orch_cost_usd": 6.026,
+        "orch_inflation_factor": 4.2,
+        "true_tool_cost_usd": 9.5395,
+        "true_total_cost_usd": 15.5655,
+        "avg_cost_per_run_usd": 0.0519,
+        "avg_e2e_latency_s": 47.37
+      }
+    ],
+    "02_tool_retry_cost_breakdown.sql": [
+      {
+        "risk_tier": "high",
+        "tool_name": "db_schema_migrate",
+        "is_idempotent": 0,
+        "total_calls": 137,
+        "retry_calls": 85,
+        "retry_rate_pct": 62.04,
+        "wasted_retry_latency_s": 1323.16,
+        "wasted_retry_cost_usd": 1.9533,
+        "share_of_retry_cost_pct": 45.19
+      },
+      {
+        "risk_tier": "high",
+        "tool_name": "k8s_rollback",
+        "is_idempotent": 0,
+        "total_calls": 152,
+        "retry_calls": 97,
+        "retry_rate_pct": 63.82,
+        "wasted_retry_latency_s": 1392.61,
+        "wasted_retry_cost_usd": 1.7712,
+        "share_of_retry_cost_pct": 40.97
+      },
+      {
+        "risk_tier": "medium",
+        "tool_name": "scale_deployment",
+        "is_idempotent": 1,
+        "total_calls": 265,
+        "retry_calls": 40,
+        "retry_rate_pct": 15.09,
+        "wasted_retry_latency_s": 119.46,
+        "wasted_retry_cost_usd": 0.3868,
+        "share_of_retry_cost_pct": 8.95
+      },
+      {
+        "risk_tier": "low",
+        "tool_name": "read_metrics",
+        "is_idempotent": 1,
+        "total_calls": 354,
+        "retry_calls": 17,
+        "retry_rate_pct": 4.8,
+        "wasted_retry_latency_s": 13.77,
+        "wasted_retry_cost_usd": 0.1098,
+        "share_of_retry_cost_pct": 2.54
+      },
+      {
+        "risk_tier": "low",
+        "tool_name": "query_logs",
+        "is_idempotent": 1,
+        "total_calls": 156,
+        "retry_calls": 9,
+        "retry_rate_pct": 5.77,
+        "wasted_retry_latency_s": 12.68,
+        "wasted_retry_cost_usd": 0.071,
+        "share_of_retry_cost_pct": 1.64
+      },
+      {
+        "risk_tier": "low",
+        "tool_name": "search_runbook",
+        "is_idempotent": 1,
+        "total_calls": 149,
+        "retry_calls": 4,
+        "retry_rate_pct": 2.68,
+        "wasted_retry_latency_s": 5.69,
+        "wasted_retry_cost_usd": 0.0307,
+        "share_of_retry_cost_pct": 0.71
+      }
+    ],
+    "03_shift_approval_tail_latency.sql": [
+      {
+        "month": "2026-10",
+        "shift_group": "ALL",
+        "approval_count": 25,
+        "approved_pct": 96,
+        "timed_out_pct": 4,
+        "p50_wait_s": 23.96,
+        "p90_wait_s": 143.94,
+        "p95_wait_s": 202.5,
+        "total_wait_s": 1298.79
+      },
+      {
+        "month": "2026-10",
+        "shift_group": "day",
+        "approval_count": 17,
+        "approved_pct": 100,
+        "timed_out_pct": 0,
+        "p50_wait_s": 17.47,
+        "p90_wait_s": 79.94,
+        "p95_wait_s": 86.3,
+        "total_wait_s": 473.84
+      },
+      {
+        "month": "2026-10",
+        "shift_group": "night",
+        "approval_count": 8,
+        "approved_pct": 87.5,
+        "timed_out_pct": 12.5,
+        "p50_wait_s": 47.73,
+        "p90_wait_s": 222.44,
+        "p95_wait_s": 239.15,
+        "total_wait_s": 824.95
+      },
+      {
+        "month": "2026-11",
+        "shift_group": "ALL",
+        "approval_count": 117,
+        "approved_pct": 91.45,
+        "timed_out_pct": 5.98,
+        "p50_wait_s": 24.17,
+        "p90_wait_s": 226.58,
+        "p95_wait_s": 300,
+        "total_wait_s": 6715.83
+      },
+      {
+        "month": "2026-11",
+        "shift_group": "day",
+        "approval_count": 85,
+        "approved_pct": 95.29,
+        "timed_out_pct": 1.18,
+        "p50_wait_s": 19.61,
+        "p90_wait_s": 27.83,
+        "p95_wait_s": 50.37,
+        "total_wait_s": 2025.76
+      },
+      {
+        "month": "2026-11",
+        "shift_group": "night",
+        "approval_count": 32,
+        "approved_pct": 81.25,
+        "timed_out_pct": 18.75,
+        "p50_wait_s": 55.56,
+        "p90_wait_s": 304.73,
+        "p95_wait_s": 318.5,
+        "total_wait_s": 4690.07
+      }
+    ],
+    "04_retry_cap_and_shift_policy_impact.sql": [
+      {
+        "baseline_total_cost_usd": 15.5655,
+        "simulated_total_cost_usd": 12.8837,
+        "cost_saved_usd": 2.6818,
+        "cost_saved_pct": 17.23,
+        "baseline_total_latency_s": 14209.74,
+        "simulated_total_latency_s": 10315.55,
+        "latency_saved_s": 3894.19,
+        "latency_saved_pct": 27.41
+      }
+    ],
+    "05_single_run_audit.sql": [
+      {
+        "run_id": "run_0308",
+        "service": "search-indexer",
+        "shift": "day",
+        "status": "failed",
+        "call_rows": 8,
+        "retry_rows": 4,
+        "approval_rows": 1,
+        "true_orch_cost_usd": 0.0174,
+        "naive_orch_cost_usd": 0.1392,
+        "true_tool_cost_usd": 0.131,
+        "retry_tool_cost_usd": 0.1052,
+        "true_total_cost_usd": 0.1484,
+        "true_e2e_latency_s": 102.82
+      }
+    ]
+  },
+  "tables": [
+    "agent_runs",
+    "approvals",
+    "tool_calls"
+  ]
+}
