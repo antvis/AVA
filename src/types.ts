@@ -143,6 +143,7 @@ export type MockTableColumn = MockTableSeed['columns'][number];
 export type FeishuBitableSourceOptions = Extract<SourceConfigInput, { type: 'feishu-bitable' }>['options'];
 export type TencentDocsSourceOptions = Extract<SourceConfigInput, { type: 'tencent-smartsheet' }>['options'];
 export type GitHubSourceOptions = Extract<SourceConfigInput, { type: 'github' }>['options'];
+export type GitLabSourceOptions = Extract<SourceConfigInput, { type: 'gitlab' }>['options'];
 export type NotionSourceOptions = Extract<SourceConfigInput, { type: 'notion' }>['options'];
 export type FigmaSourceOptions = Extract<SourceConfigInput, { type: 'figma' }>['options'];
 export type CSVReadOptions = z.input<typeof csvReadOptionsSchema>;

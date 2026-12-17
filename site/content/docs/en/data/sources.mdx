@@ -977,6 +977,44 @@ In the SDK or a CLI `@file` configuration, set `type` to `github` and put these 
 | `maxRecords` | `number` | Maximum number of distinct issues and pull requests combined. Defaults to 10,000 and accepts integers from 1 to 100,000. |
 | `timeoutMs` | `number` | Time limit for reading, including retries and rate-limit waits. Defaults to 60,000 ms and accepts integers from 1 to 110,000. |
 
+## GitLab
+
+Load one GitLab project's issues and merge requests as a read-only snapshot through the GitLab REST API v4, then analyze them with DuckDB. This source requires the Node.js SDK or CLI with the DuckDB engine.
+
+```typescript
+await ava.source({
+  type: 'gitlab',
+  options: { project: 'gitlab-org/cli', since: '2026-01-01' },
+});
+```
+
+Public projects on `gitlab.com` require no token. For private projects or higher rate limits, pass `token` or set `GITLAB_TOKEN` with `read_api` scope. For self-hosted GitLab instances, set `baseUrl` (such as `https://gitlab.example.com`). Only read-only GET endpoints (`/projects/:id/issues` and `/projects/:id/merge_requests`) are called.
+
+### Connection options
+
+In the SDK or a CLI `@file` configuration, set `type` to `gitlab` and put these parameters in `options`.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `project` | `string` | Required. Use `group/project` (including subgroups), a numeric project ID, or a GitLab project URL. |
+| `baseUrl` | `string` | Optional GitLab instance origin or sub-path URL. Defaults to `https://gitlab.com`. |
+| `token` | `string` | GitLab personal or project access token (`PRIVATE-TOKEN`). If omitted, the CLI reads `GITLAB_TOKEN`. |
+| `since` | `string` | Optional ISO 8601 date or timestamp. Keeps all opened items and closed/merged items updated since that time. Without an offset, the time is UTC. |
+| `maxRecords` | `number` | Maximum number of distinct issues and merge requests combined. Defaults to 10,000 and accepts integers from 1 to 100,000. |
+| `timeoutMs` | `number` | Time limit for reading, including retries and rate-limit waits. Defaults to 60,000 ms and accepts integers from 1 to 110,000. |
+
+### Tables
+
+| Table | Columns |
+| --- | --- |
+| `issues` | `iid`, `title`, `state` (`opened` / `closed`), `issue_type`, `author`, `assignees`, `labels`, `milestone`, `comments`, `upvotes`, `confidential`, `created_at`, `updated_at`, `closed_at`, `web_url` |
+| `merge_requests` | `iid`, `title`, `state` (`opened` / `closed` / `merged` / `locked`), `is_draft`, `is_merged`, `author`, `assignees`, `reviewers`, `labels`, `milestone`, `source_branch`, `target_branch`, `comments`, `upvotes`, `created_at`, `updated_at`, `closed_at`, `merged_at`, `web_url` |
+
+Two common R&D analytics queries work directly on the loaded tables:
+
+1. **Issue backlog & monthly closure trend**: group `issues` by `state` and `date_trunc('month', created_at)` or `closed_at` to track open backlog and resolution pace.
+2. **Merge request cycle time & review load**: filter `merge_requests` where `is_merged = true` and compute average/p95 `epoch(merged_at - created_at) / 3600.0` hours and `comments` by `target_branch` or `author`.
+
 ## Figma
 
 Load one authorized Figma Design or FigJam file as a read-only snapshot through the official [Figma REST API](https://developers.figma.com/docs/rest-api/), then analyze its pages, layers, components, styles, comments, and version history with DuckDB. This source requires the Node.js SDK or CLI with the DuckDB engine.
