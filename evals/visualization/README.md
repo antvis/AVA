@@ -54,7 +54,17 @@ node evals/visualization/report.mjs "$WORK/run" "$WORK/report" "$OLD" "$LATEST"
 
 `render.py --watch` 也可在模型运行期间启动。每题的 `render.json` 记录可见文字、渲染器版本和异常。已渲染的条目会跳过。可在运行目录添加 `reviews.json`，按题目 ID 记录复核文字，例如 `{"example-id": {"note": "横轴分箱顺序需要核对", "attention": true}}`。标为 `attention` 的题目可在报告中筛选为「重点复核」，不改变基础功能得分。只修改评分逻辑或复核文字时，直接重跑 `report.mjs`，指定新的空输出路径。报告生成会核对题集指纹、版本配对和模型标识，并拒绝缺失的结果或渲染记录。
 
-核对 `snapshot.json` 和截图后，将本次完整报告目录的内容同步到 `site/public/evals/visualization/`，移除过期截图。站点仅发布合成数据、评测结果和图片，勿上传原始运行目录、环境变量或密钥。在 `site/` 运行 `npm run build`，查看 `/zh/evals/visualization/`。按场景、检查失败原因或退步情况筛选后，可复制用例 ID 追加到下轮命令末尾。页面还能导出筛选后的 CSV 及下载整批 JSON。
+## 发布到站点
+
+在仓库外生成并核对截图。确认图片可公开访问后，使用画眉 CLI 将截图上传到指定素材库。保留上传回执以供后续离线重算，勿提交回执、截图或原始运行目录。
+
+```bash
+huamei asset upload "$WORK/report/"*.png --space-id "$SPACE_ID" --json > "$WORK/upload.json"
+node evals/visualization/report.mjs "$WORK/run" "$WORK/published" "$OLD" "$LATEST" "$WORK/upload.json"
+cp "$WORK/published/snapshot.json" site/public/evals/visualization/snapshot.json
+```
+
+发布模式按文件名匹配本轮回执中的 `asset.assetUrl`，缺图时停止。通过 `huamei asset get-detail <assetId> --json` 回查素材并验证 CDN 地址。站点只提交包含 CDN 链接的 `snapshot.json`。在 `site/` 运行 `npm run build`，查看 `/zh/evals/visualization/`。按场景、检查失败原因或退步情况筛选后，可复制用例 ID 追加到下轮命令末尾。页面还能导出筛选后的 CSV 及下载整批 JSON。
 
 ## 单版检查
 

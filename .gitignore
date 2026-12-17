@@ -99,6 +99,8 @@ temp.diff
 pnpm-lock.yaml
 
 # Downloaded/generated evaluation files
+/site/public/evals/visualization/*
+!/site/public/evals/visualization/snapshot.json
 /evals/*/datasets/
 /evals/*/semantics/
 /evals/*/results/

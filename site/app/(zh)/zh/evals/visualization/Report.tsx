@@ -175,7 +175,7 @@ function download(rows: Row[], report: Snapshot) {
 
 function Evidence({ result, label, goal }: { result: Result; label: string; goal: string }) {
   const modal = useRef<HTMLDialogElement>(null);
-  const image = result.preview && assets + result.preview;
+  const image = result.preview;
   const title = label + ' · ' + goal;
   return (
     <section>

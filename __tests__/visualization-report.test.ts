@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -62,10 +62,36 @@ it('compares paired model outputs, counts a blank render as a failure, and rejec
     expect(snapshot.summary.latest).toMatchObject({ auto: 2, passed: 2, mounted: 1 });
     expect(snapshot.rows[1].old.mounted).toBeNull();
     expect(snapshot.rows[0].latest.preview).toBe('latest-region-comparison.png');
+
+    const receipt = join(dir, 'upload.json');
+    const published = join(dir, 'published');
+    const publish = () => script('report', run, published, '1234567', 'abcdef0', receipt);
+    writeFileSync(receipt, JSON.stringify({ success: true, results: [] }));
+    expect(publish).toThrow(/Missing screenshot/);
+    const assetUrl = 'https://mdn.alipayobjects.com/huamei_test/afts/img/A*test/original';
+    const upload = { fileName: 'latest-region-comparison.png', originalPath: dir, asset: { assetUrl } };
+    writeFileSync(receipt, JSON.stringify({ success: true, results: [upload] }));
+    publish();
+    expect(readdirSync(published)).toEqual(['snapshot.json']);
+    snapshot.rows[0].latest.preview = assetUrl;
+    expect(JSON.parse(readFileSync(join(published, 'snapshot.json'), 'utf8'))).toEqual(snapshot);
+
     const result = join(run, 'old', 'empty-data', 'result.json');
     writeFileSync(result, JSON.stringify({ ...JSON.parse(readFileSync(result, 'utf8')), inputHash: 'other' }));
     expect(generate).toThrow(/other/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it('publishes only the snapshot and uses hosted URLs for every rendered chart', () => {
+  const site = join('site', 'public', 'evals', 'visualization');
+  const { rows } = JSON.parse(readFileSync(join(site, 'snapshot.json'), 'utf8'));
+  for (const { old, latest } of rows) {
+    for (const result of [old, latest]) {
+      if (result.mounted) expect(result.preview).toMatch(/^https:\/\/mdn\.alipayobjects\.com\/huamei_/);
+      else expect(result.preview).toBeNull();
+    }
+  }
+  expect(readdirSync(site).filter((name) => !name.startsWith('.'))).toEqual(['snapshot.json']);
 });

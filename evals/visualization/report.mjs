@@ -5,8 +5,11 @@ import { join } from 'node:path';
 
 import { evaluateVisualization } from './evaluate.mjs';
 
-const [run, destination, old, latest] = process.argv.slice(2);
-assert(run && destination && old && latest, 'Usage: node report.mjs RUN NEW_DIR OLD_COMMIT LATEST_COMMIT');
+const [run, destination, old, latest, uploadFile] = process.argv.slice(2);
+assert(
+  run && destination && old && latest,
+  'Usage: node report.mjs RUN NEW_DIR OLD_COMMIT LATEST_COMMIT [UPLOAD_JSON]'
+);
 const versions = { old, latest };
 for (const ref of Object.values(versions)) assert.match(ref, /^[a-f0-9]{7,40}$/);
 const load = async (path) => JSON.parse(await readFile(join(run, path), 'utf8'));
@@ -29,6 +32,29 @@ for (const id of Object.keys(notes))
   );
 const images = [];
 
+// Keep the upload receipt private. Only the public image URLs belong in the site snapshot.
+async function readPreviewUrls(file) {
+  const receipt = JSON.parse(await readFile(file, 'utf8'));
+  assert(receipt.success, 'Image upload failed');
+  const urls = new Map();
+  for (const { fileName, asset } of receipt.results) {
+    assert(!urls.has(fileName), 'Duplicate screenshot: ' + fileName);
+    assert.match(asset.assetUrl, /^https:\/\/mdn\.alipayobjects\.com\/huamei_[\w-]+\/afts\/img\/[^/?#]+\/original$/);
+    urls.set(fileName, asset.assetUrl);
+  }
+  return urls;
+}
+const previewUrls = uploadFile ? await readPreviewUrls(uploadFile) : null;
+
+function previewFor(path, fileName) {
+  if (previewUrls) {
+    assert(previewUrls.has(fileName), 'Missing screenshot: ' + fileName);
+    return previewUrls.get(fileName);
+  }
+  images.push([join(run, path, 'preview.png'), fileName]);
+  return fileName;
+}
+
 async function score(version, item) {
   const path = join(version, item.id);
   const record = await load(join(path, 'result.json'));
@@ -43,8 +69,7 @@ async function score(version, item) {
   const { checks, selectorMatch } = evaluateVisualization(record, item.expected, render?.text);
   const error = attempt.error ?? null;
   const auto = !error && Object.values(checks).every(Boolean);
-  const preview = render?.mounted ? version + '-' + item.id + '.png' : null;
-  if (preview) images.push([join(run, path, 'preview.png'), preview]);
+  const preview = render?.mounted ? previewFor(path, version + '-' + item.id + '.png') : null;
   const tokens = (a) => a.calls.reduce((sum, c) => sum + (c.tokens ?? 0), 0);
   return {
     chartType: record.chartType,
