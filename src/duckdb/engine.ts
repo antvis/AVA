@@ -120,6 +120,13 @@ export class DuckDBEngine implements AnalysisEngine {
 
   async load(configs: DataSourceConfig | DataSourceConfig[]): Promise<void> {
     const sources = parseSourceConfigs(configs, RESERVED_NAMESPACES);
+    // mysql_enable_transactions is shared by all MySQL attachments in this instance.
+    if (
+      sources.some(({ type }) => type === 'starrocks') &&
+      sources.some(({ type }) => type === 'mysql' || type === 'seekdb')
+    ) {
+      throw new Error('Load StarRocks separately from MySQL and SeekDB. They require different transaction settings.');
+    }
     const multiple = sources.length > 1;
     const namespaces = new Set(sources.map(({ name }) => name.toLowerCase()));
     const loaded: DuckDBEngine['sources'] = [];

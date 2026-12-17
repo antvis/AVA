@@ -84,7 +84,11 @@ function buildConnectionString(options: ConnectionOptions): string {
 }
 
 /** Open optional SSH forwarding and prepare a read-only MySQL protocol attachment. */
-export async function createMySQLAttachment(options: ConnectionOptions, alias: string) {
+export async function createMySQLAttachment(
+  options: ConnectionOptions,
+  alias: string,
+  dialect: 'mysql' | 'starrocks' = 'mysql'
+) {
   const tunnel = options.ssh ? await createSshTunnel(options.ssh, options.host, options.port) : undefined;
   const attachOptions = tunnel ? { ...options, host: '127.0.0.1', port: tunnel.localPort } : options;
   const query = (conn: DuckDBConnection, sql: string) =>
@@ -94,6 +98,8 @@ export async function createMySQLAttachment(options: ConnectionOptions, alias: s
     attach: async (conn: DuckDBConnection) => {
       await conn.run('INSTALL mysql');
       await conn.run('LOAD mysql');
+      // DuckDB 2.0.1's mysql extension honors this flag when opening a transaction.
+      if (dialect === 'starrocks') await conn.run('SET mysql_enable_transactions = false');
       await conn.run(
         `ATTACH '${escapeSql(buildConnectionString(attachOptions))}' AS ${sqlIdentifier(alias)} (TYPE mysql, READ_ONLY)`
       );
