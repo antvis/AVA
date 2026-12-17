@@ -1,4 +1,5 @@
 import { Heading } from '../../../../mdx-components';
+import ChartExample from '../../../../components/docs/ChartExample';
 
 AVA 根据问题选择图表并生成配置，**GPT-Vis 1.6.0** 负责渲染。
 
@@ -34,10 +35,11 @@ const chart = await ava.visualize(input);
 if (chart) console.log(chart.html);
 ```
 
-<figure className="docs-viz-example">
-  <img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*1uNCRIoLIC8AAAAAQHAAAAgAegfkAQ/original" width="800" height="480" alt="柱形图中，华东退款额为 95，华北为 92，华南为 81，西南为 65。" />
-  <figcaption>示例结果 · 高亮前两名，华东比华北高 3。</figcaption>
-</figure>
+<ChartExample
+  example="refunds"
+  description="柱形图中，华东退款额为 95，华北为 92，华南为 81，西南为 65。"
+  caption="高亮退款额前两名。华东比华北高 3。"
+/>
 
 <Heading as="h3" id="return-values">读取返回结果</Heading>
 
@@ -103,10 +105,11 @@ AVA 会结合问题、字段和观测数量判断是否出图。
 
 </div>
 
-<figure className="docs-viz-example">
-  <img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*1ndOSopRzaMAAAAAQKAAAAgAegfkAQ/original" loading="lazy" width="800" height="480" alt="折线图的阴影带表示每日允许范围。周二的观测值 14 高于上限 13，周四没有上下限。" />
-  <figcaption>动态区间 · 周二超出上限。周四缺少限值，无法判断是否越界。</figcaption>
-</figure>
+<ChartExample
+  example="daily-range"
+  description="折线图的阴影带表示每日允许范围。周二的观测值 14 高于上限 13，周四没有上下限。"
+  caption="周二的观测值为 14，超过上限 13。周四缺少限值，无法判断是否越界。"
+/>
 
 <Heading as="h2" id="separate-recommendation-and-rendering">进阶使用</Heading>
 

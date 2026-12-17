@@ -612,10 +612,9 @@
   border: 1px solid var(--docs-border);
   border-radius: 8px;
 }
-.docs-viz-example img {
-  display: block;
-  width: 100%;
-  height: auto;
+.docs-viz-plot {
+  height: clamp(300px, 40vw, 420px);
+  background: #fff;
 }
 .docs-viz-example figcaption {
   padding: 10px 15px;

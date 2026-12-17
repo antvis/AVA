@@ -1,82 +1,143 @@
-AVA supports all 27 visualization types in [GPT-Vis 1.6.0](https://gpt-vis.antv.vision/). AVA chooses a chart and builds its configuration from your question and data. GPT-Vis renders the result.
+import { Heading } from '../../../../mdx-components';
+import ChartExample from '../../../../components/docs/ChartExample';
 
-## Visualize an answer
+AVA selects a chart and generates its configuration from your question and data. **GPT-Vis 1.6.0** renders the chart.
+
+<Heading as="h2" id="quick-start">Quick start</Heading>
+
+Once you’ve [configured `ava`](/documentation/quickstart/), choose the example that matches your data source.
+
+<Heading as="h3" id="visualize-an-answer">Visualize an answer</Heading>
+
+After loading a data source with `ava.source()`, pass the result of `analyze()` directly to `visualize()`.
 
 ```typescript
-const result = await ava.analyze('Show revenue by region as a bar chart');
+const result = await ava.analyze('What are the total refunds for each region?');
 const chart = await ava.visualize(result);
-if (chart) {
-  console.log(chart.chartType, chart.config, chart.html);
+```
+
+<Heading as="h3" id="bring-your-own-data">Bring your own data</Heading>
+
+If you already have the rows, pass them with your question. You can skip the data source setup.
+
+```typescript
+const input = {
+  query: 'Which region has the highest refund total? How much higher is it than the runner-up?',
+  data: [
+    { region: 'East', refund: 95 },
+    { region: 'North', refund: 92 },
+    { region: 'South', refund: 81 },
+    { region: 'SW', refund: 65 },
+  ],
+};
+
+const chart = await ava.visualize(input);
+if (chart) console.log(chart.html);
+```
+
+<ChartExample
+  example="refunds"
+  description="Column chart of refunds by region. East has 95, North 92, South 81 and Southwest 65."
+  caption="The chart highlights the top two regions. East leads North by 3."
+/>
+
+<Heading as="h3" id="return-values">Return values</Heading>
+
+<div className="docs-viz-table">
+
+| Field | How to use it |
+| --- | --- |
+| `chartType` | Check which chart AVA selected. For example, `column` means a column chart. |
+| `config` | Save or edit the chart configuration. A summary can also be a Markdown string. |
+| `html` | Save the HTML to a file and open it in a browser. It loads GPT-Vis from `cdn.jsdmirror.com`. |
+
+</div>
+
+<Callout>`visualize()` returns `null` if the data is empty or a chart is unnecessary. It throws an error if chart generation fails.</Callout>
+
+<Heading as="h2" id="visualization-capabilities">Visualization capabilities</Heading>
+
+<Heading as="h3" id="chart-selection">How AVA selects a chart</Heading>
+
+AVA considers your question, the available fields and the number of observations.
+
+- **Compare values.** “Which region has the highest refund total?” A column or bar chart makes the ranking clear.
+- **Track a trend.** “How did refunds change each month?” A line chart shows changes across multiple months.
+- **Look up a value.** “How much did the East region refund?” A single value usually answers the question directly.
+
+<Heading as="h3" id="supported-chart-types">Supported chart types</Heading>
+
+The table groups all 27 `chartType` values by purpose. The badges show which GPT-Vis version introduced each feature.
+
+<div className="docs-viz-table docs-viz-types">
+
+| Purpose | Chart and type identifier |
+| --- | --- |
+| Trends and changes | <span>Line `line`</span> <span>Area `area`</span> <span>Dual axes `dual-axes`</span> |
+| Comparisons and rankings | <span>Column `column`</span> <span>Bar `bar`</span> <span>Radar `radar`</span> |
+| Distributions and correlations | <span>Scatter plot `scatter`</span> <span>Histogram `histogram`</span> <span>Box plot `boxplot`</span> <span>Violin plot `violin`</span> |
+| Two dimensions<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | <span>Heatmap `heatmap`</span> |
+| Composition and conversion | <span>Pie `pie`</span> <span>Treemap `treemap`</span> <span>Funnel `funnel`</span> <span>Waterfall `waterfall`</span> |
+| Flows | <span>Sankey `sankey`</span> |
+| Processes and connections<br/><span className="docs-api-tag docs-version-3">GPT-Vis 1.3.0</span> | <span>Flow diagram `flow-diagram`</span> <span>Network graph `network-graph`</span> |
+| Hierarchies and structure<br/><span className="docs-api-tag docs-version-3">GPT-Vis 1.3.0</span> | <span>Org chart `organization-chart`</span> <span>Mind map `mindmap`</span> <span>Indented tree `indented-tree`</span> <span>Fishbone diagram `fishbone-diagram`</span> |
+| Progress, words and sets | <span>Liquid gauge `liquid`</span> <span>Word cloud `word-cloud`</span> <span>Venn diagram `venn`</span> |
+| Records and summaries | <span>Table `table`</span> <span>Text summary `summary`</span> |
+
+</div>
+
+<Heading as="h3" id="labels-and-annotations">Labels and annotations</Heading>
+
+Use `label` to format values and `annotations` to draw attention to specific data.
+
+<div className="docs-viz-table">
+
+| Goal | Configuration |
+| --- | --- |
+| Highlights and thresholds<br/><span className="docs-api-tag">GPT-Vis 1.4.0</span> | Select data with `highlight`, for example `data: { category: 'East' }`. Mark a fixed upper limit with `thresholdY`. |
+| Key findings<br/><span className="docs-api-tag">GPT-Vis 1.4.1</span> | Pass `{ text, annotations }` for a summary. Set `data.text` in a `highlight` annotation to a phrase that appears exactly once. |
+| Number formats<br/><span className="docs-api-tag docs-version-5">GPT-Vis 1.5.0</span> | On column and bar charts, use `label: { format: '.1%' }` to display `0.125` as `12.5%`. |
+| Changing limits<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | On a line chart, set `range` to a series of `[time, lower, upper]` values. Use `rangeOutside` to flag readings outside the band. |
+| Events and guides<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | Use `event` on a line or area chart to mark where an event intersects a curve. On a line chart, use `point.dropTo` to draw guides to the axes. |
+| Bubbles and quadrants<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | On a scatter plot, map positive `size` values to bubble area and use `quadrant` to divide the plot at your thresholds. |
+| Cumulative share<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | On a column chart, use `pareto` to mark the categories needed to reach a target share. Supply one series of shares in descending order that sum to `1`. |
+| Unusual values<br/><span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | On a heatmap, select cells by row and column with `highlight` or flag outliers with `outlier`. Use `null` for missing values to distinguish them from `0`. |
+
+</div>
+
+<ChartExample
+  example="daily-range"
+  description="The shaded band shows daily limits. Tuesday’s reading of 14 exceeds the upper limit of 13. Thursday has no limits."
+  caption="Tuesday’s reading of 14 exceeds the limit of 13. Without limits for Thursday, we can’t tell if 20 is in range."
+/>
+
+<Heading as="h2" id="separate-recommendation-and-rendering">Advanced usage</Heading>
+
+<Heading as="h3" id="recommend">Recommend a chart</Heading>
+
+Pass [the sample input](#bring-your-own-data) to `recommend()` to get `{ chartType, config }` or `null` without generating HTML.
+
+```typescript
+const spec = await ava.recommend(input);
+```
+
+<Heading as="h3" id="understanding-the-gpt-vis-config">Customize the GPT-Vis config</Heading>
+
+For a column chart, you can change the title, theme and highlighted regions. Match the field names and values in each annotation to `config.data`.
+
+```typescript
+if (spec?.chartType === 'column') {
+  spec.config.title = 'Refunds by region';
+  spec.config.theme = 'light';
+  spec.config.annotations = [
+    { type: 'highlight', data: { category: 'East' } },
+  ];
 }
 ```
 
-`visualize()` first recommends a chart specification, then renders it to HTML. It accepts an object with `query` and `data`; you can also supply your own rows without loading a source.
+<Heading as="h3" id="render">Render a chart</Heading>
 
-## Bring your own data
-
-```typescript
-const chart = await ava.visualize({
-  query: 'Show revenue by region as a column chart',
-  data: [
-    { region: 'East', revenue: 120 },
-    { region: 'West', revenue: 90 },
-  ],
-});
-```
-
-## Return values
-
-A successful response contains:
-
-| Field       | Meaning                                                              | How to use it                                                                   |
-| ----------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `chartType` | The recommended chart type.                                          | Inspect the selected visualization.                                             |
-| `config`    | GPT-Vis config object or Markdown summary.                               | Store or edit the specification, or render it in your application with GPT-Vis. |
-| `html`      | A standalone HTML document containing the config and renderer setup. | Save it as an HTML file and open it in a browser.                               |
-
-The HTML loads GPT-Vis from `cdn.jsdmirror.com`. For offline use, save `config` and render it with a local GPT-Vis instance.
-
-The result is `null` for empty data or when no chart is recommended. Chart generation errors reject the call instead of being converted to `null`.
-
-## Understanding the GPT-Vis config
-
-For example, a column chart specification can look like this:
-
-```json
-{
-  "type": "column",
-  "data": [
-    { "category": "East", "value": 120 },
-    { "category": "West", "value": 90 }
-  ]
-}
-```
-
-`type` selects the chart type; `data` supplies its values. AVA returns this object in `config`. To embed it in your own interface, pass it to a GPT-Vis instance with `gptVis.render(chart.config)`.
-
-- [GPT-Vis documentation](https://gpt-vis.antv.vision/docs) — config, rendering API, themes, and application integration.
-- [GPT-Vis repository](https://github.com/antvis/GPT-Vis) — source code, releases, and issue tracking.
-
-## Separate recommendation and rendering
-
-Store a chart specification or control when HTML is produced by calling the two steps separately.
-
-## Recommend
-
-```typescript
-const spec = await ava.recommend({
-  query: 'How did sales change over the quarter?',
-  data: [
-    { month: 'January', sales: 120 },
-    { month: 'February', sales: 96 },
-    { month: 'March', sales: 135 },
-  ],
-});
-```
-
-`recommend({ query, data })` returns `{ chartType, config }` or `null`. It checks for usable data, recommends a chart type, and generates a GPT-Vis config with the model. It does not require a loaded source.
-
-## Render
+`viz()` generates standalone HTML without calling a model. If your app already has a GPT-Vis instance, pass the config directly to `gptVis.render()`.
 
 ```typescript
 if (spec) {
@@ -85,33 +146,9 @@ if (spec) {
 }
 ```
 
-`viz(spec: ChartSpecInput): Promise<string>` wraps the config in HTML without an LLM call. JSON inputs can omit `config.type`; AVA fills it from `chartType`. A complete `visualize()` result can also be passed to `viz()`; the existing `html` is not reused.
+<Heading as="h2" id="related-resources">Related resources</Heading>
 
-## Supported chart types
-
-| Purpose | `chartType` |
-| --- | --- |
-| Trends and comparisons | `line`, `area`, `column`, `bar`, `dual-axes` |
-| Distributions and correlation | `histogram`, `boxplot`, `violin`, `scatter` |
-| Comparing two dimensions | `heatmap` <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
-| Composition, flows and changes | `pie`, `treemap`, `sankey`, `waterfall`, `funnel` |
-| Processes and connections | `flow-diagram`, `network-graph` |
-| Directories, topics, organizations and causes | `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram` |
-| Profiles, progress, word frequency and sets | `radar`, `liquid`, `word-cloud`, `venn` |
-| Records and summaries | `table`, `summary` |
-
-## Labels and annotations
-
-Configure labels and annotations in `config`. Each badge identifies the GPT-Vis version that introduced the feature.
-
-| Chart | Configuration | Available since |
-| --- | --- | --- |
-| Column and bar | Set `label.format` to a D3 number format such as `.1%`. | <span className="docs-api-tag docs-version-5">GPT-Vis 1.5.0</span> |
-| Heatmap | Show cell values with `label`. Use `highlight`, `topN`, `outlier` or `contribution` to mark cells, ranks, outliers or contributions. | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
-| Scatter | Map positive `size` values to bubble area and use `quadrant` to compare regions. | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
-| Column | Use `pareto` to mark the categories needed to reach a cumulative share. Supply one complete series of shares in descending order that sum to 1. | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
-| Line | Set `range` to a series of `[x, lower, upper]` samples for a changing band. Use `point.dropTo` for guides from a point to the axes. | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
-
-Line and area charts use `event` to mark an event and its intersections with the curves. A summary accepts a Markdown string. To highlight text, pass `{ text, annotations }` and set `highlight.data.text` to an exact phrase in the summary.
-
-See [recommend parameters](/documentation/reference/api/#visualize-and-recommend) and [viz parameters](/documentation/reference/api/#viz) for field definitions.
+- [AVA API reference](/documentation/reference/api/#visualize-and-recommend) · Parameters, return values and configuration options.
+- [GPT-Vis quick start](https://gpt-vis.antv.vision/docs/quickstart) · Create a renderer in your application.
+- [GPT-Vis annotations](https://gpt-vis.antv.vision/docs/annotations) · Find annotations and selectors for each chart type.
+- [GPT-Vis source code](https://github.com/antvis/GPT-Vis) · Browse the implementation and examples.
