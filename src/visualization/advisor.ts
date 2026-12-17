@@ -80,6 +80,12 @@ ${chartDescriptions}
 - 流程转化（有序阶段且数值递减）→ funnel
 - 累计增减 / 构成总量的正负变化 → waterfall
 - 流向（源、目标、数值）→ sankey
+- 需要比较两个分类维度交叉后的数值（每格一个预聚合值）→ heatmap
+- 需要展示显式关系，而非数值比较：
+  - 带方向的流程步骤 → flow-diagram；多对多关联 → network-graph
+  - 确定的汇报树 → organization-chart；目录层级 → indented-tree；主题分支 → mindmap
+  - 围绕单一结果归纳已有原因假设 → fishbone-diagram
+  - 数据没有提供相应连边或层级时，不生成关系
 - 集合交并关系 → venn
 - 文本词频 → word-cloud
 - 多个维度对比同一对象（维度数适中，系列较少）→ radar

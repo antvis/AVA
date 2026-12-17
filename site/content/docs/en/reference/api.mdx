@@ -369,9 +369,9 @@ Neither requires a loaded source. Both use the model and return `null` for empty
 | `spec.chartType` | `ChartType` | Yes      | One of the types below; must match `config.type` for JSON charts. |
 | `spec.config`    | `ChartSpecInput['config']` | Yes    | Native GPT-Vis config; a missing `config.type` is filled from `chartType`. For `summary`, pass a GPT-Vis summary string. |
 
-`ChartType` values: `line`, `column`, `bar`, `pie`, `area`, `scatter`, `dual-axes`, `histogram`, `boxplot`, `radar`, `funnel`, `waterfall`, `liquid`, `word-cloud`, `violin`, `venn`, `treemap`, `sankey`, `table`, `summary`.
+`ChartType` values: `line`, `column`, `bar`, `area`, `dual-axes`, `scatter`, `histogram`, `boxplot`, `violin`, `heatmap`, `pie`, `treemap`, `sankey`, `waterfall`, `funnel`, `flow-diagram`, `network-graph`, `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram`, `radar`, `liquid`, `word-cloud`, `venn`, `table`, `summary`.
 
-GPT-Vis supports 26 visualization types. AVA can recommend the 20 types above. For `summary`, `config` contains the native GPT-Vis summary string. You can also render a summary directly through `viz({ chartType: 'summary', config: '# Sales report' })`. The six relationship graph types are outside AVA's current contract. `ChartSpec` describes the normalized result, with `config.type` filled for JSON charts.
+AVA recommends and renders all 27 types in [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0), including table and summary. Use a Markdown string for `summary`. `ChartSpec` describes the normalized result, with `config.type` filled for JSON charts.
 
 `spec.html?: string` accepts the complete result from `visualize()`. Rendering always uses `config` to generate fresh HTML; an existing `html` value is not reused. Other unknown envelope fields are rejected.
 
@@ -379,7 +379,7 @@ Returns a standalone HTML string. Does not require a loaded source or call a mod
 
 ## Runtime contracts
 
-AVA pins `@antv/gpt-vis` to 1.4.1. The generated HTML loads that exact version from the CDN; its types also check the native chart contracts. Category, name and group labels follow the native string types; time labels can also be numbers. Treemap nodes require `value`. Chart themes accept built-in names and native theme objects, and native options include subtitles, waterfall intermediate totals and Venn string sets.
+The generated HTML loads GPT-Vis 1.6.0 from a CDN; AVA tests use the same version's types. Category, name and group labels follow the native string types; time labels can also be numbers. Treemap nodes require `value`. Heatmaps accept `{ row, column, value }` with `null` for missing cells. Flow and network graphs take `{ nodes, edges }`; the four tree-style diagrams take one nested `{ name, children? }` root. Scatter accepts a positive `size` for bubble area. Native themes, styles and annotation options pass through.
 
 The Node and browser entry points export shared runtime schemas. SDK `source()`, `recommend()`, `viz()` and the CLI use these contracts at their input boundaries.
 

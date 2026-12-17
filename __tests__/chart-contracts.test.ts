@@ -12,8 +12,9 @@ import type { ChartSpec } from '../src/types';
 
 describe('native chart contracts', () => {
   it('keeps the advisor aligned with the contract and renders native chart objects', async () => {
-    expect(z.toJSONSchema(vizInputSchema, { io: 'input' }).oneOf).toHaveLength(20);
+    expect(z.toJSONSchema(vizInputSchema, { io: 'input' }).oneOf).toHaveLength(27);
     const chartTypes = vizInputSchema.options.map((schema) => schema.shape.chartType.value);
+    expect(Object.keys(fixtures).sort()).toEqual(chartTypes.filter((type) => type !== 'summary').sort());
     expect(chartDefinitions.map((chart) => chart.type).sort()).toEqual(chartTypes.sort());
     const ava = new AVA({ llm: { model: 'unused' } });
     for (const [chartType, config] of Object.entries(fixtures)) {
@@ -21,6 +22,7 @@ describe('native chart contracts', () => {
       expect(spec.config.type).toBe(chartType);
       expect(spec.config.customOption).toBe(true);
       const html = await ava.viz(spec);
+      expect(html).toContain('@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
       expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 }).type).toBe(
         chartType
       );
@@ -56,6 +58,32 @@ describe('native chart contracts', () => {
     ).toThrow();
   });
 
+  it('preserves native bubble sizes, reference bands and nullable heatmap values', () => {
+    const configs = [
+      { chartType: 'scatter', config: fixtures.scatter },
+      { chartType: 'heatmap', config: fixtures.heatmap },
+      {
+        chartType: 'line',
+        config: {
+          ...fixtures.line,
+          annotations: [
+            {
+              type: 'rangeOutside',
+              range: [
+                ['Jan', 0, 20],
+                ['Feb', 2, 22],
+              ],
+            },
+            { type: 'point', data: { time: 'Jan' }, dropTo: ['x', 'y'] },
+          ],
+        },
+      },
+    ];
+    for (const { chartType, config } of configs) {
+      expect(vizInputSchema.parse({ chartType, config }).config).toMatchObject(config);
+    }
+  });
+
   it.each([
     { chartType: 'column', config: { data: [{ month: 'Jan', revenue: 10 }] } },
     { chartType: 'column', config: { data: [{ category: 'Jan', value: '10' }] } },
@@ -66,6 +94,14 @@ describe('native chart contracts', () => {
     { chartType: 'liquid', config: { percent: 50 } },
     { chartType: 'pie', config: { data: [{ category: 'Jan', value: -1 }] } },
     { chartType: 'scatter', config: { data: [{ x: Infinity, y: 2 }] } },
+    { chartType: 'scatter', config: { data: [{ x: 1, y: 2, size: -1 }] } },
+    { chartType: 'heatmap', config: { data: [{ row: 'A', column: 'B', value: '1' }] } },
+    { chartType: 'mindmap', config: { data: { name: 'A', children: [{ label: 'B' }] } } },
+    {
+      chartType: 'flow-diagram',
+      config: { data: { nodes: [{ name: 'A' }], edges: [{ source: 'A', target: 'missing' }] } },
+    },
+    { chartType: 'network-graph', config: { data: { nodes: [{ name: 'A' }, { name: 'A' }], edges: [] } } },
     { chartType: 'dual-axes', config: { categories: ['Jan', 'Feb'], series: [{ type: 'line', data: [1] }] } },
   ])('rejects invalid native input in the SDK before producing HTML: %j', async (spec) => {
     const ava = new AVA({ llm: { model: 'unused' } });

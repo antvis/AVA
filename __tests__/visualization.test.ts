@@ -43,6 +43,28 @@ describe('chart recommendation', () => {
     expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"category"');
   });
 
+  it.each([
+    [
+      'heatmap',
+      {
+        data: [
+          { row: 'East', column: 'Jan', value: 12 },
+          { row: 'East', column: 'Feb', value: null },
+        ],
+      },
+    ],
+    ['network-graph', { data: { nodes: [{ name: 'A' }, { name: 'B' }], edges: [{ source: 'A', target: 'B' }] } }],
+    ['organization-chart', { data: { name: 'Product', children: [{ name: 'Design' }] } }],
+  ])('recommends and renders a native %s specification', async (chartType, config) => {
+    reply(chartType);
+    reply(JSON.stringify(config));
+    const chart = await ava.visualize(result);
+    expect(chart).toMatchObject({ chartType, config: { ...config, type: chartType } });
+    expect(chart?.html).toContain('@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain(`"${chartType}"`);
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"required"');
+  });
+
   it('skips empty data without calling the model', async () => {
     expect(await ava['recommend']({ ...result, data: [] })).toBeNull();
     expect(generateText).not.toHaveBeenCalled();

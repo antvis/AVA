@@ -20,6 +20,24 @@ const treeNode = z.looseObject({
     return z.array(treeNode).optional();
   },
 });
+const hierarchyNode = z.looseObject({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  get children(): z.ZodOptional<z.ZodArray<typeof hierarchyNode>> {
+    return z.array(hierarchyNode).optional();
+  },
+});
+const graphData = z.looseObject({
+  nodes: z
+    .array(z.looseObject({ name: z.string().min(1) }))
+    .min(1)
+    .describe('Use distinct node names as IDs'),
+  edges: z
+    .array(z.looseObject({ source: z.string().min(1), target: z.string().min(1), name: z.string().optional() }))
+    .describe('Source and target must reference existing node names'),
+});
+const treeDirection = z.enum(['LR', 'RL', 'H']).optional();
+const dataLabel = z.union([z.boolean(), z.looseObject({ format: z.string() })]).optional();
 // Match the pinned GPT-Vis package while retaining its extensible visual attributes.
 const attributes = z.record(z.string(), z.unknown());
 const style = z.looseObject({
@@ -93,7 +111,14 @@ const groupSelector = z.strictObject({ group: z.string() });
 const groupSelection = z.union([groupSelector, z.array(groupSelector).min(1)]);
 const annotation = z
   .looseObject({ type: z.string().min(1) })
-  .describe('Native annotation. Use threshold for thresholdX/thresholdY, and highlight for ungrouped bars.')
+  .describe(
+    'Native GPT-Vis annotation. Use threshold for thresholdX/thresholdY, and highlight for ungrouped bars. ' +
+      'Use topN (n), outlier (factor) or contribution (data selector) to annotate heatmaps. ' +
+      'For column pareto, provide threshold in [0,1] and ranked shares covering the full total. ' +
+      'Line range/rangeInside/rangeOutside accept range: [[time, lower, upper], ...]. ' +
+      'Line/area event accepts an axis and a data selector; line point accepts dropTo: ["x", "y"]. ' +
+      'Scatter quadrant accepts data: { x, y } and optional highlight (topRight, topLeft, bottomRight, bottomLeft).'
+  )
   .superRefine((value, context) => {
     const threshold = value.type === 'thresholdX' ? xThreshold : number;
     if ((value.type === 'thresholdX' || value.type === 'thresholdY') && !threshold.safeParse(value.threshold).success) {
@@ -138,8 +163,8 @@ function defineChart<T extends string, S extends z.ZodRawShape>(type: T, config:
 }
 
 const chartSchemas = [
-  defineChart('column', z.looseObject({ data: observations, ...axes, ...grouped })),
-  defineChart('bar', z.looseObject({ data: observations, ...axes, ...grouped })),
+  defineChart('column', z.looseObject({ data: observations, label: dataLabel, ...axes, ...grouped })),
+  defineChart('bar', z.looseObject({ data: observations, label: dataLabel, ...axes, ...grouped })),
   defineChart('line', z.looseObject({ data: z.array(timeValue).min(1), ...axes })),
   defineChart('area', z.looseObject({ data: z.array(timeValue).min(1), ...axes, stack: z.boolean().optional() })),
   defineChart(
@@ -152,7 +177,16 @@ const chartSchemas = [
   defineChart(
     'scatter',
     z.looseObject({
-      data: z.array(z.looseObject({ x: number, y: number, group })).min(1),
+      data: z
+        .array(
+          z.looseObject({
+            x: number,
+            y: number,
+            group,
+            size: number.positive().optional().describe('Bubble area value, not pixel radius'),
+          })
+        )
+        .min(1),
       ...axes,
     })
   ),
@@ -241,6 +275,36 @@ const chartSchemas = [
       nodeAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
     })
   ),
+  defineChart(
+    'heatmap',
+    z.looseObject({
+      data: z
+        .array(
+          z.looseObject({
+            row: z.string(),
+            column: z.string(),
+            value: number.nullable().describe('Precomputed cell value; null means missing, not zero'),
+            label: z.string().optional(),
+          })
+        )
+        .min(1)
+        .describe('One cell per row/column pair'),
+      label: dataLabel,
+      ...axes,
+    })
+  ),
+  defineChart('flow-diagram', z.looseObject({ data: graphData })),
+  defineChart(
+    'network-graph',
+    z.looseObject({
+      data: graphData,
+      layout: z.enum(['force', 'circular', 'grid', 'radial', 'concentric', 'dagre']).optional(),
+    })
+  ),
+  defineChart('indented-tree', z.looseObject({ data: hierarchyNode, direction: treeDirection })),
+  defineChart('mindmap', z.looseObject({ data: hierarchyNode, direction: treeDirection })),
+  defineChart('organization-chart', z.looseObject({ data: hierarchyNode })),
+  defineChart('fishbone-diagram', z.looseObject({ data: hierarchyNode })),
   defineChart('table', z.looseObject({ data: z.array(dataRowSchema).min(1) })),
   defineChart(
     'dual-axes',
@@ -280,6 +344,30 @@ export const vizInputSchema = z.discriminatedUnion('chartType', chartSchemas).su
           path: ['config', 'annotations', index, 'type'],
           message: 'Group annotations require a grouped or stacked bar chart. Use highlight to select ungrouped bars.',
         });
+      }
+    });
+  }
+  if (spec.chartType === 'flow-diagram' || spec.chartType === 'network-graph') {
+    const names = new Set<string>();
+    spec.config.data.nodes.forEach(({ name }, index) => {
+      if (names.has(name)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['config', 'data', 'nodes', index, 'name'],
+          message: 'Use unique node names',
+        });
+      }
+      names.add(name);
+    });
+    spec.config.data.edges.forEach((edge, index) => {
+      for (const side of ['source', 'target'] as const) {
+        if (!names.has(edge[side])) {
+          context.addIssue({
+            code: 'custom',
+            path: ['config', 'data', 'edges', index, side],
+            message: 'Edge must reference an existing node name',
+          });
+        }
       }
     });
   }

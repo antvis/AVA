@@ -90,6 +90,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@antv/gpt-vis": "1.6.0",
     "@types/adm-zip": "^0.5.8",
     "@types/mssql": "12.3.0",
     "@types/node": "^22.20.4",

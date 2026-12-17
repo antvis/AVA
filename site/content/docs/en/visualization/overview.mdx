@@ -36,7 +36,7 @@ A successful response contains:
 | `config`    | GPT-Vis chart config as a JSON object.                               | Store or edit the specification, or render it in your application with GPT-Vis. |
 | `html`      | A standalone HTML document containing the config and renderer setup. | Save it as an HTML file and open it in a browser.                               |
 
-The generated HTML loads the pinned GPT-Vis 1.4.1 runtime from a CDN and calls its renderer. Viewing that HTML requires access to the CDN.
+The generated HTML loads the pinned GPT-Vis 1.6.0 runtime from a CDN and calls its renderer. Viewing that HTML requires access to the CDN.
 
 The result is `null` for empty data or when no chart is recommended. Chart generation errors reject the call instead of being converted to `null`.
 
@@ -83,17 +83,20 @@ if (spec) {
 }
 ```
 
-`viz(spec: ChartSpecInput): Promise<string>` wraps the config in HTML without an LLM call. JSON inputs can omit `config.type`; AVA fills it from `chartType`. The generated document loads the same pinned GPT-Vis version as the package dependency from a CDN. A complete `visualize()` result can also be passed to `viz()`; the existing `html` is not reused.
+`viz(spec: ChartSpecInput): Promise<string>` wraps the config in HTML without an LLM call. JSON inputs can omit `config.type`; AVA fills it from `chartType`. The generated document loads the same pinned GPT-Vis version used by the tests from a CDN. A complete `visualize()` result can also be passed to `viz()`; the existing `html` is not reused.
 
 ## Supported chart types
 
 | Family                       | Types                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
 | Trends & comparisons         | `line`, `column`, `bar`, `area`, `dual-axes`                |
-| Distribution & relationships | `scatter`, `histogram`, `boxplot`, `violin`                 |
+| Distribution & relationships | `scatter`, `histogram`, `boxplot`, `violin`, `heatmap`                 |
 | Composition & flow           | `pie`, `treemap`, `sankey`, `waterfall`, `funnel`           |
-| Other                        | `radar`, `liquid`, `word-cloud`, `venn`, `table` |
+| Relationships & hierarchy | `flow-diagram`, `network-graph`, `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram` |
+| Other | `radar`, `liquid`, `word-cloud`, `venn`, `table`, `summary` |
 
-AVA can recommend the 19 chart types in the table and `summary`. A summary has a native GPT-Vis string in `config`. You can also render it directly through `viz({ chartType: 'summary', config: '# Sales report' })`. The six GPT-Vis relationship graph types are outside AVA's current contract. A chart's suitability depends on its data requirements and the user's question.
+AVA supports all 27 types registered in GPT-Vis 1.6.0. For `summary`, pass a native Markdown string: `viz({ chartType: 'summary', config: '# Sales report' })`.
+
+Version 1.6.0 also adds heatmap cell labels and analysis annotations (ranking, outliers, contribution), bubble area and quadrant annotations on scatter plots, column Pareto, changing reference bands on lines, event intersections on lines and areas, and point guides on lines. Pass these through the corresponding native `config`, not as separate chart types.
 
 See [recommend parameters](/documentation/reference/api/#visualize-and-recommend) and [viz parameters](/documentation/reference/api/#viz) for all fields and chart types.

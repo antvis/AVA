@@ -27,7 +27,7 @@ export function wrapConfigInHTML(config: ChartConfig): string {
   <head>
     <meta charset="UTF-8">
     <title>Data Visualization</title>
-    <script src="https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js"></script>
     <style>
       html, body, #container {
         margin: 0;

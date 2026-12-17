@@ -35,8 +35,8 @@ export const charts: { [T in Exclude<ChartType, 'summary'>]: Omit<Extract<GPTVis
   },
   scatter: {
     data: [
-      { x: 1, y: 2 },
-      { x: 2, y: 3 },
+      { x: 1, y: 2, size: 5 },
+      { x: 2, y: 3, size: 10 },
     ],
   },
   histogram: { data: [1, 2, 3, 4, 5] },
@@ -94,6 +94,29 @@ export const charts: { [T in Exclude<ChartType, 'summary'>]: Omit<Extract<GPTVis
       { source: 'A', target: 'B', value: 10 },
       { source: 'B', target: 'C', value: 10 },
     ],
+  },
+  heatmap: {
+    data: [
+      { row: 'East', column: 'Jan', value: 0 },
+      { row: 'East', column: 'Feb', value: null },
+      { row: 'West', column: 'Jan', value: -2 },
+      { row: 'West', column: 'Feb', value: 4 },
+    ],
+    label: { format: '.1f' },
+    annotations: [{ type: 'topN', n: 1 }],
+  },
+  'flow-diagram': {
+    data: { nodes: [{ name: 'Review' }, { name: 'Publish' }], edges: [{ source: 'Review', target: 'Publish' }] },
+  },
+  'network-graph': {
+    data: { nodes: [{ name: 'A' }, { name: 'B' }], edges: [{ source: 'A', target: 'B', name: 'Link' }] },
+    layout: 'circular',
+  },
+  'indented-tree': { data: { name: 'src', children: [{ name: 'analysis' }] }, direction: 'LR' },
+  mindmap: { data: { name: 'Revenue', children: [{ name: 'Renewals' }] }, direction: 'H' },
+  'organization-chart': { data: { name: 'Product', children: [{ name: 'Design', description: 'Design team' }] } },
+  'fishbone-diagram': {
+    data: { name: 'Late report', children: [{ name: 'Process', children: [{ name: 'Late input' }] }] },
   },
   table: { data: [{ original: 'value' }] },
   'dual-axes': { categories: ['Jan', 'Feb'], series: [{ type: 'line', data: [10, 20] }] },
