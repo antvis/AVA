@@ -44,7 +44,7 @@ await ava.source({
 
 <Heading as="h2" id="starrocks">StarRocks</Heading>
 
-<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> 是高性能的分析型（OLAP）数据库，兼容 MySQL 通信协议，因此 AVA 通过 MySQL 数据源连接它。</p>
+<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> 是高性能的分析型（OLAP）数据库，兼容 MySQL 通信协议，AVA 通过专用的 <code>starrocks</code> 数据源连接它。</p>
 
 ```typescript
 await ava.source({
@@ -68,7 +68,7 @@ await ava.source({
 | `password` | `string` | 否 | 数据库密码，不提供则省略。 |
 | `ssh` | `SSHOptions` | 否 | 可选的 [SSH 隧道](#ssh-options)。 |
 
-> StarRocks 接受 `START TRANSACTION`，但不支持 `READ ONLY` 修饰符。`starrocks` 数据源会自动禁用底层驱动的只读事务语句，因此无需额外配置。
+> 请使用只读账号连接 StarRocks FE。AVA 通过 DuckDB 2.0.1 或更高版本的 MySQL 扩展以只读方式挂载，并关闭显式事务。该设置会作用于同一 DuckDB 实例中的所有 MySQL 协议连接，因此请将 StarRocks 与 MySQL 或 SeekDB 分开加载。
 
 <Heading as="h2" id="seekdb">seekdb</Heading>
 

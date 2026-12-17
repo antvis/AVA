@@ -42,7 +42,7 @@ await ava.source({
 
 ## StarRocks
 
-<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> is a high-performance analytical (OLAP) database. It speaks the MySQL wire protocol, so AVA connects to it through the MySQL source.</p>
+<p><a className="docs-database-link" href="https://www.starrocks.io/">StarRocks</a> is a high-performance analytical (OLAP) database. It speaks the MySQL wire protocol, so AVA uses the MySQL extension with a dedicated <code>starrocks</code> source.</p>
 
 ```typescript
 await ava.source({
@@ -66,7 +66,7 @@ await ava.source({
 | `password` | `string`     | No       | Database password; omitted if not supplied. |
 | `ssh`      | `SSHOptions` | No       | Optional [SSH tunnel](#ssh-options).        |
 
-> StarRocks accepts `START TRANSACTION` but not the `READ ONLY` modifier. The `starrocks` source therefore disables the underlying driver's read-only transaction statements automatically, so no extra configuration is required.
+> Connect to the StarRocks FE with a read-only account. AVA uses DuckDB 2.0.1 or later to attach StarRocks read-only with explicit transactions disabled. This setting applies to every MySQL protocol connection in the DuckDB instance, so load StarRocks separately from MySQL or SeekDB.
 
 ## seekdb
 
