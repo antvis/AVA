@@ -29,6 +29,7 @@ const SOURCES = [
   ['Supabase', 'supabase.svg', '/documentation/data/databases/#supabase'],
   ['ClickHouse', 'clickhouse.svg', '/documentation/data/databases/#clickhouse'],
   ['Snowflake', 'snowflake.svg', '/documentation/data/databases/#snowflake'],
+  ['StarRocks', 'starrocks.svg', '/documentation/data/databases/#starrocks'],
   ['Feishu Bitable', 'feishu-bitable.svg', '/documentation/data/online-services/feishu-bitable/', 'feishu'],
   [
     'Tencent Docs Smartsheet',
