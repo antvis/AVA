@@ -21,6 +21,7 @@ REPORT_POLICY = (
 
 # Only fetch exact, pinned chart bundles; never forward report-controlled query strings.
 BUNDLES = {
+    ("@antv/gpt-vis", "1.6.0", "dist/umd/index.min.js"): "5498d8f73f26f818378b660d65d08203e7eedbbb14c14e6dc58bf189407567f1",
     ("@antv/gpt-vis", "1.4.1", "dist/umd/index.min.js"): "be18eb20bfc94470d939275acff07214786f991b68a52251385de871441c7671",
     ("@antv/g2", "5.4.8", "dist/g2.min.js"): "7e7d346cab68c002a889dc6145bfc1f9ae1391be82ce8d514fb106ef3a6e6412",
     ("@antv/g2", "5.4.8", "dist/g2.lite.min.js"): "de0a0f317f2da544c97aad033c1d0c0b35208007d66d36a880b9042a7a2d5989",
@@ -29,7 +30,8 @@ BUNDLES = {
 
 async def serve_bundle(route):
     for (package, version, filename), expected in BUNDLES.items():
-        urls = [f"https://registry.npmmirror.com/{package}/{version}/files/{filename}",
+        urls = [f"https://cdn.jsdmirror.com/npm/{package}@{version}/{filename}",
+                f"https://registry.npmmirror.com/{package}/{version}/files/{filename}",
                 f"https://cdn.jsdelivr.net/npm/{package}@{version}/{filename}",
                 f"https://unpkg.com/{package}@{version}/{filename}"]
         if route.request.url not in urls:

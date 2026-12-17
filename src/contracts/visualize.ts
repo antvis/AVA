@@ -1,4 +1,7 @@
-/** Tool schemas should use z.toJSONSchema(schema, { io: 'input' }) to describe input before normalization. */
+/**
+ * Validate chart data and annotations for recommend(), visualize() and viz().
+ * Use z.toJSONSchema(schema, { io: 'input' }) to describe inputs before normalization.
+ */
 import { z } from 'zod';
 
 import { dataRowSchema } from './shared/json';
@@ -13,6 +16,8 @@ const timeValue = z.looseObject({
   group,
 });
 const observations = z.array(categoryValue).min(1);
+
+// Treemap nodes carry weights. Other hierarchy diagrams describe relationships.
 const treeNode = z.looseObject({
   name: z.string(),
   value: number.nonnegative(),
@@ -20,6 +25,54 @@ const treeNode = z.looseObject({
     return z.array(treeNode).optional();
   },
 });
+const hierarchyNode = z.looseObject({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  get children(): z.ZodOptional<z.ZodArray<typeof hierarchyNode>> {
+    return z.array(hierarchyNode).optional();
+  },
+});
+
+const graphData = z
+  .looseObject({
+    nodes: z
+      .array(z.looseObject({ name: z.string().min(1) }))
+      .min(1)
+      .describe('Use distinct node names as IDs'),
+    edges: z
+      .array(z.looseObject({ source: z.string().min(1), target: z.string().min(1), name: z.string().optional() }))
+      .describe('Source and target must reference existing node names'),
+  })
+  .superRefine((graph, context) => {
+    const names = new Set<string>();
+    graph.nodes.forEach(({ name }, index) => {
+      if (names.has(name)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['nodes', index, 'name'],
+          message: 'Use unique node names',
+        });
+      }
+      names.add(name);
+    });
+    graph.edges.forEach((edge, index) => {
+      for (const side of ['source', 'target'] as const) {
+        if (!names.has(edge[side])) {
+          context.addIssue({
+            code: 'custom',
+            path: ['edges', index, side],
+            message: 'Edge must reference an existing node name',
+          });
+        }
+      }
+    });
+  });
+
+const treeRoot = hierarchyNode.describe('One root object with nested children. Do not wrap the root in an array.');
+const treeDirection = z.enum(['LR', 'RL', 'H']).optional();
+
+const dataLabel = z.union([z.boolean(), z.looseObject({ format: z.string() })]).optional();
+
 // Match the pinned GPT-Vis package while retaining its extensible visual attributes.
 const attributes = z.record(z.string(), z.unknown());
 const style = z.looseObject({
@@ -88,32 +141,46 @@ const theme = z.union([
   ]),
   themeSpec,
 ]);
-const xThreshold = z.union([number, z.string().min(1)]);
+
+// Only validate the field required by each annotation. GPT-Vis accepts additional styling options.
 const groupSelector = z.strictObject({ group: z.string() });
-const groupSelection = z.union([groupSelector, z.array(groupSelector).min(1)]);
+const highlightSelector = z.record(z.string(), z.unknown()).refine((data) => Object.keys(data).length > 0);
+const annotationRules = [
+  {
+    type: 'highlight',
+    field: 'data',
+    schema: z.union([highlightSelector, z.array(highlightSelector).min(1)]),
+    message: 'Highlight requires a nonempty data selector or an array of selectors.',
+  },
+  {
+    type: 'group',
+    field: 'data',
+    schema: z.union([groupSelector, z.array(groupSelector).min(1)]),
+    message: 'Select complete series with data.group or a nonempty array of group selectors.',
+  },
+  {
+    type: 'thresholdX',
+    field: 'threshold',
+    schema: z.union([number, z.string().min(1)]),
+    message: 'Set threshold to a finite number or an existing x-axis category.',
+  },
+  {
+    type: 'thresholdY',
+    field: 'threshold',
+    schema: number,
+    message: 'Set threshold to a finite y-axis number.',
+  },
+];
+
 const annotation = z
   .looseObject({ type: z.string().min(1) })
-  .describe('Native annotation. Use threshold for thresholdX/thresholdY, and highlight for ungrouped bars.')
+  .describe('Native GPT-Vis annotation; use the supported annotation types and fields for the selected chart.')
   .superRefine((value, context) => {
-    const threshold = value.type === 'thresholdX' ? xThreshold : number;
-    if ((value.type === 'thresholdX' || value.type === 'thresholdY') && !threshold.safeParse(value.threshold).success) {
-      context.addIssue({
-        code: 'custom',
-        path: ['threshold'],
-        message:
-          value.type === 'thresholdX'
-            ? 'Set threshold to a finite number or an existing x-axis category.'
-            : 'Set threshold to a finite y-axis number.',
-      });
-    }
-    if (value.type === 'group' && !groupSelection.safeParse(value.data).success) {
-      context.addIssue({
-        code: 'custom',
-        path: ['data'],
-        message: 'Select complete series with data.group or a nonempty array of group selectors.',
-      });
-    }
+    const rule = annotationRules.find((item) => item.type === value.type);
+    if (!rule || rule.schema.safeParse(value[rule.field]).success) return;
+    context.addIssue({ code: 'custom', path: [rule.field], message: rule.message });
   });
+
 const presentation = {
   title: z.string().optional(),
   subtitle: z.string().optional(),
@@ -122,7 +189,7 @@ const presentation = {
   annotations: z.array(annotation).optional(),
 };
 const axes = { axisXTitle: z.string().optional(), axisYTitle: z.string().optional() };
-const grouped = { stack: z.boolean().optional(), group: z.boolean().optional() };
+
 /** Literal construction preserves the correlation between chartType, type and native data fields. */
 function defineChart<T extends string, S extends z.ZodRawShape>(type: T, config: z.ZodObject<S, z.core.$loose>) {
   return z
@@ -137,9 +204,87 @@ function defineChart<T extends string, S extends z.ZodRawShape>(type: T, config:
     .strict();
 }
 
+const summaryText = z
+  .string()
+  .refine((value) => value.trim().length > 0 && !value.trim().startsWith('vis '), {
+    message: 'Summary requires nonempty GPT-Vis summary text',
+  })
+  .describe('GPT-Vis summary text with Markdown headings and paragraphs.');
+
+const textSelector = z.object({ text: z.string().min(1) });
+const summaryHighlight = z.looseObject({
+  type: z.literal('highlight'),
+  data: z.union([textSelector, z.array(textSelector).min(1)]),
+});
+const summarySchema = z.strictObject({
+  chartType: z.literal('summary'),
+  config: z.union([
+    summaryText,
+    z.looseObject({
+      type: z.literal('summary').default('summary'),
+      text: summaryText,
+      theme: theme.optional(),
+      style: style.optional(),
+      annotations: z.array(summaryHighlight).optional(),
+    }),
+  ]),
+  html: z.string().optional(),
+});
+
+function defineBarChart<T extends 'bar' | 'column'>(type: T) {
+  const barConfig = z.looseObject({
+    data: observations,
+    label: dataLabel,
+    ...axes,
+    stack: z.boolean().optional(),
+    group: z.boolean().optional(),
+  });
+  return defineChart(type, barConfig).superRefine(({ config }, context) => {
+    if (config.group || config.stack) return;
+    config.annotations?.forEach((item, index) => {
+      if (item.type !== 'group') return;
+      context.addIssue({
+        code: 'custom',
+        path: ['config', 'annotations', index, 'type'],
+        message: 'Group annotations require a grouped or stacked bar chart. Use highlight to select ungrouped bars.',
+      });
+    });
+  });
+}
+
+const heatmapCell = z.looseObject({
+  row: z.string(),
+  column: z.string(),
+  value: number.nullable().describe('Precomputed cell value; null means missing, not zero'),
+  label: z.string().optional(),
+});
+
+const dualAxisSeries = z.looseObject({
+  type: z.enum(['column', 'line']),
+  axisYTitle: z.string().optional(),
+  data: z.array(number).min(1).describe('One numeric value per category, in the same order'),
+});
+const dualAxesSchema = defineChart(
+  'dual-axes',
+  z.looseObject({
+    categories: z.array(z.string()).min(1),
+    series: z.array(dualAxisSeries).min(1),
+    axisXTitle: z.string().optional(),
+  })
+).superRefine(({ config }, context) => {
+  config.series.forEach((series, index) => {
+    if (series.data.length === config.categories.length) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['config', 'series', index, 'data'],
+      message: 'Series must align with categories',
+    });
+  });
+});
+
 const chartSchemas = [
-  defineChart('column', z.looseObject({ data: observations, ...axes, ...grouped })),
-  defineChart('bar', z.looseObject({ data: observations, ...axes, ...grouped })),
+  defineBarChart('column'),
+  defineBarChart('bar'),
   defineChart('line', z.looseObject({ data: z.array(timeValue).min(1), ...axes })),
   defineChart('area', z.looseObject({ data: z.array(timeValue).min(1), ...axes, stack: z.boolean().optional() })),
   defineChart(
@@ -152,7 +297,16 @@ const chartSchemas = [
   defineChart(
     'scatter',
     z.looseObject({
-      data: z.array(z.looseObject({ x: number, y: number, group })).min(1),
+      data: z
+        .array(
+          z.looseObject({
+            x: number,
+            y: number,
+            group,
+            size: number.positive().optional().describe('Bubble area value, not pixel radius'),
+          })
+        )
+        .min(1),
       ...axes,
     })
   ),
@@ -194,11 +348,16 @@ const chartSchemas = [
           z.looseObject({
             category: z.string(),
             value: number.optional(),
-            isTotal: z.boolean().optional().describe('Cumulative total; value may be omitted'),
+            isTotal: z
+              .boolean()
+              .optional()
+              .describe(
+                'Displays the sum of preceding changes and ignores value. Encode an opening balance as a regular value.'
+              ),
             isIntermediateTotal: z
               .boolean()
               .optional()
-              .describe('Subtotal since the previous intermediate total; value may be omitted'),
+              .describe('Subtotal since the previous intermediate total. Ignores value.'),
           })
         )
         .min(1),
@@ -225,7 +384,11 @@ const chartSchemas = [
       data: z
         .array(
           z.looseObject({
-            sets: z.union([z.array(z.string()).min(1), z.string()]),
+            sets: z
+              .union([z.array(z.string()).min(1), z.string()])
+              .describe(
+                'Single sets include overlaps. Multiple sets specify an intersection. Exclude overlaps only when computing exclusive counts.'
+              ),
             value: number.nonnegative(),
             label: z.string().optional(),
           })
@@ -241,60 +404,32 @@ const chartSchemas = [
       nodeAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
     })
   ),
-  defineChart('table', z.looseObject({ data: z.array(dataRowSchema).min(1) })),
   defineChart(
-    'dual-axes',
+    'heatmap',
     z.looseObject({
-      categories: z.array(z.string()).min(1),
-      series: z
-        .array(
-          z.looseObject({
-            type: z.enum(['column', 'line']),
-            axisYTitle: z.string().optional(),
-            data: z.array(number).min(1).describe('One numeric value per category, in the same order'),
-          })
-        )
-        .min(1),
-      axisXTitle: z.string().optional(),
+      data: z.array(heatmapCell).min(1).describe('One cell per row/column pair'),
+      label: dataLabel,
+      ...axes,
     })
   ),
-  z
-    .object({
-      chartType: z.literal('summary'),
-      config: z
-        .string()
-        .refine((text) => text.trim().length > 0 && !text.trim().startsWith('vis '), {
-          message: 'Summary requires nonempty GPT-Vis summary text',
-        })
-        .describe('GPT-Vis summary text with Markdown headings and paragraphs.'),
-      html: z.string().optional(),
+  defineChart('flow-diagram', z.looseObject({ data: graphData })),
+  defineChart(
+    'network-graph',
+    z.looseObject({
+      data: graphData,
+      layout: z.enum(['force', 'circular', 'grid', 'radial', 'concentric', 'dagre']).optional(),
     })
-    .strict(),
+  ),
+  defineChart('indented-tree', z.looseObject({ data: treeRoot, direction: treeDirection })),
+  defineChart('mindmap', z.looseObject({ data: treeRoot, direction: treeDirection })),
+  defineChart('organization-chart', z.looseObject({ data: treeRoot })),
+  defineChart('fishbone-diagram', z.looseObject({ data: treeRoot })),
+  defineChart('table', z.looseObject({ data: z.array(dataRowSchema).min(1) })),
+  dualAxesSchema,
+  summarySchema,
 ] as const;
-export const vizInputSchema = z.discriminatedUnion('chartType', chartSchemas).superRefine((spec, context) => {
-  if ((spec.chartType === 'bar' || spec.chartType === 'column') && !spec.config.group && !spec.config.stack) {
-    spec.config.annotations?.forEach((item, index) => {
-      if (item.type === 'group') {
-        context.addIssue({
-          code: 'custom',
-          path: ['config', 'annotations', index, 'type'],
-          message: 'Group annotations require a grouped or stacked bar chart. Use highlight to select ungrouped bars.',
-        });
-      }
-    });
-  }
-  if (spec.chartType !== 'dual-axes') return;
-  const config = spec.config;
-  config.series.forEach((series, index) => {
-    if (series.data.length !== config.categories.length) {
-      context.addIssue({
-        code: 'custom',
-        path: ['config', 'series', index, 'data'],
-        message: 'Series must align with categories',
-      });
-    }
-  });
-});
+
+export const vizInputSchema = z.discriminatedUnion('chartType', chartSchemas);
 
 /** Input is the query/data subset of an analysis result; full results may be passed directly. */
 export const recommendInputSchema = z.object({ query: z.string(), data: z.array(z.unknown()) });

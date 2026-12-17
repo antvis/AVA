@@ -1,118 +1,130 @@
 /**
- * Chart type advisor: recommend a chart type from the query and a
- * pre-formatted data description string.
+ * Recommend a chart type from the query and the structure of the data.
  */
 
 import { generateText } from 'ai';
 
 import { languageModel } from '../util/model';
+import { extractDataSchema } from '../util/schema';
 
 import { chartDefinitions } from './vis';
 
-import type { LLMConfig, ChartType } from '../types';
+import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
 
-const allChartTypes = chartDefinitions.map((d) => d.type);
-const chartTypeSet = new Set(allChartTypes);
-const chartTypeList = allChartTypes.map((t) => `"${t}"`).join(', ');
-const chartDescriptions = chartDefinitions
-  .map((chart) => {
-    const lines = [
-      `### ${chart.name} (${chart.type})`,
-      `- **功能**: ${chart.features.join('、')}`,
-      `- **适用场景**: ${chart.useCases.join('；')}`,
-      `- **数据要求**: ${chart.dataRequirements.join('；')}`,
-    ];
-    if (chart.limitations.length > 0) {
-      lines.push(`- **不适用场景**: ${chart.limitations.join('；')}`);
-    }
-    return lines.join('\n');
-  })
-  .join('\n\n');
+/** Build the prompt and the response lookup from the same chart definitions. */
+function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
+  const typesByName = new Map<string, ChartType>();
+  const entries: string[] = [];
 
-function buildAdvisorPrompt(query: string, dataInfoStr: string): string {
-  return `你是一个图表推荐专家。根据用户的查询和数据特征，判断是否需要可视化，如果需要则推荐最合适的图表类型。
+  for (const { type, name, useCases, dataRequirements } of definitions) {
+    typesByName.set(type, type);
+    typesByName.set(name.toLowerCase(), type);
+    entries.push(`"${type}" ${name}｜${useCases.join('、')}｜${dataRequirements.join('、')}`);
+  }
 
-## 用户查询
-${query}
-
-## 数据特征
-${dataInfoStr}
-
-## 图表类型详细说明
-
-${chartDescriptions}
-
-## 推荐规则
-
-按以下步骤依次判断，每一步命中第一个匹配的分支即可。
-
-### 第一步：识别可视化意图
-
-- 如果用户明确指定了图表类型：优先使用该类型；仅当数据明显无法支持时才改选更合适的类型。
-- 否则，如果查询包含可视化意图（绘制、画图、图表、可视化、趋势、占比、分布、对比、排名、关系、转化、流向等）：继续下一步。
-- 否则，如果只是查询具体数值、明细、单个结论或没有任何图表意图：输出 "none"。
-
-### 第二步：分析数据特征
-
-- 区分字段类型：时间字段、分类字段、数值字段、文本字段。数值型 ID、年份编码不是度量。
-- 统计行数、分类数、系列数，并留意负值、空值和是否有序。
-- 如果数据为空，或只有一行却要做趋势、对比、分布：输出 "none"。
-
-### 第三步：根据意图匹配图表
-
-- 趋势（随时间变化）：
-  - 有两个量级差异很大的数值序列 → dual-axes
-  - 需要体现总量且系列可叠加 → area
-  - 否则 → line
-- 对比 / 排名：
-  - 分类名称较长，或分类数较多（约 8 个以上）→ bar
-  - 否则 → column
-- 占比 / 构成：
-  - 数据有层级（父子结构）→ treemap
-  - 单个百分比或进度 → liquid
-  - 类别不超过 5 个且数值均为非负 → pie
-  - 类别超过 5 个，或存在负值 → bar
-- 两个数值变量的关系 / 相关性 → scatter
-- 数值分布：
-  - 单个连续数值字段的原始观测值 → histogram
-  - 按分类对比分布且每类有多条观测值：关注异常值和分位数 → boxplot；关注分布密度 → violin
-  - 每个分类只有一个值 → column
-- 流程转化（有序阶段且数值递减）→ funnel
-- 累计增减 / 构成总量的正负变化 → waterfall
-- 流向（源、目标、数值）→ sankey
-- 集合交并关系 → venn
-- 文本词频 → word-cloud
-- 多个维度对比同一对象（维度数适中，系列较少）→ radar
-- 以上都不适用，或需要精确数值、明细、字段很多 → table
-
-### 第四步：考虑限制
-
-- 不要用 pie 展示趋势，不要用 line / area 展示无序分类。
-- 连续数值的分布（薪资、成绩、年龄）用 histogram，不要用 column。
-- 必须是数值的字段确实是数值；时间字段按升序排列。
-- 最终类型必须符合其"数据要求"，且不在"不适用场景"内；不符合则回退到 column、bar 或 table。
-
-## 输出格式
-
-只输出一个 chartType 值，不要其他内容，不要引号，不要解释。可选值: ${chartTypeList}
-如果用户查询不包含可视化意图，或数据无法支持任何图表，输出 "none"。`;
+  return { text: entries.join('\n'), typesByName };
 }
 
-/**
- * Advise appropriate chart type based on user query and pre-formatted data info.
- *
- * @param query - The user's natural language query
- * @param dataInfoStr - Pre-formatted data description string
- * @param llmConfig - LLM configuration
- * @returns Recommended ChartType, or null if no visualization is needed
- */
+const catalog = buildChartCatalog(chartDefinitions);
+const distinctLimit = 100;
+
+/** Count observations in one pass. Keep the set bounded and return no raw values. */
+function summarizeColumn(rows: Record<string, unknown>[], name: string) {
+  const distinct = new Set<unknown>();
+  const itemTypes = new Set<string>();
+  let nullCount = 0;
+  let maxLength = 0;
+  let arrayCount = 0;
+  let itemCount = 0;
+
+  for (const row of rows) {
+    const value = row[name];
+    if (value == null) {
+      nullCount++;
+      continue;
+    }
+    if (Array.isArray(value)) {
+      arrayCount++;
+      itemCount += value.length;
+      for (const item of value) itemTypes.add(item === null ? 'null' : typeof item);
+      continue;
+    }
+    if (typeof value === 'object') continue;
+    if (distinct.size < distinctLimit) distinct.add(value);
+    if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
+  }
+
+  return { distinctCount: distinct.size, nullCount, maxLength, arrayCount, itemCount, itemTypes };
+}
+
+function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
+  const { distinctCount, nullCount, maxLength, arrayCount, itemCount, itemTypes } = summarizeColumn(rows, name);
+  const facts: string[] = [];
+  if (distinctCount) {
+    const count = distinctCount === distinctLimit ? `${distinctLimit}+` : distinctCount;
+    facts.push(`${count} distinct`);
+  }
+  if (nullCount) facts.push(`${nullCount} null`);
+  if (maxLength) facts.push(`max length ${maxLength}`);
+
+  const quotedName = JSON.stringify(name);
+  const column = `- ${quotedName.slice(1, -1)} (${type}) ${facts.join(', ')}`;
+  if (!arrayCount) return column;
+
+  const types = [...itemTypes].join(', ');
+  return `${column}\n  ${quotedName}: ${arrayCount} arrays, ${itemCount} items (${types})`;
+}
+
+function describeData(data: unknown): string {
+  if (!Array.isArray(data)) return JSON.stringify(data);
+
+  const { columns } = extractDataSchema(data).models[0];
+  const descriptions = columns.map(({ name, type }) => describeColumn(data, name, type));
+  return ['# Data Model', `Rows: ${data.length}`, ...descriptions].join('\n');
+}
+
+function buildAdvisorPrompt(query: string, dataDescription: string): string {
+  return `为用户选择一种最能展示回答依据的表达。只返回目录中的一个英文标识或 none，不加解释、引号或代码块。
+
+## 判断方法
+1. 先看要完成的任务。明确只要文字、直接读取单个现成值，或缺少回答所需的结构时，返回 none。比较、定位、排序、梳理关系和概括多项信息通常值得展示。即使只有一行，也要区分直接查值和依据多个字段计算差距、比例或进度。
+2. 根据字段和观测粒度判断可行性。Rows 是外层记录数，数值数组里的每个元素也是观测，嵌套子项可以形成层级。一个时点无法支持趋势。字段统计没有展示原值，不代表原值缺失。不要假定存在未给出的关系或指标。
+3. 优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
+- 时间顺序用 line，可加总的多系列构成用 area，量纲不同用 dual-axes。无序排名用 bar 或 column，长标签优先 bar。
+- 有明确基准且能计算完成比例时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
+- 原始样本看频数用 histogram，比较组间中位数或离群点用 boxplot，比较密度形态用 violin。保留多维度量时可用 scatter。
+- 分类交叉的单元格用 heatmap，父子类别的份额用 treemap。按贡献排序看累计覆盖用 column，按业务顺序累加有符号变动用 waterfall。
+- 有权重的流向用 sankey，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。
+- 需要逐条核对记录时用 table，提炼多项结论与行动用 summary。
+
+## 目录（英文标识、用途、所需数据）
+${catalog.text}
+
+## 数据结构
+${dataDescription}
+
+## 用户问题
+${query}
+
+只输出一个英文标识或 none。`;
+}
+
+function parseChartType(text: string): ChartType | null {
+  const name = text
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .toLowerCase();
+  return catalog.typesByName.get(name) ?? null;
+}
+
+/** Return null for "none" and unrecognized model responses. */
 export async function adviseChartType(
   query: string,
-  dataInfoStr: string,
+  data: unknown,
   llmConfig: LLMConfig,
   signal?: AbortSignal
 ): Promise<ChartType | null> {
-  const prompt = buildAdvisorPrompt(query, dataInfoStr);
+  const prompt = buildAdvisorPrompt(query, describeData(data));
 
   const { text } = await generateText({
     model: languageModel(llmConfig),
@@ -121,12 +133,5 @@ export async function adviseChartType(
     prompt,
   });
 
-  const raw = text
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .toLowerCase();
-
-  if (!raw || raw === 'none') return null;
-
-  return chartTypeSet.has(raw as ChartType) ? (raw as ChartType) : null;
+  return parseChartType(text);
 }

@@ -29,7 +29,9 @@ export default async function DocPage({ doc: original, locale }: { doc: Doc; loc
     content[locale][doc.slug](),
     readFile(join(process.cwd(), 'content/docs', locale, `${doc.slug}.mdx`), 'utf8'),
   ]);
-  const markdown = `# ${doc.title}\n\n${doc.description}\n\n${source}`;
+  // Leave generated MDX exports out of the reader's clipboard and the serialized page.
+  const [article] = source.split('{/* end-of-doc */}', 1);
+  const markdown = `# ${doc.title}\n\n${doc.description}\n\n${article}`;
   const index = docs.findIndex((entry) => entry.slug === doc.slug);
   const previous = docs[index - 1] && localizedDoc(docs[index - 1], locale);
   const next = docs[index + 1] && localizedDoc(docs[index + 1], locale);

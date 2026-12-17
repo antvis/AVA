@@ -368,12 +368,10 @@ Setter 接收选项并返回 `Semantic` 对象。AVA 校验并复制定义。输
 | 参数 | 类型 | 必填 | 含义 |
 | ---------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------- |
 | `spec` | `ChartSpecInput` | 是 | 应用默认值之前的图表描述对象。 |
-| `spec.chartType` | `ChartType` | 是 | 下方类型之一；JSON 图表必须与 `config.type` 一致。 |
-| `spec.config` | `ChartSpecInput['config']` | 是 | 原生 GPT-Vis 配置；省略 `config.type` 时由 `chartType` 补齐。`summary` 使用 GPT-Vis 原生摘要字符串。 |
+| `spec.chartType` | `ChartType` | 是 | JSON 图表的类型必须与 `config.type` 一致。 |
+| `spec.config` | `ChartSpecInput['config']` | 是 | 原生 GPT-Vis 配置；省略 `config.type` 时由 `chartType` 补齐。`summary` 接受 Markdown，也接受带 `text` 与可选高亮标注的原生对象。 |
 
-`ChartType` 可选值：`line`、`column`、`bar`、`pie`、`area`、`scatter`、`dual-axes`、`histogram`、`boxplot`、`radar`、`funnel`、`waterfall`、`liquid`、`word-cloud`、`violin`、`venn`、`treemap`、`sankey`、`table`、`summary`。
-
-GPT-Vis 支持 26 种可视化类型。AVA 可以推荐上述 20 种图表。`summary` 的 `config` 为 GPT-Vis 原生摘要字符串。也可以通过 `viz({ chartType: 'summary', config: '# 销售报告' })` 渲染原生摘要字符串。6 种关系图暂不在 AVA 契约范围内。`ChartSpec` 描述规范化后的结果，其中 JSON 图表的 `config.type` 已补齐。
+AVA 支持 [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0) 的 [27 种图表类型](/documentation/visualization/overview/#supported-chart-types)。`ChartSpec` 表示规范化后的配置。对于 JSON 图表，AVA 用 `chartType` 补齐缺失的 `config.type`。
 
 `spec.html?: string` 用于接收 `visualize()` 的完整返回值。渲染始终根据 `config` 生成新的 HTML，不复用已有 `html`；外层其他未知字段会被拒绝。
 
@@ -381,7 +379,17 @@ GPT-Vis 支持 26 种可视化类型。AVA 可以推荐上述 20 种图表。`su
 
 <Heading as="h2" id="runtime-contracts">运行时契约</Heading>
 
-AVA 将 `@antv/gpt-vis` 固定为 1.4.1。生成的 HTML 从 CDN 加载同一版本，原生图表契约也通过该包的类型检查。分类、名称和分组标签遵循原生字符串类型，时间标签也可以是数值；Treemap 节点必须提供 `value`。主题支持内置名称和原生主题对象，原生选项包含子标题、瀑布图中间合计和 Venn 字符串集合。
+`viz()` 返回的 HTML 从 `cdn.jsdmirror.com` 加载 GPT-Vis 1.6.0。分类、名称和分组字段使用字符串，时间字段可以是字符串或数值。主题、样式和标注通过 `config` 传入。
+
+| 类型 | 数据要求 |
+| --- | --- |
+| `heatmap` <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | 每个单元格用 `{ row, column, value }` 描述。缺失值用 `null`，真实零保留为 `0`。 |
+| `scatter` | 每个点提供 `x`、`y`。可选的正数 `size` 决定气泡面积。 <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| `flow-diagram`、`network-graph` | `data` 为 `{ nodes, edges }`。节点名唯一，每条边的 `source` 和 `target` 引用已有节点名。 |
+| `indented-tree`、`mindmap`、`organization-chart`、`fishbone-diagram` | `data` 为单个根对象 `{ name, children? }`，子节点放在 `children` 数组中。 |
+| `treemap` | 每个节点都需要 `value`。 |
+| `waterfall` | 期初值和增减项用 `value`。`isTotal: true` 显示前面各项的累计值。 |
+| `venn` | 单集合人数包含交集。多个集合名组成的 `sets` 表示对应交集。 |
 
 Node 和浏览器入口导出共享运行时 schema。SDK 的 `source()`、`recommend()`、`viz()` 和 CLI 在各自的输入边界使用这些契约。
 
