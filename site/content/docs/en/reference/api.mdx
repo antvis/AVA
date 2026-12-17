@@ -366,12 +366,10 @@ Neither requires a loaded source. Both use the model and return `null` for empty
 | Parameter        | Type        | Required | Meaning                                                                                             |
 | ---------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------- |
 | `spec`           | `ChartSpecInput` | Yes      | Chart specification before defaults are applied. |
-| `spec.chartType` | `ChartType` | Yes      | One of the types below; must match `config.type` for JSON charts. |
+| `spec.chartType` | `ChartType` | Yes      | For JSON charts, this must match `config.type`. |
 | `spec.config`    | `ChartSpecInput['config']` | Yes    | Native GPT-Vis config; a missing `config.type` is filled from `chartType`. For `summary`, pass Markdown or a native object with `text` and optional highlight annotations. |
 
-`ChartType` values: `line`, `column`, `bar`, `area`, `dual-axes`, `scatter`, `histogram`, `boxplot`, `violin`, `heatmap`, `pie`, `treemap`, `sankey`, `waterfall`, `funnel`, `flow-diagram`, `network-graph`, `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram`, `radar`, `liquid`, `word-cloud`, `venn`, `table`, `summary`.
-
-AVA recommends and renders all 27 types in [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0), including table and summary. Use a Markdown string or an annotated `{ text, annotations }` config for `summary`. `ChartSpec` describes the normalized result, with `config.type` filled for JSON charts.
+AVA supports [27 chart types](/documentation/visualization/overview/#supported-chart-types) from [GPT-Vis 1.6.0](https://github.com/antvis/GPT-Vis/releases/tag/1.6.0). `ChartSpec` represents the normalized configuration. For JSON charts, AVA fills a missing `config.type` from `chartType`.
 
 `spec.html?: string` accepts the complete result from `visualize()`. Rendering always uses `config` to generate fresh HTML; an existing `html` value is not reused. Other unknown envelope fields are rejected.
 
@@ -379,7 +377,17 @@ Returns a standalone HTML string. Does not require a loaded source or call a mod
 
 ## Runtime contracts
 
-The generated HTML loads GPT-Vis 1.6.0 from a CDN; AVA tests use the same version's types. Category, name and group labels follow the native string types; time labels can also be numbers. Treemap nodes require `value`. Heatmaps accept `{ row, column, value }` with `null` for missing cells. Flow and network graphs take `{ nodes, edges }`; the four tree-style diagrams take one nested `{ name, children? }` root. Scatter accepts a positive `size` for bubble area. Native themes, styles and annotation options pass through.
+The HTML returned by `viz()` loads GPT-Vis 1.6.0 from `cdn.jsdmirror.com`. Category, name and group fields use strings. Time fields accept strings or numbers. Pass themes, styles and annotations through `config`.
+
+| Type | Data requirements |
+| --- | --- |
+| `heatmap` <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> | Each cell uses `{ row, column, value }`. Use `null` for missing values and `0` for measured zeros. |
+| `scatter` | Each point has `x` and `y`. An optional positive `size` controls bubble area. <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| `flow-diagram`, `network-graph` | Pass `{ nodes, edges }` as `data`. Node names are unique. Each edge references existing names in `source` and `target`. |
+| `indented-tree`, `mindmap`, `organization-chart`, `fishbone-diagram` | Pass a single root object `{ name, children? }` as `data` with child nodes in the `children` array. |
+| `treemap` | Every node needs a `value`. |
+| `waterfall` | Use `value` for the opening balance and changes. `isTotal: true` displays the cumulative sum of preceding entries. |
+| `venn` | Single-set totals include overlaps. Multiple names in `sets` represent an intersection. |
 
 The Node and browser entry points export shared runtime schemas. SDK `source()`, `recommend()`, `viz()` and the CLI use these contracts at their input boundaries.
 

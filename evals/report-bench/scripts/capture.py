@@ -30,7 +30,8 @@ BUNDLES = {
 
 async def serve_bundle(route):
     for (package, version, filename), expected in BUNDLES.items():
-        urls = [f"https://registry.npmmirror.com/{package}/{version}/files/{filename}",
+        urls = [f"https://cdn.jsdmirror.com/npm/{package}@{version}/{filename}",
+                f"https://registry.npmmirror.com/{package}/{version}/files/{filename}",
                 f"https://cdn.jsdelivr.net/npm/{package}@{version}/{filename}",
                 f"https://unpkg.com/{package}@{version}/{filename}"]
         if route.request.url not in urls:

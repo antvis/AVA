@@ -23,7 +23,8 @@ describe('native chart contracts', () => {
       expect(spec.config.type).toBe(chartType);
       expect(spec.config.customOption).toBe(true);
       const html = await ava.viz(spec);
-      expect(html).toContain('@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
+      expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
+      expect(html).toContain('integrity="sha256-VJjY9z8m+Bg3i2YNZdCCA+fu27sUwU5txYvxiUB1Z/E=" crossorigin="anonymous"');
       expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 }).type).toBe(
         chartType
       );
@@ -33,6 +34,7 @@ describe('native chart contracts', () => {
   it('keeps implicit-intent eval expectations aligned with public contracts', async () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     const keys = new Set(cases.map(({ id }) => id));
+    expect(cases).toHaveLength(39);
     expect(keys.size).toBe(cases.length);
     const covered = new Set(cases.flatMap(({ expected }) => expected.chartTypes));
     expect(covered).toEqual(new Set([null, ...chartDefinitions.map(({ type }) => type)]));
@@ -41,6 +43,19 @@ describe('native chart contracts', () => {
       if (!item.referenceConfig) continue;
       const spec = vizInputSchema.parse({ chartType: item.expected.chartTypes[0], config: item.referenceConfig });
       expect(await ava.viz(spec)).toContain('gptVis.render(visConfig)');
+    }
+  });
+
+  it('validates original-field highlight selectors before generating graph HTML', () => {
+    const graph = (annotation: object) => ({
+      chartType: 'network-graph',
+      config: { ...fixtures['network-graph'], annotations: [{ type: 'highlight', ...annotation }] },
+    });
+    for (const invalid of [{ node: 'A' }, { data: {} }, { data: [] }, { data: [{ name: 'A' }, {}] }]) {
+      expect(() => vizInputSchema.parse(graph(invalid))).toThrow(/selector/);
+    }
+    for (const data of [{ name: 'A' }, [{ source: 'A', target: 'B' }]]) {
+      expect(vizInputSchema.parse(graph({ data })).config).toMatchObject({ annotations: [{ data }] });
     }
   });
 

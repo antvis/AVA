@@ -595,6 +595,14 @@
   line-height: 1.5;
   white-space: nowrap;
 }
+.docs-version-5 {
+  color: #16569a;
+  background: #e4f1ff;
+}
+.docs-version-6 {
+  color: #6735a4;
+  background: #f0e7ff;
+}
 .docs-benchmark-overview table {
   min-width: 0;
 }

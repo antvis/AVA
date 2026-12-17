@@ -1,8 +1,6 @@
 import { Heading } from '../../../../mdx-components';
 
-分析结果出来后，可以接着把它画成图表。AVA 使用 AntV 的 AI 原生可视化库 [GPT-Vis](https://gpt-vis.antv.vision/)：用一份 JSON 配置写清图表类型、数据和展示方式，再交给 GPT-Vis 渲染。
-
-**AVA 负责推荐图表并生成配置，GPT-Vis 负责将配置渲染为可视化结果。**
+AVA 支持 [GPT-Vis 1.6.0](https://gpt-vis.antv.vision/) 的 27 种可视化类型。AVA 根据问题和数据推荐图表、生成配置，GPT-Vis 负责渲染。
 
 <Heading as="h2" id="visualize-an-answer">将分析结果可视化</Heading>
 
@@ -35,10 +33,10 @@ const chart = await ava.visualize({
 | 字段 | 含义 | 使用方式 |
 | ----------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `chartType` | 推荐的图表类型。 | 查看选择了哪种可视化表达。 |
-| `config` | JSON 形式的 GPT-Vis 图表配置。 | 保存、修改配置，或在应用中交给 GPT-Vis 渲染。 |
+| `config` | GPT-Vis 配置对象或 Markdown 摘要。 | 保存、修改配置，或在应用中交给 GPT-Vis 渲染。 |
 | `html` | 包含配置与渲染器初始化代码的独立 HTML 文档。 | 保存为 HTML 文件，再用浏览器打开。 |
 
-生成的 HTML 从 CDN 加载固定版本 GPT-Vis 1.6.0 并调用其渲染器，查看时需要能够访问该 CDN。
+浏览器打开 HTML 时会从 `cdn.jsdmirror.com` 加载 GPT-Vis。离线使用时，可以保存 `config`，交给应用内的 GPT-Vis 实例渲染。
 
 数据为空或没有推荐出图表时，返回 `null`；图表生成出错则抛出错误，不会将错误转换成 `null`。
 
@@ -69,8 +67,12 @@ const chart = await ava.visualize({
 
 ```typescript
 const spec = await ava.recommend({
-  query: 'Plot sales by month',
-  data: [{ month: 'January', sales: 120 }],
+  query: 'How did sales change over the quarter?',
+  data: [
+    { month: 'January', sales: 120 },
+    { month: 'February', sales: 96 },
+    { month: 'March', sales: 135 },
+  ],
 });
 ```
 
@@ -85,20 +87,33 @@ if (spec) {
 }
 ```
 
-`viz(spec: ChartSpecInput): Promise<string>` 将配置包装为 HTML，不调用大模型。JSON 输入可以省略 `config.type`，由 AVA 根据 `chartType` 补齐。生成的文档从 CDN 加载与测试一致的固定版本 GPT-Vis。也可以直接传入 `visualize()` 的完整结果，已有 `html` 不会被复用。
+`viz(spec: ChartSpecInput): Promise<string>` 将配置包装为 HTML，不调用大模型。JSON 输入可以省略 `config.type`，由 AVA 根据 `chartType` 补齐。也可以直接传入 `visualize()` 的完整结果，已有 `html` 不会被复用。
 
 <Heading as="h2" id="supported-chart-types">支持的图表类型</Heading>
 
-| 类别 | 类型 |
-| ---------------------------- | ----------------------------------------------------------- |
-| 趋势与比较 | `line`, `column`, `bar`, `area`, `dual-axes` |
-| 分布与关系 | `scatter`, `histogram`, `boxplot`, `violin`, `heatmap` |
-| 构成与流向 | `pie`, `treemap`, `sankey`, `waterfall`, `funnel` |
-| 关系与层级 | `flow-diagram`、`network-graph`、`indented-tree`、`mindmap`、`organization-chart`、`fishbone-diagram` |
-| 其他 | `radar`、`liquid`、`word-cloud`、`venn`、`table`、`summary` |
+| 用途 | `chartType` |
+| --- | --- |
+| 时间趋势与数值比较 | `line`、`area`、`column`、`bar`、`dual-axes` |
+| 统计分布与相关性 | `histogram`、`boxplot`、`violin`、`scatter` |
+| 两个维度的交叉比较 | `heatmap` <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| 构成、流向与增减 | `pie`、`treemap`、`sankey`、`waterfall`、`funnel` |
+| 流程与关联 | `flow-diagram`、`network-graph` |
+| 目录、主题、组织与原因 | `indented-tree`、`mindmap`、`organization-chart`、`fishbone-diagram` |
+| 多维比较、进度、词频与集合 | `radar`、`liquid`、`word-cloud`、`venn` |
+| 明细与摘要 | `table`、`summary` |
 
-AVA 支持 GPT-Vis 1.6.0 注册的全部 27 种类型。摘要可用原生 Markdown 字符串，也可传入 `{ text, annotations }` 加高亮：`viz({ chartType: 'summary', config: '# 销售报告' })`。
+<Heading as="h2" id="labels-and-annotations">标签与标注</Heading>
 
-1.6.0 还支持热力图的单元格标签及排名、异常值和贡献度标注，散点图的气泡面积和象限标注，柱形图的帕累托标注，折线图的动态参考区间、折线图及面积图的事件交点，以及折线图的点位辅助线。这些能力通过对应图表的原生 `config` 使用，不是独立图表类型。
+在 `config` 中设置数据标签和标注。版本标签对应功能首次提供的 GPT-Vis 版本。
 
-完整字段与图表类型见 [recommend 参数](/documentation/reference/api/#visualize-and-recommend)和 [viz 参数](/documentation/reference/api/#viz)。
+| 图表 | 配置方式 | 支持版本 |
+| --- | --- | --- |
+| 柱形图、条形图 | 用 `label.format` 指定 D3 数值格式，例如 `.1%`。 | <span className="docs-api-tag docs-version-5">GPT-Vis 1.5.0</span> |
+| 热力图 | 用 `label` 显示单元格数值。用 `highlight`、`topN`、`outlier` 或 `contribution` 标出指定单元格、排名、异常值或贡献。 | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| 散点图 | 用正数 `size` 映射气泡面积，搭配 `quadrant` 比较不同象限。 | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| 柱形图 | 用 `pareto` 标记达到累计占比目标所需的类别。输入单系列的完整份额，按降序排列，合计为 1。 | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+| 折线图 | 用 `range` 的 `[横坐标, 下界, 上界]` 序列绘制动态区间。用 `point.dropTo` 从标记点向坐标轴画辅助线。 | <span className="docs-api-tag docs-version-6">GPT-Vis 1.6.0</span> |
+
+折线图和面积图可用 `event` 标记事件及其与曲线的交点。摘要接受 Markdown 字符串。需要高亮时，传入 `{ text, annotations }`，将 `highlight.data.text` 设为摘要中的原文。
+
+字段定义见 [recommend 参数](/documentation/reference/api/#visualize-and-recommend)和 [viz 参数](/documentation/reference/api/#viz)。

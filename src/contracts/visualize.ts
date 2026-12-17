@@ -36,6 +36,7 @@ const graphData = z.looseObject({
     .array(z.looseObject({ source: z.string().min(1), target: z.string().min(1), name: z.string().optional() }))
     .describe('Source and target must reference existing node names'),
 });
+const treeRoot = hierarchyNode.describe('One root object with nested children. Do not wrap the root in an array.');
 const treeDirection = z.enum(['LR', 'RL', 'H']).optional();
 const dataLabel = z.union([z.boolean(), z.looseObject({ format: z.string() })]).optional();
 // Match the pinned GPT-Vis package while retaining its extensible visual attributes.
@@ -109,10 +110,19 @@ const theme = z.union([
 const xThreshold = z.union([number, z.string().min(1)]);
 const groupSelector = z.strictObject({ group: z.string() });
 const groupSelection = z.union([groupSelector, z.array(groupSelector).min(1)]);
+const highlightSelector = z.record(z.string(), z.unknown()).refine((data) => Object.keys(data).length > 0);
+const highlightSelection = z.union([highlightSelector, z.array(highlightSelector).min(1)]);
 const annotation = z
   .looseObject({ type: z.string().min(1) })
   .describe('Native GPT-Vis annotation; use the supported annotation types and fields for the selected chart.')
   .superRefine((value, context) => {
+    if (value.type === 'highlight' && !highlightSelection.safeParse(value.data).success) {
+      context.addIssue({
+        code: 'custom',
+        path: ['data'],
+        message: 'Highlight requires a nonempty data selector or an array of selectors.',
+      });
+    }
     const threshold = value.type === 'thresholdX' ? xThreshold : number;
     if ((value.type === 'thresholdX' || value.type === 'thresholdY') && !threshold.safeParse(value.threshold).success) {
       context.addIssue({
@@ -252,11 +262,16 @@ const chartSchemas = [
           z.looseObject({
             category: z.string(),
             value: number.optional(),
-            isTotal: z.boolean().optional().describe('Cumulative total; value may be omitted'),
+            isTotal: z
+              .boolean()
+              .optional()
+              .describe(
+                'Displays the sum of preceding changes and ignores value. Encode an opening balance as a regular value.'
+              ),
             isIntermediateTotal: z
               .boolean()
               .optional()
-              .describe('Subtotal since the previous intermediate total; value may be omitted'),
+              .describe('Subtotal since the previous intermediate total. Ignores value.'),
           })
         )
         .min(1),
@@ -283,7 +298,11 @@ const chartSchemas = [
       data: z
         .array(
           z.looseObject({
-            sets: z.union([z.array(z.string()).min(1), z.string()]),
+            sets: z
+              .union([z.array(z.string()).min(1), z.string()])
+              .describe(
+                'Single sets include overlaps. Multiple sets specify an intersection. Exclude overlaps only when computing exclusive counts.'
+              ),
             value: number.nonnegative(),
             label: z.string().optional(),
           })
@@ -325,10 +344,10 @@ const chartSchemas = [
       layout: z.enum(['force', 'circular', 'grid', 'radial', 'concentric', 'dagre']).optional(),
     })
   ),
-  defineChart('indented-tree', z.looseObject({ data: hierarchyNode, direction: treeDirection })),
-  defineChart('mindmap', z.looseObject({ data: hierarchyNode, direction: treeDirection })),
-  defineChart('organization-chart', z.looseObject({ data: hierarchyNode })),
-  defineChart('fishbone-diagram', z.looseObject({ data: hierarchyNode })),
+  defineChart('indented-tree', z.looseObject({ data: treeRoot, direction: treeDirection })),
+  defineChart('mindmap', z.looseObject({ data: treeRoot, direction: treeDirection })),
+  defineChart('organization-chart', z.looseObject({ data: treeRoot })),
+  defineChart('fishbone-diagram', z.looseObject({ data: treeRoot })),
   defineChart('table', z.looseObject({ data: z.array(dataRowSchema).min(1) })),
   defineChart(
     'dual-axes',

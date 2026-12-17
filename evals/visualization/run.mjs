@@ -9,6 +9,7 @@ if (!['--reference', '--live'].includes(mode) || !outputDir) {
 }
 
 const cases = JSON.parse(await readFile(new URL('./cases.json', import.meta.url), 'utf8'));
+assert.equal(new Set(ids).size, ids.length, 'Duplicate case IDs would count the same goal twice');
 const chosen = ids.length ? ids.map((id) => {
   const found = cases.find((item) => item.id === id);
   assert(found, `Unknown case: ${id}`);
@@ -31,6 +32,7 @@ const ava = new AVA({
 const directory = resolve(outputDir);
 await mkdir(directory); // A new destination prevents mixing receipts or overwriting an earlier run.
 
+const startedAt = new Date().toISOString();
 const results = [];
 for (const { id, question, data, expected, referenceConfig } of selected) {
   const started = performance.now();
@@ -71,6 +73,17 @@ for (const { id, question, data, expected, referenceConfig } of selected) {
   console.log(id, record.chartType ?? 'none', record.status, record.checks ?? record.error);
 }
 await writeFile(resolve(directory, 'results.json'), JSON.stringify(results, null, 2) + '\n', { flag: 'wx' });
-if (results.some(({ status, checks }) => status === 'error' || !Object.values(checks ?? {}).every(Boolean))) {
-  process.exitCode = 1;
-}
+const failed = results.filter(({ status, checks }) => status === 'error' || !Object.values(checks ?? {}).every(Boolean));
+const summary = {
+  startedAt,
+  finishedAt: new Date().toISOString(),
+  mode,
+  model: mode === '--live' ? model : null,
+  total: results.length,
+  passed: results.length - failed.length,
+  failed: failed.map(({ id }) => id),
+  conclusion: `${mode === '--live' ? '模型输出' : '参考配置'}自动检查通过 ${results.length - failed.length}/${results.length} 题。渲染和内容准确性需另行核对。`,
+};
+await writeFile(resolve(directory, 'summary.json'), JSON.stringify(summary, null, 2) + '\n', { flag: 'wx' });
+console.log(summary);
+if (failed.length) process.exitCode = 1;
