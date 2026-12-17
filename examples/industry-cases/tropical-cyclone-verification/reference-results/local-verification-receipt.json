@@ -1,0 +1,47 @@
+{
+  "python_reference": "PASS",
+  "sqlite_queries": {
+    "01-verification-coverage": {
+      "status": "PASS",
+      "rows": 1
+    },
+    "02-source-integrity": {
+      "status": "PASS",
+      "rows": 2
+    },
+    "03-temporal-semantics": {
+      "status": "PASS",
+      "rows": 1
+    },
+    "04-correction-replay": {
+      "status": "PASS",
+      "rows": 2
+    },
+    "05-position-evidence": {
+      "status": "PASS",
+      "rows": 10
+    },
+    "06-daily-coverage": {
+      "status": "PASS",
+      "rows": 18
+    },
+    "07-source-recovery-detail": {
+      "status": "PASS",
+      "rows": 10
+    }
+  },
+  "distance_recheck": {
+    "rows": 98,
+    "tolerance_km": 0.05,
+    "max_absolute_residual_km": 0.04985872011769743,
+    "status": "PASS"
+  },
+  "ava_execution": "NOT_EXECUTED",
+  "ava_blocker": "npm registry DNS EAI_AGAIN, package installation unavailable",
+  "data_release": "PENDING_RIGHTS_REVIEW",
+  "original_archive_projection_rebuild": {
+    "files_matched": 12,
+    "status": "PASS"
+  },
+  "ava_runner_syntax_check": "PASS"
+}

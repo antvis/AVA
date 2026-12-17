@@ -1,0 +1,3 @@
+event_order,source_id,field,old_raw_value,effective_value_type,bulletin_header_utc,displayed_issue_label,displayed_label_converted_utc,record_snapshot,record_index,record_snapshot_sha256
+1,NHC_ATL_TWO_310507,issued_utc,2026-10-31T05:07:00Z,BULLETIN_HEADER_TIME,2026-10-31T05:07:00Z,200 AM EDT Sat Oct 31 2026,2026-10-31T06:00:00Z,20261031T140502Z__snapshot__audit01.json,0,9cbdbca55ae190c9ea729e27de54dd56afe7f821ee98959e6529364bccf9b0b3
+2,CPHC_CNP_TWO_311126,issued_utc,2026-10-31T11:26:00Z,BULLETIN_HEADER_TIME,2026-10-31T11:26:00Z,200 AM HST Sat Oct 31 2026,2026-10-31T12:00:00Z,20261031T140502Z__snapshot__audit01.json,1,9cbdbca55ae190c9ea729e27de54dd56afe7f821ee98959e6529364bccf9b0b3

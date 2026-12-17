@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "forecasts": 253,
+      "unknown_issued_time": 8,
+      "comparable_recorded_windows": 34,
+      "unequal_recorded_windows": 18,
+      "comparable_elapsed_windows": 81,
+      "unequal_elapsed_windows": 47,
+      "october_forecasts_valid_after_cutoff": 5
+    }
+  ],
+  "schema": [
+    {
+      "name": "forecasts",
+      "type": "BIGINT"
+    },
+    {
+      "name": "unknown_issued_time",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "comparable_recorded_windows",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "unequal_recorded_windows",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "comparable_elapsed_windows",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "unequal_elapsed_windows",
+      "type": "HUGEINT"
+    },
+    {
+      "name": "october_forecasts_valid_after_cutoff",
+      "type": "HUGEINT"
+    }
+  ],
+  "rowCount": 1
+}

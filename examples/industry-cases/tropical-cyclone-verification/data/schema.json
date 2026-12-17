@@ -1,0 +1,213 @@
+{
+  "sources": {
+    "primary_key": "source_id",
+    "columns": {
+      "source_id": "TEXT",
+      "agency_label": "TEXT",
+      "product_name": "TEXT",
+      "source_url": "TEXT",
+      "source_role": "TEXT",
+      "issued_raw": "TEXT",
+      "issued_utc": "TEXT",
+      "valid_raw": "TEXT",
+      "valid_utc": "TEXT",
+      "issued_time_quality": "TEXT",
+      "access_start_utc": "TEXT",
+      "access_end_utc": "TEXT",
+      "quality_raw": "TEXT",
+      "freshness_raw": "TEXT",
+      "archived_occurrences": "INTEGER",
+      "distinct_record_versions": "INTEGER",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "historical_sources": {
+    "primary_key": "source_id",
+    "columns": {
+      "source_id": "TEXT",
+      "agency_label": "TEXT",
+      "product_name": "TEXT",
+      "source_url": "TEXT",
+      "source_role": "TEXT",
+      "issued_raw": "TEXT",
+      "issued_utc": "TEXT",
+      "valid_raw": "TEXT",
+      "valid_utc": "TEXT",
+      "issued_time_quality": "TEXT",
+      "access_start_utc": "TEXT",
+      "access_end_utc": "TEXT",
+      "quality_raw": "TEXT",
+      "freshness_raw": "TEXT",
+      "archived_occurrences": "INTEGER",
+      "distinct_record_versions": "INTEGER",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "forecasts": {
+    "primary_key": "forecast_id",
+    "columns": {
+      "forecast_id": "TEXT",
+      "source_id": "TEXT",
+      "canonical_object_id": "TEXT",
+      "issued_raw": "TEXT",
+      "issued_utc": "TEXT",
+      "valid_utc": "TEXT",
+      "official_discrete_label": "TEXT",
+      "requested_window_hours": "INTEGER",
+      "recorded_actual_lead_hours": "REAL",
+      "legacy_lead_time_hours": "REAL",
+      "computed_elapsed_hours": "REAL",
+      "issued_time_quality": "TEXT",
+      "forecast_state_raw": "TEXT",
+      "historical_status_raw": "TEXT",
+      "forecast_lat": "REAL",
+      "forecast_lon": "REAL",
+      "forecast_wind_kt": "REAL",
+      "forecast_wind_period": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "verifications": {
+    "primary_key": "forecast_id",
+    "columns": {
+      "forecast_id": "TEXT",
+      "verification_status_raw": "TEXT",
+      "forecast_valid_utc": "TEXT",
+      "analysis_source_id": "TEXT",
+      "analysis_layer": "TEXT",
+      "analysis_issued_utc": "TEXT",
+      "analysis_valid_utc": "TEXT",
+      "state_verification_raw": "TEXT",
+      "forecast_lat": "REAL",
+      "forecast_lon": "REAL",
+      "analysis_lat": "REAL",
+      "analysis_lon": "REAL",
+      "position_error_km": "REAL",
+      "intensity_error_kt": "INTEGER",
+      "intensity_error_status": "TEXT",
+      "analysis_wind_period": "TEXT",
+      "landfall_time_error_hours": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "corrections": {
+    "primary_key": "event_order",
+    "columns": {
+      "event_order": "INTEGER",
+      "forecast_id": "TEXT",
+      "original_status": "TEXT",
+      "effective_status": "TEXT",
+      "original_state_hit": "TEXT",
+      "effective_state_hit": "TEXT",
+      "supersedes_prior": "INTEGER",
+      "reason": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "forecast_revisions": {
+    "primary_key": "revision_row",
+    "columns": {
+      "revision_row": "INTEGER",
+      "revision_id": "TEXT",
+      "canonical_object_id": "TEXT",
+      "old_forecast_id": "TEXT",
+      "new_forecast_id": "TEXT",
+      "old_source_id": "TEXT",
+      "new_source_id": "TEXT",
+      "valid_utc": "TEXT",
+      "distance_km": "REAL",
+      "metric_label": "TEXT",
+      "not_cross_track_error": "INTEGER",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "objects": {
+    "primary_key": "canonical_object_id",
+    "columns": {
+      "canonical_object_id": "TEXT",
+      "basin": "TEXT",
+      "canonical_name": "TEXT",
+      "cyclone_lifecycle": "TEXT",
+      "hazard_lifecycle": "TEXT",
+      "identity_confidence": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "snapshot_daily": {
+    "primary_key": "logical_date",
+    "columns": {
+      "logical_date": "TEXT",
+      "cutoff_utc": "TEXT",
+      "forecast_objects": "INTEGER",
+      "source_rows_as_archived": "INTEGER",
+      "source_scope": "TEXT",
+      "verification_rows_as_archived": "INTEGER",
+      "has_due_results_array": "INTEGER",
+      "due_by_time": "INTEGER",
+      "raw_verified": "INTEGER",
+      "raw_partial": "INTEGER",
+      "raw_not_verified": "INTEGER",
+      "raw_not_yet_due": "INTEGER",
+      "effective_verified": "INTEGER",
+      "effective_partial": "INTEGER",
+      "effective_not_verified": "INTEGER",
+      "effective_not_yet_due": "INTEGER",
+      "correction_event_count": "INTEGER",
+      "snapshot_name": "TEXT",
+      "snapshot_sha256": "TEXT"
+    }
+  },
+  "source_timestamp_audit": {
+    "primary_key": "event_order",
+    "columns": {
+      "event_order": "INTEGER",
+      "source_id": "TEXT",
+      "field": "TEXT",
+      "old_raw_value": "TEXT",
+      "effective_value_type": "TEXT",
+      "bulletin_header_utc": "TEXT",
+      "displayed_issue_label": "TEXT",
+      "displayed_label_converted_utc": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "source_locator_corrections": {
+    "primary_key": "event_order",
+    "columns": {
+      "event_order": "INTEGER",
+      "source_id": "TEXT",
+      "original_dynamic_url": "TEXT",
+      "verified_historical_url": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_index": "INTEGER",
+      "record_snapshot_sha256": "TEXT"
+    }
+  },
+  "forecast_state_corrections": {
+    "primary_key": "forecast_id",
+    "columns": {
+      "forecast_id": "TEXT",
+      "original_state": "TEXT",
+      "effective_state": "TEXT",
+      "classification": "TEXT",
+      "record_snapshot": "TEXT",
+      "record_snapshot_sha256": "TEXT"
+    }
+  }
+}

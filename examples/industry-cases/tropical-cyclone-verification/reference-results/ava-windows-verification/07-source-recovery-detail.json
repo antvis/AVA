@@ -1,0 +1,97 @@
+{
+  "data": [
+    {
+      "source_id": "FIJI_TRACK_160712",
+      "record_snapshot": "GlobalTCSentinel_20261016T135818Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 3
+    },
+    {
+      "source_id": "JMA_METAREA_XI_06",
+      "record_snapshot": "GlobalTCSentinel_20261014T140407Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 4
+    },
+    {
+      "source_id": "JMA_WTJP21_151200",
+      "record_snapshot": "GlobalTCSentinel_20261015T140427Z.json",
+      "archived_occurrences": 3,
+      "distinct_record_versions": 1,
+      "forecast_references": 4
+    },
+    {
+      "source_id": "JMA_WWJP90_150600",
+      "record_snapshot": "GlobalTCSentinel_20261015T140427Z.json",
+      "archived_occurrences": 3,
+      "distinct_record_versions": 1,
+      "forecast_references": 0
+    },
+    {
+      "source_id": "NHC_SIMON_28",
+      "record_snapshot": "GlobalTCSentinel_20261014T140407Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 4
+    },
+    {
+      "source_id": "NHC_SIMON_32",
+      "record_snapshot": "GlobalTCSentinel_20261015T140427Z.json",
+      "archived_occurrences": 3,
+      "distinct_record_versions": 1,
+      "forecast_references": 5
+    },
+    {
+      "source_id": "NHC_SIMON_FCST36",
+      "record_snapshot": "GlobalTCSentinel_20261016T135818Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 2
+    },
+    {
+      "source_id": "NHC_TRUDY_4",
+      "record_snapshot": "GlobalTCSentinel_20261014T140407Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 4
+    },
+    {
+      "source_id": "NHC_TRUDY_8",
+      "record_snapshot": "GlobalTCSentinel_20261015T140427Z.json",
+      "archived_occurrences": 3,
+      "distinct_record_versions": 1,
+      "forecast_references": 5
+    },
+    {
+      "source_id": "NHC_TRUDY_FCST12",
+      "record_snapshot": "GlobalTCSentinel_20261016T135818Z.json",
+      "archived_occurrences": 1,
+      "distinct_record_versions": 1,
+      "forecast_references": 5
+    }
+  ],
+  "schema": [
+    {
+      "name": "source_id",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "record_snapshot",
+      "type": "VARCHAR"
+    },
+    {
+      "name": "archived_occurrences",
+      "type": "BIGINT"
+    },
+    {
+      "name": "distinct_record_versions",
+      "type": "BIGINT"
+    },
+    {
+      "name": "forecast_references",
+      "type": "BIGINT"
+    }
+  ],
+  "rowCount": 10
+}
