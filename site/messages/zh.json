@@ -288,7 +288,9 @@
     "connectYourModel": "连接模型，",
     "startExploring": "开始探索。",
     "configureAModelAndAPIKeyTo": "填入模型和 API Key，就能分析示例数据或你自己的文件。",
-    "configureModel": "配置模型"
+    "configureModel": "配置模型",
+    "uploadForLocalPreview": "或先上传文件，本地预览",
+    "localPreviewNote": "无需 API Key 即可本地预览；分析和推荐问题仍需配置模型，并由你主动发起。"
   },
   "DatasetContext": {
     "semantics": "业务语义",

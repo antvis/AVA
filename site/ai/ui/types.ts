@@ -44,6 +44,7 @@ export interface Message {
     rowCount: number;
     columns: string[];
     preview: Record<string, unknown>[];
+    tables?: { name: string; rowCount: number; columns: string[]; preview: Record<string, unknown>[] }[];
   };
 }
 export interface LiveChat {

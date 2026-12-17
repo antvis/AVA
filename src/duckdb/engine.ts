@@ -96,23 +96,26 @@ export class DuckDBEngine implements AnalysisEngine {
     return this.connection;
   }
 
+  /** 在数据源注册前设置限额，导入和查询使用同一个私有溢写目录。 */
+  private async configureResources(conn: DuckDBConnection): Promise<void> {
+    await conn.run(`SET memory_limit = ${sqlStringLiteral(this.engineOptions.memoryLimit ?? DEFAULT_MEMORY_LIMIT)}`);
+    await conn.run(`SET threads = ${this.engineOptions.threads ?? DEFAULT_THREADS}`);
+    if (this.engineOptions.maxTempDirectorySize) {
+      await conn.run(`SET max_temp_directory_size = ${sqlStringLiteral(this.engineOptions.maxTempDirectorySize)}`);
+    }
+    // Spill files need directory access, but must never share it with other sources.
+    this.tempDirectory = await mkdtemp(join(tmpdir(), 'ava-duckdb-'));
+    await conn.run(`SET temp_directory = ${sqlStringLiteral(this.tempDirectory)}`);
+  }
+
   /**
    * Harden the session after the data view is registered: allow only source
    * files and private spill storage, then disable external access and lock the
    * configuration so LLM-generated SQL cannot read arbitrary files or undo it.
    */
   private async restrictAccess(conn: DuckDBConnection, allowedPaths: string[]): Promise<void> {
-    // Resource limits must be set before lock_configuration (which freezes all
-    // settings). They bound a runaway LLM-generated query's memory/CPU/disk.
-    await conn.run(`SET memory_limit = ${sqlStringLiteral(this.engineOptions.memoryLimit ?? DEFAULT_MEMORY_LIMIT)}`);
-    await conn.run(`SET threads = ${this.engineOptions.threads ?? DEFAULT_THREADS}`);
-    if (this.engineOptions.maxTempDirectorySize) {
-      await conn.run(`SET max_temp_directory_size = ${sqlStringLiteral(this.engineOptions.maxTempDirectorySize)}`);
-    }
+    if (!this.tempDirectory) await this.configureResources(conn);
     await conn.run(`SET allowed_paths = [${allowedPaths.map(sqlStringLiteral).join(', ')}]`);
-    // Spill files need directory access, but must never share it with other sources.
-    this.tempDirectory = await mkdtemp(join(tmpdir(), 'ava-duckdb-'));
-    await conn.run(`SET temp_directory = ${sqlStringLiteral(this.tempDirectory)}`);
     await conn.run('SET enable_external_access = false');
     // Lock last so the settings above cannot be changed again.
     await conn.run('SET lock_configuration = true');
@@ -135,6 +138,10 @@ export class DuckDBEngine implements AnalysisEngine {
     this.allowCommunityExtensions = sources.some(({ type }) => type === 'mongodb');
     try {
       const conn = await this.getConnection();
+      // 新的物化读取必须在导入前受限；原有惰性读取保留其配置时机。
+      if (sources.some((source) => source.type === 'excel' && source.options.sheets?.some((sheet) => sheet.inference))) {
+        await this.configureResources(conn);
+      }
       for (const config of sources) {
         let namespace: string | undefined;
         let attachAlias: string | undefined;

@@ -206,12 +206,21 @@ Each entry in `sheets` contains a required `sheet` and optional `ExcelReadOption
 | `ignore_errors` | `boolean` | `false` | DuckDB only: replace cells that fail type conversion with NULL |
 | `stop_at_empty` | `boolean` | `false` with `range`, otherwise `true` | DuckDB only: stop reading at the first empty row |
 | `empty_as_varchar` | `boolean` | `false` | DuckDB only: infer empty cells as VARCHAR instead of DOUBLE |
+| `inference` | `'first_non_empty'` | Omitted (legacy) | DuckDB only: re-infer initially empty columns and eagerly materialize the sheet |
 
 A supplied `sheets` list must be non-empty, and every name must exist in the workbook and appear only once. Ranges must be valid, bounded A1 rectangles. Invalid selections and unsupported fields are rejected.
 
 ### Engine behavior
 
-Both engines support `sheet`, `range`, and `header`. The Python engine rejects the four DuckDB-only options in the table above.
+DuckDB normally infers types from the first data row. A blank first cell can produce DOUBLE even when later cells contain text. Setting `empty_as_varchar: true` works around this, but also converts initially blank numeric columns to VARCHAR and can break numeric aggregation. Existing defaults are unchanged.
+
+Set `sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }]` to opt in. Only initially empty columns are re-inferred; numeric, date and boolean values retain native DuckDB types, all-empty columns retain legacy inference, and incompatible later values still raise errors. This option cannot be combined with explicitly supplied `all_varchar`, `empty_as_varchar` or `ignore_errors`, even when false. With `header: false`, supply an explicit `range`; non-contiguous automatically detected headers also require a range. This option is DuckDB-only.
+
+Only absent/NULL cells are skipped when looking for a value; an explicit empty string is a text value, not NULL. DuckDB resource limits apply before materialization, but do not limit the Node.js heap used to unzip and inspect worksheet XML; they are not a whole-process memory cap.
+
+This strategy uses a temporary typed table with a public view instead of a lazy workbook view. Loading scans and materializes all selected data; conversion errors occur during loading. Allow additional load time, memory and temporary disk capacity for large workbooks. Remote downloads remain available until engine disposal or load-failure cleanup. It does not change the Python engine.
+
+Both engines support `sheet`, `range`, and `header`. The Python engine rejects the DuckDB-only options in the table above.
 
 DuckDB reader options follow [`read_xlsx`](https://duckdb.org/docs/current/core_extensions/excel#reading-xlsx-files), except that AVA defaults `header` to `true` instead of inferring it. For example, to preserve mixed cell types as text and continue past empty rows:
 

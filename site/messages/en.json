@@ -288,7 +288,9 @@
     "connectYourModel": "Connect your model.",
     "startExploring": "Start exploring.",
     "configureAModelAndAPIKeyTo": "Configure a model and API key to analyze the sample data or your own files.",
-    "configureModel": "Configure model"
+    "configureModel": "Configure model",
+    "uploadForLocalPreview": "Or upload a file for local preview",
+    "localPreviewNote": "Preview files locally without an API key. Analysis and suggested questions require a model and an explicit request."
   },
   "DatasetContext": {
     "semantics": "Semantics",

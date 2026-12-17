@@ -17,7 +17,8 @@ import {
 import { createSession } from '../core/session';
 import { toDisplayMessage } from './utils';
 import type { AIDataset } from '../core/types';
-import { parseCSV, parseExcel } from '../core/files';
+import { parseCSV, parseWorkbook } from '../core/files';
+import { datasetRowCount, datasetTables } from '../core/dataset';
 
 export default function useChat({ config, onConfigure }: { config: LLMConfig; onConfigure: () => void }): LiveChat {
   const t = useTranslations('useChat');
@@ -103,9 +104,10 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
     try {
       if (file.size > MAX_UPLOAD_SIZE_BYTES) throw new Error(t('maxFile', { size: MAX_UPLOAD_SIZE_MB }));
       const extension = file.name.split('.').pop()?.toLowerCase();
+      const tables = extension === 'xlsx' ? await parseWorkbook(await file.arrayBuffer()) : undefined;
       const rows: unknown =
         extension === 'xlsx'
-          ? await parseExcel(await file.arrayBuffer())
+          ? tables!.flatMap((table) => table.rows.slice(0, 1))
           : extension === 'csv'
           ? parseCSV(await file.text())
           : extension === 'json'
@@ -118,7 +120,15 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
       )
         throw new Error(t('uploadACSVExcelOrJSONArray'));
       if (!lifecycle.active) return;
-      setDataset({ name: file.name, rows });
+      const nextDataset: AIDataset = tables
+        ? { name: file.name, tables }
+        : { name: file.name, rows: rows as Record<string, unknown>[] };
+      const previews = datasetTables(nextDataset).map((table) => ({
+        name: table.name,
+        rowCount: table.rows.length,
+        columns: [...new Set(table.rows.flatMap((row) => Object.keys(row)))],
+        preview: table.rows.slice(0, DATASET_PREVIEW_ROWS),
+      }));
       const columns = new Set<string>();
       for (const row of rows) for (const key of Object.keys(row)) columns.add(key);
       const message: Message = {
@@ -126,11 +136,14 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
         text: t('yourDatasetIsReadyAskAQuestion'),
         dataset: {
           name: file.name,
-          rowCount: rows.length,
+          rowCount: datasetRowCount(nextDataset),
           columns: [...columns],
           preview: rows.slice(0, DATASET_PREVIEW_ROWS),
+          tables: tables ? previews : undefined,
         },
       };
+      // 所有校验和预览构建成功后再提交，失败时保留当前会话。
+      setDataset(nextDataset);
       setUploadMessage(message);
     } catch (err) {
       if (lifecycle.active) setError(err instanceof Error ? err.message : String(err));
@@ -165,10 +178,7 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
       if (lifecycle.active) setWorkingSessionId(null);
     }
   }
-  // Generate questions with the new session after data or semantics change.
-  useEffect(() => {
-    if (uploadMessage && ready) void suggest();
-  }, [dataset]);
+  // 本地上传和语义编辑不触发模型请求；推荐问题由用户显式发起。
   const messages = useMemo(
     () => [
       ...(uploadMessage ? [uploadMessage] : []),
@@ -181,7 +191,7 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
     busy,
     ready,
     error: error || chat.error?.message || '',
-    dataset: { name: dataset.name, rowCount: dataset.rows.length, semantic: dataset.semantic },
+    dataset: { name: dataset.name, rowCount: datasetRowCount(dataset), semantic: dataset.semantic },
     model: typeof config.model === 'string' ? config.model : config.model.modelId,
     onSend: (text) => {
       void send(text);
