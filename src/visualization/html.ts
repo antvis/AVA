@@ -1,8 +1,6 @@
+/** Serialize validated chart configurations into standalone HTML using the pinned GPT-Vis renderer. */
 import type { ChartConfig } from '../types';
 
-/**
- * Wrap a native GPT-Vis config in standalone HTML.
- */
 export function wrapConfigInHTML(config: ChartConfig): string {
   // JSON.parse preserves __proto__ as data; escape script terminators and JS line separators.
   const serialized = JSON.stringify(JSON.stringify(config))

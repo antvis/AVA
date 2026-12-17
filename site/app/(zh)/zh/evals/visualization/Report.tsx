@@ -1,3 +1,4 @@
+/** Compare paired visualization results, inspect the evidence and export the evaluation. */
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -31,7 +32,6 @@ const errors: Record<string, string> = {
   transient: '服务异常',
   provider: '调用失败',
 };
-const assets = '/evals/visualization/';
 type Result = {
   passed: boolean;
   auto: boolean;
@@ -78,7 +78,7 @@ type Metrics = {
   retryTokens: number;
   medianMs: number;
 };
-type Snapshot = {
+export type Snapshot = {
   startedAt: string;
   finishedAt: string;
   model: string;
@@ -106,7 +106,15 @@ const arrow = (
   </svg>
 );
 
-function download(rows: Row[], report: Snapshot) {
+function downloadFile(filename: string, contents: string, type: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([contents], { type }));
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function downloadCsv(rows: Row[], report: Snapshot) {
   const table = [
     [
       'ID',
@@ -166,11 +174,7 @@ function download(rows: Row[], report: Snapshot) {
       ]);
     }
   const text = table.map((line) => line.map((value) => '"' + value.replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'AVA-可视化评测.csv';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadFile('AVA-可视化评测.csv', '\uFEFF' + text, 'text/csv;charset=utf-8');
 }
 
 function Evidence({ result, label, goal }: { result: Result; label: string; goal: string }) {
@@ -389,7 +393,7 @@ export default function Report({ report }: { report: Snapshot }) {
         </div>
         <div className="actions">
           <a href="https://github.com/antvis/AVA/pull/1176">PR #1176 ↗</a>
-          <button className="download" onClick={() => download(visible, report)} disabled={!visible.length}>
+          <button className="download" onClick={() => downloadCsv(visible, report)} disabled={!visible.length}>
             ↓ 导出 CSV
           </button>
         </div>
@@ -579,9 +583,12 @@ export default function Report({ report }: { report: Snapshot }) {
             每次尝试限时 180 秒，超时、限流或服务端异常最多重试一次。旧版重试 {old.retries} 次，最新版重试{' '}
             {latest.retries} 次。耗时与用量只计最终尝试，未返回的用量未知。单轮结果受采样和网络状况影响。
           </p>
-          <a href={assets + 'snapshot.json'} download>
+          <button
+            className="copy"
+            onClick={() => downloadFile('AVA-可视化评测.json', JSON.stringify(report, null, 2), 'application/json')}
+          >
             下载本轮评测数据 JSON
-          </a>
+          </button>
         </details>
         <h2>
           逐题对照<small aria-live="polite">{visible.length} 题</small>

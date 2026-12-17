@@ -1,3 +1,4 @@
+/** Score a paired run for local inspection or publish it as the guide's named MDX export. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -8,7 +9,7 @@ import { evaluateVisualization } from './evaluate.mjs';
 const [run, destination, old, latest, uploadFile] = process.argv.slice(2);
 assert(
   run && destination && old && latest,
-  'Usage: node report.mjs RUN NEW_DIR OLD_COMMIT LATEST_COMMIT [UPLOAD_JSON]'
+  'Usage: node report.mjs RUN NEW_DIR_OR_MDX OLD_COMMIT LATEST_COMMIT [UPLOAD_JSON]'
 );
 const versions = { old, latest };
 for (const ref of Object.values(versions)) assert.match(ref, /^[a-f0-9]{7,40}$/);
@@ -131,13 +132,23 @@ for (const key of Object.keys(versions)) {
   };
 }
 const header = { ...batch, finishedAt, summary };
-await mkdir(destination);
-for (const [src, name] of images) await copyFile(src, join(destination, name));
 // Keep each case on its own line so unrelated rows stay unchanged when a review is amended.
 const json =
   JSON.stringify(header, null, 2).slice(0, -2) +
   ',\n  "rows": [\n' +
   rows.map((r) => '    ' + JSON.stringify(r)).join(',\n') +
-  '\n  ]\n}\n';
-await writeFile(join(destination, 'snapshot.json'), json);
+  '\n  ]\n}';
+
+if (destination.endsWith('.mdx')) {
+  assert(previewUrls, 'Publishing to MDX requires an image upload receipt');
+  const source = await readFile(destination, 'utf8');
+  const block = /^export const visualizationReport = \{\r?\n[\s\S]*?^\};/gm;
+  assert.equal(source.match(block)?.length, 1, 'Expected one visualizationReport export');
+  const updated = source.replace(block, () => `export const visualizationReport = ${json};`);
+  await writeFile(destination, updated);
+} else {
+  await mkdir(destination);
+  for (const [src, name] of images) await copyFile(src, join(destination, name));
+  await writeFile(join(destination, 'snapshot.json'), json + '\n');
+}
 console.log(summary);

@@ -60,11 +60,13 @@ node evals/visualization/report.mjs "$WORK/run" "$WORK/report" "$OLD" "$LATEST"
 
 ```bash
 huamei asset upload "$WORK/report/"*.png --space-id "$SPACE_ID" --json > "$WORK/upload.json"
-node evals/visualization/report.mjs "$WORK/run" "$WORK/published" "$OLD" "$LATEST" "$WORK/upload.json"
-cp "$WORK/published/snapshot.json" site/public/evals/visualization/snapshot.json
+node evals/visualization/report.mjs "$WORK/run" site/content/docs/zh/visualization/overview.mdx \
+  "$OLD" "$LATEST" "$WORK/upload.json"
 ```
 
-发布模式按文件名匹配本轮回执中的 `asset.assetUrl`，缺图时停止。通过 `huamei asset get-detail <assetId> --json` 回查素材并验证 CDN 地址。站点只提交包含 CDN 链接的 `snapshot.json`。在 `site/` 运行 `npm run build`，查看 `/zh/evals/visualization/`。按场景、检查失败原因或退步情况筛选后，可复制用例 ID 追加到下轮命令末尾。页面还能导出筛选后的 CSV 及下载整批 JSON。
+发布命令按文件名匹配画眉回执中的 `asset.assetUrl`，缺图时停止。通过 `huamei asset get-detail <assetId> --json` 回查素材并验证 CDN 地址。脚本仅更新中文可视化指南末尾的 `visualizationReport`，保留文档正文。独立报告页直接读取这份数据。
+
+在 `site/` 运行 `npm run build`，查看 `/zh/evals/visualization/`。按场景、检查失败原因或退步情况筛选后，可复制用例 ID 追加到下轮命令末尾。页面支持导出筛选后的 CSV 和整批 JSON。
 
 ## 单版检查
 

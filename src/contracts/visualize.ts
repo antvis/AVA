@@ -1,4 +1,7 @@
-/** Tool schemas should use z.toJSONSchema(schema, { io: 'input' }) to describe input before normalization. */
+/**
+ * Validate chart data and annotations for recommend(), visualize() and viz().
+ * Use z.toJSONSchema(schema, { io: 'input' }) to describe inputs before normalization.
+ */
 import { z } from 'zod';
 
 import { dataRowSchema } from './shared/json';

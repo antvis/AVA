@@ -9,50 +9,61 @@ import { extractDataSchema } from '../util/schema';
 
 import { chartDefinitions } from './vis';
 
-import type { LLMConfig, ChartType } from '../types';
+import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
 
-// Only accept a complete token from the same catalog the advisor sees.
-const chartTypeByName = new Map<string, ChartType>();
-for (const { type, name } of chartDefinitions) {
-  chartTypeByName.set(type, type);
-  chartTypeByName.set(name.toLowerCase(), type);
+/** Build the prompt and the response lookup from the same chart definitions. */
+function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
+  const typesByName = new Map<string, ChartType>();
+  const entries: string[] = [];
+
+  for (const { type, name, useCases, dataRequirements } of definitions) {
+    typesByName.set(type, type);
+    typesByName.set(name.toLowerCase(), type);
+    entries.push(`"${type}" ${name}｜${useCases.join('、')}｜${dataRequirements.join('、')}`);
+  }
+
+  return { text: entries.join('\n'), typesByName };
 }
 
-const chartCatalog = chartDefinitions
-  .map(
-    ({ type, name, useCases, dataRequirements }) =>
-      `"${type}" ${name}｜${useCases.join('、')}｜${dataRequirements.join('、')}`
-  )
-  .join('\n');
-
-// Bound memory for high-cardinality columns such as IDs.
+const catalog = buildChartCatalog(chartDefinitions);
 const distinctLimit = 100;
 
-/** Describe the shape of a column without including raw values in the selection prompt. */
-function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
+/** Count observations in one pass. Keep the set bounded and return no raw values. */
+function summarizeColumn(rows: Record<string, unknown>[], name: string) {
   const distinct = new Set<unknown>();
   const itemTypes = new Set<string>();
   let nullCount = 0;
+  let maxLength = 0;
   let arrayCount = 0;
   let itemCount = 0;
-  let maxLength = 0;
 
   for (const row of rows) {
     const value = row[name];
     if (value == null) {
       nullCount++;
-    } else if (Array.isArray(value)) {
+      continue;
+    }
+    if (Array.isArray(value)) {
       arrayCount++;
       itemCount += value.length;
       for (const item of value) itemTypes.add(item === null ? 'null' : typeof item);
-    } else if (typeof value !== 'object') {
-      if (distinct.size < distinctLimit) distinct.add(value);
-      if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
+      continue;
     }
+    if (typeof value === 'object') continue;
+    if (distinct.size < distinctLimit) distinct.add(value);
+    if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
   }
 
+  return { distinctCount: distinct.size, nullCount, maxLength, arrayCount, itemCount, itemTypes };
+}
+
+function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
+  const { distinctCount, nullCount, maxLength, arrayCount, itemCount, itemTypes } = summarizeColumn(rows, name);
   const facts: string[] = [];
-  if (distinct.size) facts.push(`${distinct.size}${distinct.size === distinctLimit ? '+' : ''} distinct`);
+  if (distinctCount) {
+    const count = distinctCount === distinctLimit ? `${distinctLimit}+` : distinctCount;
+    facts.push(`${count} distinct`);
+  }
   if (nullCount) facts.push(`${nullCount} null`);
   if (maxLength) facts.push(`max length ${maxLength}`);
 
@@ -87,7 +98,7 @@ function buildAdvisorPrompt(query: string, dataDescription: string): string {
 - 需要逐条核对记录时用 table，提炼多项结论与行动用 summary。
 
 ## 目录（英文标识、用途、所需数据）
-${chartCatalog}
+${catalog.text}
 
 ## 数据结构
 ${dataDescription}
@@ -103,7 +114,7 @@ function parseChartType(text: string): ChartType | null {
     .trim()
     .replace(/^["']|["']$/g, '')
     .toLowerCase();
-  return chartTypeByName.get(name) ?? null;
+  return catalog.typesByName.get(name) ?? null;
 }
 
 /** Return null for "none" and unrecognized model responses. */

@@ -1,3 +1,4 @@
+/** Build the chart-specific input contract and parse the configuration returned by the model. */
 import { generateText } from 'ai';
 import { z } from 'zod';
 

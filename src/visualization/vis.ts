@@ -1,5 +1,5 @@
 /**
- * Chart definitions metadata
+ * Chart names, use cases and data requirements shared by the advisor and the SDK.
  */
 
 import type { ChartTypeDefinition } from '../types';

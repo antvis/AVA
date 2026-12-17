@@ -1,3 +1,4 @@
+/** Check chart types, annotations and evidence selectors against the evaluation criteria. */
 // Normalize typography only for evaluation. GPT-Vis still needs a verbatim, unique selection.
 function compact(text) {
   return text
