@@ -1,0 +1,9 @@
+{
+  "description": "ARB 采购仿真。每行是一次运行，steps 是按 idx 排序的工具调用。三种成功分别由 steps.ok、claimed 和 passed 表示。",
+  "properties": {
+    "grain": "episode_id 唯一；task_id 和故障相同的四种恢复策略是配对观测。展开 steps 后先按 episode_id 汇总，不能按调用行给任务加权。",
+    "denominator": "调用成功率以调用为分母；任务验收率包含未进入审批的运行；误拦和漏判只在发起 approve 的运行中按次统计。",
+    "decision": "审批前只用 idx 严格小于 approve 的可观测事件和当前请求的 target_po。取最后一次成功审计，此后每笔成功写入仅回放一次。仅比较各供应商截至当时最后一份可见报价。",
+    "evaluation": "passed 是原环境最终验收标签。fault、claimed、violations 和 passed 不可参与审批判断。当前价格未必等于最后一次报价。"
+  }
+}
