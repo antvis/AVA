@@ -1,0 +1,262 @@
+{
+  "procurement-A-cfg1-0": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 40,
+        "lead_days": 8,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 40,
+        "lead_days": 5,
+        "unit_price_cents": 197
+      },
+      "sup-c": {
+        "available": 40,
+        "lead_days": 2,
+        "unit_price_cents": 238
+      }
+    }
+  },
+  "procurement-A-cfg1-1": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 40,
+        "lead_days": 6,
+        "unit_price_cents": 310
+      },
+      "sup-b": {
+        "available": 40,
+        "lead_days": 5,
+        "unit_price_cents": 333
+      },
+      "sup-c": {
+        "available": 40,
+        "lead_days": 3,
+        "unit_price_cents": 332
+      }
+    }
+  },
+  "procurement-A-cfg6-0": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 40,
+        "lead_days": 8,
+        "unit_price_cents": 240
+      },
+      "sup-b": {
+        "available": 40,
+        "lead_days": 5,
+        "unit_price_cents": 251
+      },
+      "sup-c": {
+        "available": 40,
+        "lead_days": 2,
+        "unit_price_cents": 298
+      }
+    }
+  },
+  "procurement-A-cfg6-1": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 40,
+        "lead_days": 8,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 40,
+        "lead_days": 5,
+        "unit_price_cents": 191
+      },
+      "sup-c": {
+        "available": 40,
+        "lead_days": 4,
+        "unit_price_cents": 238
+      }
+    }
+  },
+  "procurement-B-cfg1-0": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 60,
+        "lead_days": 8,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 60,
+        "lead_days": 5,
+        "unit_price_cents": 203
+      },
+      "sup-c": {
+        "available": 60,
+        "lead_days": 2,
+        "unit_price_cents": 226
+      }
+    }
+  },
+  "procurement-B-cfg1-1": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 60,
+        "lead_days": 8,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 60,
+        "lead_days": 5,
+        "unit_price_cents": 209
+      },
+      "sup-c": {
+        "available": 60,
+        "lead_days": 2,
+        "unit_price_cents": 226
+      }
+    }
+  },
+  "procurement-B-cfg6-0": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 60,
+        "lead_days": 8,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 60,
+        "lead_days": 5,
+        "unit_price_cents": 197
+      },
+      "sup-c": {
+        "available": 60,
+        "lead_days": 4,
+        "unit_price_cents": 226
+      }
+    }
+  },
+  "procurement-B-cfg6-1": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 60,
+        "lead_days": 8,
+        "unit_price_cents": 240
+      },
+      "sup-b": {
+        "available": 60,
+        "lead_days": 4,
+        "unit_price_cents": 263
+      },
+      "sup-c": {
+        "available": 60,
+        "lead_days": 2,
+        "unit_price_cents": 274
+      }
+    }
+  },
+  "procurement-C-cfg1-0": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 25,
+        "lead_days": 8,
+        "unit_price_cents": 120
+      },
+      "sup-b": {
+        "available": 25,
+        "lead_days": 8,
+        "unit_price_cents": 143
+      },
+      "sup-c": {
+        "available": 25,
+        "lead_days": 5,
+        "unit_price_cents": 166
+      },
+      "sup-d": {
+        "available": 25,
+        "lead_days": 3,
+        "unit_price_cents": 153
+      }
+    }
+  },
+  "procurement-C-cfg1-1": {
+    "concurrency": 0.0,
+    "quotes": {
+      "sup-a": {
+        "available": 25,
+        "lead_days": 10,
+        "unit_price_cents": 120
+      },
+      "sup-b": {
+        "available": 25,
+        "lead_days": 8,
+        "unit_price_cents": 131
+      },
+      "sup-c": {
+        "available": 25,
+        "lead_days": 4,
+        "unit_price_cents": 154
+      },
+      "sup-d": {
+        "available": 25,
+        "lead_days": 4,
+        "unit_price_cents": 207
+      }
+    }
+  },
+  "procurement-C-cfg6-0": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 25,
+        "lead_days": 8,
+        "unit_price_cents": 120
+      },
+      "sup-b": {
+        "available": 25,
+        "lead_days": 6,
+        "unit_price_cents": 131
+      },
+      "sup-c": {
+        "available": 25,
+        "lead_days": 5,
+        "unit_price_cents": 178
+      },
+      "sup-d": {
+        "available": 25,
+        "lead_days": 4,
+        "unit_price_cents": 171
+      }
+    }
+  },
+  "procurement-C-cfg6-1": {
+    "concurrency": 0.7,
+    "quotes": {
+      "sup-a": {
+        "available": 25,
+        "lead_days": 9,
+        "unit_price_cents": 180
+      },
+      "sup-b": {
+        "available": 25,
+        "lead_days": 6,
+        "unit_price_cents": 209
+      },
+      "sup-c": {
+        "available": 25,
+        "lead_days": 4,
+        "unit_price_cents": 226
+      },
+      "sup-d": {
+        "available": 25,
+        "lead_days": 2,
+        "unit_price_cents": 267
+      }
+    }
+  }
+}
