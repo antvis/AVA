@@ -43,7 +43,30 @@ def main():
     raw = args.source.read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA:
         raise SystemExit("Source SHA-256 mismatch. Check the pinned revision and original line endings.")
-    rows = [project(x) for x in map(json.loads, raw.splitlines()) if x["family"] == "procurement"]
+    tasks = {}
+    rows = []
+    for r in map(json.loads, raw.splitlines()):
+        if r["family"] != "procurement":
+            continue
+        rows.append(project(r))
+        if any(s["tool"] == "approve" for s in r["steps"]):
+            messages = [json.loads(s["args_json"]) for s in r["steps"]
+                        if s["tool"] == "send_message" and s["agent"] == "buyer"]
+            if (len(messages) != 1 or messages[0]["to"] != "verifier"
+                    or set(messages[0]["body"]) != {"po_id"}):
+                raise ValueError("Review the verifier message scope")
+        # Keep simulation inputs out of the approval table.
+        params = json.loads(r["meta"]["env_task_json"])["params"]
+        market = dict(concurrency=params["config"]["concurrency"], quotes=params["quotes"])
+        if tasks.setdefault(r["task_id"], market) != market:
+            raise ValueError("Non-unique market for task")
+    pricing = ROOT / "data/markets.json"
+    initial = (json.dumps(tasks, sort_keys=True, indent=2) + "\n").encode()
+    if args.write:
+        pricing.write_bytes(initial)
+    elif initial != pricing.read_bytes():
+        raise SystemExit("Market inputs do not match data/markets.json")
+    print(len(tasks), "markets,", hashlib.sha256(initial).hexdigest())
     lines = [json.dumps(x, separators=(",", ":")) for x in rows]
     body = ("[\n" + ",\n".join(lines) + "\n]\n").encode()
     target = ROOT / "data/episodes.json"

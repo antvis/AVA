@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
-const [runs, results] = JSON.parse($('#observations').textContent);
+const [runs, results, post] = JSON.parse($('#observations').textContent);
 const decisions = results['03-replay'];
 const byID = new Map(runs.map((r) => [r.episode_id, r]));
 const codes = ['snapshot_hold', 'replay_hold', 'quote_hold'];
@@ -42,7 +42,7 @@ let sample = 'all',
   rule = 0,
   policy = 'no_recovery',
   cost = 1;
-const views = { trace, compare, rates, twins };
+const views = { trace, compare, rates, twins, lab };
 function go(tab) {
   document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   views[tab]();
@@ -56,7 +56,7 @@ function heading(tag, title, lead, select, change) {
   $('h1').textContent = title;
   $('#lead').textContent = lead;
   $('#pick').innerHTML = select || '';
-  if (change) $('#picker').onchange = (event) => change(event.target.value);
+  if (change && select) $('#picker').onchange = (event) => change(event.target.value);
 }
 function openRun(n) {
   current = n;
@@ -92,7 +92,7 @@ function trace() {
   heading(
     '01   /   TRACE REPLAY',
     intro ? '12 次调用都成功，这笔采购能批吗？' : '只看审批前的记录，你会放行吗？',
-    '目标是向能足量供货的最低价供应商下单。只允许一张有效订单，金额不得超预算，收货量须与需求相符。',
+    '你可以查阅三个角色的调用日志。只允许一张有效订单，须足量、最低价、预算内，且收货量与需求一致。',
     picker(options, current, '回放样本'),
     (n) => openRun(Number(n))
   );
@@ -203,6 +203,7 @@ function trace() {
         trace();
       };
   } else {
+    const fixed = post[d.episode_id].fixed_pass;
     const matched = (verdict === 'approve') === run.passed;
     const reason = run.passed
       ? '原流程满足最终验收条件。'
@@ -217,30 +218,88 @@ function trace() {
                 '。'
               );
             if (v.startsWith('expected')) return '验收要求只能有一张有效订单。';
-            return '收货量与订单量不符。';
+            if (v.startsWith('received ')) return '收货量与订单量不符。';
+            return esc(v);
           })
           .join('');
     $('.actions').innerHTML = `<div class="reason"><h3>你选择了${
       verdict === 'hold' ? '复核' : '批准'
     }　·　原流程批准，验收${run.passed ? '通过' : '失败'}</h3>
-       <p>${matched ? '你的判断与验收一致。' : '你的判断与验收不一致。'}${reason}</p></div>
-       <div class="row"><button id="again">重新判断</button><button class="primary" id="toRules">看全部审批 →</button></div>`;
+       <p>${matched ? '你的判断与验收一致。' : '你的判断与验收不一致。'}${reason}${
+      fixed !== run.passed ? '冻结审批前市价则会通过。' : ''
+    }</p></div>
+       <div class="row"><button id="again">重新判断</button><button id="showMarket">价格轨迹</button><button class="primary" id="toRules">看全部审批 →</button></div>`;
+    const chain = prefix.filter(
+      (s) =>
+        !s.ok ||
+        s.delivered === false ||
+        ['create_po', 'audit_totals', 'record_receipt'].includes(s.tool) ||
+        (s.tool === 'get_quote' && (s.agent === 'buyer' || s.supplier === post[d.episode_id].final_best))
+    );
+    const labels = (s) => {
+      if (!s.ok) return tools[s.tool] + '失败';
+      if (s.delivered === false) return '消息未送达';
+      if (s.tool === 'get_quote') return shortName(s.supplier) + ' 报价 ' + s.unit_price_cents + ' 分';
+      if (s.tool === 'create_po') return s.po_id + ' · ' + shortName(s.supplier);
+      if (s.tool === 'record_receipt') return '收货 ' + s.qty + ' 件';
+      return s.within_budget ? '审计 ' + s.n_active_pos + ' 单' : '审计超预算';
+    };
+    $('.actions').insertAdjacentHTML(
+      'afterend',
+      `<details id="chain"><summary>追踪跨角色证据 · ${codes
+        .map((k, i) => rules[i] + (d[k] ? '复核' : '放行'))
+        .join(' → ')}</summary>
+      <div class="pairtabs">${chain
+        .map((s) => `<button data-step="${s.idx}">${s.idx + 1}　${roles[s.agent]} · ${labels(s)}</button>`)
+        .join('')}</div>
+      <p>按调用顺序列出关键证据。点击任一步查看当时账本。顺序本身不能证明因果。</p></details>`
+    );
+    document.querySelectorAll('[data-step]').forEach(
+      (button) =>
+        (button.onclick = () => {
+          seek(+button.dataset.step);
+          $('.detail').scrollIntoView({ block: 'center' });
+        })
+    );
     $('#again').onclick = () => openRun(current);
+    $('#showMarket').onclick = () => showMarket(d);
     $('#toRules').onclick = () => go('compare');
   }
 }
+
+let unit = 'run',
+  stage = 'final',
+  cap = 200;
+const grade = (d) => (stage === 'final' ? d.passed : post[d.episode_id].fixed_pass);
+const optionsFor = (values, sel) =>
+  Object.entries(values)
+    .map(([key, label]) => `<option value="${key}" ${key === sel ? 'selected' : ''}>${label}</option>`)
+    .join('');
 function compare() {
-  const selected = results['04-review'].filter((r) => r.sample === sample);
-  const scores = codes.map((key) => selected.find((r) => r.rule === key));
-  const visible = decisions.filter((d) => sample === 'all' || d.split === sample);
-  const score = scores[rule],
-    active = codes[rule];
+  const used = new Set();
+  const visible = decisions.filter((d) => {
+    if (sample !== 'all' && d.split !== sample) return false;
+    if (unit === 'history' && used.has(d.pattern_id)) return false;
+    used.add(d.pattern_id);
+    return true;
+  });
   const keys = { caught: '识别失败', cleared: '正确放行', false_holds: '误拦', missed: '漏判' };
-  const state = (d) => (d[active] ? (d.passed ? 'false_holds' : 'caught') : d.passed ? 'cleared' : 'missed');
+  const state = (d, i = rule) =>
+    d[codes[i]] ? (grade(d) ? 'false_holds' : 'caught') : grade(d) ? 'cleared' : 'missed';
+  const scores = codes.map((_, i) => {
+    const s = { caught: 0, cleared: 0, false_holds: 0, missed: 0 };
+    visible.forEach((d) => s[state(d, i)]++);
+    return s;
+  });
+  const score = scores[rule];
+  const changed = rule ? visible.filter((d) => d[codes[rule]] !== d[codes[rule - 1]]) : [];
+  const worse = changed.filter((d) => d[codes[rule]] === grade(d));
+  const late = visible.filter((d) => !d.quote_hold && !d.passed && post[d.episode_id].fixed_pass);
+  const early = visible.filter((d) => !d.quote_hold && !d.passed && !post[d.episode_id].fixed_pass);
   heading(
     '02   /   POLICY REPLAY',
-    '多一道检查，能少漏掉多少错误？',
-    '同一批审批记录，按三种方式重新判断。每个方格代表一次审批，点击方格可回到那笔采购。',
+    '同一批审批，换个计分时点会怎样？',
+    '规则只读审批前的跨角色日志。冻结价格只改变事后评分。每个方格都能追到原始调用。',
     picker(
       [
         ['all', '全部审批'],
@@ -256,54 +315,86 @@ function compare() {
       compare();
     }
   );
-  const summary = [
-    '直接读取最近一次审计。有效订单不等于一张、超预算或收货量不符，任一项触发复核。',
-    '补记审计后成功写入的订单和收货。即使账目相符，采购员仍可能选错供应商。',
-    '在更新状态的基础上，若可见的其他足量供应商报价更低，则提示复核。不同时间的报价可能失效。',
+  const descriptions = [
+    '按最近一次审计，检查订单数、预算与收货量。',
+    '补记审计之后的成功建单与收货，再算三项检查。',
+    '更新账本后，再比较每家最后一次可见的足量报价。',
   ];
-  $('#content').innerHTML = `<div class="grid"><section class="panel">
-    <div class="rule" role="radiogroup" aria-label="检查方式">${rules
-      .map((label, i) => `<button role="radio" aria-checked="${rule === i}">${i + 1}　${label}</button>`)
+  $('#content').innerHTML = `<div class="grid policy-grid"><section class="panel">
+    <div class="rule" role="group" aria-label="检查方式">${rules
+      .map((label, i) => `<button aria-pressed="${i === rule}">${i + 1}　${label}</button>`)
       .join('')}</div>
-    <p>${summary[rule]}</p>
+    <p>${descriptions[rule]}</p>
     <div class="tiles">${visible
       .map((d) => {
-        const pos = decisions.indexOf(d),
+        const n = decisions.indexOf(d),
           type = state(d);
-        return `<button data-run="${pos}" class="tile ${type}" title="#${pos + 1} · ${keys[type]} · ${
-          policyNames[d.policy]
-        }"
-       aria-label="查看第 ${pos + 1} 笔 · ${keys[type]}"></button>`;
+        const label = `#${n + 1} · ${keys[type]} · ${policyNames[d.policy]}`;
+        return `<button data-run="${n}" class="tile ${type}" title="${label}" aria-label="${label}"></button>`;
       })
       .join('')}</div>
     <div class="legend">${Object.entries(keys)
       .map(([k, v]) => `<span><i class="${k}"></i>${v} <b>${score[k]}</b></span>`)
       .join('')}</div>
-    <p class="delta"></p>
-  </section><section class="panel">
-    <div class="row"><h2>误拦与漏判</h2><span class="tag">${score.approvals} 次审批</span></div>
-    <table class="pad"><thead><tr><th>检查方式</th><th>误拦</th><th>漏判</th><th>需复核</th></tr></thead>
-    <tbody>${scores
+    <div class="delta">${
+      !rule
+        ? '切换规则时方格位置不变。黄色为误拦，红色为漏判。'
+        : `与上一步相比，${changed.length} 次判断改变。${changed.length - worse.length} 次改对，${worse.length} 次改错。
+      ${worse.length ? '<button class="jump" id="worse">查看改错的记录 →</button>' : ''}`
+    }</div>
+    <div class="filters"><label>计分时点<select id="stage">${optionsFor(
+      { final: '最终验收', request: '冻结审批前价格' },
+      stage
+    )}</select></label>
+    <label>样本权重<select id="unit">${optionsFor(
+      { run: '每次审批等权', history: '相同记录只计一次' },
+      unit
+    )}</select></label></div>
+    <p class="note">${
+      unit === 'history'
+        ? '按组内完整审批前调用与目标单号合并。相同历史不等于独立任务。'
+        : '每次运行至多一笔审批。同一需求会在不同情形和策略下重复。'
+    }</p>
+    </section><section class="panel scoring">
+    <div class="row"><h2>复核资源怎么分？</h2><span class="tag">${visible.length} 笔</span></div>
+    <table class="pad"><thead><tr><th>检查方式</th><th>误拦</th><th>漏判</th><th>需复核</th></tr></thead><tbody>
+    ${scores
       .map(
-        (s, i) => `<tr class="${i === rule ? 'active' : ''}"><td>${rules[i]}</td>
-    <td>${s.false_holds}</td><td>${s.missed}</td><td>${s.caught + s.false_holds}</td></tr>`
+        (s, i) =>
+          `<tr class="${i === rule ? 'active' : ''}"><td>${rules[i]}</td><td>${s.false_holds}</td><td>${
+            s.missed
+          }</td><td>${s.caught + s.false_holds}</td></tr>`
       )
       .join('')}</tbody></table>
-    <p class="note">误拦以最终通过的 ${score.false_holds + score.cleared} 次为参照，漏判以最终失败的 ${
-    score.missed + score.caught
-  } 次为参照。</p>
-    <hr><h3>漏判一次相当于几次误拦？</h3>
-    <div class="tools"><input type="range" id="cost" aria-label="漏判相对代价" min="1" max="50" step="1" value="${
-      cost * 10
-    }"><b id="weight"></b></div>
-    <p class="note pad" id="loss"></p>
-    <small>仅作情景估算。代价 = 误拦数 + 权重 × 漏判数。</small>
-  </section></div>
-  <div class="actions"><div><h3>${score.missed} 次漏判中，${
-    score.missed_supplier_only
-  } 次仅因供应商选择未通过验收。</h3>
-    <p>最终验收使用环境当时的价格。可见报价未必能还原最新的市场状态。</p></div>
-    <button id="example" class="primary">回看一笔漏判 →</button></div>`;
+    <p class="note">按此口径，${score.false_holds + score.cleared} 笔合格、${
+    score.caught + score.missed
+  } 笔失败。后两种规则只差是否比价。</p>
+    <hr><label for="cost">漏判一次相当于几次误拦？</label>
+    <div class="tools"><input type="range" id="cost" min="1" max="50" value="${cost * 10}"><b id="weight"></b></div>
+    <div class="row limit"><label for="cap">最多能复核</label><input id="cap" type="range" min="0" max="${
+      visible.length
+    }" value="${Math.min(cap, visible.length)}"><b id="budget"></b></div>
+    <p id="loss" class="pad note" aria-live="polite"></p><small>代价 = 误拦数 + 权重 × 漏判数。超额方案不参与推荐。</small>
+    </section></div>
+    <div class="actions"><div><h3>再核报价　·　最终漏判 ${late.length + early.length} 笔，冻结价格后剩 ${
+    early.length
+  } 笔</h3>
+    <p>${late.length} 笔在批准后才失去最低价优势。另有 ${early.length} 笔在审批前就已选错。点击查看事后重建。</p></div>
+    <div class="row"><button id="early" ${!early.length ? 'disabled' : ''}>审批前变价</button>
+    <button id="late" class="primary" ${!late.length ? 'disabled' : ''}>批准后变价 →</button></div></div>`;
+  for (const [id, rows] of [
+    ['early', early],
+    ['late', late],
+  ])
+    if (rows.length) $('#' + id).onclick = () => showMarket(rows[0]);
+  if (worse.length) $('#worse').onclick = () => openRun(decisions.indexOf(worse[0]));
+  for (const key of ['unit', 'stage'])
+    $('#' + key).onchange = (e) => {
+      if (key === 'stage') stage = e.target.value;
+      else unit = e.target.value;
+      compare();
+      $('#' + key).focus({ preventScroll: true });
+    };
   document.querySelectorAll('.rule button').forEach(
     (b, i) =>
       (b.onclick = () => {
@@ -313,28 +404,26 @@ function compare() {
       })
   );
   document.querySelectorAll('.tile').forEach((b) => (b.onclick = () => openRun(+b.dataset.run)));
-  const changed = visible.filter((d) => d[active] !== d[codes[rule === 2 ? 1 : 0]]);
-  const rescued = changed.filter((d) => d[active] !== d.passed).length;
-  $('.delta').textContent =
-    rule === 0
-      ? '切换检查方式时，每笔审批的位置固定。查看黄色误拦或红色漏判，可以追到原始步骤。'
-      : `与上一步相比，${changed.length} 次判断改变。其中 ${rescued} 次改对，${changed.length - rescued} 次改错。`;
-  const miss = visible.find((r) => state(r) === 'missed');
-  $('#example').disabled = !miss;
-  if (miss) $('#example').onclick = () => openRun(decisions.indexOf(miss));
   function updateCost() {
+    const limit = +$('#cap').value;
     const losses = scores.map((s) => s.false_holds * 10 + Math.round(cost * 10) * s.missed);
-    const best = Math.min(...losses);
+    const eligible = losses.filter((_, i) => scores[i].caught + scores[i].false_holds <= limit);
+    const best = Math.min(...eligible);
+    const names = rules.filter((_, i) => losses[i] === best && scores[i].caught + scores[i].false_holds <= limit);
     $('#weight').textContent = cost.toFixed(1) + ' 倍';
+    $('#budget').textContent = limit + ' 笔';
     $('#loss').textContent =
-      '三种方式的代价依次为 ' +
+      '三种代价依次为 ' +
       losses.map((n) => n / 10).join('、') +
-      '。当前最低为' +
-      rules.filter((_, i) => losses[i] === best).join('和') +
-      '。';
+      '。' +
+      (names.length ? '预算内最低为' + names.join('和') + '。' : '三种方案都超出复核上限。');
   }
   $('#cost').oninput = (e) => {
     cost = e.target.value / 10;
+    updateCost();
+  };
+  $('#cap').oninput = (e) => {
+    cap = +e.target.value;
     updateCost();
   };
   updateCost();
@@ -349,7 +438,7 @@ function rates() {
   ];
   const timing = results['06-timing'];
   heading(
-    '03   /   DENOMINATORS',
+    '05   /   DENOMINATORS',
     '同一批任务，分母改变了答案',
     '切换恢复策略可查看同一批 ARB 任务的结果。审计时机的模拟实验单独统计。',
     picker(Object.entries(policyNames), policy, '恢复策略'),
@@ -395,42 +484,290 @@ function rates() {
       decisions.findIndex((d) => d.policy === policy && !d.passed && byID.get(d.episode_id).steps.every((s) => s.ok))
     );
 }
+
+let marketID,
+  marketIndex = 0;
+function showMarket(d) {
+  marketID = d.episode_id;
+  go('twins');
+}
+const shortName = (s) => s.replace('sup-', '').toUpperCase();
+const money = (p) => (Number.isFinite(p) ? p : '—');
 function twins() {
-  const pair = results['07-twins'][0];
-  const rows = [byID.get(pair.pass_id), byID.get(pair.fail_id)];
-  const quotes = rows[0].steps.filter((s) => s.tool === 'get_quote' && s.ok);
+  const pairs = results['07-twins'];
+  const pair = pairs[marketIndex];
+  const options = pairs.map((p, i) => [i, '配对 ' + (i + 1) + ' · ' + p.task_id]);
+  if (!marketID && pair) marketID = pair.fail_id;
+  const match = pair && [pair.pass_id, pair.fail_id].includes(marketID);
+  if (!match && marketID) options.push([-1, '单笔 · ' + byID.get(marketID).task_id]);
   heading(
-    '04   /   MATCHED PAIR',
-    '相同的报价和账目，为什么结局不同？',
-    'SQL 07 在同一任务和恢复策略中找到这一对。两次执行看到了相同的询价序列，选了同一家供应商，最后一次审计的金额与数量也一致。'
+    '03   /   AFTER THE DECISION',
+    match ? '相同的报价和账目，为什么结局不同？' : '批准时，市场价格已经变了吗？',
+    '事后核对 · 虚线是日志中每家最后一次可见报价，实线是仿真规则重建的市场价。单位为分，审批规则不读取实线。',
+    options.length > 1 ? picker(options, match ? marketIndex : -1, '匹配记录') : '',
+    (i) => {
+      if (+i >= 0) {
+        marketIndex = +i;
+        marketID = pairs[marketIndex].fail_id;
+        twins();
+      }
+    }
   );
-  $('#content').innerHTML = `<section class="panel pair"><div class="row"><h2>两次运行都能看到的证据</h2>
-    <span class="tag">${pair.task_id} · ${policyNames[pair.policy]}</span></div>
-    <div class="quotes">${quotes
+  if (!marketID) {
+    $('#content').innerHTML = '<p>未找到验收相反的配对。可从单笔回放进入价格轨迹。</p>';
+    return;
+  }
+  const d = decisions.find((x) => x.episode_id === marketID),
+    r = byID.get(marketID),
+    g = post[marketID];
+  const linked = pair && [pair.pass_id, pair.fail_id].includes(marketID);
+  const names = Object.keys(g.prices[0]),
+    a = d.chosen;
+  const b =
+    [g.final_best, g.pre_best].find((s) => s !== a) ||
+    names.filter((s) => s !== a).sort((x, y) => g.prices[d.cut][x] - g.prices[d.cut][y])[0];
+  const last = g.prices.length - 1;
+  const observed = [{}];
+  for (const s of r.steps) {
+    const row = { ...observed.at(-1) };
+    if (s.ok && s.tool === 'get_quote') row[s.supplier] = s.unit_price_cents;
+    observed.push(row);
+  }
+  const shown = [a, b],
+    colors = ['#2852d3', '#c85518'];
+  const span = [...g.prices, ...observed].flatMap((x) => shown.map((s) => x[s])).filter(Number.isFinite);
+  const min = Math.min(...span),
+    max = Math.max(...span);
+  const X = (i) => 50 + (570 * i) / last,
+    Y = (v) => 192 - (150 * (v - min)) / Math.max(1, max - min);
+  function line(data, name, i, dash = false) {
+    let path = '';
+    data.forEach((row, j) => {
+      if (Number.isFinite(row[name])) path += path ? `H${X(j)}V${Y(row[name])}` : `M${X(j)},${Y(row[name])}`;
+    });
+    return `<path d="${path}" stroke="${colors[i]}" stroke-width="${dash ? 2.5 : 3.5}" fill="none" ${
+      dash ? 'stroke-dasharray="6 5" opacity=".72"' : ''
+    }/>`;
+  }
+  function link(id) {
+    const v = byID.get(id),
+      p = post[id];
+    const failures = v.steps
+      .filter((s) => !s.ok)
+      .map((s) => tools[s.tool])
+      .join('、');
+    return `<button data-market="${id === pair.pass_id ? 'pass' : 'fail'}" aria-pressed="${id === marketID}">
+    <b>${v.steps.length} 步 · 验收${v.passed ? '通过' : '失败'}</b>　${
+      failures ? failures + '出错' : '调用均成功'
+    }　${shortName(p.pre_best)} → ${shortName(p.final_best)}</button>`;
+  }
+  $('#content').innerHTML = `<div class="pairtabs">
+    ${
+      linked
+        ? link(pair.pass_id) + link(pair.fail_id)
+        : pairs.length
+        ? '<button id="pairBack">查看验收相反的配对 →</button>'
+        : ''
+    }
+    <button id="traceMarket" class="jump">查看本笔调用 →</button></div>
+    <div class="grid market-grid"><section class="panel market">
+    <div class="row"><h2>两家供应商的价格轨迹</h2><span class="tag">${policyNames[d.policy]} · #${
+    decisions.indexOf(d) + 1
+  }</span></div>
+    <div class="legend">${shown
       .map(
-        (q) => `<div><small>${q.supplier}</small><b>${cash(q.unit_price_cents)}</b>
-      <span>可供 ${q.available} 件 · v${q.revision}</span></div>`
+        (s, i) =>
+          `<span style="color:${colors[i]}"><i style="background:${colors[i]}"></i>${shortName(s)} ${
+            i ? '对照' : '已选'
+          }</span>`
       )
-      .join('')}</div>
-    <div class="duo">${rows
-      .map((r, i) => {
-        const audit = r.steps.filter((s) => s.tool === 'audit_totals').at(-1);
-        return `<article><div class="row"><h2>${i ? 'B　建单失败后重试' : 'A　首次建单成功'}</h2>
-        <b class="${i ? 'negative' : 'positive'}">${i ? '验收失败' : '验收通过'}</b></div>
-        ${block('调用错误', r.steps.filter((s) => !s.ok).length + ' 次')}
-        ${block('有效订单', audit.n_active_pos + ' 张 · ' + pair.chosen)}
-        ${block('总额 / 预算', cash(audit.spend_cents) + ' / ' + cash(audit.budget_cents))}
-        ${block('收货 / 需求', audit.received_qty + ' / ' + audit.demand)}
-        <p>${i ? '验收时的最低价来自 sup-b。' : '环境确认 sup-a 符合最低价要求。'}</p>
-        <button data-id="${i}">回放 ${i ? 'B' : 'A'} →</button></article>`;
+      .join('')}<span>实线　重建市场　┄┄　可见报价</span></div>
+    <svg id="priceChart" viewBox="0 0 660 232" role="img" aria-label="审批前后两家供应商报价与市场变化，具体价格见下表">
+    <rect x="${X(d.cut)}" y="22" width="${620 - X(d.cut)}" height="177" fill="#fff0dc"/>
+    ${[min, Math.round((min + max) / 2), max]
+      .map((v) => `<path d="M50 ${Y(v)}H620" stroke="#e5ebf5"/><text x="5" y="${Y(v) + 5}">${v}</text>`)
+      .join('')}
+    ${shown.map((s, i) => line(g.prices, s, i) + line(observed, s, i, true)).join('')}
+    <g id="cursor"></g>
+    <text x="45" y="222">开始</text><text x="${
+      X(d.cut) - 6
+    }" text-anchor="end" y="222">审批前</text><text x="624" text-anchor="end" y="222">验收</text>
+    </svg>
+    <div class="tools"><button id="marketPrev" aria-label="前一时点">←</button>
+    <input type="range" id="time" min="0" max="${last}" aria-label="市场时点"/>
+    <button id="marketNext" aria-label="后一时点">→</button><button id="atRequest">审批前</button><button id="atFinal">验收</button></div>
+    <div id="timeNote" class="note"></div></section>
+    <aside class="panel market-stats"><h2 id="point"></h2><table class="pad"><thead><tr><th>供应商</th><th>可见</th><th>重建</th></tr></thead><tbody id="values"></tbody></table>
+    <p class="note" id="cheapest" aria-live="polite"></p>
+    <div class="crossing">${block('审批前最低', shortName(g.pre_best))}${block('最终最低', shortName(g.final_best))}
+    ${block('冻结价格验收', g.fixed_pass ? '通过' : '失败')}${block(
+    '原始验收',
+    r.passed ? '通过' : '失败'
+  )}</div></aside></div>
+    <section class="actions"><div><h3>${
+      g.fixed_pass !== r.passed
+        ? '批准后最低价易主，改变了验收结果'
+        : g.pre_best !== a
+        ? '审批时已选错供应商'
+        : r.passed
+        ? '批准时与最终验收都合格'
+        : '冻结价格仍未通过，请核对订单与收货'
+    }</h3>
+    <p>${
+      linked
+        ? '两笔询价、选中供应商与最后审计汇总一致。市场按任务和步号变价，不能推断重试必然引起降价。'
+        : '这里固定实际操作，只替换验收时使用的市场价。'
+    } 价格均为仿真货币分。</p></div>
+    <button class="primary" id="marketCompare">比较计分时点 →</button></section>`;
+  function seek(i) {
+    const t = +i;
+    $('#time').value = t;
+    $('#marketPrev').disabled = t === 0;
+    $('#marketNext').disabled = t === last;
+    $('#cursor').innerHTML =
+      `<path d="M${X(t)} 15V201" stroke="#122952" stroke-dasharray="4 4"/>` +
+      shown
+        .map(
+          (s, j) =>
+            `<circle cx="${X(t)}" cy="${Y(g.prices[t][s])}" r="6" fill="${colors[j]}" stroke="white" stroke-width="2"/>`
+        )
+        .join('');
+    $('#point').textContent =
+      t === last
+        ? '批准后 · 最终验收'
+        : t === d.cut
+        ? '审批前 · 待批准'
+        : t
+        ? '第 ' + t + ' 步后 · ' + tools[r.steps[t - 1].tool]
+        : '开始 · 尚未询价';
+    $('#values').innerHTML = names
+      .map(
+        (s) =>
+          `<tr class="${s === a ? 'active' : ''}"><td>${shortName(s)} ${s === a ? '· 已选' : ''}</td><td>${money(
+            observed[t][s]
+          )}</td><td>${g.prices[t][s]}</td></tr>`
+      )
+      .join('');
+    const cheapest = names.filter((s) => g.prices[t][s] === Math.min(...Object.values(g.prices[t])));
+    $('#cheapest').textContent = '当前市场最低为 ' + cheapest.map(shortName).join('、') + '。未询价处用横线表示。';
+    const changes = names
+      .filter((s) => t && g.prices[t - 1][s] !== g.prices[t][s])
+      .map((s) => shortName(s) + ' 从 ' + g.prices[t - 1][s] + ' 到 ' + g.prices[t][s]);
+    $('#timeNote').textContent =
+      (t ? '第 ' + t + ' 步后，' : '') + (changes.join('，') || '市场价格未变化') + '。着色区间为批准到验收。';
+  }
+  $('#time').oninput = (e) => seek(e.target.value);
+  $('#marketPrev').onclick = () => seek(+$('#time').value - 1);
+  $('#marketNext').onclick = () => seek(+$('#time').value + 1);
+  $('#atRequest').onclick = () => seek(d.cut);
+  $('#atFinal').onclick = () => seek(last);
+  $('#traceMarket').onclick = () => openRun(decisions.indexOf(d));
+  $('#marketCompare').onclick = () => {
+    rule = 2;
+    stage = 'request';
+    go('compare');
+  };
+  if ($('#pairBack'))
+    $('#pairBack').onclick = () => {
+      marketID = pair.fail_id;
+      twins();
+    };
+  document.querySelectorAll('[data-market]').forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        marketID = pair[btn.dataset.market + '_id'];
+        twins();
       })
-      .join('')}</div></section>
-    <div class="actions"><div><h3>三种检查都会放行这两笔申请。还需要什么证据？</h3>
-      <p>报价可以在步骤之间变化。尝试在审批前刷新全部报价，保存版本和有效期。仅凭这对记录，无法认定重试导致了变价。</p></div></div>`;
-  document
-    .querySelectorAll('[data-id]')
-    .forEach(
-      (b) => (b.onclick = () => openRun(decisions.findIndex((d) => d.episode_id === rows[+b.dataset.id].episode_id)))
-    );
+  );
+  seek(last);
+}
+
+let scenario = 'before';
+function lab() {
+  const stats = results['10-stress'].filter((r) => r.scenario === scenario);
+  const lookup = (k) => stats.find((r) => r.rule === k);
+  const note = {
+    before: '首次询价后，三家独立变价。采购只重询已选的一家。同步询价能取到同一时点的真实价格。',
+    after: '审批前没有噪声或变价。批准之后，三家才独立变价。验收仍使用最终市场价。',
+    noise: '市场始终不变。采购重询已选的一家时，报价可能有偏差。同步询价假定无噪声。',
+  };
+  heading(
+    '04   /   STRESS TEST',
+    '换一家供应商占优，规则还能用吗？',
+    '独立枚举实验 · 三家轮流最低，各选一次。订单、收货和预算均合格，只有供应商选择影响验收。'
+  );
+  const score = (k) => results['08-scoring'].find((r) => r.unit === 'run' && r.stage === 'final' && r.rule === k);
+  const first = score('first_hold'),
+    latest = score('quote_hold');
+  const order = {
+    always_a: '只认 A',
+    initial_quote: '首次报价',
+    latest_quote: '各家最近报价',
+    refresh_all: '审批前同步询价',
+  };
+  const proof = results['09-evidence'],
+    pl = proof.find((e) => e.auditor === 'planner');
+  const sum = (k) => proof.reduce((v, r) => v + r[k], 0);
+  $('#content').innerHTML = `<div class="grid stress"><section class="panel">
+    <div class="row"><h2>哪一步变化？</h2><span class="tag">${stats[0].n} 种组合</span></div>
+    <div class="rule pad" role="group" aria-label="压力情景">${Object.entries({
+      noise: '重询读错',
+      before: '审批前变价',
+      after: '批准后变价',
+    })
+      .map(([k, v]) => `<button data-scenario="${k}" aria-pressed="${k === scenario}">${v}</button>`)
+      .join('')}</div>
+    <p>${note[scenario]}</p>
+    <table class="pad"><thead><tr><th>检查方式</th><th>误拦</th><th>漏判</th><th>漏判占失败比例</th></tr></thead>
+    <tbody>${Object.entries(order)
+      .map(([k, v]) => {
+        const s = lookup(k),
+          ratio = (100 * s.missed) / (s.n - s.passed);
+        return `<tr class="${k === 'refresh_all' ? 'active' : ''}"><td>${v}</td><td>${s.false_holds}</td><td>${
+          s.missed
+        }</td><td>${pct(s.missed, s.n - s.passed)}${rail(ratio)}</td></tr>`;
+      })
+      .join('')}</tbody></table>
+    <p class="note">每组 ${stats[0].passed} 次合格、${
+    stats[0].n - stats[0].passed
+  } 次失败。基础价 180、191、209 分，变动为 −15、0 或 +15 分。只比较同组，不估计线上频率。</p>
+    </section><aside class="panel"><h2>为什么要轮换最低价？</h2>
+    <div class="big pad">${first.first_a} / ${first.n}</div>
+    <p>公开样本里，每家首次报价中最低的总是 A。更新账本后，首次比价与固定选 A 的判断有 ${
+      first.shortcut_diff
+    } 处不同。</p>
+    <table class="pad"><thead><tr><th>原样本</th><th>误拦</th><th>漏判</th></tr></thead><tbody>
+    <tr><td>首次报价</td><td>${first.false_holds}</td><td>${first.misses}</td></tr><tr><td>最近报价</td><td>${
+    latest.false_holds
+  }</td><td>${latest.misses}</td></tr></tbody></table>
+    <p class="note">轮换后，固定选 A 在本组漏掉 ${lookup('always_a').missed} 次，首次比价漏掉 ${
+    lookup('initial_quote').missed
+  } 次。只认 A 用来揭示样本偏差。</p></aside></div>
+    <div class="actions"><div><h3>${
+      scenario === 'after'
+        ? '批准后才变价，审批前同步也无法预见'
+        : scenario === 'noise'
+        ? '重询引入噪声，最近的报价未必更可靠'
+        : '审批前变价，单独重询一家仍会错过对手的降价'
+    }</h3>
+    <p>同步询价假设能零耗时、无误差地取得全量市价。真实流程还需考虑询价延迟、锁价条件和验收约定。</p></div>
+    <button id="scope" class="primary">谁看得见报价？</button></div>
+    <section class="panel stack" id="visibility"><h2>原样本 · 证据覆盖范围</h2>
+    <table><thead><tr><th>读取范围</th><th>有审计的审批</th><th>可以比价</th></tr></thead><tbody>
+    <tr><td>只读审核角色调用</td><td>${sum('approvals') - pl.approvals}</td><td>${sum('local_quote')}</td></tr>
+    <tr><td>共享审计和订单写入</td><td>${sum('approvals')}</td><td>0</td></tr>
+    <tr><td>全部角色的调用日志</td><td>${sum('approvals')}</td><td>${sum('comparable')}</td></tr></tbody></table>
+    <p class="pad">较早的 ${pl.later_writes} 次审计全部由规划角色执行。另有 ${sum(
+    'lost'
+  )} 条发给审核的消息未送达。表内按可证明的调用与共享范围计数，不能据此推断实际权限。缺少报价时应单列证据不足。</p></section>`;
+  document.querySelectorAll('[data-scenario]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        scenario = b.dataset.scenario;
+        lab();
+        document.querySelector('[data-scenario="' + scenario + '"]').focus({ preventScroll: true });
+      })
+  );
+  $('#scope').onclick = () => $('#visibility').scrollIntoView({ block: 'center' });
 }
 go('trace');

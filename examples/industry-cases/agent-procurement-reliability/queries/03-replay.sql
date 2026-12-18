@@ -5,6 +5,14 @@ WITH events AS (
 ), requests AS (
   SELECT episode_id, s.idx AS cut, s.target_po AS target
   FROM events WHERE s.tool = 'approve'
+), patterns AS (
+  -- Pattern identity includes unsuccessful calls, but not the status of approve.
+  SELECT episode_id, min(episode_id) OVER (PARTITION BY target, prefix) AS pattern_id
+  FROM (
+    SELECT episode_id, target, to_json(list(s ORDER BY s.idx)) AS prefix
+    FROM requests JOIN events USING (episode_id) WHERE s.idx < cut
+    GROUP BY episode_id, target
+  )
 ), history AS (
   SELECT episode_id, s, cut, target
   FROM requests JOIN events USING (episode_id)
@@ -22,6 +30,16 @@ WITH events AS (
                   THEN s.qty ELSE 0 END) AS new_receipts,
          max(s.supplier) FILTER (WHERE s.tool = 'create_po' AND s.po_id = target) AS chosen
   FROM history JOIN audits USING (episode_id)
+  GROUP BY episode_id
+), initial AS (
+  SELECT episode_id, s.supplier AS vendor, arg_min(s.unit_price_cents, s.idx) AS cents
+  FROM history WHERE s.tool = 'get_quote'
+  GROUP BY episode_id, s.supplier
+), baseline AS (
+  -- All offers in this projection can fill the order. audit.py checks this.
+  SELECT episode_id, min(cents) < max(cents) FILTER (WHERE vendor = chosen) AS cheaper_first,
+         min(cents) = min(cents) FILTER (WHERE vendor = 'sup-a') AS a_initial_min
+  FROM initial JOIN writes USING (episode_id)
   GROUP BY episode_id
 ), last_quotes AS (
   SELECT episode_id, s FROM history WHERE s.tool = 'get_quote'
@@ -44,7 +62,10 @@ WITH events AS (
   JOIN prices USING (episode_id)
 )
 -- Only here is the offline grade attached.
-SELECT d.*, replay_hold OR cheaper_seen AS quote_hold, policy, split, passed,
+SELECT d.*, replay_hold OR cheaper_seen AS quote_hold,
+       replay_hold OR cheaper_first AS first_hold, a_initial_min, pattern_id,
+       policy, split, passed,
        len(violations) = 1 AND starts_with(violations[1], 'supplier ') AS supplier_only
-FROM decisions d JOIN data USING (episode_id)
+FROM decisions d JOIN baseline USING (episode_id) JOIN patterns USING (episode_id)
+JOIN data USING (episode_id)
 ORDER BY episode_id;

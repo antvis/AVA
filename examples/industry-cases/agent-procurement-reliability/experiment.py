@@ -1,4 +1,6 @@
 """Paired teaching experiment. Every completed order has exactly one valid receipt."""
+from collections import Counter
+from itertools import permutations, product
 from random import Random
 
 
@@ -31,3 +33,37 @@ def count_layout(rows, layout):
         position = events.index((audit, 2))
         counts[("before_order", "before_receipt", "accepted_snapshot")[position]] += 1
     return counts
+
+
+def shocks():
+    """Rotate all names and choices. Buyer re-reads only their chosen supplier."""
+    deltas = (-15, 0, 15)
+    for base in permutations((180, 191, 209)):
+        for i in range(3):
+            for noise in deltas:
+                yield dict(scenario="noise", chosen=i + 1, initial=base, at_request=base,
+                           final=base, reread=base[i] + noise)
+            for offsets in product(deltas, repeat=3):
+                moved = [p + change for p, change in zip(base, offsets)]
+                for when in ("before", "after"):
+                    current = moved if when == "before" else base
+                    yield dict(scenario=when, chosen=i + 1, initial=base, at_request=current,
+                               final=moved, reread=current[i])
+
+
+def stress_counts(rows):
+    counts = {}
+    for r in rows:
+        i = r["chosen"] - 1
+        updated = list(r["initial"])
+        updated[i] = r["reread"]
+        passed = r["final"][i] == min(r["final"])
+        votes = dict(always_a=i != 0, initial_quote=r["initial"][i] > min(r["initial"]),
+                     latest_quote=updated[i] > min(updated),
+                     refresh_all=r["at_request"][i] > min(r["at_request"]))
+        for rule, held in votes.items():
+            c = counts.setdefault((r["scenario"], rule), Counter())
+            c.update(dict(n=1, passed=passed, false_holds=held and passed,
+                          missed=not held and not passed, reviews=held))
+    for (scenario, rule), c in sorted(counts.items()):
+        yield dict(scenario=scenario, rule=rule, **c)

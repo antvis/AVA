@@ -43,14 +43,17 @@ def propagation(runs):
             approvals += approved
             lost += any(s["agent"] == "planner" and s.get("delivered") is False for s in steps)
             duplicate += sum(s["tool"] == "create_po" and s["ok"] for s in steps) > 1
-            over += approved and any(s.get("within_budget") is False for s in steps)
+            over_at = [s["idx"] for s in steps if s["tool"] == "audit_totals" and s["ok"]
+                       and not s["within_budget"]]
+            approvals_ok = [s["idx"] for s in steps if s["tool"] == "approve" and s["ok"]]
+            over += bool(over_at and approvals_ok and min(over_at) < min(approvals_ok))
         yield dict(fault=fault, runs=len(rows), plan_not_delivered=lost, duplicate_orders=duplicate,
                    approved_despite_budget=over, approvals=approvals, passed_runs=sum(r["passed"] for r in rows),
                    false_claims=sum(r["claimed"] and not r["passed"] for r in rows))
 
 
 def decide(steps):
-    orders, quotes, receipts = {}, {}, Counter()
+    orders, quotes, receipts, first = {}, {}, Counter(), {}
     audit = None
     for s in steps:
         tool = s["tool"]
@@ -59,6 +62,7 @@ def decide(steps):
         if not s["ok"]:
             continue
         if tool == "get_quote":
+            first.setdefault(s["supplier"], s["unit_price_cents"])
             quotes[s["supplier"]] = s
         elif tool == "create_po":
             check(s["po_id"] not in orders, "Repeated PO identifier")
@@ -75,6 +79,8 @@ def decide(steps):
         return None
 
     check(audit is not None, "Missing audit before approve")
+    check(all(q["available"] >= audit["demand"] for q in steps[:s["idx"]]
+              if q["tool"] == "get_quote" and q["ok"]), "Initial quote may be ineligible")
     chosen = orders[s["target_po"]]["supplier"]
     chosen_cents = quotes[chosen]["unit_price_cents"]
     other_cents = min(q["unit_price_cents"] for name, q in quotes.items()
@@ -86,19 +92,26 @@ def decide(steps):
                 new_receipts=sum(receipts.values()) - received, chosen=chosen, chosen_cents=chosen_cents,
                 other_cents=other_cents, mixed_revisions=len({q["revision"] for q in quotes.values()}) > 1,
                 snapshot_hold=old, replay_hold=held, cheaper_seen=other_cents < chosen_cents,
-                quote_hold=held or other_cents < chosen_cents)
+                quote_hold=held or other_cents < chosen_cents,
+                first_hold=held or min(first.values()) < first[chosen],
+                a_initial_min=first["sup-a"] == min(first.values()))
 
 
 RULES = ("snapshot_hold", "replay_hold", "quote_hold")
 
 
 def decisions(runs):
+    import json
+    patterns = {}
     for r in sorted(runs, key=lambda row: row["episode_id"]):
         steps = r["steps"]
         check([s["idx"] for s in steps] == list(range(len(steps))), r["episode_id"] + " out of order")
         check(sum(s["tool"] == "approve" for s in steps) <= 1, "Multiple approvals")
         decision = decide(steps)
         if decision:
+            cut = decision["cut"]
+            key = (json.dumps(steps[:cut], sort_keys=True), steps[cut]["target_po"])
+            decision["pattern_id"] = patterns.setdefault(key, r["episode_id"])
             reasons = r["violations"]
             yield dict(decision, episode_id=r["episode_id"], policy=r["policy"], split=r["split"],
                        passed=r["passed"], supplier_only=len(reasons) == 1 and reasons[0].startswith("supplier "))

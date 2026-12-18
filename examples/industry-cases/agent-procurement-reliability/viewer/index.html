@@ -13,7 +13,7 @@
     <rect width="32" height="32" rx="9" fill="#274bd1"/><path d="M6 24 15 7h3l8 17h-5L16.5 14 11 24Z" fill="white"/>
     <circle cx="16" cy="22" r="2" fill="#a0ffd4"/></svg>采购审批实验室</div>
   <nav aria-label="章节"><button data-tab="trace">单笔回放</button><button data-tab="compare">策略对照</button>
-    <button data-tab="rates">口径与时序</button><button data-tab="twins">相反验收</button></nav>
+    <button data-tab="twins">价格轨迹</button><button data-tab="lab">压力测试</button><button data-tab="rates">口径时序</button></nav>
   <button id="about" class="quiet">数据与方法 ↗</button>
 </div></header>
 <main class="wrap">
@@ -27,9 +27,10 @@
   <form method="dialog"><button class="quiet" aria-label="关闭">关闭 ×</button></form>
   <h2 id="method">数据与方法</h2>
   <p>数据来自 Fahad Hafeez 的 Agent Recovery Bench，版本 55bde3b。12 个采购任务 × 8 种情形 × 4 种恢复策略，共 384 次运行、5,262 次调用。其中 200 次发起审批，另 184 次没有进入审批。</p>
-  <p>每笔审批只使用申请前可见的工具结果和申请目标。沿用审计检查有效单数、预算和收货量。更新状态会补记审计后成功的下单和收货。再核报价会提示最近可见、能满足需求且报价更低的其他供应商。</p>
+  <p>审批检查假设有权读取全部角色在申请前的调用日志和申请目标。沿用审计检查有效单数、预算和收货量。更新状态会补记审计后成功的下单和收货。再核报价会提示最近可见、能满足需求且报价更低的其他供应商。</p>
   <p>误拦指规则拦下最终合格的任务，漏判指放过未通过验收的任务。审批对照使用离线回放，无法直接估计干预后的真实收益。报价可能过期，环境按最终状态验收。脚本智能体在受控故障下的表现不能代表线上错误率。</p>
-  <p>数据可从 data/episodes.json 按 episode_id 回查。SQL 01–05 与 07 分析公开样本，SQL 06 使用独立的时序实验。原始数据遵循 MIT 许可。</p>
+  <p>价格轨迹来自固定仿真配置的事后重建。冻结计分只替换最后一步的市场价格。两种价格均未输入审批规则。相同记录按完整审批前工具事件和目标单号合并。</p>
+  <p>数据可从 data/episodes.json 按 episode_id 回查。SQL 01–05、07–09 分析公开样本。SQL 06 与 10 是单独的时序及比价实验。原始数据遵循 MIT 许可。</p>
   <details><summary>ARB 数据许可</summary><pre><!-- license --></pre></details>
 </dialog>
 <script type="application/json" id="observations">/* observations */</script>
