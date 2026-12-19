@@ -4,12 +4,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AVA } from '../../../src';
-import { run } from '../../../src/cli/commands/source';
-import { createSession } from '../../../src/cli/session/client';
 import { sourceInputSchema } from '../../../src/contracts';
 import { loadDingTalk } from '../../../src/duckdb/loaders/dingtalk-aitable';
 
-vi.mock('../../../src/cli/session/client', () => ({ createSession: vi.fn() }));
 const options = { baseId: 'base', sheetId: '销售/订单', operatorId: 'u+1', accessToken: 'test-only', pageSize: 2 };
 const field = (name: string, type = 'text', id = 'f' + name) => ({ id, name, type });
 const columns = [
@@ -51,7 +48,8 @@ describe('DingTalk AI Table', () => {
       { value: columns },
       page(orders.slice(0, 2), 'p2'),
       page(orders.slice(2, 4), 'p3'),
-      page(orders.slice(4))
+      page(orders.slice(4)),
+      { value: columns }
     );
     const ava = new AVA({ llm: { model: 'offline' } });
     try {
@@ -66,6 +64,7 @@ describe('DingTalk AI Table', () => {
           'POST',
           { maxResults: 2, nextToken },
         ]),
+        [root + '/fields?operatorId=u%2B1', 'GET', undefined],
       ]);
       for (const [, init] of mock.mock.calls) {
         expect(init?.redirect).toBe('error');
@@ -98,7 +97,9 @@ describe('DingTalk AI Table', () => {
 
   it.each([true, false])('preserves nullable types, literal names and structured values (empty=%s)', async (empty) => {
     const fields = [field('备注"栏'), field('ok', 'checkbox'), field('total', 'number'), field('tags', 'multiSelect')];
-    serve({ value: fields }, page(empty ? [] : [record('one', { '备注"栏': '001', ok: false, tags: ['a', 'b'] })]));
+    serve({ value: fields }, page(empty ? [] : [record('one', { '备注"栏': '001', ok: false, tags: ['a', 'b'] })]), {
+      value: fields,
+    });
     const ava = new AVA({ llm: { model: 'offline' } });
     try {
       await ava.source({ type: 'dingtalk-aitable', options });
@@ -113,12 +114,12 @@ describe('DingTalk AI Table', () => {
   });
   it('normalizes epoch dates to UTC and keeps structured people and select values intact', async () => {
     const fields = [field('when_at', 'date'), field('owner', 'user'), field('state', 'singleSelect')];
-    serve(fields, page([record('row1', { when_at: 0, owner: [{ uid: 'u1' }], state: 'Open' })]));
+    serve(fields, page([record('row1', { when_at: 0, owner: [{ uid: 'u1' }], state: 'Open' })]), fields);
     const ava = new AVA({ llm: { model: 'offline' } });
     try {
       await ava.source({ type: 'dingtalk-aitable', options });
-      expect((await ava.query('SELECT * FROM data')).data).toEqual([
-        { _record_id: 'row1', when_at: '1970-01-01T00:00:00.000Z', owner: '[{"uid":"u1"}]', state: 'Open' },
+      expect((await ava.query('SELECT _record_id, epoch_ms(when_at) AS stamp, owner, state FROM data')).data).toEqual([
+        { _record_id: 'row1', stamp: 0, owner: '[{"uid":"u1"}]', state: 'Open' },
       ]);
     } finally {
       await ava.dispose();
@@ -134,7 +135,7 @@ describe('DingTalk AI Table', () => {
   });
   it.each([401, 403, 429, 500])('reports HTTP %i without upstream bodies or credentials', async (status) => {
     serve(new Response('private details ' + options.accessToken, { status }));
-    const error = await loadDingTalk(options).catch((e) => e);
+    const error = await loadDingTalk({ ...options, maxRetries: 0 }).catch((e) => e);
     expect(error.message).toContain('HTTP ' + status);
     expect(error.message).not.toMatch(/private details|test-only/);
   });
@@ -171,14 +172,68 @@ describe('DingTalk AI Table', () => {
       expect(sourceInputSchema.safeParse({ type: 'dingtalk-aitable', options: { ...options, ...bad } }).success).toBe(
         false
       );
-    await expect(loadDingTalk({ ...options, accessToken: undefined })).rejects.toThrow(/token/);
+    vi.stubEnv('DINGTALK_ACCESS_TOKEN', 'should-not-be-used');
+    await expect(loadDingTalk({ ...options, accessToken: undefined } as unknown as typeof options)).rejects.toThrow(
+      /accessToken/
+    );
     expect(mock).not.toHaveBeenCalled();
   });
-  it('reads the CLI token from the environment and rejects non-DuckDB sessions', async () => {
-    vi.stubEnv('DINGTALK_ACCESS_TOKEN', 'test-env');
-    const input = '@' + join(__dirname, '../../../examples/dingtalk-aitable/source.json');
-    await expect(run([input], { engine: 'python' })).rejects.toThrow(/duckdb/);
-    await run([input], { engine: 'duckdb' });
-    expect(vi.mocked(createSession).mock.calls[0][0].options).toMatchObject({ accessToken: 'test-env' });
+
+  it('rejects a renamed or removed field even if all of its values are blank', async () => {
+    serve(columns, page([record('one')]), columns.slice(1));
+    await expect(loadDingTalk(options)).rejects.toThrow(/field list changed/);
+  });
+  it.each([429, 503])('retries HTTP %i without skipping or duplicating records', async (status) => {
+    const mock = serve(
+      columns,
+      page([record('a')], 'p2'),
+      new Response(null, { status, headers: { 'Retry-After': '0' } }),
+      page([record('b')]),
+      columns
+    );
+    await loadDingTalk({ ...options, maxRetries: 1 });
+    expect(mock).toHaveBeenCalledTimes(5);
+    expect(mock.mock.calls[2]).toEqual(mock.mock.calls[3]);
+  });
+  it('does not wait beyond the total deadline', async () => {
+    const mock = serve(new Response(null, { status: 429, headers: { 'Retry-After': '600' } }));
+    await expect(loadDingTalk({ ...options, timeoutMs: 100 })).rejects.toThrow(/HTTP 429/);
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+  it('limits retries and never retries permission failures', async () => {
+    const denied = serve(new Response(null, { status: 403 }));
+    await expect(loadDingTalk(options)).rejects.toThrow(/403/);
+    expect(denied).toHaveBeenCalledTimes(1);
+    const busy = () => new Response(null, { status: 429, headers: { 'Retry-After': '0' } });
+    const limited = serve(busy(), busy());
+    await expect(loadDingTalk({ ...options, maxRetries: 1 })).rejects.toThrow(/429/);
+    expect(limited).toHaveBeenCalledTimes(2);
+  });
+  it('bounds an interrupted body by the load deadline', async () => {
+    const cancel = vi.fn();
+    serve(new Response(new ReadableStream({ cancel })));
+    await expect(loadDingTalk({ ...options, timeoutMs: 50 })).rejects.toThrow(/timed out/);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+  it.each([true, false])('keeps declared types on an empty or all-null sheet (empty=%s)', async (empty) => {
+    const fields = [field('due', 'date'), field('amount', 'currency'), field('done', 'checkbox')];
+    serve(fields, page(empty ? [] : [record('blank')]), fields);
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect(
+        (
+          await ava.query(
+            'SELECT typeof(max(due)) AS dt,typeof(sum(amount)) AS money_type,typeof(bool_or(done)) AS flag FROM data'
+          )
+        ).data
+      ).toEqual([{ dt: 'TIMESTAMP WITH TIME ZONE', money_type: 'DOUBLE', flag: 'BOOLEAN' }]);
+    } finally {
+      await ava.dispose();
+    }
+  });
+  it('rejects impossible dates', async () => {
+    serve([field('day', 'date')], page([record('bad', { day: '2026-02-30' })]));
+    await expect(loadDingTalk(options)).rejects.toThrow(/Invalid DingTalk date/);
   });
 });

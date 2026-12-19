@@ -3,16 +3,47 @@ import { readFileSync } from 'node:fs';
 
 import { AVA } from '../../lib/index.js';
 
-const csv = readFileSync(new URL('./orders.csv', import.meta.url), 'utf8');
-// The six synthetic rows contain only simple, unquoted ASCII values.
-const fixture = csv
-  .trim()
-  .split(/\r?\n/)
-  .slice(1)
-  .map((line) => {
-    const [OrderId, Region, billed, paid, Period, Product] = line.split(',');
-    return { OrderId, Region, Billed: Number(billed), Paid: Number(paid), Period, Product };
-  });
+const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const fixture = read('./orders.json');
+
+// Only simulate the HTTP transport during ava.source(). No credentials or network fallback.
+async function loadFixture(ava) {
+  const source = read('./source.json');
+  const { baseId, sheetId, operatorId, pageSize } = source.options;
+  const root = 'https://api.dingtalk.com/v1.0/notable/bases/' + baseId + '/sheets/' + sheetId;
+  const value = Object.keys(fixture[0]).map((name, i) => ({
+    id: 'col' + i,
+    name,
+    type: ['Billed', 'Paid'].includes(name) ? 'number' : 'text',
+  }));
+  const original = globalThis.fetch;
+  let pages = 0;
+  try {
+    globalThis.fetch = async (url, init) => {
+      const endpoint = new URL(url);
+      assert.equal(endpoint.searchParams.get('operatorId'), operatorId);
+      const path = endpoint.origin + endpoint.pathname;
+      if (init.method === 'GET' && path === root + '/fields') return Response.json({ value });
+      assert.equal(init.method, 'POST');
+      assert.equal(path, root + '/records/list');
+      const { maxResults, nextToken } = JSON.parse(init.body);
+      assert.equal(maxResults, pageSize);
+      const start = pages * pageSize;
+      assert.equal(nextToken, start ? 'page-' + pages : undefined);
+      const records = fixture
+        .slice(start, start + pageSize)
+        .map((fields) => ({ id: 'mock-' + fields.OrderId, fields }));
+      pages++;
+      const hasMore = start + pageSize < fixture.length;
+      return Response.json({ records, hasMore, nextToken: hasMore ? 'page-' + pages : undefined });
+    };
+    await ava.source({ ...source, options: { ...source.options, accessToken: 'fixture-only' } });
+    assert.equal(pages, 3);
+    console.log('Simulated DingTalk HTTP: three pages. AVA and DuckDB ran locally.');
+  } finally {
+    globalThis.fetch = original;
+  }
+}
 
 const questions = [
   {
@@ -37,7 +68,7 @@ const questions = [
   },
 ];
 
-const mode = process.argv[2];
+const mode = process.argv[2] ?? '--offline';
 if (!['--offline', '--fixture-analyze', '--live', '--analyze'].includes(mode))
   throw new Error('Choose --offline, --fixture-analyze, --live or --analyze.');
 const useModel = mode === '--analyze' || mode === '--fixture-analyze';
@@ -51,8 +82,7 @@ const ava = new AVA({
 });
 try {
   if (useFixture) {
-    await ava.source({ type: 'json', options: { data: fixture } });
-    console.log('Local fixture. No DingTalk request.');
+    await loadFixture(ava);
   } else {
     const options = {
       baseId: env.DINGTALK_BASE_ID,
@@ -65,8 +95,7 @@ try {
     await ava.source({ type: 'dingtalk-aitable', options: { ...options, pageSize: 2, maxRecords: 6 } });
     console.log('Loaded DingTalk sheet with page size 2.');
   }
-  const projection = useFixture ? '*' : '* EXCLUDE (_record_id)';
-  const source = await ava.query('SELECT ' + projection + ' FROM data ORDER BY OrderId');
+  const source = await ava.query('SELECT * EXCLUDE (_record_id) FROM data ORDER BY OrderId');
   // Never send a different sheet to a language model.
   assert.deepEqual(source.data, fixture);
   for (const { prompt, sql, expected } of questions) {

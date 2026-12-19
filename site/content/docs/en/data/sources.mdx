@@ -105,7 +105,7 @@ const schema = await ava.schema();
 
 | Parameter | Type                   | Required | Meaning                                                                                                                                      |
 | --------- | ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`    | `SourceType`           | Yes      | `csv`, `csv-file`, `json`, `json-file`, `parquet`, `excel`, `text`, `sqlite`, `mysql`, `postgresql`, `mongodb`, `supabase`, `clickhouse`, `sqlserver`, `snowflake`, `bigquery`, `feishu-bitable`, `tencent-smartsheet`, or `github`. |
+| `type`    | `SourceType`           | Yes      | `csv`, `csv-file`, `json`, `json-file`, `parquet`, `excel`, `text`, `sqlite`, `mysql`, `postgresql`, `mongodb`, `supabase`, `clickhouse`, `sqlserver`, `snowflake`, `bigquery`, `feishu-bitable`, `dingtalk-aitable`, `tencent-smartsheet`, or `github`. |
 | `options` | Source-specific object | Yes      | Use the matching table below. Field names are relative to `options`.                                                                         |
 
 `source()` returns no value and prepares the data for execution. Schema discovery is deferred until `schema()` or another operation needs it. Calling `source()` again replaces the current source and clears its cached metadata. Use `schema()` to inspect table and field names, and call `await ava.dispose()` when finished.
@@ -769,6 +769,24 @@ try {
 - Write a single read-only `SELECT` (`WITH` is allowed), quoting table and column names exactly as listed by `schema()`. Procedures, `SYSTEM$` functions, and dynamic function calls such as `IDENTIFIER(name)(...)` are rejected.
 - Use `maxRows` and `maxResultBytes` to limit the number of rows and size of returned results.
 - `NUMBER` values become JavaScript numbers when conversion preserves their digits; larger or more precise values stay decimal strings. Float `NaN` and infinities stay strings. Dates use `YYYY-MM-DD`; times and timestamps have nine fractional digits, with an offset for time-zone types. `VARIANT`, `OBJECT` and `ARRAY` are parsed JSON; `BINARY` is hexadecimal text.
+
+## DingTalk AI Table
+
+Read one authorized sheet with Node.js and DuckDB. Create an internal app with `Notable.Base.Read.All` in the [DingTalk console](https://open-dev.dingtalk.com/). Use a short-lived app token and the union ID of an operator who can read the sheet.
+
+```ts
+await ava.source({
+  type: 'dingtalk-aitable',
+  options: { baseId, sheetId, operatorId, accessToken, pageSize: 100, maxRecords: 10000 },
+});
+const result = await ava.query('SELECT count(*) AS orders FROM data');
+```
+
+Only the CLI fills missing options from `DINGTALK_BASE_ID`, `DINGTALK_SHEET_ID`, `DINGTALK_UNION_ID` and `DINGTALK_ACCESS_TOKEN`. Run `ava source @source.json --engine duckdb`. Keep credentials out of files and logs.
+
+The loader uses GetAllFields and ListRecords only. The local table `data` includes `_record_id`. Numeric columns use DOUBLE, checkboxes BOOLEAN and dates TIMESTAMPTZ. Offset-free dates use UTC. Other values use VARCHAR, with structured cells encoded as JSON text. Blank cells stay NULL. The default 60-second deadline includes up to two retries for rate limits or transient server errors. Field changes, repeated records, invalid pagination or exceeded limits fail the whole load.
+
+The [offline orders example](https://github.com/antvis/AVA/tree/oss-camp2026/examples/dingtalk-aitable) uses simulated HTTP responses and runs two business queries without credentials.
 
 ## Tencent Docs SmartSheet
 

@@ -140,6 +140,19 @@ Instead of `url`, a base table accepts `appToken` and `tableId`. When both forms
 
 Complex cells flatten to text, lists join with commas, and dates use ISO strings. People/chats use names, attachments use filenames, and record links use IDs. Unsupported fields are omitted; unsupported formula/lookup results become null.
 
+## DingTalk AI Table
+
+Use the Node.js DuckDB engine for one sheet. Require explicit base ID, sheet ID, operator union ID and a short-lived internal app token with `Notable.Base.Read.All`. Keep the token out of chat and files. The CLI reads omitted settings from `DINGTALK_BASE_ID`, `DINGTALK_SHEET_ID`, `DINGTALK_UNION_ID` and `DINGTALK_ACCESS_TOKEN`. SDK calls must provide the four options explicitly.
+
+```json
+{
+  "type": "dingtalk-aitable",
+  "options": { "baseId": "<base-id>", "sheetId": "<sheet-id>", "operatorId": "<union-id>" }
+}
+```
+
+Use `ava source @source.json --engine duckdb` and inspect `data` before querying. Preserve `_record_id` for reconciliation. Check the time zone and the meaning of missing values before aggregating. The connector only reads fields and records. Retry a failed snapshot after addressing permissions, rate limits or concurrent edits. Never report partial totals. Run `node examples/dingtalk-aitable/analyze.mjs --offline` from a built checkout to reproduce the synthetic example.
+
 ## Tencent Docs SmartSheet
 
 Use a native OpenAPI fileID and explicit sheetID (not a sharing URL or encoded ID):

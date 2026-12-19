@@ -63,17 +63,28 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
       type === 'github'
         ? { type, options: { repository: dataset } }
         : type === 'figma'
-          ? { type, options: { file: dataset } }
-          : { type, options: { path: dataset } };
+        ? { type, options: { file: dataset } }
+        : { type, options: { path: dataset } };
   }
 
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'dingtalk-aitable') {
+    if (engine !== undefined && engine !== 'duckdb') throw new Error('DingTalk AI Table requires the duckdb engine.');
+    if ('options' in input && input.options && typeof input.options === 'object' && !Array.isArray(input.options)) {
+      input = {
+        ...input,
+        options: {
+          baseId: process.env.DINGTALK_BASE_ID,
+          sheetId: process.env.DINGTALK_SHEET_ID,
+          operatorId: process.env.DINGTALK_UNION_ID,
+          accessToken: process.env.DINGTALK_ACCESS_TOKEN,
+          ...input.options,
+        },
+      };
+    }
+  }
   const config = sourceInputSchema.parse(input);
   if (config.type === 'github' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('GitHub sources require the duckdb engine.');
-  }
-  if (config.type === 'dingtalk-aitable') {
-    if (engine !== undefined && engine !== 'duckdb') throw new Error('DingTalk AI Table requires the duckdb engine.');
-    config.options.accessToken ??= process.env.DINGTALK_ACCESS_TOKEN?.trim();
   }
   if (config.type === 'tencent-smartsheet' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
@@ -228,7 +239,8 @@ Notion (Node.js / DuckDB):
 DingTalk AI Table (Node.js / DuckDB):
   dingtalk.json:
     { "type": "dingtalk-aitable", "options": { "baseId": "<base-id>", "sheetId": "<sheet-id>", "operatorId": "<union-id>" } }
-  Set DINGTALK_ACCESS_TOKEN to a short-lived app token. Reads one sheet into data.
+  CLI defaults: DINGTALK_BASE_ID, DINGTALK_SHEET_ID, DINGTALK_UNION_ID and DINGTALK_ACCESS_TOKEN.
+  Explicit options win. Use a short-lived internal app token. Reads one sheet into data.
 
 Tencent Docs SmartSheet (Node.js / DuckDB):
   tencent-docs.json:
