@@ -1,0 +1,7 @@
+OrderId,Region,Billed,Paid,Period,Product
+AVA-001,East,1200,1200,Oct,A
+AVA-002,West,950,300,Oct,A
+AVA-003,East,800,200,Oct,B
+AVA-004,West,450,450,Nov,A
+AVA-005,East,100,0,Nov,B
+AVA-006,West,500,250,Nov,B

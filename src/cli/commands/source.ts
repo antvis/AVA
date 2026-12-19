@@ -71,6 +71,10 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   if (config.type === 'github' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('GitHub sources require the duckdb engine.');
   }
+  if (config.type === 'dingtalk-aitable') {
+    if (engine !== undefined && engine !== 'duckdb') throw new Error('DingTalk AI Table requires the duckdb engine.');
+    config.options.accessToken ??= process.env.DINGTALK_ACCESS_TOKEN?.trim();
+  }
   if (config.type === 'tencent-smartsheet' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
   }
@@ -138,7 +142,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    github, notion, tencent-smartsheet and figma also require duckdb.
+                    dingtalk-aitable, github, notion, tencent-smartsheet and figma also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -220,6 +224,11 @@ Notion (Node.js / DuckDB):
   Set NOTION_TOKEN before loading. Only supported scalar properties are exposed.
   Reads a complete, bounded snapshot into data; _id preserves source identity.
   Explicit database ids are required; sharing links are not auto-detected.
+
+DingTalk AI Table (Node.js / DuckDB):
+  dingtalk.json:
+    { "type": "dingtalk-aitable", "options": { "baseId": "<base-id>", "sheetId": "<sheet-id>", "operatorId": "<union-id>" } }
+  Set DINGTALK_ACCESS_TOKEN to a short-lived app token. Reads one sheet into data.
 
 Tencent Docs SmartSheet (Node.js / DuckDB):
   tencent-docs.json:
