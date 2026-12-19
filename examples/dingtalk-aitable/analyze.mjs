@@ -26,7 +26,7 @@ const questions = [
   },
   {
     prompt:
-      '按 Product 比较 Period 为 Oct 和 Nov 的开票金额 Billed，计算 Nov 总额减 Oct 总额，按差额升序。列名依次为 item, oct_total, nov_total, delta。',
+      '每种产品单独一行。按表中的 "Product" 列分组，第一列显示实际产品名。分别汇总 "Period" 为 Oct 和 Nov 的 "Billed" 金额，计算 Nov 总额减 Oct 总额，按差额升序。列名依次为 item, oct_total, nov_total, delta。',
     sql: `SELECT Product AS item, SUM(CASE WHEN Period='Oct' THEN Billed ELSE 0 END) AS oct_total,
           SUM(CASE WHEN Period='Nov' THEN Billed ELSE 0 END) AS nov_total, nov_total - oct_total AS delta
           FROM data GROUP BY Product ORDER BY delta`,
