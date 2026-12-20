@@ -34,7 +34,7 @@ flowchart LR
 
 ### 2.1 数据来源、引用与权利声明
 
-- **本地文件路径**：`data/per_class_comparison.csv`（18.8 KB，140 行），另有 `data/experiment_metrics.csv`（7 行）与 `data/training_final.csv`（14 行）作为独立核对旁证。
+- **本地文件路径**：`data/per_class_comparison.csv`（18.4 KB，140 行），另有 `data/experiment_metrics.csv`（7 行）与 `data/training_final.csv`（14 行）作为独立核对旁证。
 - **数据性质**：**本人自建实验的真实评测产物**，不是公开数据集、也不是模拟生成数据。原始项目为 `RAO-YOLO`（面向遥感旋转目标检测的轻量化 YOLO 改进），数据集 DIOR-R（旋转框标注，11725 张 / 20 类），基线 YOLOv8n-obb 官方预训练权重，Windows + RTX 4060 Laptop，100 轮约 5.9 小时。
 - **派生链**：训练产出 `runs/*/results.csv` → 正式验证脚本 `compare.py` 逐类评测产出 7 张 `compare_*.csv`（每张 20 类）→ `make_tables.py` 产出 `tables/main_summary.md`、`main_per_class.md`、`ablation.md` → 本案例导出为长表 CSV。
 - **公开范围与权利声明**：本案例只包含**派生评测指标**（逐类 AP、参数量、算力、轮数等数值），**不含任何 DIOR-R 原始影像、旋转框标注文件、模型权重或训练曲线图片**。派生指标由本人实验产出，允许在 AVA 官网与公开仓库中公开、复制与分发。DIOR-R 数据集本身的权属归原作者所有，本案例不主张其所有权，也不对原始数据集作任何再分发；引用 DIOR-R 时请按其官方许可与引用规范执行。
