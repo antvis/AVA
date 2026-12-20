@@ -30,6 +30,14 @@ The tests simulate DingTalk HTTP responses and run queries in DuckDB. The offlin
 For the CLI, copy [source.json](source.json) outside the repository, replace the example IDs and use `node lib/cli/index.js source @/path/to/source.json --engine duckdb` with the token environment variable set.
 For the SDK, call `await ava.source({ type: 'dingtalk-aitable', options: { baseId, sheetId, operatorId, accessToken } })` and dispose the instance after use. The SDK requires all four values explicitly. The CLI fills omitted IDs from the same environment variables. Explicit options win.
 
+## What the live API returned
+
+The live check in DingTalk API Explorer used [GetAllFields](https://open-dev.dingtalk.com/apiExplorer#/?devType=org&api=notable_1.0%23GetAllFields) before and after [ListRecords](https://open-dev.dingtalk.com/apiExplorer#/?devType=org&api=notable_1.0%23ListRecords). The web form required a filter, so the check used `OrderId notEmpty`. Every sample row has an order ID. The connector itself sends no filter.
+
+- With `maxResults=2`, three pages returned six distinct record IDs. The last page had `hasMore: false` and `nextToken: ""`.
+- The six fields were stable, but their order differed from the CSV. Both amount fields were declared as `number` and returned as strings. For example, AVA-005 had `Billed: "100"` and `Paid: "0"`. The offline fixture reproduces this shape with invented IDs and cursors.
+- All six rows matched the sample after converting the amounts. Totals were 4,000 billed and 2,400 paid. This was an Explorer check. The AVA tests used simulated HTTP responses.
+
 ## Verify the decision
 
 | Question | Independent check |
@@ -54,6 +62,8 @@ Counting only orders with zero payment misses both partially paid West orders. S
 2. 在[钉钉开发者后台](https://open-dev.dingtalk.com/)创建企业内部应用，开通 `Notable.Base.Read.All`，仅向本人发布。在同一组织的[钉钉 AI 表格](https://alidocs.dingtalk.com/table)新建空白文档，通过「导入 Excel → 导入新数据表」导入 `orders.csv`。取导入后 orders 子表的 sheetId。首行作为表头，Billed 和 Paid 为数字，其余四列设为文本，不保留多余列或空行。
 3. 在本机设置上文的四个钉钉环境变量。operatorId 使用有该表查看权的成员 UnionID。令牌使用企业内部应用短期访问令牌。请勿提交应用密钥、访问令牌或真实业务数据。
 4. 运行 `node examples/dingtalk-aitable/analyze.mjs --live` 读取真实接口。每页两条，先逐行对账再查汇总。需接入模型时另设模型环境变量。使用 `--fixture-analyze` 对本地样例提问，或用 `--analyze` 核对钉钉测试表的两条自然语言查询。
+
+**钉钉官网核验。** 在 API Explorer 中按每页两条连续读取三页。网页要求填写筛选条件，使用订单号非空，六笔记录均满足。读取前后字段一致，末页游标为空字符串。金额字段声明为数字，实际返回字符串，订单 AVA-005 的实付为字符串 `"0"`。按字段名转换后六行均与样例一致。该项验证由官方网页完成，加载器不附带上述筛选条件。
 
 **问题一：哪个地区应当优先催收？** 西区开票 1,900 元，未收 900 元。东区开票 2,100 元，未收 700 元。只筛选“实付为零”的订单会漏掉西区两笔部分付款的订单，导致催收顺序颠倒。
 

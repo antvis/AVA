@@ -11,7 +11,8 @@ async function loadFixture(ava) {
   const source = read('./source.json');
   const { baseId, sheetId, operatorId, pageSize } = source.options;
   const root = 'https://api.dingtalk.com/v1.0/notable/bases/' + baseId + '/sheets/' + sheetId;
-  const value = Object.keys(fixture[0]).map((name, i) => ({
+  // Reproduce the API Explorer field order, which differed from the CSV header.
+  const value = ['OrderId', 'Billed', 'Region', 'Period', 'Paid', 'Product'].map((name, i) => ({
     id: 'col' + i,
     name,
     type: ['Billed', 'Paid'].includes(name) ? 'number' : 'text',
@@ -30,12 +31,14 @@ async function loadFixture(ava) {
       assert.equal(maxResults, pageSize);
       const start = pages * pageSize;
       assert.equal(nextToken, start ? 'page-' + pages : undefined);
-      const records = fixture
-        .slice(start, start + pageSize)
-        .map((fields) => ({ id: 'mock-' + fields.OrderId, fields }));
+      const records = fixture.slice(start, start + pageSize).map((row) => ({
+        id: 'mock-' + row.OrderId,
+        // ListRecords returned these two number cells as decimal strings.
+        fields: { ...row, Billed: String(row.Billed), Paid: String(row.Paid) },
+      }));
       pages++;
       const hasMore = start + pageSize < fixture.length;
-      return Response.json({ records, hasMore, nextToken: hasMore ? 'page-' + pages : undefined });
+      return Response.json({ records, hasMore, nextToken: hasMore ? 'page-' + pages : '' });
     };
     await ava.source({ ...source, options: { ...source.options, accessToken: 'fixture-only' } });
     assert.equal(pages, 3);

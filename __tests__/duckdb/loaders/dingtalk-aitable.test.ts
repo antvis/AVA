@@ -95,6 +95,29 @@ describe('DingTalk AI Table', () => {
     }
   });
 
+  it('preserves zero amounts and maps numeric strings by name on the final page', async () => {
+    const fields = [field('Paid', 'number'), field('OrderId'), field('Billed', 'number')];
+    const mock = serve(
+      { value: fields },
+      {
+        records: [record('row5', { OrderId: 'AVA-005', Billed: '100', Paid: '0' })],
+        nextToken: '',
+        hasMore: false,
+      },
+      { value: fields }
+    );
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect((await ava.query('SELECT OrderId, Paid, Billed, Billed - Paid AS balance FROM data')).data).toEqual([
+        { OrderId: 'AVA-005', Paid: 0, Billed: 100, balance: 100 },
+      ]);
+      expect(mock).toHaveBeenCalledTimes(3);
+    } finally {
+      await ava.dispose();
+    }
+  });
+
   it.each([true, false])('preserves nullable types, literal names and structured values (empty=%s)', async (empty) => {
     const fields = [field('备注"栏'), field('ok', 'checkbox'), field('total', 'number'), field('tags', 'multiSelect')];
     serve({ value: fields }, page(empty ? [] : [record('one', { '备注"栏': '001', ok: false, tags: ['a', 'b'] })]), {
