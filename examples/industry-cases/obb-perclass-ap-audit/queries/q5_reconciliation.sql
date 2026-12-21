@@ -1,4 +1,4 @@
--- 对账校验（验收门槛）：逐类差值恒等式、预期结构、类别完整性、外部参考值核对、元数据一致性
+-- 对账校验（验收门槛）：逐类差值恒等式、预期结构、类别完整性、外部参考值核对、成本字段完整性与一致性
 -- 验证项（6 项）：
 --   1. dAP50   == AP50_b   - AP50_a   （允许误差 2e-6：CSV 保留 6 位小数 + IEEE754 浮点表示误差）
 --   2. dAP5095 == AP5095_b - AP5095_a （允许误差 2e-6，同上）
@@ -8,7 +8,10 @@
 --      类别重复/缺失/多了不认识的类别都会 FAIL
 --   5. 04_宏观口径外部核对：逐类 AP50 算术平均 vs tables/main_summary.md 的官方 mAP50（允许误差 1e-4，
 --      差异来自 COCO 式 mAP 的插值/舍入与逐类算术平均的口径差别，不是错误）
---   6. 05_参数量元数据一致性：同一实验在所有行中的 params_m / gflops 取值唯一
+--   6. 05_成本字段完整性与一致性：合并 A/B 两侧时保留 NULL；有成本记录的 3 个模型
+--      （dior_baseline_n_100 / dior_lskdsc_n_100 / dior_lskdscooa_n_100）要求 params_m、gflops
+--      两项均满足 COUNT(字段)=COUNT(*) 且 COUNT(DISTINCT 字段)=1；其余模型允许两项整组留空，
+--      但不允许只填一半或缺单行；任何模型的成本字段缺失/不一致/部分为空都会 FAIL
 -- 用法：ava query <datasetId> --dsl @examples/industry-cases/obb-perclass-ap-audit/queries/q5_reconciliation.sql
 
 WITH expected_groups AS (
@@ -30,6 +33,11 @@ expected_classes AS (
     ('ship'), ('stadium'), ('storagetank'), ('tenniscourt'), ('trainstation'),
     ('vehicle'), ('windmill')
   ) AS t(class)
+),
+expected_cost_models AS (
+  SELECT * FROM (VALUES
+    ('dior_baseline_n_100'), ('dior_lskdsc_n_100'), ('dior_lskdscooa_n_100')
+  ) AS t(experiment)
 ),
 c1 AS (
   SELECT '01_差值恒等式_AP50' AS check_name, COUNT(*) AS n_rows,
@@ -111,19 +119,55 @@ c4 AS (
   ) t
 ),
 c5 AS (
-  SELECT '05_参数量元数据一致性' AS check_name, COUNT(*) AS n_rows,
-         (COUNT(*) - SUM(CASE WHEN n_param = 1 AND n_gflops = 1 THEN 1 ELSE 0 END))::DOUBLE AS max_abs_err,
+  SELECT '05_成本字段完整性与一致性' AS check_name, COUNT(*) AS n_rows,
+         SUM(CASE
+               WHEN e.experiment IS NOT NULL THEN
+                 CASE WHEN p.n_rows > 0
+                           AND p.n_params = p.n_rows
+                           AND p.n_gflops = p.n_rows
+                           AND p.d_params = 1
+                           AND p.d_gflops = 1
+                      THEN 0 ELSE 1 END
+               ELSE
+                 CASE WHEN (p.n_rows > 0
+                            AND p.n_params = p.n_rows
+                            AND p.n_gflops = p.n_rows
+                            AND p.d_params = 1
+                            AND p.d_gflops = 1)
+                           OR (p.n_rows > 0 AND p.n_params = 0 AND p.n_gflops = 0)
+                      THEN 0 ELSE 1 END
+             END)::DOUBLE AS max_abs_err,
          0::DOUBLE AS tolerance
   FROM (
-    SELECT experiment,
-           COUNT(DISTINCT params_m) AS n_param,
-           COUNT(DISTINCT gflops) AS n_gflops
+    SELECT m.experiment,
+           COALESCE(p.n_rows, 0) AS n_rows,
+           COALESCE(p.n_params, 0) AS n_params,
+           COALESCE(p.n_gflops, 0) AS n_gflops,
+           COALESCE(p.d_params, 0) AS d_params,
+           COALESCE(p.d_gflops, 0) AS d_gflops
     FROM (
-      SELECT experiment_a AS experiment, params_m_a AS params_m, gflops_a AS gflops FROM data WHERE params_m_a IS NOT NULL
-      UNION ALL
-      SELECT experiment_b, params_m_b, gflops_b FROM data WHERE params_m_b IS NOT NULL
-    ) u GROUP BY experiment
-  ) t
+      SELECT experiment FROM expected_cost_models
+      UNION
+      SELECT experiment_a AS experiment FROM data
+      UNION
+      SELECT experiment_b FROM data
+    ) m
+    LEFT JOIN (
+      SELECT experiment,
+             COUNT(*) AS n_rows,
+             COUNT(params_m) AS n_params,
+             COUNT(gflops) AS n_gflops,
+             COUNT(DISTINCT params_m) AS d_params,
+             COUNT(DISTINCT gflops) AS d_gflops
+      FROM (
+        SELECT experiment_a AS experiment, params_m_a AS params_m, gflops_a AS gflops FROM data
+        UNION ALL
+        SELECT experiment_b, params_m_b, gflops_b FROM data
+      ) sides
+      GROUP BY experiment
+    ) p ON m.experiment = p.experiment
+  ) p
+  LEFT JOIN expected_cost_models e ON p.experiment = e.experiment
 ),
 all_checks AS (
   SELECT * FROM c1 UNION ALL SELECT * FROM c2 UNION ALL SELECT * FROM c3
