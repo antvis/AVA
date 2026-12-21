@@ -63,7 +63,7 @@ jobs:
 
             try {
               if (await shouldInvite()) {
-                lines.push('If you find AVA useful, please [star the repo](https://github.com/antvis/AVA) ⭐');
+                lines.push('---', '⭐ If you find AVA useful, please **[star the repo](https://github.com/antvis/AVA)**');
               }
             } catch {
               core.info('Star status unavailable. Skipping the invitation.');
