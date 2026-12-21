@@ -6,6 +6,7 @@ import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
 import { githubTableSchema } from '../../contracts/source/github';
+import { langfuseQuerySchema } from '../../contracts/source/langfuse';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -54,6 +55,14 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     input = type === 'github' ? { type, options: { repository: dataset } } : { type, options: { path: dataset } };
   }
 
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'langfuse' && 'options' in input) {
+    const query = langfuseQuerySchema.parse(input.options);
+    const { LANGFUSE_BASE_URL: baseUrl, LANGFUSE_PROJECT_ID: projectId, LANGFUSE_SECRET_KEY: secretKey } = process.env;
+    if (!baseUrl || !projectId || !secretKey) {
+      throw new Error('Set LANGFUSE_BASE_URL, LANGFUSE_PROJECT_ID and LANGFUSE_SECRET_KEY for a Langfuse source.');
+    }
+    input = { ...input, options: { ...query, baseUrl, projectId, secretKey } };
+  }
   const config = sourceInputSchema.parse(input);
 
   if (
@@ -89,6 +98,7 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
 
   if (engine !== undefined && engine !== 'duckdb') {
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
       throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
     }
@@ -127,6 +137,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake for those sources, otherwise duckdb.
                     Fixed for the session. Multiple sources require DuckDB.
                     feishu-bitable uses duckdb.
+                    langfuse requires duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -164,6 +175,9 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
+  LANGFUSE_PROJECT_ID  Project to read.
+  LANGFUSE_SECRET_KEY  Project key with Viewer permissions.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -188,6 +202,7 @@ Examples:
   ava source @feishu.json
   ava source @sqlserver.json
   ava source @snowflake.json
+  ava source @langfuse.json
   ava source https://github.com/antvis/AVA
 
 SQL Server:
@@ -245,4 +260,14 @@ GitHub (Node.js / DuckDB):
   maxRecords caps distinct selected issues and pull requests (default 10000).
   Use ava schema to see which tables loaded. If every selected endpoint fails, the load fails.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
+
+Langfuse (Node.js / DuckDB):
+  Pass @langfuse.json or stdin with the three LANGFUSE_ variables above:
+    { "type": "langfuse", "options": {} }
+  Reads the generations table for the past seven days. With multiple sources,
+  use <sourceName>.generations. Optional ISO timestamps fromStartTime (inclusive)
+  and toStartTime (exclusive) must include a time zone.
+  Use only when all reported usageDetails.total values in the window count tokens.
+  AVA copies them to total_tokens without detecting or converting units.
+  A load exceeding maxRecords (default 10000) fails without returning partial data.
 `;

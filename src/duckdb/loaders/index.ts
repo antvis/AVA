@@ -19,6 +19,7 @@ import { loadText } from './text';
 import { loadFeishuBitable } from './feishu-bitable';
 import { loadTencentSmartsheet } from './tencent-smartsheet';
 import { loadGitHub } from './github';
+import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
 
@@ -78,5 +79,7 @@ export async function loadSource(
       return loadTencentSmartsheet(config.options);
     case 'github':
       return loadGitHub(config.options);
+    case 'langfuse':
+      return loadLangfuse(config.options);
   }
 }
