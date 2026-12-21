@@ -14,6 +14,14 @@ node "$S/evidence.mjs" index --evidence proof
 
 Keep evidence internal and exclude credentials from inputs. See the [report specification](worked-example.md#report-specification) for binding both query IDs.
 
+## Interrupted reports
+
+Follow [CLI setup and session recovery](setup.md#session-recovery) before repeating any command. Use `node "$S/evidence.mjs" index --evidence proof` to locate completed records. Inspect their SQL, snapshot, checks, coverage and truncation. A SQL file or an empty result file cannot establish that a query completed.
+
+After reconnecting and rechecking the inputs, rerun all related measurements, population checks and detail queries with the new dataset ID. Keep the old records separate. Bind the new `queryId` values in `report.json`, including `scope.queryId`, and rebuild `report.html` at a fresh path. Run [full-page verification](validation.md#automated-checks) with `report.mjs check --html`. Confirm that `coverage` is `facts-and-rendered-artifact` and `checks.artifact` is `matched`, then compare key values and units across the data, prose and charts.
+
+If blocked, deliver only independently verified findings supported by intact records, with their scope, units and limitations. If none qualify, withhold figures. Identify the failed step and sanitized error, missing evidence and files, checks still pending and conditions for resuming. Label any saved SQL or draft as unfinished. When AVA is required throughout, do not substitute external calculations or hand-written HTML, invent IDs or claim verification for incomplete work.
+
 ## Snapshots and versions
 
 Reuse the same `--source` name for each logical source. Assign distinct names to unrelated files with identical filenames in different directories. Query a fixed copy of each file throughout the analysis. Archive the original snapshot for important deliverables.
