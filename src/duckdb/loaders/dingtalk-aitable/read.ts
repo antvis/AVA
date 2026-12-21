@@ -12,8 +12,11 @@ const fields = z
   .min(1)
   .max(1000);
 const metadata = z.union([fields, z.object({ value: fields }).transform(({ value }) => value)]);
+const isRecordObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
 const pageSchema = z.object({
-  records: z.array(z.object({ id: nonBlank, fields: z.record(z.string(), z.unknown()) })),
+  // z.record drops own __proto__ keys when copying into a plain object literal.
+  records: z.array(z.object({ id: nonBlank, fields: z.custom<Record<string, unknown>>(isRecordObject) })),
   hasMore: z.boolean(),
   nextToken: z.string().nullish(),
 });

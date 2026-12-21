@@ -4,12 +4,54 @@ export interface Field {
   type: string;
 }
 
+const DECIMAL_PRECISION = 38;
+const DECIMAL_SCALE = 6;
+const DECIMAL_INT_DIGITS = DECIMAL_PRECISION - DECIMAL_SCALE;
+const DECIMAL_TYPE = `DECIMAL(${DECIMAL_PRECISION},${DECIMAL_SCALE})`;
+
+function expandScientific(text: string): string | null {
+  const match = text.match(/^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
+  if (!match) return null;
+  const [, sign, intPart, fracPart = '', expRaw] = match;
+  const exp = Number(expRaw);
+  if (!Number.isSafeInteger(exp)) return null;
+  const digits = intPart + fracPart;
+  const decimalPos = intPart.length + exp;
+  if (decimalPos <= 0) return `${sign}0.${'0'.repeat(-decimalPos)}${digits}`;
+  if (decimalPos >= digits.length) return `${sign}${digits}${'0'.repeat(decimalPos - digits.length)}`;
+  return `${sign}${digits.slice(0, decimalPos)}.${digits.slice(decimalPos)}`;
+}
+
+function normalizeDecimal(value: unknown): string {
+  let raw: string;
+  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) {
+    raw = value;
+  } else if (typeof value === 'number' && Number.isFinite(value)) {
+    const str = String(value);
+    const expanded = str.includes('e') || str.includes('E') ? expandScientific(str) : str;
+    if (!expanded) throw new Error('DingTalk decimal value exceeds supported DECIMAL(38,6) precision.');
+    raw = expanded;
+  } else {
+    throw new Error('DingTalk returned an invalid numeric or checkbox value.');
+  }
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [rawInt, rawFrac = ''] = unsigned.split('.');
+  const intPart = rawInt.replace(/^0+/, '') || '0';
+  const fracPart = rawFrac.replace(/0+$/, '');
+  if (intPart.length > DECIMAL_INT_DIGITS || fracPart.length > DECIMAL_SCALE) {
+    throw new Error('DingTalk decimal value exceeds supported DECIMAL(38,6) precision.');
+  }
+  const normalized = fracPart ? `${intPart}.${fracPart}` : intPart;
+  return negative && normalized !== '0' ? `-${normalized}` : normalized;
+}
+
 function columnType(field: Field) {
   switch (field.type.toLowerCase()) {
     case 'number':
     case 'currency':
     case 'percent':
-      return 'DOUBLE';
+      return DECIMAL_TYPE;
     case 'checkbox':
       return 'BOOLEAN';
     case 'date':
@@ -24,11 +66,7 @@ function cell(field: Field, value: unknown) {
   const type = columnType(field);
   if (type === 'VARCHAR') return typeof value === 'string' ? value : JSON.stringify(value);
   if (type === 'BOOLEAN' && typeof value === 'boolean') return value;
-  if (type === 'DOUBLE') {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value) && Number.isFinite(Number(value)))
-      return Number(value);
-  }
+  if (type === DECIMAL_TYPE) return normalizeDecimal(value);
   if (type === 'TIMESTAMPTZ') {
     // Unix milliseconds or ISO date/time. Treat zone-less wall times as UTC.
     if (typeof value === 'string' && /^-?\d{13}$/.test(value)) value = Number(value);
@@ -36,15 +74,21 @@ function cell(field: Field, value: unknown) {
       const date = new Date(value);
       if (Number.isFinite(date.getTime())) return date.toISOString();
     }
-    if (
-      typeof value === 'string' &&
-      /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)
-    ) {
-      const zone = value.length === 10 ? 'T00:00:00Z' : /Z$|[+-]\d{2}:\d{2}$/.test(value) ? '' : 'Z';
-      const date = new Date(value.replace(' ', 'T') + zone);
-      const day = new Date(value.slice(0, 10) + 'T00:00:00Z');
-      if (Number.isFinite(date.getTime()) && day.toISOString().slice(0, 10) === value.slice(0, 10))
-        return date.toISOString();
+    if (typeof value === 'string') {
+      const match = value.match(
+        /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?$/
+      );
+      if (match) {
+        const frac = match[2] ?? '';
+        if (frac.length > 3 && /[1-9]/.test(frac.slice(3))) {
+          throw new Error('DingTalk timestamp precision exceeds milliseconds.');
+        }
+        const zone = value.length === 10 ? 'T00:00:00Z' : /Z$|[+-]\d{2}:\d{2}$/.test(value) ? '' : 'Z';
+        const date = new Date(value.replace(' ', 'T') + zone);
+        const day = new Date(match[1] + 'T00:00:00Z');
+        if (Number.isFinite(date.getTime()) && day.toISOString().slice(0, 10) === match[1])
+          return date.toISOString();
+      }
     }
     throw new Error('Invalid DingTalk date.');
   }

@@ -784,7 +784,7 @@ const result = await ava.query('SELECT count(*) AS orders FROM data');
 
 Only the CLI fills missing options from `DINGTALK_BASE_ID`, `DINGTALK_SHEET_ID`, `DINGTALK_UNION_ID` and `DINGTALK_ACCESS_TOKEN`. Run `ava source @source.json --engine duckdb`. Keep credentials out of files and logs.
 
-The loader uses GetAllFields and ListRecords only. The local table `data` includes `_record_id`. Numeric columns use DOUBLE, checkboxes BOOLEAN and dates TIMESTAMPTZ. Offset-free dates use UTC. Other values use VARCHAR, with structured cells encoded as JSON text. Blank cells stay NULL. The default 60-second deadline includes up to two retries for rate limits or transient server errors. Field changes, repeated records, invalid pagination or exceeded limits fail the whole load.
+The loader uses GetAllFields and ListRecords only. The local table `data` includes `_record_id`. Numeric columns (`number`, `currency`, `percent`) use exact `DECIMAL(38,6)` (rejecting out-of-precision values), checkboxes BOOLEAN and dates TIMESTAMPTZ at millisecond precision (rejecting non-zero sub-millisecond fractions). Offset-free dates use UTC. Other values use VARCHAR, with structured cells encoded as JSON text. Blank cells stay NULL. The default 60-second deadline includes up to two retries for rate limits or transient server errors. Field changes, repeated records, invalid pagination or exceeded limits fail the whole load.
 
 The [offline orders example](https://github.com/antvis/AVA/tree/oss-camp2026/examples/dingtalk-aitable) uses simulated HTTP responses and runs two business queries without credentials.
 

@@ -250,7 +250,7 @@ describe('DingTalk AI Table', () => {
             'SELECT typeof(max(due)) AS dt,typeof(sum(amount)) AS money_type,typeof(bool_or(done)) AS flag FROM data'
           )
         ).data
-      ).toEqual([{ dt: 'TIMESTAMP WITH TIME ZONE', money_type: 'DOUBLE', flag: 'BOOLEAN' }]);
+      ).toEqual([{ dt: 'TIMESTAMP WITH TIME ZONE', money_type: 'DECIMAL(38,6)', flag: 'BOOLEAN' }]);
     } finally {
       await ava.dispose();
     }
@@ -258,5 +258,80 @@ describe('DingTalk AI Table', () => {
   it('rejects impossible dates', async () => {
     serve([field('day', 'date')], page([record('bad', { day: '2026-02-30' })]));
     await expect(loadDingTalk(options)).rejects.toThrow(/Invalid DingTalk date/);
+  });
+
+  it('preserves exact high-precision decimal strings and rejects out-of-precision values', async () => {
+    const fields = [field('amount', 'currency'), field('qty', 'number')];
+    serve(
+      fields,
+      page([
+        record('r1', { amount: '100000000000000.01', qty: '100000000000000.01' }),
+        record('r2', { amount: '100000000000000.02', qty: '100000000000000.02' }),
+      ]),
+      fields
+    );
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect((await ava.query('SELECT _record_id, amount, qty FROM data ORDER BY _record_id')).data).toEqual([
+        { _record_id: 'r1', amount: '100000000000000.010000', qty: '100000000000000.010000' },
+        { _record_id: 'r2', amount: 100000000000000.02, qty: 100000000000000.02 },
+      ]);
+      expect(
+        (
+          await ava.query(
+            'SELECT MAX(amount) - MIN(amount) AS diff, COUNT(DISTINCT amount) AS n, CAST(MIN(amount) AS DECIMAL(24,2)) AS min_dec FROM data'
+          )
+        ).data
+      ).toEqual([{ diff: 0.01, n: 2, min_dec: '100000000000000.01' }]);
+    } finally {
+      await ava.dispose();
+    }
+
+    for (const bad of ['1.1234567', '1' + '0'.repeat(32)]) {
+      serve([field('amount', 'currency')], page([record('r', { amount: bad })]));
+      await expect(loadDingTalk(options)).rejects.toThrow(/DECIMAL\(38,6\)/);
+    }
+  });
+
+  it('rejects non-zero sub-millisecond timestamps while accepting exact millisecond values', async () => {
+    for (const bad of ['2026-12-01T10:00:00.123199Z', '2026-12-01T10:00:00.123456Z']) {
+      serve([field('ts', 'date')], page([record('r', { ts: bad })]));
+      await expect(loadDingTalk(options)).rejects.toThrow(/milliseconds/);
+    }
+    const fields = [field('ts', 'date')];
+    serve(fields, page([record('r', { ts: '2026-12-01T10:00:00.123000Z' })]), fields);
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect((await ava.query('SELECT epoch_ms(ts) AS ms FROM data')).data).toEqual([
+        { ms: Date.parse('2026-12-01T10:00:00.123Z') },
+      ]);
+    } finally {
+      await ava.dispose();
+    }
+  });
+
+  it('preserves a __proto__ column identically whether keyed by field ID or field name', async () => {
+    const fields = [field('__proto__', 'text', 'f_proto')];
+    const body =
+      '{"records":[{"id":"by_name","fields":{"__proto__":"from-name"}},{"id":"by_id","fields":{"f_proto":"from-id"}}],"hasMore":false}';
+    serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect((await ava.query('SELECT _record_id, "__proto__" FROM data ORDER BY _record_id')).data).toEqual([
+        Object.fromEntries([
+          ['_record_id', 'by_id'],
+          ['__proto__', 'from-id'],
+        ]),
+        Object.fromEntries([
+          ['_record_id', 'by_name'],
+          ['__proto__', 'from-name'],
+        ]),
+      ]);
+    } finally {
+      await ava.dispose();
+    }
   });
 });

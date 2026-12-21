@@ -702,7 +702,7 @@ const result = await ava.query('SELECT count(*) AS orders FROM data');
 
 SDK 显式传入四项参数。CLI 运行 `ava source @source.json --engine duckdb` 时，缺省值分别取自 `DINGTALK_BASE_ID`、`DINGTALK_SHEET_ID`、`DINGTALK_UNION_ID` 和 `DINGTALK_ACCESS_TOKEN`。不要把真实凭证写进配置文件或日志。
 
-加载器只调用获取所有字段和列出多行记录接口。本地表 `data` 保留 `_record_id`，数字、复选框和日期分别使用 DOUBLE、BOOLEAN 和 TIMESTAMPTZ。无时区日期按 UTC 解释，其他字段用 VARCHAR，复合值保存为 JSON 文本，空值保留为 NULL。默认 60 秒的读取期限包括限流和临时服务错误的最多两次重试。字段发生变化、记录重复、分页异常或超过上限时，整次加载失败。
+加载器只调用获取所有字段和列出多行记录接口。本地表 `data` 保留 `_record_id`，数字、货币和百分比字段使用精确的 `DECIMAL(38,6)`（超精度时报错），复选框使用 BOOLEAN，日期使用毫秒精度的 TIMESTAMPTZ（拒绝非零亚毫秒小数）。无时区日期按 UTC 解释，其他字段用 VARCHAR，复合值保存为 JSON 文本，空值保留为 NULL。默认 60 秒的读取期限包括限流和临时服务错误的最多两次重试。字段发生变化、记录重复、分页异常或超过上限时，整次加载失败。
 
 [离线订单示例](https://github.com/antvis/AVA/tree/oss-camp2026/examples/dingtalk-aitable)通过模拟 HTTP 响应运行两条分析查询，无需钉钉凭证。
 
