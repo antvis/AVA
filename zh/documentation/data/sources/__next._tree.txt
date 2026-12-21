@@ -19,10 +19,11 @@
 :HL["/logos/feishu-bitable.svg","image"]
 :HL["/logos/tencent-docs.png","image"]
 :HL["/logos/github.svg","image"]
+:HL["/logos/langfuse.svg","image"]
 :HL["/logos/contribute.svg","image"]
 5:[["children",{"s":"__PAGE__","h":160}]]
 4:[["children",{"s":{"n":"slug","t":"c","k":"data/sources","s":[]},"h":131168,"c":"$Q5"}]]
 3:[["children",{"s":"documentation","h":262240,"c":"$Q4"}]]
 2:[["children",{"s":"zh","h":262208,"c":"$Q3"}]]
 1:[["children",{"s":"(zh)","h":262192,"c":"$Q2"}]]
-0:{"b":"EElKiJ2O_5Ms-lNJXfNsw","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
+0:{"b":"9TjpRNh2nQ7hZdXq8uVFu","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}

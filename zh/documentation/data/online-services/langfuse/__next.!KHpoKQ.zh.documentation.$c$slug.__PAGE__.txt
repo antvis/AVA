@@ -1,0 +1,178 @@
+3:"$Sreact.fragment"
+4:"/_next/static/chunks/3fiidj7t8wtc-.js"
+5:I[936064,["$4"],"default"]
+6:I[481497,["$4"],"default"]
+b:"/_next/static/chunks/0k310d_17d73p.js"
+c:"/_next/static/chunks/35d8t0ctxc_du.js"
+d:"/_next/static/chunks/43t2lwam6r9ty.js"
+e:"/_next/static/chunks/2iqsxycrz-wra.js"
+f:"/_next/static/chunks/25ovjfdjp1czk.js"
+10:I[400503,["$b","$c","$d","$e","$f"],"default"]
+11:I[697790,["$b","$c","$d","$e"],"default"]
+12:I[474333,["$b","$c","$d","$e"],"default"]
+17:I[5138,["$b","$c","$d","$e","$f"],"default"]
+23:"ViewportBoundary"
+24:I[675049,["$4"],"$23"]
+25:"MetadataBoundary"
+26:I[675049,["$4"],"$25"]
+27:"$Sreact.suspense"
+28:I[934035,["$4"],"IconMark"]
+:HL["/_next/static/chunks/1ky469uobrh52.css","style"]
+:HL["https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*A-lcQbVTpjwAAAAAAAAAAAAADmJ7AQ/original","image"]
+8:X
+8:C
+9:X
+18:T1995,# Langfuse Cloud
+
+按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。
+
+import { Heading } from '../../../../../mdx-components';
+
+AVA 在 Node.js 中使用 DuckDB 加载一个 Langfuse Cloud 项目的只读快照。`generations` 表中的每一行代表一次模型调用（`GENERATION`）。一条 trace 可以包含多次调用。
+
+准备好 Node.js 22.13 或更高版本和 [AVA CLI](/zh/documentation/reference/cli/)。以下步骤使用只读密钥，加载数据和执行 SQL 都不需要模型 API 密钥。
+
+<Heading as="h2" id="choose-region">1. 确认区域和项目 ID</Heading>
+
+打开 [Langfuse Cloud](https://cloud.langfuse.com/)，在 **Data Region** 中选择项目所在区域并登录。通过左上角的组织和项目菜单打开目标项目。
+
+<figure>
+  <a href="/screenshots/langfuse/data-region.png" target="_blank" rel="noopener noreferrer" aria-label="Langfuse 登录页的 Data Region 下拉菜单">
+    <img src="/screenshots/langfuse/data-region.png" width="940" height="684" loading="lazy" style={{ width: '100%', maxWidth: 470, height: 'auto' }} alt="Langfuse 登录页的 Data Region 下拉菜单" />
+  </a>
+  <figcaption>图中选中的是美国区。AVA 支持 US、EU 和 JP 三个区域。</figcaption>
+</figure>
+
+从地址栏读出两个值。例如项目网址为 `https://us.cloud.langfuse.com/project/demo123/traces` 时，`baseUrl` 填 `https://us.cloud.langfuse.com`，`projectId` 填紧跟在 `/project/` 后的 `demo123`。请用自己的项目 ID 替换示例值。
+
+| 登录区域 | `baseUrl`（末尾不加斜杠） |
+| --- | --- |
+| US（美国） | `https://us.cloud.langfuse.com` |
+| EU（欧洲） | `https://cloud.langfuse.com` |
+| JP（日本） | `https://jp.cloud.langfuse.com` |
+
+<Heading as="h2" id="create-viewer-key">2. 创建只读密钥</Heading>
+
+1. 点击项目左下角的 **Settings**，在 **Project Settings** 中打开 **API Keys**。
+2. 点击 **Create new API keys**，填写便于辨认的名称，例如 `ava-readonly`，按需设置有效期。
+3. 展开 **Permissions**，选择 [Viewer](https://langfuse.com/faq/all/read-only-api-keys)。确认权限显示为 **Viewer** 后再创建。
+4. 复制弹窗中只展示一次的 **Secret Key**，用于下一步的 `secretKey`。请勿把密钥粘贴到聊天、命令行或截图中。
+
+<figure>
+  <a href="/screenshots/langfuse/key-permissions.png" target="_blank" rel="noopener noreferrer" aria-label="创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项">
+    <img src="/screenshots/langfuse/key-permissions.png" width="1896" height="1185" loading="lazy" style={{ width: '100%', maxWidth: 948, height: 'auto' }} alt="创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项" />
+  </a>
+  <figcaption><a href="https://langfuse.com/changelog/2026-10-16-project-api-key-permissions">Langfuse 官方截图</a>展示了展开的权限菜单。请选中带眼睛图标的 <strong>Viewer</strong>，再创建密钥。</figcaption>
+</figure>
+
+<Heading as="h2" id="connect-a-project">3. 保存数据源配置</Heading>
+
+在仓库外的私有目录中创建 `langfuse.local.json`。将前两步取得的三个值填入 `options`。每个项目可以使用独立的配置文件，文件中含有密钥，请勿提交到版本库。
+
+```json
+{
+  "type": "langfuse",
+  "options": {
+    "baseUrl": "https://us.cloud.langfuse.com",
+    "projectId": "YOUR_PROJECT_ID",
+    "secretKey": "YOUR_VIEWER_SECRET_KEY"
+  }
+}
+```
+
+**加载前请确认用量单位。** 所选时段内，所有已上报的 `usageDetails.total` 都应以 Token 为单位。AVA 会将原值写入 `total_tokens`，不会识别或换算单位。
+
+AVA 默认读取最近七天内开始的调用。要指定时间范围，可在 `options` 中填写带时区的 ISO 8601 时间戳，例如 `2026-12-01T00:00:00Z`。`fromStartTime` 包含起点，`toStartTime` 不含终点。调用数超过 `maxRecords`（默认 10,000）时，请缩短时间范围后重试。
+
+<Heading as="h2" id="verify-connection">4. 验证连接</Heading>
+
+在配置文件所在目录执行以下命令。
+
+```sh
+ava source @langfuse.local.json
+```
+
+看到 **Ready to explore** 后，把下面的 `ds_example` 替换成终端返回的 `ds_` 开头的数据集 ID。它只用于当前 AVA 会话。
+
+```sh
+ID=ds_example
+ava query "$ID" --dsl "SELECT count(*) AS calls FROM generations"
+```
+
+<figure>
+  <a href="/screenshots/langfuse/verify-connection.png" target="_blank" rel="noopener noreferrer" aria-label="AVA 命令行显示数据集 ID，查询返回 5 次模型调用">
+    <img src="/screenshots/langfuse/verify-connection.png" width="1734" height="1180" loading="lazy" style={{ width: '100%', maxWidth: 867, height: 'auto' }} alt="AVA 命令行显示数据集 ID，查询返回 5 次模型调用" />
+  </a>
+  <figcaption>本地模拟接口返回了 5 条合成记录。请看 <code>data[0].calls</code>，底部的 <code>rowCount</code> 表示聚合查询返回了几行。</figcaption>
+</figure>
+
+- **返回 0 次调用**。确认目标项目在所选时段有 `GENERATION` 记录。新项目可能尚未上报模型调用。
+- **HTTP 401**。核对区域和 Secret Key，检查密钥是否已到期或被撤销。
+- **HTTP 403**。核对项目 ID，确认密钥属于该项目且拥有读取权限。
+
+也可以用 `ava source - < langfuse.local.json` 从标准输入读取配置。使用 Node.js SDK 时，将同一份 JSON 解析为 `config`，调用 `await ava.source(config)`。
+
+<Heading as="h2" id="compare-models">5. 按模型比较 Token 用量和错误率</Heading>
+
+在同一终端中复用上一步的 `ID`。查询按已上报的 Token 总数降序排列，并分别统计缺失用量和日志级别的调用。最后一条命令释放会话。
+
+```sh
+ava query "$ID" --dsl "
+  SELECT model, COUNT(*) AS calls,
+         SUM(total_tokens) AS reported_tokens,
+         COUNT(*) - COUNT(total_tokens) AS missing_usage,
+         COUNT(*) - COUNT(level) AS missing_levels,
+         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')
+               / NULLIF(COUNT(level), 0), 1) AS error_pct
+  FROM generations
+  GROUP BY model
+  ORDER BY reported_tokens DESC NULLS LAST"
+ava dispose "$ID"
+```
+
+- 上报的 0 是有效值。缺失的用量保留为 `NULL`。某个模型的所有调用都缺少用量时，求和结果为 `NULL`。
+- 错误率是 `level` 已知的调用中 `ERROR` 所占的比例。所有调用的 `level` 都缺失时，错误率为 `NULL`。
+- 空模型名（`''`）和缺失的模型名（`NULL`）分开统计。
+16:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[[["$","main",null,{"className":"docs-main","id":"docs-content","children":[["$","div",null,{"className":"docs-page-toolbar","children":[["$","div",null,{"className":"docs-eyebrow","children":"数据接入"}],["$","$L17","data/online-services/langfuse",{"label":"复制 Markdown","text":"$18"}]]}],"$L19","$L1a","$L1b",null,"$L1c","$L1d","$L1e"]}],"$L1f"],["$L20"],"$L21"]}],"p":"$@22","v":null,"s":"$9"}}]]
+14:[["children",{"s":{"n":"slug","t":"c","k":"data/online-services/langfuse","s":[]},"h":131168,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@15","v":"$8","s":"$9"},"c":"$Q16"}]]
+a:[["children",{"s":"documentation","h":262240,"d":{"r":["$","$3","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/1ky469uobrh52.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/43t2lwam6r9ty.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2iqsxycrz-wra.js","async":true}]],["$","div",null,{"className":"docs-site","children":[["$","a",null,{"className":"docs-skip","href":"#docs-content","children":"跳至正文"}],["$","header",null,{"className":"docs-header","children":["$","div",null,{"className":"docs-header-inner","children":[["$","$L10",null,{"href":"/","className":"docs-brand","aria-label":"AVA 首页","children":[["$","img",null,{"src":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*A-lcQbVTpjwAAAAAAAAAAAAADmJ7AQ/original","alt":"","width":"80","height":"48"}],["$","strong",null,{"children":"AVA"}],["$","span",null,{"children":"使用文档"}]]}],["$","nav",null,{"aria-label":"主导航","className":"docs-header-links","children":[["$","$L10",null,{"href":"/blog/","children":"Blog"}],["$","$L10",null,{"href":"/","className":"docs-website","children":["官网首页"," ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}],["$","a",null,{"href":"https://github.com/antvis/AVA","className":"docs-github","children":["GitHub ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}],["$","$L11",null,{}],["$","$L10",null,{"href":"/ai/","className":"docs-ai","children":["AI 体验"," ",["$","span",null,{"aria-hidden":"true","children":"→"}]]}]]}]]}]}],["$","$L12",null,{"mobile":true}],["$","div",null,{"className":"docs-layout","children":[["$","aside",null,{"className":"docs-sidebar","children":[["$","$L10",null,{"href":"/documentation/","className":"docs-sidebar-label","children":[["$","span",null,{"className":"docs-book-icon","aria-hidden":"true","children":"▤"}]," ","使用文档"]}],["$","$L12",null,{}],["$","div",null,{"className":"docs-sidebar-footer","children":[["$","span",null,{"className":"docs-status-dot"}]," ","AVA · AI Visual Analytics"]}]]}],["$","div",null,{"className":"docs-reading","children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]}]]}]]}]]}],"p":"$@13","v":null,"s":"$9"},"c":"$Q14"}]]
+2:[["children",{"s":"zh","h":262208,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+1:[["children",{"s":"(zh)","h":262192,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L24",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L26",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$27",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Langfuse Cloud — AVA 文档"}],["$","meta","1",{"name":"description","content":"按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。"}],["$","meta","2",{"name":"author","content":"AntV"}],["$","meta","3",{"name":"keywords","content":"AVA, visual analytics, AI-native, LLM, data visualization, natural language, data analysis, AntV, chart generation"}],["$","link","4",{"rel":"canonical","href":"https://ava.antv.vision/zh/documentation/data/online-services/langfuse/"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","link","6",{"rel":"alternate","hrefLang":"zh-CN","href":"https://ava.antv.vision/zh/documentation/data/online-services/langfuse/"}],["$","link","7",{"rel":"alternate","hrefLang":"x-default","href":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","meta","8",{"property":"og:title","content":"Langfuse Cloud — AVA 文档"}],["$","meta","9",{"property":"og:description","content":"按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。"}],["$","meta","10",{"property":"og:url","content":"https://ava.antv.vision/zh/documentation/data/online-services/langfuse/"}],["$","meta","11",{"property":"og:type","content":"article"}],["$","meta","12",{"name":"twitter:card","content":"summary"}],["$","meta","13",{"name":"twitter:title","content":"Langfuse Cloud — AVA 文档"}],["$","meta","14",{"name":"twitter:description","content":"按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。"}],["$","link","15",{"rel":"icon","href":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*FBLnQIAzx6cAAAAAQDAAAAgAemJ7AQ/original"}],["$","$L28","16",{}]]}]}],null]}],null]}],"p":"$@29","v":null,"s":"$9"}},"u":"$@2a","b":"9TjpRNh2nQ7hZdXq8uVFu"}
+3c:I[754170,["$b","$c","$d","$e","$f"],"default"]
+3d:I[675049,["$4"],"OutletBoundary"]
+19:["$","h1",null,{"children":"Langfuse Cloud"}]
+1a:["$","p",null,{"className":"docs-description","children":"按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。"}]
+1b:["$","article",null,{"className":"docs-prose","children":[["$","p",null,{"children":["AVA 在 Node.js 中使用 DuckDB 加载一个 Langfuse Cloud 项目的只读快照。",["$","code",null,{"children":"generations"}]," 表中的每一行代表一次模型调用（",["$","code",null,{"children":"GENERATION"}],"）。一条 trace 可以包含多次调用。"]}],"\n",["$","p",null,{"children":["准备好 Node.js 22.13 或更高版本和 ",["$","$L10",null,{"href":"/zh/documentation/reference/cli/","children":"AVA CLI"}],"。以下步骤使用只读密钥，加载数据和执行 SQL 都不需要模型 API 密钥。"]}],"\n",["$","h2",null,{"id":"choose-region","children":["$","a",null,{"href":"#choose-region","className":"docs-heading-link","children":"1. 确认区域和项目 ID"}]}],"\n",["$","p",null,{"children":["打开 ",["$","$L10",null,{"href":"https://cloud.langfuse.com/","children":"Langfuse Cloud"}],"，在 ",["$","strong",null,{"children":"Data Region"}]," 中选择项目所在区域并登录。通过左上角的组织和项目菜单打开目标项目。"]}],"\n",["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/data-region.png","target":"_blank","rel":"noopener noreferrer","aria-label":"Langfuse 登录页的 Data Region 下拉菜单","children":["$","img",null,{"src":"/screenshots/langfuse/data-region.png","width":"940","height":"684","loading":"lazy","style":{"width":"100%","maxWidth":470,"height":"auto"},"alt":"Langfuse 登录页的 Data Region 下拉菜单"}]}],["$","figcaption",null,{"children":"图中选中的是美国区。AVA 支持 US、EU 和 JP 三个区域。"}]]}],"\n",["$","p",null,{"children":["从地址栏读出两个值。例如项目网址为 ",["$","code",null,{"children":"https://us.cloud.langfuse.com/project/demo123/traces"}]," 时，",["$","code",null,{"children":"baseUrl"}]," 填 ",["$","code",null,{"children":"https://us.cloud.langfuse.com"}],"，",["$","code",null,{"children":"projectId"}]," 填紧跟在 ",["$","code",null,{"children":"/project/"}]," 后的 ",["$","code",null,{"children":"demo123"}],"。请用自己的项目 ID 替换示例值。"]}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"登录区域"}],["$","th",null,{"children":[["$","code",null,{"children":"baseUrl"}],"（末尾不加斜杠）"]}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"US（美国）"}],["$","td",null,{"children":["$","code",null,{"children":"https://us.cloud.langfuse.com"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"EU（欧洲）"}],["$","td",null,{"children":["$","code",null,{"children":"https://cloud.langfuse.com"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"JP（日本）"}],["$","td",null,{"children":["$","code",null,{"children":"https://jp.cloud.langfuse.com"}]}]]}]]}]]}]}],"\n",["$","h2",null,{"id":"create-viewer-key","children":["$","a",null,{"href":"#create-viewer-key","className":"docs-heading-link","children":"2. 创建只读密钥"}]}],"\n",["$","ol",null,{"children":["\n",["$","li",null,{"children":["点击项目左下角的 ",["$","strong",null,{"children":"Settings"}],"，在 ",["$","strong",null,{"children":"Project Settings"}]," 中打开 ",["$","strong",null,{"children":"API Keys"}],"。"]}],"\n",["$","li",null,{"children":["点击 ",["$","strong",null,{"children":"Create new API keys"}],"，填写便于辨认的名称，例如 ",["$","code",null,{"children":"ava-readonly"}],"，按需设置有效期。"]}],"\n",["$","li",null,{"children":["展开 ",["$","strong",null,{"children":"Permissions"}],"，选择 ",["$","$L10",null,{"href":"https://langfuse.com/faq/all/read-only-api-keys","children":"Viewer"}],"。确认权限显示为 ",["$","strong",null,{"children":"Viewer"}]," 后再创建。"]}],"\n",["$","li",null,{"children":["复制弹窗中只展示一次的 ",["$","strong",null,{"children":"Secret Key"}],"，用于下一步的 ",["$","code",null,{"children":"secretKey"}],"。请勿把密钥粘贴到聊天、命令行或截图中。"]}],"\n"]}],"\n",["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/key-permissions.png","target":"_blank","rel":"noopener noreferrer","aria-label":"创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项","children":["$","img",null,{"src":"/screenshots/langfuse/key-permissions.png","width":"1896","height":"1185","loading":"lazy","style":{"width":"100%","maxWidth":948,"height":"auto"},"alt":"创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项"}]}],["$","figcaption",null,{"children":[["$","a",null,{"href":"https://langfuse.com/changelog/2026-10-16-project-api-key-permissions","children":"Langfuse 官方截图"}],"展示了展开的权限菜单。请选中带眼睛图标的 ",["$","strong",null,{"children":"Viewer"}],"，再创建密钥。"]}]]}],"\n",["$","h2",null,{"id":"connect-a-project","children":["$","a",null,{"href":"#connect-a-project","className":"docs-heading-link","children":"3. 保存数据源配置"}]}],"\n",["$","p",null,{"children":["在仓库外的私有目录中创建 ",["$","code",null,{"children":"langfuse.local.json"}],"。将前两步取得的三个值填入 ",["$","code",null,{"children":"options"}],"。每个项目可以使用独立的配置文件，文件中含有密钥，请勿提交到版本库。"]}],"\n",["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":["$L2b","$L2c"]}],"$L2d"]}]}],"\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a","\n","$L3b"]}]
+1c:["$","div",null,{"className":"docs-page-meta","children":["$","a",null,{"href":"https://github.com/antvis/AVA/blob/ai/site/content/docs/zh/data/online-services/langfuse.mdx","children":["在 GitHub 编辑本页"," ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}]}]
+1d:["$","nav",null,{"className":"docs-pagination","aria-label":"章节导航","children":[["$","$L10",null,{"href":"/documentation/data/online-services/github/","children":[["$","span",null,{"children":"← 上一篇"}],["$","strong",null,{"children":"GitHub"}]]}],["$","$L10",null,{"href":"/documentation/data/schema/","className":"docs-next","children":[["$","span",null,{"children":"下一篇 →"}],["$","strong",null,{"children":"了解你的数据"}]]}]]}]
+1e:["$","footer",null,{"className":"docs-footer","children":[["$","span",null,{"children":"AVA · AntV 开源项目"}],["$","a",null,{"href":"https://github.com/antvis/AVA","children":"在 GitHub 查看源码 ↗"}]]}]
+1f:["$","$L3c","data/online-services/langfuse",{}]
+20:["$","script","script-0",{"src":"/_next/static/chunks/25ovjfdjp1czk.js","async":true}]
+21:["$","$L3d",null,{"children":["$","$27",null,{"name":"Next.MetadataOutlet","children":"$@3e"}]}]
+2a:true
+9:300
+2b:["$","span",null,{"children":"json"}]
+2c:["$","$L17",null,{}]
+2d:["$","pre",null,{"tabIndex":"0","data-language":"json","data-theme":"github-light","children":["$","code",null,{"data-language":"json","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"{"}]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"  \"type\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"langfuse\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"  \"options\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": {"}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"baseUrl\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"https://us.cloud.langfuse.com\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"projectId\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"YOUR_PROJECT_ID\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"secretKey\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"YOUR_VIEWER_SECRET_KEY\""}]]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"  }"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"}"}]}]]}]}]
+2e:["$","p",null,{"children":[["$","strong",null,{"children":"加载前请确认用量单位。"}]," 所选时段内，所有已上报的 ",["$","code",null,{"children":"usageDetails.total"}]," 都应以 Token 为单位。AVA 会将原值写入 ",["$","code",null,{"children":"total_tokens"}],"，不会识别或换算单位。"]}]
+2f:["$","p",null,{"children":["AVA 默认读取最近七天内开始的调用。要指定时间范围，可在 ",["$","code",null,{"children":"options"}]," 中填写带时区的 ISO 8601 时间戳，例如 ",["$","code",null,{"children":"2026-12-01T00:00:00Z"}],"。",["$","code",null,{"children":"fromStartTime"}]," 包含起点，",["$","code",null,{"children":"toStartTime"}]," 不含终点。调用数超过 ",["$","code",null,{"children":"maxRecords"}],"（默认 10,000）时，请缩短时间范围后重试。"]}]
+30:["$","h2",null,{"id":"verify-connection","children":["$","a",null,{"href":"#verify-connection","className":"docs-heading-link","children":"4. 验证连接"}]}]
+31:["$","p",null,{"children":"在配置文件所在目录执行以下命令。"}]
+32:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L17",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" source"}],["$","span",null,{"style":{"color":"#032F62"},"children":" @langfuse.local.json"}]]}]}]}]]}]}]
+33:["$","p",null,{"children":["看到 ",["$","strong",null,{"children":"Ready to explore"}]," 后，把下面的 ",["$","code",null,{"children":"ds_example"}]," 替换成终端返回的 ",["$","code",null,{"children":"ds_"}]," 开头的数据集 ID。它只用于当前 AVA 会话。"]}]
+34:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L17",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#24292E"},"children":"ID"}],["$","span",null,{"style":{"color":"#D73A49"},"children":"="}],["$","span",null,{"style":{"color":"#032F62"},"children":"ds_example"}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" query"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}],["$","span",null,{"style":{"color":"#005CC5"},"children":" --dsl"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \"SELECT count(*) AS calls FROM generations\""}]]}]]}]}]]}]}]
+35:["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/verify-connection.png","target":"_blank","rel":"noopener noreferrer","aria-label":"AVA 命令行显示数据集 ID，查询返回 5 次模型调用","children":["$","img",null,{"src":"/screenshots/langfuse/verify-connection.png","width":"1734","height":"1180","loading":"lazy","style":{"width":"100%","maxWidth":867,"height":"auto"},"alt":"AVA 命令行显示数据集 ID，查询返回 5 次模型调用"}]}],["$","figcaption",null,{"children":["本地模拟接口返回了 5 条合成记录。请看 ",["$","code",null,{"children":"data[0].calls"}],"，底部的 ",["$","code",null,{"children":"rowCount"}]," 表示聚合查询返回了几行。"]}]]}]
+36:["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","strong",null,{"children":"返回 0 次调用"}],"。确认目标项目在所选时段有 ",["$","code",null,{"children":"GENERATION"}]," 记录。新项目可能尚未上报模型调用。"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"HTTP 401"}],"。核对区域和 Secret Key，检查密钥是否已到期或被撤销。"]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"HTTP 403"}],"。核对项目 ID，确认密钥属于该项目且拥有读取权限。"]}],"\n"]}]
+37:["$","p",null,{"children":["也可以用 ",["$","code",null,{"children":"ava source - < langfuse.local.json"}]," 从标准输入读取配置。使用 Node.js SDK 时，将同一份 JSON 解析为 ",["$","code",null,{"children":"config"}],"，调用 ",["$","code",null,{"children":"await ava.source(config)"}],"。"]}]
+38:["$","h2",null,{"id":"compare-models","children":["$","a",null,{"href":"#compare-models","className":"docs-heading-link","children":"5. 按模型比较 Token 用量和错误率"}]}]
+39:["$","p",null,{"children":["在同一终端中复用上一步的 ",["$","code",null,{"children":"ID"}],"。查询按已上报的 Token 总数降序排列，并分别统计缺失用量和日志级别的调用。最后一条命令释放会话。"]}]
+3a:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L17",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" query"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}],["$","span",null,{"style":{"color":"#005CC5"},"children":" --dsl"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}]]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  SELECT model, COUNT(*) AS calls,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         SUM(total_tokens) AS reported_tokens,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         COUNT(*) - COUNT(total_tokens) AS missing_usage,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         COUNT(*) - COUNT(level) AS missing_levels,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"               / NULLIF(COUNT(level), 0), 1) AS error_pct"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  FROM generations"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  GROUP BY model"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  ORDER BY reported_tokens DESC NULLS LAST\""}]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" dispose"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}]]}]]}]}]]}]}]
+3b:["$","ul",null,{"children":["\n",["$","li",null,{"children":["上报的 0 是有效值。缺失的用量保留为 ",["$","code",null,{"children":"NULL"}],"。某个模型的所有调用都缺少用量时，求和结果为 ",["$","code",null,{"children":"NULL"}],"。"]}],"\n",["$","li",null,{"children":["错误率是 ",["$","code",null,{"children":"level"}]," 已知的调用中 ",["$","code",null,{"children":"ERROR"}]," 所占的比例。所有调用的 ",["$","code",null,{"children":"level"}]," 都缺失时，错误率为 ",["$","code",null,{"children":"NULL"}],"。"]}],"\n",["$","li",null,{"children":["空模型名（",["$","code",null,{"children":"''"}],"）和缺失的模型名（",["$","code",null,{"children":"NULL"}],"）分开统计。"]}],"\n"]}]
+3e:null
+9:C
+15:"$undefined"
+13:"$undefined"
+7:"$undefined"
+29:"$undefined"
+22:"$undefined"

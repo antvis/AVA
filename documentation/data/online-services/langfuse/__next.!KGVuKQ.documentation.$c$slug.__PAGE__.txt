@@ -1,0 +1,177 @@
+3:"$Sreact.fragment"
+4:"/_next/static/chunks/0k310d_17d73p.js"
+5:"/_next/static/chunks/35d8t0ctxc_du.js"
+6:"/_next/static/chunks/43t2lwam6r9ty.js"
+7:"/_next/static/chunks/2iqsxycrz-wra.js"
+8:"/_next/static/chunks/25ovjfdjp1czk.js"
+9:I[400503,["$4","$5","$6","$7","$8"],"default"]
+a:I[697790,["$4","$5","$6","$7"],"default"]
+b:I[474333,["$4","$5","$6","$7"],"default"]
+c:"/_next/static/chunks/3fiidj7t8wtc-.js"
+d:I[936064,["$c"],"default"]
+e:I[481497,["$c"],"default"]
+15:I[5138,["$4","$5","$6","$7","$8"],"default"]
+21:"ViewportBoundary"
+22:I[675049,["$c"],"$21"]
+23:"MetadataBoundary"
+24:I[675049,["$c"],"$23"]
+25:"$Sreact.suspense"
+26:I[934035,["$c"],"IconMark"]
+:HL["/_next/static/chunks/1ky469uobrh52.css","style"]
+:HL["https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*A-lcQbVTpjwAAAAAAAAAAAAADmJ7AQ/original","image"]
+10:X
+13:X
+13:C
+16:T1989,# Langfuse Cloud
+
+Analyze token usage and error rates by model in a Langfuse Cloud project.
+
+import { Heading } from '../../../../../mdx-components';
+
+AVA uses DuckDB in Node.js to load a read-only snapshot of one Langfuse Cloud project. Each row in `generations` represents one model call (`GENERATION`). A single trace can contain several calls.
+
+Install Node.js 22.13 or later and the [AVA CLI](/documentation/reference/cli/). You need a read-only project key. Loading data and running SQL require no model API key.
+
+<Heading as="h2" id="choose-region">1. Find the region and project ID</Heading>
+
+Open [Langfuse Cloud](https://cloud.langfuse.com/), select the project's **Data Region** and sign in. Use the organization and project menus in the upper left to open your project.
+
+<figure>
+  <a href="/screenshots/langfuse/data-region.png" target="_blank" rel="noopener noreferrer" aria-label="Data Region menu on the Langfuse sign-in page">
+    <img src="/screenshots/langfuse/data-region.png" width="940" height="684" loading="lazy" style={{ width: '100%', maxWidth: 470, height: 'auto' }} alt="Data Region menu on the Langfuse sign-in page" />
+  </a>
+  <figcaption>The US region is selected here. AVA supports US, EU and JP.</figcaption>
+</figure>
+
+Read two values from your browser's address bar. For example, in `https://us.cloud.langfuse.com/project/demo123/traces`, the origin `https://us.cloud.langfuse.com` is the `baseUrl`. The segment immediately after `/project/`, here `demo123`, is the `projectId`. Use your own project ID.
+
+| Data Region | `baseUrl` without a trailing slash |
+| --- | --- |
+| US | `https://us.cloud.langfuse.com` |
+| EU | `https://cloud.langfuse.com` |
+| JP | `https://jp.cloud.langfuse.com` |
+
+<Heading as="h2" id="create-viewer-key">2. Create a read-only key</Heading>
+
+1. Click **Settings** in the lower left, then open **API Keys** under **Project Settings**.
+2. Click **Create new API keys**. Give the key a name such as `ava-readonly` and set an expiration date if needed.
+3. Open **Permissions** and select [Viewer](https://langfuse.com/faq/all/read-only-api-keys). Confirm that **Viewer** is selected before creating the key.
+4. Copy the **Secret Key** for the `secretKey` field in the next step. Langfuse displays it only once. Keep it out of chat, shell commands and screenshots.
+
+<figure>
+  <a href="/screenshots/langfuse/key-permissions.png" target="_blank" rel="noopener noreferrer" aria-label="The Viewer option in the API key permissions menu">
+    <img src="/screenshots/langfuse/key-permissions.png" width="1896" height="1185" loading="lazy" style={{ width: '100%', maxWidth: 948, height: 'auto' }} alt="The Viewer option in the API key permissions menu" />
+  </a>
+  <figcaption>The <a href="https://langfuse.com/changelog/2026-10-16-project-api-key-permissions">Langfuse screenshot</a> shows the open menu. Select <strong>Viewer</strong> next to the eye icon before creating the key.</figcaption>
+</figure>
+
+<Heading as="h2" id="connect-a-project">3. Save the source configuration</Heading>
+
+Create `langfuse.local.json` in a private directory outside your repository. Enter the three values from the previous steps in `options`. Use a separate file per project and keep these files out of version control.
+
+```json
+{
+  "type": "langfuse",
+  "options": {
+    "baseUrl": "https://us.cloud.langfuse.com",
+    "projectId": "YOUR_PROJECT_ID",
+    "secretKey": "YOUR_VIEWER_SECRET_KEY"
+  }
+}
+```
+
+**Check the usage unit before loading.** Every reported `usageDetails.total` in the selected window must count tokens. AVA copies these values into `total_tokens` without detecting or converting units.
+
+By default, AVA reads calls that started in the last seven days. To change the window, set `fromStartTime` (inclusive) and `toStartTime` (exclusive) in `options`. Use ISO 8601 timestamps with a time zone, such as `2026-12-01T00:00:00Z`. If the load exceeds `maxRecords` (10,000 by default), try a shorter window.
+
+<Heading as="h2" id="verify-connection">4. Verify the connection</Heading>
+
+Run the following command in the directory containing the file.
+
+```sh
+ava source @langfuse.local.json
+```
+
+When **Ready to explore** appears, replace `ds_example` below with the `ds_` identifier printed by the CLI. This dataset ID belongs to the current AVA session.
+
+```sh
+ID=ds_example
+ava query "$ID" --dsl "SELECT count(*) AS calls FROM generations"
+```
+
+<figure>
+  <a href="/screenshots/langfuse/verify-connection.png" target="_blank" rel="noopener noreferrer" aria-label="The AVA CLI shows the dataset ID and a query result of five calls">
+    <img src="/screenshots/langfuse/verify-connection.png" width="1734" height="1180" loading="lazy" style={{ width: '100%', maxWidth: 867, height: 'auto' }} alt="The AVA CLI shows the dataset ID and a query result of five calls" />
+  </a>
+  <figcaption>The simulated API returned five synthetic calls. Read <code>data[0].calls</code>. The final <code>rowCount</code> counts rows in the aggregate result.</figcaption>
+</figure>
+
+- **Zero calls**. Check for `GENERATION` observations in the selected project and time window. A new project may have no recorded calls yet.
+- **HTTP 401**. Check the region and Secret Key. Confirm that the key has not expired or been revoked.
+- **HTTP 403**. Check the project ID and verify that the key has read access to that project.
+
+Alternatively, run `ava source - < langfuse.local.json` to read the file through standard input. In the Node.js SDK, parse the same JSON into `config` and call `await ava.source(config)`.
+
+<Heading as="h2" id="compare-models">5. Compare models</Heading>
+
+Reuse `ID` in the same terminal. The query ranks models by reported tokens and counts calls with missing usage or level data. The last command releases the session.
+
+```sh
+ava query "$ID" --dsl "
+  SELECT model, COUNT(*) AS calls,
+         SUM(total_tokens) AS reported_tokens,
+         COUNT(*) - COUNT(total_tokens) AS missing_usage,
+         COUNT(*) - COUNT(level) AS missing_levels,
+         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')
+               / NULLIF(COUNT(level), 0), 1) AS error_pct
+  FROM generations
+  GROUP BY model
+  ORDER BY reported_tokens DESC NULLS LAST"
+ava dispose "$ID"
+```
+
+- A reported zero counts as a value. Missing totals stay `NULL`. If all totals for a model are missing, its sum is `NULL`.
+- The error rate counts `ERROR` calls among calls with a known `level`. If no levels are known, the rate is `NULL`.
+- An empty model name (`''`) and a missing name (`NULL`) form separate groups.
+14:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[[["$","main",null,{"className":"docs-main","id":"docs-content","children":[["$","div",null,{"className":"docs-page-toolbar","children":[["$","div",null,{"className":"docs-eyebrow","children":"Connect to data"}],["$","$L15","data/online-services/langfuse",{"label":"Copy Markdown","text":"$16"}]]}],"$L17","$L18","$L19",null,"$L1a","$L1b","$L1c"]}],"$L1d"],["$L1e"],"$L1f"]}],"p":"$@20","v":null,"s":"$10"}}]]
+11:[["children",{"s":{"n":"slug","t":"c","k":"data/online-services/langfuse","s":[]},"h":131168,"d":{"r":["$","$3","c",{"children":[null,["$","$Ld",null,{"parallelRouterKey":"children","template":["$","$Le",null,{}]}]]}],"p":"$@12","v":"$13","s":"$10"},"c":"$Q14"}]]
+2:[["children",{"s":"documentation","h":262208,"d":{"r":["$","$3","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/1ky469uobrh52.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/43t2lwam6r9ty.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2iqsxycrz-wra.js","async":true}]],["$","div",null,{"className":"docs-site","children":[["$","a",null,{"className":"docs-skip","href":"#docs-content","children":"Skip to content"}],["$","header",null,{"className":"docs-header","children":["$","div",null,{"className":"docs-header-inner","children":[["$","$L9",null,{"href":"/","className":"docs-brand","aria-label":"AVA home","children":[["$","img",null,{"src":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*A-lcQbVTpjwAAAAAAAAAAAAADmJ7AQ/original","alt":"","width":"80","height":"48"}],["$","strong",null,{"children":"AVA"}],["$","span",null,{"children":"Documentation"}]]}],["$","nav",null,{"aria-label":"Main navigation","className":"docs-header-links","children":[["$","$L9",null,{"href":"/blog/","children":"Blog"}],["$","$L9",null,{"href":"/","className":"docs-website","children":["Website"," ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}],["$","a",null,{"href":"https://github.com/antvis/AVA","className":"docs-github","children":["GitHub ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}],["$","$La",null,{}],["$","$L9",null,{"href":"/ai/","className":"docs-ai","children":["AI"," ",["$","span",null,{"aria-hidden":"true","children":"→"}]]}]]}]]}]}],["$","$Lb",null,{"mobile":true}],["$","div",null,{"className":"docs-layout","children":[["$","aside",null,{"className":"docs-sidebar","children":[["$","$L9",null,{"href":"/documentation/","className":"docs-sidebar-label","children":[["$","span",null,{"className":"docs-book-icon","aria-hidden":"true","children":"▤"}]," ","Documentation"]}],["$","$Lb",null,{}],["$","div",null,{"className":"docs-sidebar-footer","children":[["$","span",null,{"className":"docs-status-dot"}]," ","AVA · AI Visual Analytics"]}]]}],["$","div",null,{"className":"docs-reading","children":["$","$Ld",null,{"parallelRouterKey":"children","template":["$","$Le",null,{}]}]}]]}]]}]]}],"p":"$@f","v":null,"s":"$10"},"c":"$Q11"}]]
+1:[["children",{"s":"(en)","h":262192,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":262224,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L22",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L24",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$25",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Langfuse Cloud — AVA Docs"}],["$","meta","1",{"name":"description","content":"Analyze token usage and error rates by model in a Langfuse Cloud project."}],["$","meta","2",{"name":"author","content":"AntV"}],["$","meta","3",{"name":"keywords","content":"AVA, visual analytics, AI-native, LLM, data visualization, natural language, data analysis, AntV, chart generation"}],["$","link","4",{"rel":"canonical","href":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","link","6",{"rel":"alternate","hrefLang":"zh-CN","href":"https://ava.antv.vision/zh/documentation/data/online-services/langfuse/"}],["$","link","7",{"rel":"alternate","hrefLang":"x-default","href":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","meta","8",{"property":"og:title","content":"Langfuse Cloud — AVA Docs"}],["$","meta","9",{"property":"og:description","content":"Analyze token usage and error rates by model in a Langfuse Cloud project."}],["$","meta","10",{"property":"og:url","content":"https://ava.antv.vision/documentation/data/online-services/langfuse/"}],["$","meta","11",{"property":"og:type","content":"article"}],["$","meta","12",{"name":"twitter:card","content":"summary"}],["$","meta","13",{"name":"twitter:title","content":"Langfuse Cloud — AVA Docs"}],["$","meta","14",{"name":"twitter:description","content":"Analyze token usage and error rates by model in a Langfuse Cloud project."}],["$","link","15",{"rel":"icon","href":"https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*FBLnQIAzx6cAAAAAQDAAAAgAemJ7AQ/original"}],["$","$L26","16",{}]]}]}],null]}],null]}],"p":"$@27","v":null,"s":"$10"}},"u":"$@28","b":"9TjpRNh2nQ7hZdXq8uVFu"}
+3b:I[754170,["$4","$5","$6","$7","$8"],"default"]
+3c:I[675049,["$c"],"OutletBoundary"]
+17:["$","h1",null,{"children":"Langfuse Cloud"}]
+18:["$","p",null,{"className":"docs-description","children":"Analyze token usage and error rates by model in a Langfuse Cloud project."}]
+19:["$","article",null,{"className":"docs-prose","children":[["$","p",null,{"children":["AVA uses DuckDB in Node.js to load a read-only snapshot of one Langfuse Cloud project. Each row in ",["$","code",null,{"children":"generations"}]," represents one model call (",["$","code",null,{"children":"GENERATION"}],"). A single trace can contain several calls."]}],"\n",["$","p",null,{"children":["Install Node.js 22.13 or later and the ",["$","$L9",null,{"href":"/documentation/reference/cli/","children":"AVA CLI"}],". You need a read-only project key. Loading data and running SQL require no model API key."]}],"\n",["$","h2",null,{"id":"choose-region","children":["$","a",null,{"href":"#choose-region","className":"docs-heading-link","children":"1. Find the region and project ID"}]}],"\n",["$","p",null,{"children":["Open ",["$","$L9",null,{"href":"https://cloud.langfuse.com/","children":"Langfuse Cloud"}],", select the project's ",["$","strong",null,{"children":"Data Region"}]," and sign in. Use the organization and project menus in the upper left to open your project."]}],"\n",["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/data-region.png","target":"_blank","rel":"noopener noreferrer","aria-label":"Data Region menu on the Langfuse sign-in page","children":["$","img",null,{"src":"/screenshots/langfuse/data-region.png","width":"940","height":"684","loading":"lazy","style":{"width":"100%","maxWidth":470,"height":"auto"},"alt":"Data Region menu on the Langfuse sign-in page"}]}],["$","figcaption",null,{"children":"The US region is selected here. AVA supports US, EU and JP."}]]}],"\n",["$","p",null,{"children":["Read two values from your browser's address bar. For example, in ",["$","code",null,{"children":"https://us.cloud.langfuse.com/project/demo123/traces"}],", the origin ",["$","code",null,{"children":"https://us.cloud.langfuse.com"}]," is the ",["$","code",null,{"children":"baseUrl"}],". The segment immediately after ",["$","code",null,{"children":"/project/"}],", here ",["$","code",null,{"children":"demo123"}],", is the ",["$","code",null,{"children":"projectId"}],". Use your own project ID."]}],"\n",["$","div",null,{"className":"docs-table","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"Data Region"}],["$","th",null,{"children":[["$","code",null,{"children":"baseUrl"}]," without a trailing slash"]}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"US"}],["$","td",null,{"children":["$","code",null,{"children":"https://us.cloud.langfuse.com"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"EU"}],["$","td",null,{"children":["$","code",null,{"children":"https://cloud.langfuse.com"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"JP"}],["$","td",null,{"children":["$","code",null,{"children":"https://jp.cloud.langfuse.com"}]}]]}]]}]]}]}],"\n",["$","h2",null,{"id":"create-viewer-key","children":["$","a",null,{"href":"#create-viewer-key","className":"docs-heading-link","children":"2. Create a read-only key"}]}],"\n",["$","ol",null,{"children":["\n",["$","li",null,{"children":["Click ",["$","strong",null,{"children":"Settings"}]," in the lower left, then open ",["$","strong",null,{"children":"API Keys"}]," under ",["$","strong",null,{"children":"Project Settings"}],"."]}],"\n",["$","li",null,{"children":["Click ",["$","strong",null,{"children":"Create new API keys"}],". Give the key a name such as ",["$","code",null,{"children":"ava-readonly"}]," and set an expiration date if needed."]}],"\n",["$","li",null,{"children":["Open ",["$","strong",null,{"children":"Permissions"}]," and select ",["$","$L9",null,{"href":"https://langfuse.com/faq/all/read-only-api-keys","children":"Viewer"}],". Confirm that ",["$","strong",null,{"children":"Viewer"}]," is selected before creating the key."]}],"\n",["$","li",null,{"children":["Copy the ",["$","strong",null,{"children":"Secret Key"}]," for the ",["$","code",null,{"children":"secretKey"}]," field in the next step. Langfuse displays it only once. Keep it out of chat, shell commands and screenshots."]}],"\n"]}],"\n",["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/key-permissions.png","target":"_blank","rel":"noopener noreferrer","aria-label":"The Viewer option in the API key permissions menu","children":["$","img",null,{"src":"/screenshots/langfuse/key-permissions.png","width":"1896","height":"1185","loading":"lazy","style":{"width":"100%","maxWidth":948,"height":"auto"},"alt":"The Viewer option in the API key permissions menu"}]}],"$L29"]}],"\n","$L2a","\n","$L2b","\n","$L2c","\n","$L2d","\n","$L2e","\n","$L2f","\n","$L30","\n","$L31","\n","$L32","\n","$L33","\n","$L34","\n","$L35","\n","$L36","\n","$L37","\n","$L38","\n","$L39","\n","$L3a"]}]
+1a:["$","div",null,{"className":"docs-page-meta","children":["$","a",null,{"href":"https://github.com/antvis/AVA/blob/ai/site/content/docs/en/data/online-services/langfuse.mdx","children":["Edit this page on GitHub"," ",["$","span",null,{"aria-hidden":"true","children":"↗"}]]}]}]
+1b:["$","nav",null,{"className":"docs-pagination","aria-label":"Chapter navigation","children":[["$","$L9",null,{"href":"/documentation/data/online-services/github/","children":[["$","span",null,{"children":"← Previous"}],["$","strong",null,{"children":"GitHub"}]]}],["$","$L9",null,{"href":"/documentation/data/schema/","className":"docs-next","children":[["$","span",null,{"children":"Next →"}],["$","strong",null,{"children":"Inspect your data"}]]}]]}]
+1c:["$","footer",null,{"className":"docs-footer","children":[["$","span",null,{"children":"AVA · An AntV project"}],["$","a",null,{"href":"https://github.com/antvis/AVA","children":"Open source on GitHub ↗"}]]}]
+1d:["$","$L3b","data/online-services/langfuse",{}]
+1e:["$","script","script-0",{"src":"/_next/static/chunks/25ovjfdjp1czk.js","async":true}]
+1f:["$","$L3c",null,{"children":["$","$25",null,{"name":"Next.MetadataOutlet","children":"$@3d"}]}]
+28:true
+10:300
+29:["$","figcaption",null,{"children":["The ",["$","a",null,{"href":"https://langfuse.com/changelog/2026-10-16-project-api-key-permissions","children":"Langfuse screenshot"}]," shows the open menu. Select ",["$","strong",null,{"children":"Viewer"}]," next to the eye icon before creating the key."]}]
+2a:["$","h2",null,{"id":"connect-a-project","children":["$","a",null,{"href":"#connect-a-project","className":"docs-heading-link","children":"3. Save the source configuration"}]}]
+2b:["$","p",null,{"children":["Create ",["$","code",null,{"children":"langfuse.local.json"}]," in a private directory outside your repository. Enter the three values from the previous steps in ",["$","code",null,{"children":"options"}],". Use a separate file per project and keep these files out of version control."]}]
+2c:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"json"}],["$","$L15",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"json","data-theme":"github-light","children":["$","code",null,{"data-language":"json","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"{"}]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"  \"type\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"langfuse\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"  \"options\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": {"}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"baseUrl\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"https://us.cloud.langfuse.com\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"projectId\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"YOUR_PROJECT_ID\""}],["$","span",null,{"style":{"color":"#24292E"},"children":","}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#005CC5"},"children":"    \"secretKey\""}],["$","span",null,{"style":{"color":"#24292E"},"children":": "}],["$","span",null,{"style":{"color":"#032F62"},"children":"\"YOUR_VIEWER_SECRET_KEY\""}]]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"  }"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#24292E"},"children":"}"}]}]]}]}]]}]}]
+2d:["$","p",null,{"children":[["$","strong",null,{"children":"Check the usage unit before loading."}]," Every reported ",["$","code",null,{"children":"usageDetails.total"}]," in the selected window must count tokens. AVA copies these values into ",["$","code",null,{"children":"total_tokens"}]," without detecting or converting units."]}]
+2e:["$","p",null,{"children":["By default, AVA reads calls that started in the last seven days. To change the window, set ",["$","code",null,{"children":"fromStartTime"}]," (inclusive) and ",["$","code",null,{"children":"toStartTime"}]," (exclusive) in ",["$","code",null,{"children":"options"}],". Use ISO 8601 timestamps with a time zone, such as ",["$","code",null,{"children":"2026-12-01T00:00:00Z"}],". If the load exceeds ",["$","code",null,{"children":"maxRecords"}]," (10,000 by default), try a shorter window."]}]
+2f:["$","h2",null,{"id":"verify-connection","children":["$","a",null,{"href":"#verify-connection","className":"docs-heading-link","children":"4. Verify the connection"}]}]
+30:["$","p",null,{"children":"Run the following command in the directory containing the file."}]
+31:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L15",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" source"}],["$","span",null,{"style":{"color":"#032F62"},"children":" @langfuse.local.json"}]]}]}]}]]}]}]
+32:["$","p",null,{"children":["When ",["$","strong",null,{"children":"Ready to explore"}]," appears, replace ",["$","code",null,{"children":"ds_example"}]," below with the ",["$","code",null,{"children":"ds_"}]," identifier printed by the CLI. This dataset ID belongs to the current AVA session."]}]
+33:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L15",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#24292E"},"children":"ID"}],["$","span",null,{"style":{"color":"#D73A49"},"children":"="}],["$","span",null,{"style":{"color":"#032F62"},"children":"ds_example"}]]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" query"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}],["$","span",null,{"style":{"color":"#005CC5"},"children":" --dsl"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \"SELECT count(*) AS calls FROM generations\""}]]}]]}]}]]}]}]
+34:["$","figure",null,{"children":[["$","a",null,{"href":"/screenshots/langfuse/verify-connection.png","target":"_blank","rel":"noopener noreferrer","aria-label":"The AVA CLI shows the dataset ID and a query result of five calls","children":["$","img",null,{"src":"/screenshots/langfuse/verify-connection.png","width":"1734","height":"1180","loading":"lazy","style":{"width":"100%","maxWidth":867,"height":"auto"},"alt":"The AVA CLI shows the dataset ID and a query result of five calls"}]}],["$","figcaption",null,{"children":["The simulated API returned five synthetic calls. Read ",["$","code",null,{"children":"data[0].calls"}],". The final ",["$","code",null,{"children":"rowCount"}]," counts rows in the aggregate result."]}]]}]
+35:["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","strong",null,{"children":"Zero calls"}],". Check for ",["$","code",null,{"children":"GENERATION"}]," observations in the selected project and time window. A new project may have no recorded calls yet."]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"HTTP 401"}],". Check the region and Secret Key. Confirm that the key has not expired or been revoked."]}],"\n",["$","li",null,{"children":[["$","strong",null,{"children":"HTTP 403"}],". Check the project ID and verify that the key has read access to that project."]}],"\n"]}]
+36:["$","p",null,{"children":["Alternatively, run ",["$","code",null,{"children":"ava source - < langfuse.local.json"}]," to read the file through standard input. In the Node.js SDK, parse the same JSON into ",["$","code",null,{"children":"config"}]," and call ",["$","code",null,{"children":"await ava.source(config)"}],"."]}]
+37:["$","h2",null,{"id":"compare-models","children":["$","a",null,{"href":"#compare-models","className":"docs-heading-link","children":"5. Compare models"}]}]
+38:["$","p",null,{"children":["Reuse ",["$","code",null,{"children":"ID"}]," in the same terminal. The query ranks models by reported tokens and counts calls with missing usage or level data. The last command releases the session."]}]
+39:["$","figure",null,{"data-rehype-pretty-code-figure":"","children":["$","div",null,{"className":"docs-code-block","children":[["$","div",null,{"className":"docs-code-toolbar","children":[["$","span",null,{"children":"sh"}],["$","$L15",null,{}]]}],["$","pre",null,{"tabIndex":"0","data-language":"sh","data-theme":"github-light","children":["$","code",null,{"data-language":"sh","data-theme":"github-light","style":{"display":"grid"},"children":[["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" query"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}],["$","span",null,{"style":{"color":"#005CC5"},"children":" --dsl"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}]]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  SELECT model, COUNT(*) AS calls,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         SUM(total_tokens) AS reported_tokens,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         COUNT(*) - COUNT(total_tokens) AS missing_usage,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         COUNT(*) - COUNT(level) AS missing_levels,"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"               / NULLIF(COUNT(level), 0), 1) AS error_pct"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  FROM generations"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  GROUP BY model"}]}],"\n",["$","span",null,{"data-line":"","children":["$","span",null,{"style":{"color":"#032F62"},"children":"  ORDER BY reported_tokens DESC NULLS LAST\""}]}],"\n",["$","span",null,{"data-line":"","children":[["$","span",null,{"style":{"color":"#6F42C1"},"children":"ava"}],["$","span",null,{"style":{"color":"#032F62"},"children":" dispose"}],["$","span",null,{"style":{"color":"#032F62"},"children":" \""}],["$","span",null,{"style":{"color":"#24292E"},"children":"$$ID"}],["$","span",null,{"style":{"color":"#032F62"},"children":"\""}]]}]]}]}]]}]}]
+3a:["$","ul",null,{"children":["\n",["$","li",null,{"children":["A reported zero counts as a value. Missing totals stay ",["$","code",null,{"children":"NULL"}],". If all totals for a model are missing, its sum is ",["$","code",null,{"children":"NULL"}],"."]}],"\n",["$","li",null,{"children":["The error rate counts ",["$","code",null,{"children":"ERROR"}]," calls among calls with a known ",["$","code",null,{"children":"level"}],". If no levels are known, the rate is ",["$","code",null,{"children":"NULL"}],"."]}],"\n",["$","li",null,{"children":["An empty model name (",["$","code",null,{"children":"''"}],") and a missing name (",["$","code",null,{"children":"NULL"}],") form separate groups."]}],"\n"]}]
+3d:null
+10:C
+12:"$undefined"
+f:"$undefined"
+27:"$undefined"
+20:"$undefined"

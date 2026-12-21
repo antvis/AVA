@@ -40,6 +40,7 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [Lark Base](https://ava.antv.vision/documentation/data/online-services/feishu-bitable/): Collaborative online tables (`feishu-bitable`).
 - [Tencent Docs SmartSheet](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/): Collaborative data tables in Tencent Docs (`tencent-smartsheet`).
 - [GitHub](https://ava.antv.vision/documentation/data/online-services/github/): Code hosting and collaboration platform (`github`).
+- [Langfuse Cloud](https://ava.antv.vision/documentation/data/online-services/langfuse/) — Token usage and error rates by model (`langfuse`).
 
 ## Analysis and visualization
 
@@ -107,6 +108,7 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [飞书多维表格](https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/): 支持协作的在线数据表（`feishu-bitable`）。
 - [腾讯文档智能表格](https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/): 腾讯文档中的协作数据表（`tencent-smartsheet`）。
 - [GitHub](https://ava.antv.vision/zh/documentation/data/online-services/github/): 代码托管与协作平台（`github`）。
+- [Langfuse Cloud](https://ava.antv.vision/zh/documentation/data/online-services/langfuse/) — 模型调用的 Token 用量与错误率（`langfuse`）。
 
 ## 分析与参考（中文）
 
