@@ -1,12 +1,27 @@
+/* eslint-env browser */
+import { unzipSync } from 'fflate';
 import readWorkbook from 'read-excel-file/browser';
+
 import type { AIDataset, AITable } from './types';
 
-export async function parseWorkbook(arrayBuffer: ArrayBuffer): Promise<AITable[]> {
+export type Worksheet = AITable & { visible: boolean };
+
+// read-excel-file omits visibility. Only a confirmed visible sheet may trigger automatic suggestions.
+function workbookSheets(buffer: ArrayBuffer) {
+  if (typeof DOMParser === 'undefined') return [];
+  const path = 'xl/workbook.xml';
+  const xml = unzipSync(new Uint8Array(buffer), { filter: (entry) => entry.name === path })[path];
+  const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
+  return doc.getElementsByTagNameNS(doc.documentElement.namespaceURI, 'sheet');
+}
+
+export async function parseWorkbook(arrayBuffer: ArrayBuffer): Promise<Worksheet[]> {
   const sheets = await readWorkbook(arrayBuffer, { trim: false });
-  const tables: AITable[] = [];
+  const metadata = workbookSheets(arrayBuffer);
+  const tables: Worksheet[] = [];
   const names = new Set<string>();
 
-  for (const { sheet, data } of sheets) {
+  for (const [index, { sheet, data }] of sheets.entries()) {
     if (data.length < 2) continue;
     const name = sheet.trim();
     if (!name || names.has(name.toLowerCase())) throw new Error(`Worksheet "${sheet}" has an empty or duplicate name`);
@@ -28,7 +43,9 @@ export async function parseWorkbook(arrayBuffer: ArrayBuffer): Promise<AITable[]
       });
       rows.push(row);
     }
-    tables.push({ name, rows, textColumns: [...textColumns] });
+    const entry = metadata[index];
+    const visible = entry?.getAttribute('name') === sheet && (entry.getAttribute('state') ?? 'visible') === 'visible';
+    tables.push({ name, rows, textColumns: [...textColumns], visible });
   }
 
   if (!tables.length) throw new Error('Workbook has no worksheets with data rows');

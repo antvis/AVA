@@ -16,12 +16,12 @@ import {
 } from './constants';
 import { createSession } from '../core/session';
 import { toDisplayMessage } from './utils';
-import type { AIDataset, AITable } from '../core/types';
-import { parseCSV, parseWorkbook } from '../core/files';
+import type { AIDataset } from '../core/types';
+import { parseCSV, parseWorkbook, type Worksheet } from '../core/files';
 
 interface Workbook {
   fileName: string;
-  sheets: AITable[];
+  sheets: Worksheet[];
   index: number;
 }
 
@@ -123,7 +123,7 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
 
   function showSheet(book: Workbook) {
     const sheet = book.sheets[book.index];
-    const name = book.sheets.length === 1 ? book.fileName : `${book.fileName} · ${sheet.name}`;
+    const name = book.sheets.length === 1 && sheet.visible ? book.fileName : `${book.fileName} · ${sheet.name}`;
     showDataset({ ...sheet, name }, book);
   }
 
@@ -185,6 +185,7 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
   }
   // Generate questions with the new session after data or semantics change.
   useEffect(() => {
+    if (workbook && !workbook.sheets[workbook.index].visible) return;
     if (uploadMessage && ready) void suggest();
   }, [dataset]);
   const messages = useMemo(
