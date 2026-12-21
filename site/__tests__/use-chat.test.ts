@@ -88,7 +88,7 @@ async function harness(apiKey: string) {
 
 const jsonFile = (name: string, text: string) => ({ name, size: text.length, text: async () => text } as File);
 function excelFile(ambiguous = false): File {
-  const zip = new AdmZip(readFileSync(resolve('../__tests__/datasets/sales.xlsx')));
+  const zip = new AdmZip(readFileSync(resolve(__dirname, '../../__tests__/datasets/sales.xlsx')));
   if (ambiguous) {
     zip.updateFile(
       'xl/workbook.xml',
@@ -103,67 +103,51 @@ function excelFile(ambiguous = false): File {
   } as File;
 }
 
-describe('local uploads and explicit model requests', () => {
-  it('previews every worksheet without credentials but gates model actions', async () => {
-    const h = await harness('');
-    try {
-      await h.upload(excelFile());
-      expect(h.live.ready).toBe(false);
-      expect(h.live.dataset).toMatchObject({ name: 'book.xlsx', rowCount: 480 });
-      expect(h.live.messages[0].dataset?.tables?.map((table) => [table.name, table.rowCount])).toEqual([
-        ['Sales', 240],
-        ['Costs', 240],
-      ]);
-      await act(async () => {
-        h.live.onSend('Analyze');
-        h.live.onSuggest();
-      });
-      expect(h.configure).toHaveBeenCalledTimes(2);
-      expect(spies.sendMessage).not.toHaveBeenCalled();
-      expect(spies.suggest).not.toHaveBeenCalled();
-    } finally {
-      await h.dispose();
-    }
-  });
-
-  it('never auto-calls a model on upload or semantic edits even when ready', async () => {
+describe('worksheet selection', () => {
+  it('switches the active preview and session without carrying over semantic definitions', async () => {
     const h = await harness('test-only-never-sent');
     try {
-      await h.upload(jsonFile('valid.json', '[{"amount":2},{"amount":3}]'));
+      await h.upload(excelFile());
+      expect(h.live.worksheet?.names).toEqual(['Sales', 'Costs']);
+      expect(h.live.dataset).toMatchObject({ name: 'book.xlsx · Sales', rowCount: 240 });
+      expect(h.live.messages[0].dataset?.columns).toContain('sales');
       await act(async () => {
         await h.live.onSemanticChange('{"metrics":[]}');
       });
-      expect(h.live.ready).toBe(true);
-      expect(spies.suggest).not.toHaveBeenCalled();
-      expect(spies.sendMessage).not.toHaveBeenCalled();
+      const previous = spies.generation;
       await act(async () => {
-        h.live.onSuggest();
+        h.live.worksheet!.select(1);
       });
-      expect(spies.suggest).toHaveBeenCalledTimes(1);
-      await act(async () => {
-        h.live.onSend('Analyze');
-      });
-      expect(spies.sendMessage).toHaveBeenCalledExactlyOnceWith({ text: 'Analyze' });
+      expect(spies.generation).toBeGreaterThan(previous);
+      expect(h.live.dataset).toEqual({ name: 'book.xlsx · Costs', rowCount: 240, semantic: undefined });
+      expect(h.live.messages[0].dataset?.columns).toEqual(['order_id', 'cost']);
+      expect(h.live.messages[0].dataset?.preview[0]).toEqual({ order_id: 'ORD-0001', cost: 165 });
+      expect(spies.suggest).toHaveBeenCalledTimes(3);
+
+      await h.upload(jsonFile('valid.json', '[{"n":2},{"n":3}]'));
+      expect(h.live.worksheet).toBeUndefined();
+      expect(h.live.dataset).toMatchObject({ name: 'valid.json', rowCount: 2 });
+      expect(spies.suggest).toHaveBeenCalledTimes(4);
     } finally {
       await h.dispose();
     }
   });
 
-  it('preserves the previous dataset and preview when JSON or worksheet identities are invalid', async () => {
+  it('keeps the selected worksheet on failed uploads', async () => {
     const h = await harness('test-only-never-sent');
     try {
-      await h.upload(jsonFile('valid.json', '[{"amount":2},{"amount":3}]'));
+      await h.upload(excelFile());
+      await act(async () => {
+        h.live.worksheet!.select(1);
+      });
       const before = h.live.messages[0];
       await h.upload(jsonFile('invalid.json', '[1,2,3]'));
       expect(h.live.error).not.toBe('');
-      expect(h.live.dataset).toMatchObject({ name: 'valid.json', rowCount: 2 });
-      expect(h.live.messages[0]).toBe(before);
       await h.upload(excelFile(true));
       expect(h.live.error).toContain('Worksheet');
-      expect(h.live.dataset).toMatchObject({ name: 'valid.json', rowCount: 2 });
+      expect(h.live.worksheet?.index).toBe(1);
       expect(h.live.messages[0]).toBe(before);
-      expect(spies.suggest).not.toHaveBeenCalled();
-      expect(spies.sendMessage).not.toHaveBeenCalled();
+      expect(spies.suggest).toHaveBeenCalledTimes(2);
     } finally {
       await h.dispose();
     }

@@ -3,10 +3,9 @@
  */
 
 import * as path from 'path';
-import { access } from 'node:fs/promises';
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { DuckDBInstance, DuckDBConnection } from '@duckdb/node-api';
+import { DuckDBInstance } from '@duckdb/node-api';
 
 import { DuckDBEngine } from '../../src/duckdb';
 import { buildDataModel } from '../../src/util/data-model';
@@ -163,53 +162,6 @@ describe('DuckDBEngine', () => {
       await limited.load({ type: 'json', options: { data: [{ a: 1 }, { a: 2 }] } });
       const rows = await limited.execute('SELECT SUM(a) AS total FROM data');
       expect(rows.data[0].total).toBe(3);
-    } finally {
-      await limited.dispose();
-    }
-  });
-
-  it('configures resource limits and private spill storage before materializing Excel', async () => {
-    const run = vi.spyOn(DuckDBConnection.prototype, 'run');
-    await engine.load({
-      type: 'excel',
-      options: {
-        path: path.join(__dirname, '../datasets/sales.xlsx'),
-        sheets: [{ sheet: 'Sales', inference: 'first_non_empty', range: 'A1:B3' }],
-      },
-    });
-    const sql = run.mock.calls.map(([statement]) => String(statement));
-    const copy = sql.findIndex((statement) => statement.startsWith('COPY '));
-    expect(copy).toBeGreaterThan(0);
-    for (const setting of ['memory_limit', 'threads', 'temp_directory']) {
-      const position = sql.findIndex((statement) => statement.startsWith(`SET ${setting} =`));
-      expect(position, `${setting} must constrain source registration`).toBeGreaterThanOrEqual(0);
-      expect(position, `${setting} must precede COPY`).toBeLessThan(copy);
-    }
-    expect(sql.findIndex((statement) => statement === 'SET lock_configuration = true')).toBeGreaterThan(copy);
-    expect((await engine.execute('SELECT COUNT(*) AS n FROM Sales')).data).toEqual([{ n: 2 }]);
-  });
-
-  it('cleans private spill storage when a constrained eager import fails', async () => {
-    const limited = new DuckDBEngine(getLLMConfig(), { memoryLimit: '1KB' });
-    const run = vi.spyOn(DuckDBConnection.prototype, 'run');
-    try {
-      await expect(
-        limited.load({
-          type: 'excel',
-          options: {
-            path: path.join(__dirname, '../datasets/sales.xlsx'),
-            sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }],
-          },
-        })
-      ).rejects.toThrow(/memory/i);
-      const spill = run.mock.calls
-        .map(([statement]) => String(statement))
-        .find((statement) => statement.startsWith('SET temp_directory ='));
-      expect(spill).toBeDefined();
-      const directory = /^SET temp_directory = '(.*)'$/.exec(spill!)![1].replace(/''/g, "'");
-      await expect(access(directory)).rejects.toThrow();
-      expect(limited['connection']).toBeNull();
-      await expect(limited.schema()).rejects.toThrow('No data loaded');
     } finally {
       await limited.dispose();
     }

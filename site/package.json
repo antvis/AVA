@@ -4,8 +4,7 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "test": "vitest run"
+    "build": "next build"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.73",
@@ -26,22 +25,19 @@
     "remark-gfm": "^4.0.1",
     "shiki": "^4.5.0",
     "streamdown": "^2.7.0",
-    "use-intl": "^4.14.9",
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "use-intl": "^4.14.9"
   },
   "devDependencies": {
-    "@types/adm-zip": "^0.5.8",
     "@types/jsdom": "^21.1.7",
     "@types/mdx": "^2.0.14",
     "@types/node": "^24.10.10",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
-    "adm-zip": "^0.6.1",
     "jsdom": "^26.1.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.1.18",
-    "typescript": "~5.9.3",
-    "vitest": "4.1.11"
+    "typescript": "~5.9.3"
   },
   "optionalDependencies": {
     "@tailwindcss/oxide-darwin-arm64": "*"

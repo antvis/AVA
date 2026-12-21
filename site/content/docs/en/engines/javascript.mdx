@@ -9,11 +9,11 @@ const ava = new AVA({
 });
 ```
 
-The JavaScript engine supports inline CSV, JSON, and text, including multiple named sources kept as independent in-memory arrays. Text loading requires the model.
+The JavaScript engine supports inline CSV, JSON, and text. Text loading requires the model. It keeps data as one in-memory array.
 
 ## Query bindings
 
-Queries receive `tables` and the `stat` helper, and must assign the output to `result`. For a single source, `data` remains the row array and the schema model remains named `data` for compatibility; both `tables.data` and `tables[sourceName]` refer to that array. With multiple sources, `data` is undefined: access each array by its exact schema name through `tables[name]` and explicitly join related rows. `getData()` is only available for a single loaded source. Input code must be non-empty; syntax errors are reported by the selected runtime when it compiles the code for execution.
+Queries receive `data` and the `stat` helper, and must assign the output to `result`. Input must be non-empty; syntax errors are reported by the selected runtime when it compiles the code for execution.
 
 ```typescript
 await ava.source({
@@ -24,19 +24,6 @@ const result = await ava.query('const result = [{ revenue: data.reduce((sum, row
 ```
 
 Input data is cloned before execution. Non-array results are normalized to a row with a `value` field, then result limits are applied.
-
-For example, keep sales and customer records separate and join by customer ID:
-
-```typescript
-await ava.source([
-  { name: 'sales', type: 'json', options: { data: [{ customerId: 'A', revenue: 120 }] } },
-  { name: 'customers', type: 'json', options: { data: [{ id: 'A', city: 'Hangzhou' }] } },
-]);
-const joined = await ava.query(`
-  const customers = new Map(tables.customers.map(row => [row.id, row.city]));
-  const result = tables.sales.map(row => ({ city: customers.get(row.customerId), revenue: row.revenue }));
-`);
-```
 
 ## Execution environments
 

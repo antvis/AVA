@@ -9,8 +9,7 @@ export class JavaScriptDialect implements QueryDialect {
   readonly id = 'javascript';
 
   readonly rules = `Code runs as a synchronous script with fresh copies of the loaded data. Assign the final output to a variable named result. Use the supplied data and helpers; avoid external files, network access and module loading.
-You have access to a "tables" object mapping source names to independent row arrays. For multiple sources use tables['source name'] with the exact model name in Dataset Context, and explicitly join or aggregate the relevant tables. Never assume sources share columns or concatenate heterogeneous rows. With multiple sources "data" is undefined, not the first table. With a single source "data" is the row array (the model remains named "data" for compatibility); tables also exposes that array under its source name.
-You also have a "stat" object with helper functions (the examples below use single-source data; replace it with tables['source name'] for multi-source analysis):
+You have access to a "data" array and a "stat" object with helper functions:
 - stat.groupBy(arr, key) - Group array by key
 - stat.sum(arr, key) - Sum values by key
 - stat.avg(arr, key) - Average values by key

@@ -9,7 +9,7 @@ declare const window: any;
 
 const EXECUTION_TIMEOUT = 10000;
 
-function executeInBrowser(data: any[] | undefined, code: string, tables: Record<string, any[]>): Promise<any> {
+function executeInBrowser(data: any[], code: string): Promise<any> {
   return new Promise((resolve, reject) => {
     const iframe = document.createElement('iframe');
     let timer: ReturnType<typeof setTimeout>;
@@ -42,10 +42,10 @@ function executeInBrowser(data: any[] | undefined, code: string, tables: Record<
 
       window.addEventListener('message', (event) => {
         try {
-          const { data, tables, code, stat: statSource } = event.data;
+          const { data, code, stat: statSource } = event.data;
           const stat = new Function(statSource + '\\nreturn stat;')();
-          const func = new Function('data', 'stat', 'tables', code + '\\nreturn result;');
-          parent.postMessage({ result: toClonable(func(data, stat, tables)) }, '*');
+          const func = new Function('data', 'stat', code + '\\nreturn result;');
+          parent.postMessage({ result: toClonable(func(data, stat)) }, '*');
         } catch (error) {
           parent.postMessage({ error: error instanceof Error ? error.message : String(error) }, '*');
         }
@@ -58,7 +58,7 @@ function executeInBrowser(data: any[] | undefined, code: string, tables: Record<
     }, EXECUTION_TIMEOUT);
 
     iframe.onload = () => {
-      iframe.contentWindow?.postMessage({ data, tables, code, stat: STAT_SOURCE }, '*');
+      iframe.contentWindow?.postMessage({ data, code, stat: STAT_SOURCE }, '*');
     };
 
     window.addEventListener('message', onMessage);
@@ -66,27 +66,23 @@ function executeInBrowser(data: any[] | undefined, code: string, tables: Record<
   });
 }
 
-async function executeInNode(data: any[] | undefined, code: string, tables: Record<string, any[]>): Promise<any> {
+async function executeInNode(data: any[], code: string): Promise<any> {
   const vm = await import('node:vm');
-  const context = vm.createContext({ data, tables, stat });
+  const context = vm.createContext({ data, stat });
   return vm.runInContext(`${code}\nresult;`, context, { timeout: EXECUTION_TIMEOUT });
 }
 
 /**
- * Execute analysis code with named tables, the single-source data alias and stat helpers.
+ * Execute analysis code with data and stat helpers.
  * The code must assign its final output to a variable named `result`.
  */
-export async function executeCode(
-  data: any[] | undefined,
-  code: string,
-  tables: Record<string, any[]> = data === undefined ? {} : { data }
-): Promise<any> {
+export async function executeCode(data: any[], code: string): Promise<any> {
   try {
     if (typeof document === 'undefined') {
-      return await executeInNode(data, code, tables);
+      return await executeInNode(data, code);
     }
 
-    return await executeInBrowser(data, code, tables);
+    return await executeInBrowser(data, code);
   } catch (error) {
     const rawMessage = error instanceof Error ? error.message : String(error);
     const message = rawMessage.startsWith('Failed to execute data code:')

@@ -4,13 +4,12 @@
  */
 
 import * as path from 'path';
-import { mkdtemp, rm, readFile, access } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 
 import AdmZip from 'adm-zip';
-import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest';
 
-import * as fileHelpers from '../../../src/duckdb/util/file';
 import { DuckDBEngine } from '../../../src/duckdb/engine';
 import { getLLMConfig } from '../../test-utils';
 
@@ -104,164 +103,6 @@ describe('loaders/excel', () => {
     ]);
   });
 
-  it('first_non_empty preserves numeric types, nulls and strict conversion', async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), 'ava-inference-'));
-    try {
-      const zip = new AdmZip(xlsxPath);
-      zip.updateFile(
-        'xl/worksheets/sheet1.xml',
-        Buffer.from(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
-<row r="1"><c r="A1" t="inlineStr"><is><t>ID</t></is></c><c r="B1" t="inlineStr"><is><t>Medal</t></is></c><c r="C1" t="inlineStr"><is><t>Amount</t></is></c><c r="D1" t="inlineStr"><is><t>Empty</t></is></c></row>
-<row r="2"><c r="A2"><v>1</v></c></row>
-<row r="3"><c r="A3"><v>2</v></c><c r="B3" t="inlineStr"><is><t>Gold</t></is></c><c r="C3"><v>42</v></c></row>
-</sheetData></worksheet>`)
-      );
-      const file = path.join(directory, 'input.xlsx');
-      zip.writeZip(file);
-      engine = new DuckDBEngine(getLLMConfig());
-      await engine.load({
-        type: 'excel',
-        options: { path: file, sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }] },
-      } as any);
-      const schema = await engine.schema();
-      expect(schema.models[0].columns.map((c) => c.type)).toEqual(['DOUBLE', 'VARCHAR', 'DOUBLE', 'DOUBLE']);
-      expect(schema.views).toHaveLength(1);
-      expect((await engine.execute('SELECT * FROM Sales')).data).toEqual([
-        { ID: 1, Medal: null, Amount: null, Empty: null },
-        { ID: 2, Medal: 'Gold', Amount: 42, Empty: null },
-      ]);
-      expect((await engine.execute('SELECT SUM(Amount) AS n FROM Sales')).data).toEqual([{ n: 42 }]);
-    } finally {
-      await engine?.dispose();
-      engine = null;
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-
-  it.each(['all_varchar', 'empty_as_varchar', 'ignore_errors'])('first_non_empty rejects explicit %s', async (key) => {
-    engine = new DuckDBEngine(getLLMConfig());
-    await expect(
-      engine.load({
-        type: 'excel',
-        options: { path: xlsxPath, sheets: [{ sheet: 'Sales', inference: 'first_non_empty', [key]: false }] },
-      } as any)
-    ).rejects.toThrow('cannot be combined');
-  });
-
-  it('first_non_empty preserves native dates', async () => {
-    engine = new DuckDBEngine(getLLMConfig());
-    await engine.load({
-      type: 'excel',
-      options: { path: xlsxPath, sheets: [{ sheet: 'Sales', inference: 'first_non_empty', range: 'A1:B3' }] },
-    });
-    expect((await engine.execute('SELECT * FROM Sales')).data).toEqual([
-      { order_id: 'ORD-0001', order_date: '2025-01-01' },
-      { order_id: 'ORD-0002', order_date: '2025-01-02' },
-    ]);
-  });
-  it('first_non_empty uses native formats for initially empty date and boolean columns', async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), 'ava-formats-'));
-    try {
-      const zip = new AdmZip(xlsxPath);
-      const original = zip.readAsText('xl/worksheets/sheet1.xml');
-      const style = /<c r="B2"[^>]*s="(\d+)"/.exec(original)?.[1] ?? /<c[^>]*s="(\d+)"[^>]*r="B2"/.exec(original)?.[1];
-      expect(style).toBeDefined();
-      zip.updateFile(
-        'xl/worksheets/sheet1.xml',
-        Buffer.from(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
-<row r="1"><c r="A1" t="inlineStr"><is><t>ID</t></is></c><c r="B1" t="inlineStr"><is><t>Date</t></is></c><c r="C1" t="inlineStr"><is><t>Flag</t></is></c></row>
-<row r="2"><c r="A2"><v>1</v></c></row>
-<row r="3"><c r="A3"><v>2</v></c><c r="B3" s="${style}"><v>45658</v></c><c r="C3" t="b"><v>1</v></c></row>
-</sheetData></worksheet>`)
-      );
-      const file = path.join(directory, 'formats.xlsx');
-      zip.writeZip(file);
-      engine = new DuckDBEngine(getLLMConfig());
-      await engine.load({
-        type: 'excel',
-        options: { path: file, sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }] },
-      });
-      expect((await engine.schema()).models[0].columns.map((c) => c.type)).toEqual(['DOUBLE', 'DATE', 'BOOLEAN']);
-      expect((await engine.execute('SELECT * FROM Sales')).data).toEqual([
-        { ID: 1, Date: null, Flag: null },
-        { ID: 2, Date: '2025-01-01', Flag: true },
-      ]);
-    } finally {
-      await engine?.dispose();
-      engine = null;
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-  it.each([false, true])('first_non_empty cleans downloaded files after failure=%s', async (failure) => {
-    const zip = new AdmZip(await readFile(xlsxPath));
-    if (failure)
-      zip.updateFile(
-        'xl/worksheets/sheet1.xml',
-        Buffer.from(zip.readAsText('xl/worksheets/sheet1.xml').replace('<v>2</v>', '<v>not-a-number</v>'))
-      );
-    const bytes = zip.toBuffer();
-    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(bytes));
-    const download = fileHelpers.downloadToTempFile;
-    let downloaded = '';
-    const downloadMock = vi.spyOn(fileHelpers, 'downloadToTempFile').mockImplementation(async (...args) => {
-      downloaded = await download(...args);
-      return downloaded;
-    });
-    try {
-      engine = new DuckDBEngine(getLLMConfig());
-      const pending = engine.load({
-        type: 'excel',
-        options: {
-          path: 'https://example.test/workbook.xlsx',
-          sheets: [{ sheet: 'Sales', inference: 'first_non_empty' }],
-        },
-      });
-      if (failure) await expect(pending).rejects.toThrow(/not-a-number/);
-      else {
-        await pending;
-        await access(downloaded);
-        expect((await engine.execute('SELECT COUNT(*) AS n FROM Sales')).data).toEqual([{ n: 240 }]);
-        await engine.dispose();
-      }
-      expect(downloaded).not.toBe('');
-      await expect(access(downloaded)).rejects.toThrow();
-    } finally {
-      fetchMock.mockRestore();
-      downloadMock.mockRestore();
-    }
-  });
-  it('first_non_empty isolates temporary tables across named sources', async () => {
-    engine = new DuckDBEngine(getLLMConfig());
-    await engine.load(
-      ['left', 'right'].map((name) => ({
-        name,
-        type: 'excel' as const,
-        options: {
-          path: xlsxPath,
-          sheets: [{ sheet: 'Costs', inference: 'first_non_empty' as const, range: 'A1:B3' }],
-        },
-      }))
-    );
-    const schema = await engine.schema();
-    expect(schema.models).toHaveLength(2);
-    expect(schema.views).toHaveLength(2);
-    expect(
-      (await engine.execute('SELECT COUNT(*) AS n FROM "left".Costs a JOIN "right".Costs b USING(order_id)')).data
-    ).toEqual([{ n: 2 }]);
-  });
-  it('first_non_empty stops at implicit trailing empty rows inside an explicit range', async () => {
-    engine = new DuckDBEngine(getLLMConfig());
-    await engine.load({
-      type: 'excel',
-      options: {
-        path: xlsxPath,
-        sheets: [
-          { sheet: 'Costs', range: 'A240:B245', header: false, stop_at_empty: true, inference: 'first_non_empty' },
-        ],
-      },
-    });
-    expect((await engine.execute('SELECT * FROM Costs')).data).toHaveLength(2);
-  });
   it('only exposes the selected sheet and inclusive range', async () => {
     engine = new DuckDBEngine(getLLMConfig());
     await engine.load({
@@ -386,6 +227,9 @@ describe('loaders/excel', () => {
 <row r="4"><c r="B4"><v>1</v></c><c r="C4"><v>2</v></c></row>
 <row r="6"><c r="B6"><v>3</v></c><c r="C6"><v>4</v></c></row>
 <row r="7"><c r="B7" t="inlineStr"><is><t>Private notes</t></is></c></row>
+<row r="8"><c r="B8" t="inlineStr"><is><t>Amount</t></is></c><c r="C8" t="inlineStr"><is><t>Medal</t></is></c></row>
+<row r="9"><c r="B9"><v>20</v></c></row>
+<row r="10"><c r="B10"><v>22</v></c><c r="C10" t="inlineStr"><is><t>Gold</t></is></c></row>
 </sheetData></worksheet>`)
       );
       zip.writeZip(file);
@@ -432,37 +276,6 @@ describe('loaders/excel', () => {
       );
     });
 
-    it.each([true, false])('first_non_empty respects header:false and stop_at_empty=%s', async (stop_at_empty) => {
-      engine = new DuckDBEngine(getLLMConfig());
-      await engine.load({
-        type: 'excel',
-        options: {
-          path: file,
-          sheets: [{ sheet: 'Sales', inference: 'first_non_empty', range: 'B4:C6', header: false, stop_at_empty }],
-        },
-      });
-      expect((await engine.execute('SELECT * FROM Sales')).data.map(Object.values)).toEqual(
-        stop_at_empty
-          ? [[1, 2]]
-          : [
-              [1, 2],
-              [null, null],
-              [3, 4],
-            ]
-      );
-    });
-
-    it('first_non_empty rejects numeric then text and allows recovery', async () => {
-      engine = new DuckDBEngine(getLLMConfig());
-      await expect(
-        engine.load({
-          type: 'excel',
-          options: { path: file, sheets: [{ sheet: 'Sales', inference: 'first_non_empty', range: 'B3:C7' }] },
-        })
-      ).rejects.toThrow(/Private notes/);
-      await engine.load({ type: 'excel', options: { path: xlsxPath, sheets: [{ sheet: 'Costs' }] } });
-      expect((await engine.schema()).models.map((m) => m.name)).toEqual(['Costs']);
-    });
     it('reads mixed types as strings with all_varchar', async () => {
       engine = new DuckDBEngine(getLLMConfig());
       await engine.load({
@@ -513,6 +326,25 @@ describe('loaders/excel', () => {
         );
       }
     );
+
+    it('diagnoses text after a blank and supports a per-sheet empty_as_varchar override', async () => {
+      engine = new DuckDBEngine(getLLMConfig());
+      const sales = { sheet: 'Sales', range: 'B8:C10' };
+      const costs = { sheet: 'Costs', range: 'A1:B3' };
+      await engine.load({ type: 'excel', options: { path: file, sheets: [sales, costs] } });
+      await expect(engine.execute('SELECT Medal FROM Sales')).rejects.toThrow(/C10.*Gold.*DOUBLE\n.*empty_as_varchar/);
+
+      await engine.load({
+        type: 'excel',
+        options: { path: file, sheets: [{ ...sales, empty_as_varchar: true }, costs] },
+      });
+      expect((await engine.execute('SELECT Medal FROM Sales ORDER BY Amount')).data).toEqual([
+        { Medal: null },
+        { Medal: 'Gold' },
+      ]);
+      expect((await engine.execute('SELECT SUM(Amount) AS total FROM Sales')).data).toEqual([{ total: 42 }]);
+      expect((await engine.execute('SELECT SUM(cost) AS total FROM Costs')).data).toEqual([{ total: 585 }]);
+    });
 
     it('applies independent ranges and headers to two sheets', async () => {
       const instance = new DuckDBEngine(getLLMConfig());

@@ -12,7 +12,6 @@ import { SaxesParser } from 'saxes';
 import { excelOptionsSchema } from '../../contracts/source/excel';
 import { downloadToTempFile, removeTempFile } from '../util/file';
 import { getDuckDBSchema } from '../util/schema';
-import { materializeExcel } from '../util/excel-inference';
 import { escapeSql, serializeOptions, sqlQualifiedName, sqlStringLiteral } from '../../util/sql';
 
 import type { ExcelSourceOptions, LoadedSource } from '../../types';
@@ -58,8 +57,7 @@ export async function loadExcel(options: ExcelSourceOptions): Promise<LoadedSour
       await conn.run('INSTALL excel');
       await conn.run('LOAD excel');
       const available = readSheetNames(filePath);
-      const selected: NonNullable<ExcelSourceOptions['sheets']> =
-        sheets ?? available.map((sheet) => ({ sheet, header: true }));
+      const selected = sheets ?? available.map((sheet) => ({ sheet, header: true }));
       sheetNames = selected.map(({ sheet }) => sheet);
       for (const sheet of sheetNames) {
         if (!available.includes(sheet)) throw new Error(`Excel sheet not found: ${sheet}`);
@@ -72,11 +70,7 @@ export async function loadExcel(options: ExcelSourceOptions): Promise<LoadedSour
           );
         }
       }
-      for (const { sheet, inference, ...readOptions } of selected) {
-        if (inference === 'first_non_empty') {
-          await materializeExcel(conn, filePath, { sheet, inference, ...readOptions }, namespace);
-          continue;
-        }
+      for (const { sheet, ...readOptions } of selected) {
         await conn.run(
           `CREATE OR REPLACE VIEW ${sqlQualifiedName(sheet, namespace)} AS SELECT * FROM read_xlsx('${escapeSql(
             filePath

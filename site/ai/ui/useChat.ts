@@ -16,9 +16,14 @@ import {
 } from './constants';
 import { createSession } from '../core/session';
 import { toDisplayMessage } from './utils';
-import type { AIDataset } from '../core/types';
+import type { AIDataset, AITable } from '../core/types';
 import { parseCSV, parseWorkbook } from '../core/files';
-import { datasetRowCount, datasetTables } from '../core/dataset';
+
+interface Workbook {
+  fileName: string;
+  sheets: AITable[];
+  index: number;
+}
 
 export default function useChat({ config, onConfigure }: { config: LLMConfig; onConfigure: () => void }): LiveChat {
   const t = useTranslations('useChat');
@@ -26,6 +31,7 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
   const [workingSessionId, setWorkingSessionId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [dataset, setDataset] = useState<AIDataset>({ name: DEFAULT_DATASET_NAME, rows: MONTHLY_SALES });
+  const [workbook, setWorkbook] = useState<Workbook>();
   const [generation, setGeneration] = useState(0);
   const session = useMemo(() => createSession(config, dataset), [config, dataset, generation]);
   const chat = useAIChat<AIUIMessage>({ id: session.id, transport: session.transport });
@@ -95,6 +101,32 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
     }
   }
 
+  function showDataset(next: AIDataset, book?: Workbook) {
+    const columns = new Set<string>();
+    // Worksheet rows all use the same headers. JSON rows may have different keys.
+    for (const row of book ? [next.rows[0]] : next.rows) {
+      for (const key of Object.keys(row)) columns.add(key);
+    }
+    setWorkbook(book);
+    setDataset(next);
+    setUploadMessage({
+      role: 'assistant',
+      text: t('yourDatasetIsReadyAskAQuestion'),
+      dataset: {
+        name: next.name,
+        rowCount: next.rows.length,
+        columns: [...columns],
+        preview: next.rows.slice(0, DATASET_PREVIEW_ROWS),
+      },
+    });
+  }
+
+  function showSheet(book: Workbook) {
+    const sheet = book.sheets[book.index];
+    const name = book.sheets.length === 1 ? book.fileName : `${book.fileName} · ${sheet.name}`;
+    showDataset({ ...sheet, name }, book);
+  }
+
   async function attach(file: File) {
     if (lifecycle.locked || busy) return;
     lifecycle.locked = true;
@@ -104,47 +136,20 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
     try {
       if (file.size > MAX_UPLOAD_SIZE_BYTES) throw new Error(t('maxFile', { size: MAX_UPLOAD_SIZE_MB }));
       const extension = file.name.split('.').pop()?.toLowerCase();
-      const tables = extension === 'xlsx' ? await parseWorkbook(await file.arrayBuffer()) : undefined;
+      if (extension === 'xlsx') {
+        const sheets = await parseWorkbook(await file.arrayBuffer());
+        if (lifecycle.active) showSheet({ fileName: file.name, sheets, index: 0 });
+        return;
+      }
       const rows: unknown =
-        extension === 'xlsx'
-          ? tables!.flatMap((table) => table.rows.slice(0, 1))
-          : extension === 'csv'
-          ? parseCSV(await file.text())
-          : extension === 'json'
-          ? JSON.parse(await file.text())
-          : null;
+        extension === 'csv' ? parseCSV(await file.text()) : extension === 'json' ? JSON.parse(await file.text()) : null;
       if (
         !Array.isArray(rows) ||
         !rows.length ||
         rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))
       )
         throw new Error(t('uploadACSVExcelOrJSONArray'));
-      if (!lifecycle.active) return;
-      const nextDataset: AIDataset = tables
-        ? { name: file.name, tables }
-        : { name: file.name, rows: rows as Record<string, unknown>[] };
-      const previews = datasetTables(nextDataset).map((table) => ({
-        name: table.name,
-        rowCount: table.rows.length,
-        columns: [...new Set(table.rows.flatMap((row) => Object.keys(row)))],
-        preview: table.rows.slice(0, DATASET_PREVIEW_ROWS),
-      }));
-      const columns = new Set<string>();
-      for (const row of rows) for (const key of Object.keys(row)) columns.add(key);
-      const message: Message = {
-        role: 'assistant',
-        text: t('yourDatasetIsReadyAskAQuestion'),
-        dataset: {
-          name: file.name,
-          rowCount: datasetRowCount(nextDataset),
-          columns: [...columns],
-          preview: rows.slice(0, DATASET_PREVIEW_ROWS),
-          tables: tables ? previews : undefined,
-        },
-      };
-      // 所有校验和预览构建成功后再提交，失败时保留当前会话。
-      setDataset(nextDataset);
-      setUploadMessage(message);
+      if (lifecycle.active) showDataset({ name: file.name, rows });
     } catch (err) {
       if (lifecycle.active) setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -178,7 +183,10 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
       if (lifecycle.active) setWorkingSessionId(null);
     }
   }
-  // 本地上传和语义编辑不触发模型请求；推荐问题由用户显式发起。
+  // Generate questions with the new session after data or semantics change.
+  useEffect(() => {
+    if (uploadMessage && ready) void suggest();
+  }, [dataset]);
   const messages = useMemo(
     () => [
       ...(uploadMessage ? [uploadMessage] : []),
@@ -191,7 +199,19 @@ export default function useChat({ config, onConfigure }: { config: LLMConfig; on
     busy,
     ready,
     error: error || chat.error?.message || '',
-    dataset: { name: dataset.name, rowCount: datasetRowCount(dataset), semantic: dataset.semantic },
+    dataset: { name: dataset.name, rowCount: dataset.rows.length, semantic: dataset.semantic },
+    worksheet:
+      workbook && workbook.sheets.length > 1
+        ? {
+            names: workbook.sheets.map((sheet) => sheet.name),
+            index: workbook.index,
+            select(index) {
+              if (busy || lifecycle.locked || index === workbook.index || !workbook.sheets[index]) return;
+              setError('');
+              showSheet({ ...workbook, index });
+            },
+          }
+        : undefined,
     model: typeof config.model === 'string' ? config.model : config.model.modelId,
     onSend: (text) => {
       void send(text);

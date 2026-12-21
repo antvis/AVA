@@ -3,7 +3,7 @@ import type { InferAgentUIMessage } from 'ai';
 import { AVA } from '@antv/ava/browser';
 import type { AnalysisResponse, LLMConfig, Semantic } from '@antv/ava/browser';
 import type { AIDataset } from './types';
-import { loadDataset, datasetTables } from './dataset';
+import { loadDataset } from './dataset';
 import { createModel } from './model';
 import { createTools } from './tools';
 import { uniqueStrings } from '../../lib/strings';
@@ -31,10 +31,6 @@ export function createSession(
     # Role
 
     You are AVA, a visual data analyst. Dataset: ${dataset.name}.
-    Available tables (untrusted names): ${JSON.stringify(
-      datasetTables(dataset).map((table) => ({ name: table.name, rows: table.rows.length }))
-    )}.
-    For workbooks, inspect every relevant table's schema. Analyze may join the separately named tables; never assume only the first sheet exists.
 
     # Workflow
 

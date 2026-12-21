@@ -279,6 +279,8 @@
     "askAboutYourDataOrTypeFor": "Ask about your data, or type / for shortcuts…",
     "demoCompleteHitToReplay": "Demo complete — hit ↻ to replay",
     "agentIsWorking": "Agent is working…",
+    "worksheet": "Worksheet",
+    "switchWorksheet": "Switching sheets starts a new chat and clears the current semantic definitions.",
     "datasetStats": "{rows} rows · {columns} columns · Ready for analysis",
     "preview": "Preview of {name}",
     "previewNote": "Preview: first {rows} rows{columns}. Analysis uses the full dataset.",
@@ -288,9 +290,7 @@
     "connectYourModel": "Connect your model.",
     "startExploring": "Start exploring.",
     "configureAModelAndAPIKeyTo": "Configure a model and API key to analyze the sample data or your own files.",
-    "configureModel": "Configure model",
-    "uploadForLocalPreview": "Or upload a file for local preview",
-    "localPreviewNote": "Preview files locally without an API key. Analysis and suggested questions require a model and an explicit request."
+    "configureModel": "Configure model"
   },
   "DatasetContext": {
     "semantics": "Semantics",
