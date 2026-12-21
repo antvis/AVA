@@ -1,7 +1,8 @@
 -- 对账校验（验收门槛）：逐类差值恒等式、预期结构、类别完整性、外部参考值核对、成本字段完整性与一致性
 -- 验证项（6 项）：
---   1. dAP50   == AP50_b   - AP50_a   （允许误差 2e-6：CSV 保留 6 位小数 + IEEE754 浮点表示误差）
---   2. dAP5095 == AP5095_b - AP5095_a （允许误差 2e-6，同上）
+--   1. dAP50   == AP50_b   - AP50_a   （A/B/差值三列均须 COUNT(字段)=COUNT(*)，缺值 FAIL；允许误差 2e-6：
+--      CSV 保留 6 位小数 + IEEE754 浮点表示误差）
+--   2. dAP5095 == AP5095_b - AP5095_a （A/B/差值三列均须完整；允许误差 2e-6，同上）
 --   3. 03_预期结构：预期 7 组（5 strict + 2 exploratory）、140 行（100 strict + 40 exploratory）；
 --      缺组、多组、轮数分层计数不符都会 FAIL
 --   4. 03b_类别完整性：每组 20 行且 20 个不同类别；7 个预期组、20 个预期类别都必须存在，
@@ -41,12 +42,24 @@ expected_cost_models AS (
 ),
 c1 AS (
   SELECT '01_差值恒等式_AP50' AS check_name, COUNT(*) AS n_rows,
-         MAX(ABS(d_ap50 - (ap50_b - ap50_a))) AS max_abs_err, 0.000002 AS tolerance
+         CAST(GREATEST(
+           COALESCE(MAX(ABS(d_ap50 - (ap50_b - ap50_a))), 0),
+           COUNT(*) - COUNT(ap50_a),
+           COUNT(*) - COUNT(ap50_b),
+           COUNT(*) - COUNT(d_ap50)
+         ) AS DOUBLE) AS max_abs_err,
+         0.000002 AS tolerance
   FROM data
 ),
 c2 AS (
   SELECT '02_差值恒等式_AP5095' AS check_name, COUNT(*) AS n_rows,
-         MAX(ABS(d_ap5095 - (ap5095_b - ap5095_a))) AS max_abs_err, 0.000002 AS tolerance
+         CAST(GREATEST(
+           COALESCE(MAX(ABS(d_ap5095 - (ap5095_b - ap5095_a))), 0),
+           COUNT(*) - COUNT(ap5095_a),
+           COUNT(*) - COUNT(ap5095_b),
+           COUNT(*) - COUNT(d_ap5095)
+         ) AS DOUBLE) AS max_abs_err,
+         0.000002 AS tolerance
   FROM data
 ),
 c3 AS (

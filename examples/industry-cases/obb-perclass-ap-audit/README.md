@@ -152,7 +152,7 @@ for path in sorted(glob.glob('examples/industry-cases/obb-perclass-ap-audit/quer
    - 有参数记录的 3 组共 29 行逐类下降、逐类平均绝对摆动 0.00983。**结论：这批改动是"用参数换精度"，且宏观收益远小于逐类波动。**
 
 **选型示例（业务权重敏感性，补充示例，不替代主口径）**：
-- 以 `dior_baseline_n_100 -> dior_lskdsc_n_100` 为例，20 类等权时逐类 ΔAP50 合计为 `0.020424`，平均为 **+0.001021**。
+- 以 `dior_baseline_n_100 -> dior_lskdsc_n_100` 为例，20 类等权时逐类 ΔAP50 合计为 `0.020424`（取自 `SUM(ap50_b − ap50_a)`；直接加总已舍入的 `d_ap50` 得到 `0.020422`，少 `0.000002`，不影响选型），平均为 **+0.001021**。
 - 若业务把 `airport` 与 `trainstation` 的权重各设为 2、其余 18 类权重为 1，则加权合计为 `0.020424 − 0.017052 − 0.016573 = −0.013201`，加权平均为 `−0.013201 ÷ 22 ≈ −0.000600`。
 - 等权时是正收益、按业务优先级加权后方向变为负：类别权重大小足以改变选型判断，因此应把“哪些类别重要”作为选型前置条件，而不是默认所有类别等权。
 
@@ -167,21 +167,21 @@ for path in sorted(glob.glob('examples/industry-cases/obb-perclass-ap-audit/quer
 
 本案例通过 `queries/q5_reconciliation.sql` 建立 **6 项自动对账防线**（实测全部 `PASS`）：
 
-1. **差值恒等式 AP50**：`dAP50 == ap50_b - ap50_a`，140 行最大绝对误差 `1.0e-06`；
-2. **差值恒等式 AP50-95**：`dAP5095 == ap5095_b - ap5095_a`，140 行最大绝对误差 `1.0e-06`；
+1. **差值恒等式 AP50**：先检查 `ap50_a`、`ap50_b`、`d_ap50` 三列均满足 `COUNT(字段)=COUNT(*)`，再检查 `dAP50 == ap50_b - ap50_a`；140 行最大绝对误差 `1.0e-06`；
+2. **差值恒等式 AP50-95**：先检查 `ap5095_a`、`ap5095_b`、`d_ap5095` 三列均满足 `COUNT(字段)=COUNT(*)`，再检查 `dAP5095 == ap5095_b - ap5095_a`；140 行最大绝对误差 `1.0e-06`；
 3. **预期结构**：7 组（5 strict + 2 exploratory）、140 行（100 strict + 40 exploratory）；每行的 `comparable` 必须与实验对对应；缺组、多组、轮数分层不符或分层标签互换均 FAIL；
 4. **每组类别完整性**：每组 20 行且 20 个不同类别；核对 7 个预期组、20 个预期类别集合及 `comparable` 匹配，缺组/类别重复/缺类/多类/标签互换均 FAIL；
 5. **宏观口径外部核对**：逐类 AP50 算术平均 vs `tables/main_summary.md` 官方 mAP50（3 个实验），最大误差 `4.775e-05`；
 6. **成本字段完整性与一致性**：合并 A/B 两侧时保留 NULL；3 个有成本记录的模型（`dior_baseline_n_100`、`dior_lskdsc_n_100`、`dior_lskdscooa_n_100`）要求 `params_m`、`gflops` 均满足 `COUNT(字段)=COUNT(*)` 且 `COUNT(DISTINCT 字段)=1`；其余模型允许两项整组留空，但不允许只填一半或缺单行；7 个模型逐一检查，任一违规即 FAIL。
 
-**负向测试（已实测）**：从 CSV 删除一组 20 行 `dior_baseline_n -> dior_full_n_100` 后，`03_预期结构_7组_140行` 与 `03b_每组20个不同类别` 均 FAIL（总行数变 120、组数变 6、缺 20 个类别）；把 strict 组一行的 `class` 改成同组另一个类别（造成重复/缺失）后，`03b` FAIL（max_abs_err=1）；把 strict 组与 exploratory 组两条 `overpass` 的 `comparable` 互换后，`03` 与 `03b` 均 FAIL（max_abs_err=2，少 2 条预期记录）；只清空主对照第 6 行 `overpass` 的 `gflops_b` 或 `params_m_b` 时，`05_成本字段完整性与一致性` FAIL（Q4 主对照类数由 20 变 19、宏观变化由 +0.001021 变为 −0.000261）。恢复正常 CSV 后六项全部 PASS。这对应评审提出的“缺组/类别重复应报错、分层标签需一致、成本字段缺失需检出”。
+**负向测试（已实测）**：从 CSV 删除一组 20 行 `dior_baseline_n -> dior_full_n_100` 后，`03_预期结构_7组_140行` 与 `03b_每组20个不同类别` 均 FAIL（总行数变 120、组数变 6、缺 20 个类别）；把 strict 组一行的 `class` 改成同组另一个类别（造成重复/缺失）后，`03b` FAIL（max_abs_err=1）；把 strict 组与 exploratory 组两条 `overpass` 的 `comparable` 互换后，`03` 与 `03b` 均 FAIL（max_abs_err=2，少 2 条预期记录）；只清空主对照第 6 行 `overpass` 的 `gflops_b` 或 `params_m_b` 时，`05_成本字段完整性与一致性` FAIL（Q4 主对照类数由 20 变 19、宏观变化由 +0.001021 变为 −0.000261）；只清空 `lskdsc→lskdscooa` 组第 131 行 `tenniscourt` 的 `ap50_a`（或 `ap5095_a`）时，`01`（或 `02`）FAIL——Q4 仍显示 20 类，但单侧均值会被 AVG 忽略空值而改变（`ap50_a` 场景该组变为 +0.005114）。恢复正常 CSV 后六项全部 PASS。这对应评审提出的“缺组/类别重复应报错、分层标签需一致、成本字段缺失需检出、单侧 AP 缺值需检出”。
 
-**换数据/扩展示例时的维护清单**：若替换实验对、增删类别或改变成本记录范围，需同步更新 `q5_reconciliation.sql` 中的 `expected_groups`、`expected_classes`、`expected_cost_models`，以及 `c4` 的外部参考值和 `c3` 的预期行数；否则 q5 会以 FAIL 挡住不完整的新数据。修改后应重新跑 AVA CLI + DuckDB，并至少复测缺组、重复类别、标签互换、成本字段缺失四类反例。
+**换数据/扩展示例时的维护清单**：若替换实验对、增删类别或改变成本记录范围，需同步更新 `q5_reconciliation.sql` 中的 `expected_groups`、`expected_classes`、`expected_cost_models`，以及 `c4` 的外部参考值和 `c3` 的预期行数；否则 q5 会以 FAIL 挡住不完整的新数据。修改后应重新跑 AVA CLI + DuckDB，并至少复测缺组、重复类别、标签互换、成本字段缺失、单侧 AP 缺值五类反例。
 
 **允许误差约定（Tolerance）**：
 - 逐类差值恒等式：**≤ 2e-6**（CSV 保留 6 位小数 + IEEE754 浮点表示误差，实测 `1.0e-06`）；
 - 宏观口径外部核对：**≤ 1e-4**（COCO 式 mAP 插值/舍入与逐类算术平均的口径差异，实测 `4.775e-05`）；
-- 结构、类别完整性、元数据一致性：**0**（绝对零误差）；
+- 结构、类别完整性、成本字段完整性与一致性：**0**（绝对零误差；单侧 AP 缺值也会使 01/02 FAIL）；
 - 比率展示舍入容差：`masking_ratio` 保留 2 位小数，允许 `±0.01` 的常规四舍五入差。
 
 **独立核对路径（人工可执行）**：挑 `baseline_n_100 -> lskdsc_n_100` 的 `airport` 一行，`ap50_b - ap50_a = 0.812067 - 0.829119 = -0.017052` 与 `d_ap50` 一致；再与 `tables/main_per_class.md` 的 `-0.017`（0.829 → 0.812）三位小数对账；最后与 `tables/main_summary.md` 的 `0.8720 -> 0.8731` 宏观口径核对。三条路径互不依赖，可分别验证"数值算对、聚合对得上、口径说得清"。

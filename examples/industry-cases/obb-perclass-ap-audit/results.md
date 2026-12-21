@@ -197,7 +197,7 @@
 
 > `05` 的 `n_rows=7` 表示逐一检查全部 7 个模型（3 个有成本记录模型 + 4 个允许整组留空的模型）。
 
-**q5 负向测试（已实测）**：从 CSV 删除整组 20 行 `dior_baseline_n -> dior_full_n_100` 探索对照后，`03_预期结构_7组_140行` 与 `03b_每组20个不同类别` 均 **FAIL**（总行数变 120、组数变 6、缺 20 个类别）；把 strict 组中一行的 `class` 改成同组另一个类别（造成重复/缺失）后，`03b` **FAIL**（max_abs_err=1）；把 strict 组与 exploratory 组两条 `overpass` 的 `comparable` 互换后，`03` 与 `03b` 均 **FAIL**（max_abs_err=2，缺 2 条预期记录）；只清空主对照第 6 行 `overpass` 的 `gflops_b` 或 `params_m_b` 后，`05_成本字段完整性与一致性` **FAIL**（Q4 主对照类数由 20 变 19、宏观变化由 +0.001021 变为 −0.000261）。恢复正常 CSV 后六项全部 PASS。
+**q5 负向测试（已实测）**：从 CSV 删除整组 20 行 `dior_baseline_n -> dior_full_n_100` 探索对照后，`03_预期结构_7组_140行` 与 `03b_每组20个不同类别` 均 **FAIL**（总行数变 120、组数变 6、缺 20 个类别）；把 strict 组中一行的 `class` 改成同组另一个类别（造成重复/缺失）后，`03b` **FAIL**（max_abs_err=1）；把 strict 组与 exploratory 组两条 `overpass` 的 `comparable` 互换后，`03` 与 `03b` 均 **FAIL**（max_abs_err=2，缺 2 条预期记录）；只清空主对照第 6 行 `overpass` 的 `gflops_b` 或 `params_m_b` 后，`05_成本字段完整性与一致性` **FAIL**（Q4 主对照类数由 20 变 19、宏观变化由 +0.001021 变为 −0.000261）；只清空 `lskdsc→lskdscooa` 组第 131 行 `tenniscourt` 的 `ap50_a`（或 `ap5095_a`）后，`01`（或 `02`）**FAIL**（Q4 仍显示 20 类，但单侧均值会被 AVG 忽略空值而改变，`ap50_a` 场景该组变为 +0.005114）。恢复正常 CSV 后六项全部 PASS。
 
 ### 5.1 人工独立核对路径（不依赖任何工具）
 
