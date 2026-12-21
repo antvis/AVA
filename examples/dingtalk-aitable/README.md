@@ -21,11 +21,47 @@ The tests simulate DingTalk HTTP responses and run queries in DuckDB. The offlin
 
 ## Connect a test sheet
 
-1. Create an internal application in your [DingTalk developer console](https://open-dev.dingtalk.com/). Enable only **AI 表格应用读权限** (`Notable.Base.Read.All`) and publish it to yourself. The operator must also be able to read the sheet.
-2. Create a blank [AI Table](https://alidocs.dingtalk.com/table), then use **导入 Excel → 导入新数据表** with [orders.csv](orders.csv). Use the ID of the imported sub-sheet, not the initial blank grid. Keep exactly six rows, with the first line as headers. Make Billed and Paid numeric. Keep OrderId, Region, Period and Product as text.
-3. Supply the base ID, sheet ID and operator's **union ID** in `DINGTALK_BASE_ID`, `DINGTALK_SHEET_ID` and `DINGTALK_UNION_ID`. Use the operator in the application's organization. Set `DINGTALK_ACCESS_TOKEN` to a short-lived internal app access token obtained via DingTalk's official OAuth endpoint. Keep credentials out of files, command arguments and logs. Renew expired tokens before loading again.
-4. Run `node examples/dingtalk-aitable/analyze.mjs --live`. This compares the six remote rows with orders.json, then checks two SQL queries. Page size 2 exercises three pages. A failure is reported if any source row or expected aggregate differs.
-5. For natural language, configure `OPENAI_MODEL`, `OPENAI_API_KEY` and optionally `OPENAI_BASE_URL` for a compatible provider. Only use the synthetic test sheet. The model can receive column names and data. Run `--fixture-analyze` for the local fixture or `--analyze` for the DingTalk sheet. Both check the two model-generated results against fixed expected rows.
+1. **Create an internal app and grant read-only access.**
+   - Use a DingTalk **enterprise organization** (not a personal account without org admin access) and sign in to the [DingTalk developer console](https://open-dev.dingtalk.com/) as a **primary administrator or sub-administrator with developer permissions**.
+   - Under **应用开发 → 企业内部应用**, create an internal app (not a third-party/ISV app template) and save its basic info.
+   - Under **权限管理**, grant **only** `Notable.Base.Read.All` (**AI 表格应用读权限**). If searching `Notable.Base.Read.All` returns no results:
+     - Search with the Chinese name **`AI 表格`** or **`多维表`** instead of the English code.
+     - Confirm the app type is **企业内部应用（自建应用）** and the logged-in account has administrator permissions for this organization.
+     - Confirm basic app info has been saved; check both the `AI 表格` / `多维表` / `钉钉文档` permission categories.
+     - If the permission is still unavailable due to org tier or rollout policy, submit a ticket with your `AppKey` via DingTalk Open Platform support.
+   - Under **版本管理与发布**, publish a version with **可用范围** restricted **only to yourself**.
+2. **Import the synthetic sheet and gather the three IDs.**
+   - In [AI Table](https://alidocs.dingtalk.com/table) under the same organization, create a blank table and use **导入 Excel → 导入新数据表** to import [orders.csv](orders.csv). Keep the six rows with the first line as headers; set `Billed` and `Paid` as **number** and `OrderId`, `Region`, `Period`, `Product` as **text**.
+   - **`DINGTALK_BASE_ID`**: Open the table in a browser or copy its share link (`https://alidocs.dingtalk.com/i/nodes/<baseId>`). The segment after `/i/nodes/` is `baseId` (also shown under **表格标题 → 基本信息 → 表格 ID**).
+   - **`DINGTALK_UNION_ID`**: Obtain the operator's `unionId` via DingTalk API Explorer (e.g. `topapi/v2/user/get` or `GET /v1.0/contact/users/{userId}` with your `userId`, or from your app's SSO login `code`). Make sure that member can open and read the imported sheet in the table's **分享 / 协作者** settings.
+   - **`DINGTALK_SHEET_ID`**: Call `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}` with header `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`. Pick the `id` of the imported `orders` sub-sheet (not the initial blank sheet).
+3. **Exchange app credentials for a short-lived `accessToken`.**
+   - From **凭证与基础信息**, copy `Client ID` (`AppKey`) and `Client Secret` (`AppSecret`), then request:
+     ```sh
+     curl -sS -X POST "https://api.dingtalk.com/v1.0/oauth2/accessToken" \
+       -H "Content-Type: application/json" \
+       -d '{"appKey":"<APP_KEY>","appSecret":"<APP_SECRET>"}'
+     ```
+   - The response returns `{"accessToken":"<ACCESS_TOKEN>","expireIn":7200}`. Keep credentials out of files, commits, command history and logs, and renew expired tokens before reloading.
+4. **Export placeholders and run `--live` / `--analyze`.**
+   ```sh
+   export DINGTALK_BASE_ID="<BASE_ID>"
+   export DINGTALK_SHEET_ID="<SHEET_ID>"
+   export DINGTALK_UNION_ID="<OPERATOR_UNION_ID>"
+   export DINGTALK_ACCESS_TOKEN="<ACCESS_TOKEN>"
+
+   node examples/dingtalk-aitable/analyze.mjs --live
+   ```
+   - Expected `--live` output: `Loaded DingTalk sheet with page size 2.`, exact match assertions against `orders.json` (6 rows across 3 pages), two summary tables (`West` balance `900` / `East` balance `700`; `A` delta `-1700` / `B` delta `-200`), and `PASS --live`.
+   - For natural language (`--analyze`), also set `OPENAI_MODEL`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` for a compatible provider (only against the synthetic test sheet; columns and rows are sent to the model):
+     ```sh
+     export OPENAI_MODEL="<MODEL_NAME>"
+     export OPENAI_API_KEY="<API_KEY>"
+     # Optional: export OPENAI_BASE_URL="<COMPATIBLE_BASE_URL>"
+
+     node examples/dingtalk-aitable/analyze.mjs --analyze
+     ```
+   - Expected `--analyze` output: everything from `--live`, plus `Natural-language result verified.` after each of the two prompts and `PASS --analyze`. Use `--fixture-analyze` to test the model against the local fixture instead (which also prints `answer.sql`).
 
 For the CLI, copy [source.json](source.json) outside the repository, replace the example IDs and use `node lib/cli/index.js source @/path/to/source.json --engine duckdb` with the token environment variable set.
 For the SDK, call `await ava.source({ type: 'dingtalk-aitable', options: { baseId, sheetId, operatorId, accessToken } })` and dispose the instance after use. The SDK requires all four values explicitly. The CLI fills omitted IDs from the same environment variables. Explicit options win.
@@ -59,9 +95,45 @@ Counting only orders with zero payment misses both partially paid West orders. S
 这个例子用六笔模拟订单检查两个决策。先按地区计算未回款，再找出开票额下降最多的产品。每行代表一笔订单，金额单位为元，所有订单属于同一年。
 
 1. 在仓库根目录执行上面的安装、构建与测试命令。专项测试模拟钉钉接口，实际执行 DuckDB 查询。`--offline` 使用 orders.json 模拟字段和三页订单响应，经过钉钉加载器和 DuckDB 执行两条查询，无需企业账号、网络或模型。
-2. 在[钉钉开发者后台](https://open-dev.dingtalk.com/)创建企业内部应用，开通 `Notable.Base.Read.All`，仅向本人发布。在同一组织的[钉钉 AI 表格](https://alidocs.dingtalk.com/table)新建空白文档，通过「导入 Excel → 导入新数据表」导入 `orders.csv`。取导入后 orders 子表的 sheetId。首行作为表头，Billed 和 Paid 为数字，其余四列设为文本，不保留多余列或空行。
-3. 在本机设置上文的四个钉钉环境变量。operatorId 使用有该表查看权的成员 UnionID。令牌使用企业内部应用短期访问令牌。请勿提交应用密钥、访问令牌或真实业务数据。
-4. 运行 `node examples/dingtalk-aitable/analyze.mjs --live` 读取真实接口。每页两条，先逐行对账再查汇总。需接入模型时另设模型环境变量。使用 `--fixture-analyze` 对本地样例提问，或用 `--analyze` 核对钉钉测试表的两条自然语言查询。
+2. **创建企业内部应用并开通只读权限**
+   - 使用钉钉**企业组织**（非无管理权限的个人账号），以**主管理员或具备开发者权限的子管理员**身份登录[钉钉开发者后台](https://open-dev.dingtalk.com/)。
+   - 在 **应用开发 → 企业内部应用** 中创建自建应用（不要选第三方企业应用模板），先保存基础信息。
+   - 在 **权限管理** 中**仅**开通 `Notable.Base.Read.All`（**AI 表格应用读权限**）。**如果搜不到该权限，请依次排查：**
+     1. 不要只粘贴英文 Code，改用中文关键词 **`AI 表格`** 或 **`多维表`** 搜索；
+     2. 确认应用类型为**企业内部应用（自建应用）**，且当前账号为该组织管理员/开发者；
+     3. 确认已保存应用基础信息，并在「AI 表格 / 多维表 / 钉钉文档」分类下核对；
+     4. 若仍无入口，可能受组织版本或灰度策略限制，可在开放平台提工单并附上 `AppKey` 申请确认。
+   - 在 **版本管理与发布** 中发布应用，并将**可用范围仅限本人**。
+3. **导入测试表并获取 `baseId`、`sheetId` 和 `UnionID`**
+   - 在同一组织的[钉钉 AI 表格](https://alidocs.dingtalk.com/table)新建空白文档，通过「导入 Excel → 导入新数据表」导入 `orders.csv`。首行作为表头，`Billed` 和 `Paid` 设为**数字**，其余四列设为**文本**，共六行数据。
+   - **`DINGTALK_BASE_ID`**：打开表格后复制浏览器/分享链接 `https://alidocs.dingtalk.com/i/nodes/<baseId>`，`/i/nodes/` 后的字符串即为 `baseId`（也可在「表格标题 → 基本信息 → 表格 ID」查看）。
+   - **`DINGTALK_UNION_ID`**：在钉钉 API Explorer 中通过 `topapi/v2/user/get` 或 `GET /v1.0/contact/users/{userId}`（或免登 `code`）查出操作人的 `unionId`，并在表格「分享 / 协作者」设置中确认该成员拥有**查看/阅读权限**。
+   - **`DINGTALK_SHEET_ID`**：用下方拿到的令牌调用 `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}`（Header 带 `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`），在返回列表中选取导入后的 `orders` 子表 `id`（不要选初始空白子表）。
+4. **换取短期 `accessToken` 并设置环境变量（占位符示例，勿提交真实凭证）**
+   ```sh
+   curl -sS -X POST "https://api.dingtalk.com/v1.0/oauth2/accessToken" \
+     -H "Content-Type: application/json" \
+     -d '{"appKey":"<APP_KEY>","appSecret":"<APP_SECRET>"}'
+   ```
+   响应中的 `accessToken` 有效期通常为 7200 秒。在本机设置环境变量后运行验收：
+   ```sh
+   export DINGTALK_BASE_ID="<BASE_ID>"
+   export DINGTALK_SHEET_ID="<SHEET_ID>"
+   export DINGTALK_UNION_ID="<OPERATOR_UNION_ID>"
+   export DINGTALK_ACCESS_TOKEN="<ACCESS_TOKEN>"
+
+   node examples/dingtalk-aitable/analyze.mjs --live
+   ```
+   - `--live` 成功时应依次输出：`Loaded DingTalk sheet with page size 2.`、两段问题与结果表（`West` 未回款 `900` / `East` `700`；`A` 差额 `-1700` / `B` `-200`），以及 `PASS --live`。
+   - 需要跑自然语言分析时，仅对上述模拟测试表额外设置模型环境变量并运行 `--analyze`：
+     ```sh
+     export OPENAI_MODEL="<MODEL_NAME>"
+     export OPENAI_API_KEY="<API_KEY>"
+     # 可选：export OPENAI_BASE_URL="<COMPATIBLE_BASE_URL>"
+
+     node examples/dingtalk-aitable/analyze.mjs --analyze
+     ```
+   - `--analyze` 成功时在每个问题后输出 `Natural-language result verified.`，最后输出 `PASS --analyze`（如需同时打印模型生成的 `answer.sql`，可跑 `--fixture-analyze` 对本地样例提问）。
 
 **钉钉官网核验。** 在 API Explorer 中按每页两条连续读取三页。网页要求填写筛选条件，使用订单号非空，六笔记录均满足。读取前后字段一致，末页游标为空字符串。金额字段声明为数字，实际返回字符串，订单 AVA-005 的实付为字符串 `"0"`。按字段名转换后六行均与样例一致。该项验证由官方网页完成，加载器不附带上述筛选条件。
 
