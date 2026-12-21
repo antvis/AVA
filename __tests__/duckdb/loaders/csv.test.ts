@@ -25,4 +25,17 @@ describe('loaders/csv', () => {
       { name: 'Bob', age: 25 },
     ]);
   });
+
+  it.each([
+    { header: true, all_varchar: true },
+    { header: true, auto_detect: false, columns: { id: 'VARCHAR' } },
+  ])('preserves distinct text IDs with %j', async (options) => {
+    engine = new DuckDBEngine(getLLMConfig());
+    await engine.load({ type: 'csv', options: { csv: 'id\n001\n1\n', options } });
+
+    const rows = await engine.execute('SELECT id FROM data ORDER BY id');
+    const count = await engine.execute('SELECT COUNT(DISTINCT id) AS n FROM data');
+    expect.soft(rows.data).toEqual([{ id: '001' }, { id: '1' }]);
+    expect(count.data).toEqual([{ n: 2 }]);
+  });
 });
