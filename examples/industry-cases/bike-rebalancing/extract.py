@@ -15,7 +15,7 @@ pairs = defaultdict(dict)
 with source.open(encoding="utf-8-sig", newline="") as file:
     for row in csv.DictReader(file):
         time = datetime.fromisoformat(row["TIME"])
-        if time.weekday() >= 5 or time.hour not in (8, 17):
+        if time.weekday() >= 5 or time.hour not in (8, 17) or time.minute not in (0, 30):
             continue
         if row["STATUS"] != "OPEN":
             continue
