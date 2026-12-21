@@ -35,9 +35,9 @@ The tests simulate DingTalk HTTP responses and run queries in DuckDB. The offlin
    - Go to **应用发布 → 版本管理与发布**, publish version `1.0.0` with **可见范围** set to **`仅我可见`** (once published, the app header shows `已上线` and the list badge shows `部分成员可见`).
 2. **Import the synthetic sheet and gather the three IDs.**
    - In [AI Table](https://alidocs.dingtalk.com/table) under the same organization, create a blank table and use **导入 Excel → 导入新数据表** to import [orders.csv](orders.csv). Keep the six rows with the first line as headers; set `Billed` and `Paid` as **number** and `OrderId`, `Region`, `Period`, `Product` as **text**.
-   - **`DINGTALK_BASE_ID`**: Open the table in a browser or copy its share link (`https://alidocs.dingtalk.com/i/nodes/<baseId>`). The segment after `/i/nodes/` is `baseId` (also shown under **表格标题 → 基本信息 → 表格 ID**).
+   - **`DINGTALK_BASE_ID`**: From [alidocs.dingtalk.com/i/desktop](https://alidocs.dingtalk.com/i/desktop), open the table and check the URL (`https://alidocs.dingtalk.com/i/nodes/<baseId>?iframeQuery=...`). The segment after `/i/nodes/` is `baseId` (also shown under **表格标题 → 基本信息 → 表格 ID**).
    - **`DINGTALK_UNION_ID`**: Obtain the operator's `unionId` via DingTalk API Explorer (e.g. `topapi/v2/user/get` or `GET /v1.0/contact/users/{userId}` with your `userId`, or from your app's SSO login `code`). Make sure that member can open and read the imported sheet in the table's **分享 / 协作者** settings.
-   - **`DINGTALK_SHEET_ID`**: Call `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}` with header `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`. Pick the `id` of the imported `orders` sub-sheet (not the initial blank sheet).
+   - **`DINGTALK_SHEET_ID`**: Click the imported `orders` sub-sheet (not the default blank sheet). You can read `sheetId=<SHEET_ID>` directly from the URL's `iframeQuery` parameter, or call `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}` with header `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`.
 3. **Exchange app credentials for a short-lived `accessToken`.**
    - From **凭证与基础信息**, copy `Client ID` (`AppKey`) and `Client Secret` (`AppSecret`), then request:
      ```sh
@@ -112,9 +112,9 @@ Counting only orders with zero payment misses both partially paid West orders. S
    - 进入 **应用发布 → 版本管理与发布** 发布 `1.0.0`，将 **可见范围** 设为 **`仅我可见`**（发布后列表显示 `部分成员可见`，详情页顶部显示 `已上线`）。
 3. **导入测试表并获取 `baseId`、`sheetId` 和 `UnionID`**
    - 在同一组织的[钉钉 AI 表格](https://alidocs.dingtalk.com/table)新建空白文档，通过「导入 Excel → 导入新数据表」导入 `orders.csv`。首行作为表头，`Billed` 和 `Paid` 设为**数字**，其余四列设为**文本**，共六行数据。
-   - **`DINGTALK_BASE_ID`**：打开表格后复制浏览器/分享链接 `https://alidocs.dingtalk.com/i/nodes/<baseId>`，`/i/nodes/` 后的字符串即为 `baseId`（也可在「表格标题 → 基本信息 → 表格 ID」查看）。
+   - **`DINGTALK_BASE_ID`**：从 [alidocs.dingtalk.com/i/desktop](https://alidocs.dingtalk.com/i/desktop) 打开表格，取地址栏 `https://alidocs.dingtalk.com/i/nodes/<baseId>?iframeQuery=...` 中 `/i/nodes/` 后的字符串（也可在「表格标题 → 基本信息 → 表格 ID」查看）。
    - **`DINGTALK_UNION_ID`**：在钉钉 API Explorer 中通过 `topapi/v2/user/get` 或 `GET /v1.0/contact/users/{userId}`（或免登 `code`）查出操作人的 `unionId`，并在表格「分享 / 协作者」设置中确认该成员拥有**查看/阅读权限**。
-   - **`DINGTALK_SHEET_ID`**：用下方拿到的令牌调用 `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}`（Header 带 `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`），在返回列表中选取导入后的 `orders` 子表 `id`（不要选初始空白子表）。
+   - **`DINGTALK_SHEET_ID`**：切到导入后的 `orders` 子表（不要选初始空白子表），可直接从 URL 参数 `iframeQuery` 里的 `sheetId=<SHEET_ID>` 读取；也可调用 `GET https://api.dingtalk.com/v1.0/notable/bases/{baseId}/sheets?operatorId={unionId}`（Header 带 `x-acs-dingtalk-access-token: <ACCESS_TOKEN>`）查看全部子表 `id`。
 4. **换取短期 `accessToken` 并设置环境变量（占位符示例，勿提交真实凭证）**
    ```sh
    curl -sS -X POST "https://api.dingtalk.com/v1.0/oauth2/accessToken" \
