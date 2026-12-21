@@ -22,14 +22,17 @@ The tests simulate DingTalk HTTP responses and run queries in DuckDB. The offlin
 ## Connect a test sheet
 
 1. **Create an internal app and grant read-only access.**
-   - Use a DingTalk **enterprise organization** (not a personal account without org admin access) and sign in to the [DingTalk developer console](https://open-dev.dingtalk.com/) as a **primary administrator or sub-administrator with developer permissions**.
-   - Under **应用开发 → 企业内部应用**, create an internal app (not a third-party/ISV app template) and save its basic info.
-   - Under **权限管理**, grant **only** `Notable.Base.Read.All` (**AI 表格应用读权限**). If searching `Notable.Base.Read.All` returns no results:
-     - Search with the Chinese name **`AI 表格`** or **`多维表`** instead of the English code.
-     - Confirm the app type is **企业内部应用（自建应用）** and the logged-in account has administrator permissions for this organization.
-     - Confirm basic app info has been saved; check both the `AI 表格` / `多维表` / `钉钉文档` permission categories.
-     - If the permission is still unavailable due to org tier or rollout policy, submit a ticket with your `AppKey` via DingTalk Open Platform support.
-   - Under **版本管理与发布**, publish a version with **可用范围** restricted **only to yourself**.
+   - An **unverified** DingTalk test organization is sufficient (verified on an internal test team showing `未认证服务商`, where the logged-in account is `钉钉开发者` and the app's sole `拥有者`).
+   - Sign in to the [DingTalk developer console](https://open-dev.dingtalk.com/), go to **应用开发 → 企业内部应用 → 钉钉应用**, and create an internal app. No extra capabilities (小程序 / H5微应用 / 机器人) are needed under **添加应用能力**.
+   - Go to **开发配置 → 权限管理**, open the **`文档`** tab (it is **not** under `AI` or `智能填表`), and enable **`Notable.Base.Read.All`** (**`AI\u202F表格应用读权限`**, approval: `无需审批`). The two default permissions `snsapi_base` and `qyapi_base` are already enabled automatically.
+   - **Important search trap (why searching `"AI 表格"` / `"AI表格"` / `"多维表"` fails):**
+     - The read permission's display name contains a **hidden Unicode narrow no-break space (`U+202F`)** between `AI` and `表格`, whereas the write permission (`Notable.Base.Write.All`) has no space.
+     - Searching **`"AI 表格"`** (ASCII space `U+0020`) returns **0 matches** (`全部（0）`).
+     - Searching **`"AI表格"`** (no space) returns **only `Notable.Base.Write.All` (write)** and hides the read permission!
+     - Searching **`"多维表"`** returns **0 matches**.
+     - *(Console UI quirk: when a search returns `[]`, the tab updates to `全部（0）` while leaving stale rows visible.)*
+     - **What works:** click the **`文档`** tab directly, or search **`表格`**, or search the exact code **`Notable.Base.Read.All`**.
+   - Go to **应用发布 → 版本管理与发布**, publish version `1.0.0` with **可见范围** set to **`仅我可见`** (once published, the app header shows `已上线` and the list badge shows `部分成员可见`).
 2. **Import the synthetic sheet and gather the three IDs.**
    - In [AI Table](https://alidocs.dingtalk.com/table) under the same organization, create a blank table and use **导入 Excel → 导入新数据表** to import [orders.csv](orders.csv). Keep the six rows with the first line as headers; set `Billed` and `Paid` as **number** and `OrderId`, `Region`, `Period`, `Product` as **text**.
    - **`DINGTALK_BASE_ID`**: Open the table in a browser or copy its share link (`https://alidocs.dingtalk.com/i/nodes/<baseId>`). The segment after `/i/nodes/` is `baseId` (also shown under **表格标题 → 基本信息 → 表格 ID**).
@@ -95,15 +98,18 @@ Counting only orders with zero payment misses both partially paid West orders. S
 这个例子用六笔模拟订单检查两个决策。先按地区计算未回款，再找出开票额下降最多的产品。每行代表一笔订单，金额单位为元，所有订单属于同一年。
 
 1. 在仓库根目录执行上面的安装、构建与测试命令。专项测试模拟钉钉接口，实际执行 DuckDB 查询。`--offline` 使用 orders.json 模拟字段和三页订单响应，经过钉钉加载器和 DuckDB 执行两条查询，无需企业账号、网络或模型。
-2. **创建企业内部应用并开通只读权限**
-   - 使用钉钉**企业组织**（非无管理权限的个人账号），以**主管理员或具备开发者权限的子管理员**身份登录[钉钉开发者后台](https://open-dev.dingtalk.com/)。
-   - 在 **应用开发 → 企业内部应用** 中创建自建应用（不要选第三方企业应用模板），先保存基础信息。
-   - 在 **权限管理** 中**仅**开通 `Notable.Base.Read.All`（**AI 表格应用读权限**）。**如果搜不到该权限，请依次排查：**
-     1. 不要只粘贴英文 Code，改用中文关键词 **`AI 表格`** 或 **`多维表`** 搜索；
-     2. 确认应用类型为**企业内部应用（自建应用）**，且当前账号为该组织管理员/开发者；
-     3. 确认已保存应用基础信息，并在「AI 表格 / 多维表 / 钉钉文档」分类下核对；
-     4. 若仍无入口，可能受组织版本或灰度策略限制，可在开放平台提工单并附上 `AppKey` 申请确认。
-   - 在 **版本管理与发布** 中发布应用，并将**可用范围仅限本人**。
+2. **创建企业内部应用并开通只读权限（已按实际后台逐项核对）**
+   - **无需企业认证**：实测使用自建测试组织（后台显示 `未认证服务商`），本人角色为 `钉钉开发者` / 应用唯一 `拥有者`。
+   - 登录[钉钉开发者后台](https://open-dev.dingtalk.com/)，进入 **应用开发 → 企业内部应用 → 钉钉应用** 创建内部应用（无需在 **添加应用能力** 中开通小程序 / H5微应用 / 机器人）。
+   - 进入 **开发配置 → 权限管理**，直接点击 **`文档`** 分类标签（**不在 `AI` 或 `智能填表` 标签下**），找到并开通 **`Notable.Base.Read.All`**（显示名 `AI 表格应用读权限`，状态 `无需审批`）。其余两条 `snsapi_base`、`qyapi_base` 为默认开通。
+   - **实测搜索踩坑（搜不到权限的真实原因）**：
+     - 读权限名称里的 `AI` 和 `表格` 之间是一个**不可见的窄不换行空格 `U+202F`**，而写权限（`Notable.Base.Write.All`）没有空格。
+     - 搜 **`AI 表格`**（普通空格 `U+0020`）：接口返回 **`[]`（`全部（0）`）**；
+     - 搜 **`AI表格`**（无空格）：**只会搜出写权限 `Notable.Base.Write.All`**，漏掉读权限；
+     - 搜 **`多维表`**：接口返回 **`[]`（`全部（0）`）**。
+     - *（后台 UI 还会出现一个显示问题：空结果时标签变为 `全部（0）`，但表格仍保留上一次查询的旧行。）*
+     - **正确找法**：直接点 **`文档`** 标签，或搜 **`表格`**，或直接搜 **`Notable.Base.Read.All`**。
+   - 进入 **应用发布 → 版本管理与发布** 发布 `1.0.0`，将 **可见范围** 设为 **`仅我可见`**（发布后列表显示 `部分成员可见`，详情页顶部显示 `已上线`）。
 3. **导入测试表并获取 `baseId`、`sheetId` 和 `UnionID`**
    - 在同一组织的[钉钉 AI 表格](https://alidocs.dingtalk.com/table)新建空白文档，通过「导入 Excel → 导入新数据表」导入 `orders.csv`。首行作为表头，`Billed` 和 `Paid` 设为**数字**，其余四列设为**文本**，共六行数据。
    - **`DINGTALK_BASE_ID`**：打开表格后复制浏览器/分享链接 `https://alidocs.dingtalk.com/i/nodes/<baseId>`，`/i/nodes/` 后的字符串即为 `baseId`（也可在「表格标题 → 基本信息 → 表格 ID」查看）。
