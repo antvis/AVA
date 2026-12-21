@@ -118,6 +118,8 @@ export type SnowflakeSourceOptions = DataSourceOptions<'snowflake'>;
 export type FeishuBitableSourceOptions = DataSourceOptions<'feishu-bitable'>;
 export type TencentSmartsheetSourceOptions = DataSourceOptions<'tencent-smartsheet'>;
 export type GitHubSourceOptions = DataSourceOptions<'github'>;
+/** Requires token-denominated usageDetails.total values for all generations in the selected window. */
+export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 
 export type CSVReadOptions = z.input<typeof csvReadOptionsSchema>;
 export type JSONReadOptions = z.input<typeof jsonReadOptionsSchema>;

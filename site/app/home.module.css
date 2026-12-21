@@ -454,7 +454,7 @@
 .sourceGrid > a {
   display: flex;
   position: relative;
-  flex: 0 0 calc(100% / 6);
+  flex: 0 0 20%;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;

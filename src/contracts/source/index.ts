@@ -19,6 +19,7 @@ import { snowflakeSourceSchema } from './snowflake';
 import { feishuBitableSourceSchema } from './feishu-bitable';
 import { tencentSmartsheetSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
+import { langfuseSourceSchema } from './langfuse';
 import { starrocksSourceSchema } from './starrocks';
 
 const sourceFields = {
@@ -54,5 +55,6 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   feishuBitableSourceSchema.extend(sourceFields),
   tencentSmartsheetSourceSchema.extend(sourceFields),
   githubSourceSchema.extend(sourceFields),
+  langfuseSourceSchema.extend(sourceFields),
   starrocksSourceSchema.extend(sourceFields),
 ]);

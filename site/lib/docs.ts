@@ -57,6 +57,12 @@ export const docs = [
     description: 'Connect a GitHub repository to AVA.',
   },
   {
+    slug: 'data/online-services/langfuse',
+    title: 'Langfuse Cloud',
+    group: 'Connect to data',
+    description: 'Analyze token usage and error rates by model in a Langfuse Cloud project.',
+  },
+  {
     slug: 'data/schema',
     title: 'Inspect your data',
     group: 'Understand data',

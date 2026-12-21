@@ -89,6 +89,7 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
 
   if (engine !== undefined && engine !== 'duckdb') {
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
       throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
     }
@@ -127,6 +128,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake for those sources, otherwise duckdb.
                     Fixed for the session. Multiple sources require DuckDB.
                     feishu-bitable uses duckdb.
+                    langfuse requires duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -188,6 +190,7 @@ Examples:
   ava source @feishu.json
   ava source @sqlserver.json
   ava source @snowflake.json
+  ava source @langfuse.json
   ava source https://github.com/antvis/AVA
 
 SQL Server:
@@ -245,4 +248,16 @@ GitHub (Node.js / DuckDB):
   maxRecords caps distinct selected issues and pull requests (default 10000).
   Use ava schema to see which tables loaded. If every selected endpoint fails, the load fails.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
+
+Langfuse (Node.js / DuckDB):
+  Pass a private @langfuse.json file or use stdin (ava source -).
+  Set options.baseUrl to the project's Cloud origin (EU, US or Japan),
+  options.projectId to its ID and options.secretKey to a Viewer key.
+  Keep the file out of version control.
+  Reads the generations table for the past seven days. With multiple sources,
+  use <sourceName>.generations. Optional ISO timestamps fromStartTime (inclusive)
+  and toStartTime (exclusive) must include a time zone.
+  Use only when all reported usageDetails.total values in the window count tokens.
+  AVA copies them to total_tokens without detecting or converting units.
+  A load exceeding maxRecords (default 10000) fails without returning partial data.
 `;
