@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+data/episodes.json text eol=lf linguist-generated=true
+reference.json text eol=lf linguist-generated=true

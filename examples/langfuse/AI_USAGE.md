@@ -1,0 +1,5 @@
+# AI assistance and verification
+
+For [#1015](https://github.com/antvis/AVA/issues/1015), I used Codex to compare existing AVA data sources, draft the TypeScript loader and tests, review the diff and prepare the example. I checked the API contract against the [Langfuse OpenAPI specification](https://cloud.langfuse.com/generated/api/openapi.yml) and an authorized test project. A review found that JavaScript could silently round a time boundary down to the nearest millisecond. The loader now rejects finer precision, with a regression test for that case.
+
+I used a local Qwen2.5-Coder model for the two natural language examples. An early result counted every call as missing usage. Another divided by all calls even when the level was unknown. I made the metric definitions explicit and added fixture rows that expose both errors. The example rejects mismatches against independently written SQL and checks the fixture against fixed expected values. See [the live results](./VERIFICATION.md). Generated SQL can vary by model and is checked on every run.

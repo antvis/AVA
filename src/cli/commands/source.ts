@@ -6,6 +6,7 @@ import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
+import { langfuseQuerySchema } from '../../contracts/source/langfuse';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -82,6 +83,14 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
       };
     }
   }
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'langfuse' && 'options' in input) {
+    const options = langfuseQuerySchema.parse(input.options);
+    const { LANGFUSE_BASE_URL: baseUrl, LANGFUSE_PROJECT_ID: projectId, LANGFUSE_SECRET_KEY: secretKey } = process.env;
+    if (!baseUrl || !projectId || !secretKey) {
+      throw new Error('Set LANGFUSE_BASE_URL, LANGFUSE_PROJECT_ID and LANGFUSE_SECRET_KEY for a Langfuse source.');
+    }
+    input = { ...input, options: { ...options, baseUrl, projectId, secretKey } };
+  }
   const config = sourceInputSchema.parse(input);
   if (config.type === 'github' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('GitHub sources require the duckdb engine.');
@@ -96,6 +105,10 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
 
   if (config.type === 'figma' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Figma sources require the duckdb engine.');
+  }
+
+  if (config.type === 'langfuse' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Langfuse sources require the duckdb engine.');
   }
 
   if (
@@ -153,7 +166,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    dingtalk-aitable, github, notion, tencent-smartsheet and figma also require duckdb.
+                    dingtalk-aitable, github, notion, tencent-smartsheet, figma and langfuse also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -186,6 +199,9 @@ Environment:
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
   FIGMA_TOKEN        Figma access token for figma sources.
+  LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
+  LANGFUSE_PROJECT_ID  Project to read.
+  LANGFUSE_SECRET_KEY  Project key with Viewer permissions.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -209,6 +225,7 @@ Examples:
   ava source @feishu.json
   ava source @sqlserver.json
   ava source @snowflake.json
+  ava source @langfuse.json
   ava source https://github.com/antvis/AVA
   ava source "https://www.figma.com/design/<key>/<name>"
 
@@ -303,4 +320,13 @@ Figma (Node.js / DuckDB):
   silently truncating. This is a load-time snapshot, not live synchronization.
   v1 targets one small file snapshot per session; repeated reloads and files
   above the response/node limits are outside the target.
+
+Langfuse (Node.js / DuckDB):
+  Pass @langfuse.json or stdin with the three LANGFUSE_ variables above:
+    { "type": "langfuse", "options": {} }
+  Reads the generations table for the past seven days. Optional ISO timestamps
+  fromStartTime (inclusive) and toStartTime (exclusive) must include a time zone.
+  Use only when all reported usageDetails.total values in the window count tokens.
+  AVA copies them to total_tokens without detecting or converting units.
+  A load exceeding maxRecords (default 10000) fails without returning partial data.
 `;
