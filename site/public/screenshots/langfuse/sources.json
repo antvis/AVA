@@ -1,0 +1,20 @@
+{
+  "retrievedOn": "2026-12-21",
+  "images": [
+    {
+      "file": "data-region.png",
+      "sourcePage": "https://us.cloud.langfuse.com/auth/sign-in",
+      "description": "The open Data Region menu in a signed-out browser."
+    },
+    {
+      "file": "key-permissions.png",
+      "sourcePage": "https://langfuse.com/changelog/2026-10-16-project-api-key-permissions",
+      "sourceImage": "https://langfuse.com/images/changelog/2026-10-16-project-api-key-permissions.png",
+      "description": "Official Langfuse screenshot of the permissions menu. Choose Viewer for AVA."
+    },
+    {
+      "file": "verify-connection.png",
+      "description": "Terminal capture of AVA CLI output with a local mock of the Langfuse API and five synthetic generations. The example session was disposed after the query."
+    }
+  ]
+}

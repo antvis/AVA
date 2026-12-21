@@ -1,10 +1,45 @@
+import { Heading } from '../../../../../mdx-components';
+
 AVA uses DuckDB in Node.js to load a read-only snapshot of one Langfuse Cloud project. Each row in `generations` represents one model call (`GENERATION`). A single trace can contain several calls.
 
-**Check the usage unit before loading.** Every reported `usageDetails.total` in the selected window must count tokens. AVA copies these values into `total_tokens` without detecting or converting units.
+Install Node.js 22.13 or later and the [AVA CLI](/documentation/reference/cli/). You need a read-only project key. Loading data and running SQL require no model API key.
 
-## Connect a project
+<Heading as="h2" id="choose-region">1. Find the region and project ID</Heading>
 
-In **Project Settings → API Keys**, create a project key with [Viewer permissions](https://langfuse.com/faq/all/read-only-api-keys). Save the following configuration as `langfuse.local.json` in a private directory outside your repository. Never commit the file or paste the secret key into a shell command.
+Open [Langfuse Cloud](https://cloud.langfuse.com/), select the project's **Data Region** and sign in. Use the organization and project menus in the upper left to open your project.
+
+<figure>
+  <a href="/screenshots/langfuse/data-region.png" target="_blank" rel="noopener noreferrer" aria-label="Data Region menu on the Langfuse sign-in page">
+    <img src="/screenshots/langfuse/data-region.png" width="940" height="684" loading="lazy" style={{ width: '100%', maxWidth: 470, height: 'auto' }} alt="Data Region menu on the Langfuse sign-in page" />
+  </a>
+  <figcaption>The US region is selected here. AVA supports US, EU and JP.</figcaption>
+</figure>
+
+Read two values from your browser's address bar. For example, in `https://us.cloud.langfuse.com/project/demo123/traces`, the origin `https://us.cloud.langfuse.com` is the `baseUrl`. The segment immediately after `/project/`, here `demo123`, is the `projectId`. Use your own project ID.
+
+| Data Region | `baseUrl` without a trailing slash |
+| --- | --- |
+| US | `https://us.cloud.langfuse.com` |
+| EU | `https://cloud.langfuse.com` |
+| JP | `https://jp.cloud.langfuse.com` |
+
+<Heading as="h2" id="create-viewer-key">2. Create a read-only key</Heading>
+
+1. Click **Settings** in the lower left, then open **API Keys** under **Project Settings**.
+2. Click **Create new API keys**. Give the key a name such as `ava-readonly` and set an expiration date if needed.
+3. Open **Permissions** and select [Viewer](https://langfuse.com/faq/all/read-only-api-keys). Confirm that **Viewer** is selected before creating the key.
+4. Copy the **Secret Key** for the `secretKey` field in the next step. Langfuse displays it only once. Keep it out of chat, shell commands and screenshots.
+
+<figure>
+  <a href="/screenshots/langfuse/key-permissions.png" target="_blank" rel="noopener noreferrer" aria-label="The Viewer option in the API key permissions menu">
+    <img src="/screenshots/langfuse/key-permissions.png" width="1896" height="1185" loading="lazy" style={{ width: '100%', maxWidth: 948, height: 'auto' }} alt="The Viewer option in the API key permissions menu" />
+  </a>
+  <figcaption>The <a href="https://langfuse.com/changelog/2026-10-16-project-api-key-permissions">Langfuse screenshot</a> shows the open menu. Select <strong>Viewer</strong> next to the eye icon before creating the key.</figcaption>
+</figure>
+
+<Heading as="h2" id="connect-a-project">3. Save the source configuration</Heading>
+
+Create `langfuse.local.json` in a private directory outside your repository. Enter the three values from the previous steps in `options`. Use a separate file per project and keep these files out of version control.
 
 ```json
 {
@@ -17,24 +52,44 @@ In **Project Settings → API Keys**, create a project key with [Viewer permissi
 }
 ```
 
-Copy the project ID from the project URL into `projectId` and the Viewer secret key into `secretKey`. Set `baseUrl` to the URL for your region, without a trailing slash. Use `https://cloud.langfuse.com` (EU), `https://us.cloud.langfuse.com` (US) or `https://jp.cloud.langfuse.com` (Japan).
+**Check the usage unit before loading.** Every reported `usageDetails.total` in the selected window must count tokens. AVA copies these values into `total_tokens` without detecting or converting units.
 
-Run the CLI from the directory containing the file.
+By default, AVA reads calls that started in the last seven days. To change the window, set `fromStartTime` (inclusive) and `toStartTime` (exclusive) in `options`. Use ISO 8601 timestamps with a time zone, such as `2026-12-01T00:00:00Z`. If the load exceeds `maxRecords` (10,000 by default), try a shorter window.
+
+<Heading as="h2" id="verify-connection">4. Verify the connection</Heading>
+
+Run the following command in the directory containing the file.
 
 ```sh
 ava source @langfuse.local.json
 ```
 
-To read the same file from standard input, run `ava source - < langfuse.local.json`. In the Node.js SDK, parse the JSON into `config` and pass the entire object to `await ava.source(config)`.
-
-By default, AVA selects calls that started in the seven days before loading began. To choose a window, set `fromStartTime` (inclusive) and `toStartTime` (exclusive) in `options`. Use ISO 8601 timestamps with a time zone, such as `2026-12-01T00:00:00Z`. If the result exceeds `maxRecords` (10,000 by default), the load fails. Try a shorter window.
-
-## Compare models
-
-Replace `ds_example` with the dataset ID returned by `ava source`. This query ranks models by reported tokens and shows how many calls lack usage or level data.
+When **Ready to explore** appears, replace `ds_example` below with the `ds_` identifier printed by the CLI. This dataset ID belongs to the current AVA session.
 
 ```sh
-ava query ds_example --dsl "
+ID=ds_example
+ava query "$ID" --dsl "SELECT count(*) AS calls FROM generations"
+```
+
+<figure>
+  <a href="/screenshots/langfuse/verify-connection.png" target="_blank" rel="noopener noreferrer" aria-label="The AVA CLI shows the dataset ID and a query result of five calls">
+    <img src="/screenshots/langfuse/verify-connection.png" width="1734" height="1180" loading="lazy" style={{ width: '100%', maxWidth: 867, height: 'auto' }} alt="The AVA CLI shows the dataset ID and a query result of five calls" />
+  </a>
+  <figcaption>The simulated API returned five synthetic calls. Read <code>data[0].calls</code>. The final <code>rowCount</code> counts rows in the aggregate result.</figcaption>
+</figure>
+
+- **Zero calls**. Check for `GENERATION` observations in the selected project and time window. A new project may have no recorded calls yet.
+- **HTTP 401**. Check the region and Secret Key. Confirm that the key has not expired or been revoked.
+- **HTTP 403**. Check the project ID and verify that the key has read access to that project.
+
+Alternatively, run `ava source - < langfuse.local.json` to read the file through standard input. In the Node.js SDK, parse the same JSON into `config` and call `await ava.source(config)`.
+
+<Heading as="h2" id="compare-models">5. Compare models</Heading>
+
+Reuse `ID` in the same terminal. The query ranks models by reported tokens and counts calls with missing usage or level data. The last command releases the session.
+
+```sh
+ava query "$ID" --dsl "
   SELECT model, COUNT(*) AS calls,
          SUM(total_tokens) AS reported_tokens,
          COUNT(*) - COUNT(total_tokens) AS missing_usage,
@@ -44,7 +99,7 @@ ava query ds_example --dsl "
   FROM generations
   GROUP BY model
   ORDER BY reported_tokens DESC NULLS LAST"
-ava dispose ds_example
+ava dispose "$ID"
 ```
 
 - A reported zero counts as a value. Missing totals stay `NULL`. If all totals for a model are missing, its sum is `NULL`.

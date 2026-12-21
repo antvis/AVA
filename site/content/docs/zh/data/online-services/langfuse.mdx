@@ -2,11 +2,44 @@ import { Heading } from '../../../../../mdx-components';
 
 AVA 在 Node.js 中使用 DuckDB 加载一个 Langfuse Cloud 项目的只读快照。`generations` 表中的每一行代表一次模型调用（`GENERATION`）。一条 trace 可以包含多次调用。
 
-**加载前请确认用量单位。** 所选时段内，所有已上报的 `usageDetails.total` 都应以 Token 为单位。AVA 会将原值写入 `total_tokens`，不会识别或换算单位。
+准备好 Node.js 22.13 或更高版本和 [AVA CLI](/zh/documentation/reference/cli/)。以下步骤使用只读密钥，加载数据和执行 SQL 都不需要模型 API 密钥。
 
-<Heading as="h2" id="connect-a-project">连接项目</Heading>
+<Heading as="h2" id="choose-region">1. 确认区域和项目 ID</Heading>
 
-在 **Project Settings → API Keys** 中创建具有 [Viewer 权限](https://langfuse.com/faq/all/read-only-api-keys)的项目密钥。在仓库外的私有目录中，将以下配置保存为 `langfuse.local.json`。请勿提交该文件，也不要将密钥粘贴到命令行。
+打开 [Langfuse Cloud](https://cloud.langfuse.com/)，在 **Data Region** 中选择项目所在区域并登录。通过左上角的组织和项目菜单打开目标项目。
+
+<figure>
+  <a href="/screenshots/langfuse/data-region.png" target="_blank" rel="noopener noreferrer" aria-label="Langfuse 登录页的 Data Region 下拉菜单">
+    <img src="/screenshots/langfuse/data-region.png" width="940" height="684" loading="lazy" style={{ width: '100%', maxWidth: 470, height: 'auto' }} alt="Langfuse 登录页的 Data Region 下拉菜单" />
+  </a>
+  <figcaption>图中选中的是美国区。AVA 支持 US、EU 和 JP 三个区域。</figcaption>
+</figure>
+
+从地址栏读出两个值。例如项目网址为 `https://us.cloud.langfuse.com/project/demo123/traces` 时，`baseUrl` 填 `https://us.cloud.langfuse.com`，`projectId` 填紧跟在 `/project/` 后的 `demo123`。请用自己的项目 ID 替换示例值。
+
+| 登录区域 | `baseUrl`（末尾不加斜杠） |
+| --- | --- |
+| US（美国） | `https://us.cloud.langfuse.com` |
+| EU（欧洲） | `https://cloud.langfuse.com` |
+| JP（日本） | `https://jp.cloud.langfuse.com` |
+
+<Heading as="h2" id="create-viewer-key">2. 创建只读密钥</Heading>
+
+1. 点击项目左下角的 **Settings**，在 **Project Settings** 中打开 **API Keys**。
+2. 点击 **Create new API keys**，填写便于辨认的名称，例如 `ava-readonly`，按需设置有效期。
+3. 展开 **Permissions**，选择 [Viewer](https://langfuse.com/faq/all/read-only-api-keys)。确认权限显示为 **Viewer** 后再创建。
+4. 复制弹窗中只展示一次的 **Secret Key**，用于下一步的 `secretKey`。请勿把密钥粘贴到聊天、命令行或截图中。
+
+<figure>
+  <a href="/screenshots/langfuse/key-permissions.png" target="_blank" rel="noopener noreferrer" aria-label="创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项">
+    <img src="/screenshots/langfuse/key-permissions.png" width="1896" height="1185" loading="lazy" style={{ width: '100%', maxWidth: 948, height: 'auto' }} alt="创建 API 密钥时，Permissions 菜单中的 Viewer 只读选项" />
+  </a>
+  <figcaption><a href="https://langfuse.com/changelog/2026-10-16-project-api-key-permissions">Langfuse 官方截图</a>展示了展开的权限菜单。请选中带眼睛图标的 <strong>Viewer</strong>，再创建密钥。</figcaption>
+</figure>
+
+<Heading as="h2" id="connect-a-project">3. 保存数据源配置</Heading>
+
+在仓库外的私有目录中创建 `langfuse.local.json`。将前两步取得的三个值填入 `options`。每个项目可以使用独立的配置文件，文件中含有密钥，请勿提交到版本库。
 
 ```json
 {
@@ -19,24 +52,44 @@ AVA 在 Node.js 中使用 DuckDB 加载一个 Langfuse Cloud 项目的只读快�
 }
 ```
 
-将项目网址中的项目 ID 填入 `projectId`，将 Viewer 密钥的 Secret Key 填入 `secretKey`。根据项目所在区域将 `baseUrl` 设为 `https://cloud.langfuse.com`（欧洲）、`https://us.cloud.langfuse.com`（美国）或 `https://jp.cloud.langfuse.com`（日本），末尾不加斜杠。
+**加载前请确认用量单位。** 所选时段内，所有已上报的 `usageDetails.total` 都应以 Token 为单位。AVA 会将原值写入 `total_tokens`，不会识别或换算单位。
 
-在配置文件所在目录运行以下命令。
+AVA 默认读取最近七天内开始的调用。要指定时间范围，可在 `options` 中填写带时区的 ISO 8601 时间戳，例如 `2026-12-01T00:00:00Z`。`fromStartTime` 包含起点，`toStartTime` 不含终点。调用数超过 `maxRecords`（默认 10,000）时，请缩短时间范围后重试。
+
+<Heading as="h2" id="verify-connection">4. 验证连接</Heading>
+
+在配置文件所在目录执行以下命令。
 
 ```sh
 ava source @langfuse.local.json
 ```
 
-也可以运行 `ava source - < langfuse.local.json` 从标准输入读取同一份配置。使用 Node.js SDK 时，将 JSON 解析为 `config` 对象，直接调用 `await ava.source(config)`。
-
-AVA 默认读取最近七天内开始的调用，截止时间为本次加载开始的时刻。要指定时段，可在 `options` 中设置 `fromStartTime`（含）和 `toStartTime`（不含）。请使用带时区的 ISO 8601 时间戳，例如 `2026-12-01T00:00:00Z`。调用数超过 `maxRecords`（默认 10,000）时加载会失败，可缩短时段后重试。
-
-<Heading as="h2" id="compare-models">比较各模型的用量和错误率</Heading>
-
-将 `ds_example` 替换为 `ava source` 返回的数据集 ID。下面的查询按各模型已上报的 Token 总数降序排列，并列出缺少用量或日志级别的调用次数。
+看到 **Ready to explore** 后，把下面的 `ds_example` 替换成终端返回的 `ds_` 开头的数据集 ID。它只用于当前 AVA 会话。
 
 ```sh
-ava query ds_example --dsl "
+ID=ds_example
+ava query "$ID" --dsl "SELECT count(*) AS calls FROM generations"
+```
+
+<figure>
+  <a href="/screenshots/langfuse/verify-connection.png" target="_blank" rel="noopener noreferrer" aria-label="AVA 命令行显示数据集 ID，查询返回 5 次模型调用">
+    <img src="/screenshots/langfuse/verify-connection.png" width="1734" height="1180" loading="lazy" style={{ width: '100%', maxWidth: 867, height: 'auto' }} alt="AVA 命令行显示数据集 ID，查询返回 5 次模型调用" />
+  </a>
+  <figcaption>本地模拟接口返回了 5 条合成记录。请看 <code>data[0].calls</code>，底部的 <code>rowCount</code> 表示聚合查询返回了几行。</figcaption>
+</figure>
+
+- **返回 0 次调用**。确认目标项目在所选时段有 `GENERATION` 记录。新项目可能尚未上报模型调用。
+- **HTTP 401**。核对区域和 Secret Key，检查密钥是否已到期或被撤销。
+- **HTTP 403**。核对项目 ID，确认密钥属于该项目且拥有读取权限。
+
+也可以用 `ava source - < langfuse.local.json` 从标准输入读取配置。使用 Node.js SDK 时，将同一份 JSON 解析为 `config`，调用 `await ava.source(config)`。
+
+<Heading as="h2" id="compare-models">5. 按模型比较 Token 用量和错误率</Heading>
+
+在同一终端中复用上一步的 `ID`。查询按已上报的 Token 总数降序排列，并分别统计缺失用量和日志级别的调用。最后一条命令释放会话。
+
+```sh
+ava query "$ID" --dsl "
   SELECT model, COUNT(*) AS calls,
          SUM(total_tokens) AS reported_tokens,
          COUNT(*) - COUNT(total_tokens) AS missing_usage,
@@ -46,7 +99,7 @@ ava query ds_example --dsl "
   FROM generations
   GROUP BY model
   ORDER BY reported_tokens DESC NULLS LAST"
-ava dispose ds_example
+ava dispose "$ID"
 ```
 
 - 上报的 0 是有效值。缺失的用量保留为 `NULL`。某个模型的所有调用都缺少用量时，求和结果为 `NULL`。
