@@ -63,14 +63,13 @@ async function fetchResource(
   };
 
   if (since) {
-    // Start one second earlier so GitLab's updated_after filter covers the first request's second.
-    const startedAt = gitlabSince(new Date(Date.now() - 1000).toISOString());
+    // GitLab's updated_after filter may compare whole seconds only, so the request
+    // starts one second before the precise cutoff. The cutoff below is applied to
+    // every returned row with millisecond precision, so the extra rows never widen
+    // the snapshot.
+    const requestSince = new Date(Date.parse(since) - 1000).toISOString();
     await client.forEachItem(path, { scope: 'all', state: 'opened' }, append);
-    await client.forEachItem(
-      path,
-      { scope: 'all', state: 'all', updated_after: since < startedAt ? since : startedAt },
-      append
-    );
+    await client.forEachItem(path, { scope: 'all', state: 'all', updated_after: requestSince }, append);
   } else {
     await client.forEachItem(path, { scope: 'all', state: 'all' }, append);
   }

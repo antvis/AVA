@@ -101,12 +101,12 @@ function labelNames(values: unknown): string[] {
   });
 }
 
-/** An ISO 8601 time as a UTC `YYYY-MM-DD HH:MM:SS` TIMESTAMP. */
+/** An ISO 8601 time as a UTC `YYYY-MM-DD HH:MM:SS.SSS` TIMESTAMP, keeping milliseconds. */
 export function utc(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   const time = typeof value === 'string' ? Date.parse(value) : NaN;
   if (Number.isNaN(time)) invalid();
-  return new Date(time).toISOString().slice(0, 19).replace('T', ' ');
+  return new Date(time).toISOString().replace('T', ' ').slice(0, 23);
 }
 
 function baseRow(raw: Record<string, unknown>): GitLabRow {

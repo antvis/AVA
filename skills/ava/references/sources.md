@@ -210,7 +210,7 @@ Load a GitLab project's `issues` and `merge_requests` into DuckDB (read-only) vi
 }
 ```
 
-Accepts `group/project` (including nested subgroups), numeric project IDs, or `gitlab.com` project URLs (including `/-/issues` and `/-/merge_requests`). For self-hosted GitLab instances, pass `baseUrl` (e.g. `https://gitlab.example.com`). Public projects require no token; set `GITLAB_TOKEN` or `options.token` (`read_api` scope) for private projects. `since` keeps all opened items and closed/merged items updated since that UTC timestamp. `maxRecords` defaults to 10,000 (1–100,000); responses are capped at 16 MiB each and 64 MiB per load.
+Accepts `group/project` (including nested subgroups), numeric project IDs, or `gitlab.com` project URLs. Only `/-/issues` and `/-/merge_requests` page suffixes are stripped; `https://gitlab.com/acme/ops/issues` names the project `acme/ops/issues`. Public projects require no token. For a private `gitlab.com` project, set `options.token` or let the CLI attach `GITLAB_TOKEN` (`read_api` scope); the CLI only attaches that environment token to HTTPS `gitlab.com` targets. Self-hosted instances pass `baseUrl` (e.g. `https://gitlab.example.com`) and must set `options.token` explicitly — the environment token is never auto-attached to a self-hosted or plain HTTP target. `since` keeps all opened items and closed/merged items updated since that UTC timestamp, preserving millisecond precision. Pagination stops before following a link to another project or resource. `maxRecords` defaults to 10,000 (1–100,000); responses are capped at 16 MiB each and 64 MiB per load.
 
 ## Figma
 

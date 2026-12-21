@@ -99,6 +99,8 @@ export class GitLabClient {
     const seen = new Set<string>();
     const baseQuery = { per_page: '100', ...query };
     let url: URL | undefined = new URL(`${this.apiBase}${path}?${new URLSearchParams(baseQuery)}`);
+    // A load covers exactly one project and one resource (`issues` or `merge_requests`).
+    const expectedPath = url.pathname;
     while (url) {
       if (seen.has(url.href)) throw new GitLabError(`GitLab pagination repeated ${describe(url)}`);
       seen.add(url.href);
@@ -109,12 +111,23 @@ export class GitLabClient {
       const next = nextLink(headers.get('link'));
       if (next) {
         url = new URL(next, this.apiOrigin);
+        if (url.username || url.password) {
+          throw new GitLabError('GitLab pagination link must not contain credentials.');
+        }
         // Pagination links must stay under the configured API base so PRIVATE-TOKEN is never leaked.
         if (
           url.origin !== this.apiOrigin ||
           !(url.href === this.apiPrefix || url.href.startsWith(`${this.apiPrefix}/`))
         ) {
           throw new GitLabError(`GitLab pagination left ${this.apiPrefix}: ${url.origin}${url.pathname}`);
+        }
+        // The next page must not switch to another project or resource: that
+        // would mix records (and overwrite items that share an `iid`). Stop
+        // before requesting a mismatching page.
+        if (url.pathname !== expectedPath) {
+          throw new GitLabError(
+            `GitLab pagination changed project or resource: expected ${expectedPath}, got ${url.pathname}`
+          );
         }
       } else {
         const nextPage = headers.get('x-next-page')?.trim();

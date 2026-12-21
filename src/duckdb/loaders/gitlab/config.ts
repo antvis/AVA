@@ -6,20 +6,32 @@ export interface GitLabProject {
 }
 
 const DEFAULT_BASE_URL = 'https://gitlab.com';
+const TRUSTED_GITLAB_HOSTS = new Set(['gitlab.com', 'www.gitlab.com']);
 /** GitLab namespace/project segments allow letters, digits, `.`, `_`, `-`, and cannot start/end with `.` or `-`. */
 const SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._-]*[A-Za-z0-9_])?$/;
 const NUMERIC_ID = /^[1-9]\d*$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
 
+/** Hide credentials embedded in a URL before printing it in an error. */
+function redactCredentials(input: string): string {
+  return input
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)([^/?#\s]+)@/gi, '$1[REDACTED]@')
+    .replace(/([?&](?:private_token|access_token|token|password|secret|oauth_token)=)[^&#\s]*/gi, '$1[REDACTED]');
+}
+
 function invalidProject(input: string): Error {
   return new Error(
-    `Invalid GitLab project "${input}". Use group/project, a numeric project ID, or https://gitlab.com/group/project.`
+    `Invalid GitLab project "${redactCredentials(
+      input
+    )}". Use group/project, a numeric project ID, or https://gitlab.com/group/project.`
   );
 }
 
 function invalidBaseUrl(input: string): Error {
   return new Error(
-    `Invalid GitLab baseUrl "${input}". Use an http(s) origin without embedded credentials, such as https://gitlab.com.`
+    `Invalid GitLab baseUrl "${redactCredentials(
+      input
+    )}". Use an http(s) origin without embedded credentials, such as https://gitlab.com.`
   );
 }
 
@@ -50,14 +62,21 @@ function stripGitSuffix(parts: string[]): string[] {
 
 function stripUrlSuffix(parts: string[]): string[] {
   const next = [...parts];
-  if (
-    next.length >= 4 &&
-    next[next.length - 2] === '-' &&
-    ['issues', 'merge_requests'].includes(next[next.length - 1].toLowerCase())
-  ) {
+  const page = next[next.length - 1]?.toLowerCase();
+  const isPage = page !== undefined && ['issues', 'merge_requests'].includes(page);
+  // Only GitLab's `/-/` page marker makes the trailing segment a page. `issues`
+  // and `merge_requests` are valid project names, so `group/project/issues`
+  // must stay a project path even when it is written as a URL.
+  if (next.length >= 4 && next[next.length - 2] === '-' && isPage) {
     next.splice(-2, 2);
-  } else if (next.length === 3 && ['issues', 'merge_requests'].includes(next[next.length - 1].toLowerCase())) {
-    next.pop();
+  } else if (
+    // Detail pages such as `group/project/-/issues/12` name the same project.
+    next.length >= 5 &&
+    next[next.length - 3] === '-' &&
+    ['issues', 'merge_requests'].includes(next[next.length - 2]?.toLowerCase() ?? '') &&
+    /^\d+$/.test(next[next.length - 1] ?? '')
+  ) {
+    next.splice(-3, 3);
   }
   return stripGitSuffix(next);
 }
@@ -94,7 +113,7 @@ export function parseGitLabProject(input: string, baseUrlInput?: string): GitLab
     let pathname = url.pathname;
     if (basePrefix) {
       if (pathname !== basePrefix && !pathname.startsWith(`${basePrefix}/`)) {
-        throw new Error(`GitLab project URL "${value}" does not match baseUrl "${base.baseUrl}".`);
+        throw new Error(`GitLab project URL "${redactCredentials(value)}" does not match baseUrl "${base.baseUrl}".`);
       }
       pathname = pathname.slice(basePrefix.length);
     }
@@ -145,7 +164,29 @@ export function isGitLabProjectUrl(input: string): boolean {
   }
 }
 
-/** Normalize `since` to UTC `YYYY-MM-DDTHH:MM:SSZ`; dates and timestamps without an offset are UTC. */
+/**
+ * Whether the target is GitLab SaaS over HTTPS. Only this target may receive the
+ * CLI's ambient `GITLAB_TOKEN`; self-hosted instances and plain HTTP need an
+ * explicitly configured `token` instead.
+ */
+export function isTrustedGitLabTarget(project: string, baseUrl?: string): boolean {
+  try {
+    const url = new URL(parseGitLabProject(project, baseUrl).baseUrl);
+    return (
+      url.protocol === 'https:' &&
+      TRUSTED_GITLAB_HOSTS.has(url.hostname.toLowerCase()) &&
+      url.port === '' &&
+      (url.pathname === '/' || url.pathname === '')
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Normalize `since` to UTC ISO 8601; dates and timestamps without an offset are
+ * UTC. Sub-second precision is preserved, while whole seconds stay compact.
+ */
 export function gitlabSince(value: string): string {
   const input = value.trim();
   const match = DATE.exec(input);
@@ -156,5 +197,5 @@ export function gitlabSince(value: string): string {
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw invalid;
   const time = Date.parse(/T/i.test(input) && !match[4] ? `${input}Z` : input);
   if (Number.isNaN(time)) throw invalid;
-  return new Date(time).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return new Date(time).toISOString().replace(/\.000Z$/, 'Z');
 }

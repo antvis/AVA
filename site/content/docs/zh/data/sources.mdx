@@ -764,7 +764,7 @@ await ava.source({
 });
 ```
 
-`gitlab.com` 上的公开项目无需令牌即可读取；私有项目或自建实例可配置 `token`（或环境变量 `GITLAB_TOKEN`，需 `read_api` 权限）与 `baseUrl`（如 `https://gitlab.example.com`）。连接器仅调用只读 GET 接口（`/projects/:id/issues` 与 `/projects/:id/merge_requests`）。
+`gitlab.com` 上的公开项目无需令牌即可读取。`gitlab.com` 上的私有项目可配置 `token`，或由 CLI 自动附带环境变量 `GITLAB_TOKEN`（需 `read_api` 权限）；CLI 仅向 HTTPS 的 `gitlab.com` 目标自动附带该环境令牌。自建实例需配置 `baseUrl`（如 `https://gitlab.example.com`）并在配置中显式提供 `token`；自建实例与明文 HTTP 目标不会收到环境令牌。连接器仅调用只读 GET 接口（`/projects/:id/issues` 与 `/projects/:id/merge_requests`），并在分页链接改变项目或资源时于请求前终止加载。
 
 | 数据表 | 可读取字段 |
 | --- | --- |
@@ -777,10 +777,10 @@ await ava.source({
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `project` | `string` | 必填。填写 `group/project`（支持子群组）、数字项目 ID 或 GitLab 项目链接。 |
-| `baseUrl` | `string` | 可选的 GitLab 实例地址，默认 `https://gitlab.com`。 |
-| `token` | `string` | GitLab 访问令牌（`PRIVATE-TOKEN`）。省略时，CLI 读取 `GITLAB_TOKEN`。 |
-| `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭记录，以及从该时间起更新过的已关闭/已合并记录。 |
+| `project` | `string` | 必填。填写 `group/project`（支持子群组）、数字项目 ID 或 GitLab 项目链接。仅剥离带 `/-/` 标记的 `issues`、`merge_requests` 页面后缀；`https://gitlab.com/acme/ops/issues` 的项目路径为 `acme/ops/issues`。 |
+| `baseUrl` | `string` | 可选的 GitLab 实例地址，默认 `https://gitlab.com`。非 `gitlab.com` 或 HTTP 地址不会自动附带环境令牌。 |
+| `token` | `string` | GitLab 访问令牌（`PRIVATE-TOKEN`）。省略时，CLI 仅对 HTTPS `gitlab.com` 目标读取 `GITLAB_TOKEN`；自建实例或 HTTP 需显式配置。 |
+| `since` | `string` | 可选的 ISO 8601 日期或时间。不带时区偏移时按 UTC 处理。保留所有未关闭记录，以及从该时间起更新过的已关闭/已合并记录，并保留毫秒精度。 |
 | `maxRecords` | `number` | Issue 和 Merge Request 去重后的总数上限。默认 10,000，取值为 1 至 100,000 的整数。 |
 | `timeoutMs` | `number` | 读取时限，包含重试和限流等待。默认 60,000 毫秒，取值为 1 至 110,000 的整数。 |
 

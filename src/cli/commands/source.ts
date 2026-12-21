@@ -2,7 +2,7 @@ import { resolve } from 'path';
 
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
-import { isGitLabProjectUrl } from '../../duckdb/loaders/gitlab/config';
+import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
@@ -129,7 +129,14 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     if (token) config.options.token = token;
   }
 
-  if (config.type === 'gitlab' && config.options.token === undefined) {
+  // The ambient GITLAB_TOKEN is only attached to the trusted HTTPS gitlab.com
+  // SaaS instance. Self-hosted instances and plain HTTP targets must opt in
+  // with an explicit token in their config.
+  if (
+    config.type === 'gitlab' &&
+    config.options.token === undefined &&
+    isTrustedGitLabTarget(config.options.project, config.options.baseUrl)
+  ) {
     const token = process.env.GITLAB_TOKEN?.trim();
     if (token) config.options.token = token;
   }
@@ -202,7 +209,7 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
-  GITLAB_TOKEN       GitLab personal or project access token for gitlab sources.
+  GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
   FIGMA_TOKEN        Figma access token for figma sources.
   LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
   LANGFUSE_PROJECT_ID  Project to read.
@@ -309,6 +316,8 @@ GitLab (Node.js / DuckDB):
   group/project (including subgroups) or a numeric project ID works with --type gitlab.
   For self-hosted instances, pass baseUrl in @file or stdin config.
   Loads the tables issues and merge_requests (read-only). Set GITLAB_TOKEN for private projects.
+  The CLI attaches GITLAB_TOKEN automatically only to HTTPS gitlab.com targets; for self-hosted
+  instances or HTTP, put an explicit "token" in the config.
   gitlab.json:
     { "type": "gitlab", "options": { "project": "gitlab-org/cli", "since": "2026-01-01" } }
   since keeps every open item and the closed/merged ones updated since then (UTC).
