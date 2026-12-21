@@ -38,6 +38,7 @@ const SOURCES = [
     'tencentSmartsheet',
   ],
   ['GitHub', 'github.svg', '/documentation/data/online-services/github/'],
+  ['Langfuse Cloud', 'langfuse.svg', '/documentation/data/online-services/langfuse/'],
 ] as const;
 
 function Arrow() {

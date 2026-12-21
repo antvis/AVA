@@ -1,0 +1,54 @@
+import { Heading } from '../../../../../mdx-components';
+
+AVA 在 Node.js 中使用 DuckDB 加载一个 Langfuse Cloud 项目的只读快照。`generations` 表中的每一行代表一次模型调用（`GENERATION`）。一条 trace 可以包含多次调用。
+
+**加载前请确认用量单位。** 所选时段内，所有已上报的 `usageDetails.total` 都应以 Token 为单位。AVA 会将原值写入 `total_tokens`，不会识别或换算单位。
+
+<Heading as="h2" id="connect-a-project">连接项目</Heading>
+
+在 **Project Settings → API Keys** 中创建具有 [Viewer 权限](https://langfuse.com/faq/all/read-only-api-keys)的项目密钥。在仓库外的私有目录中，将以下配置保存为 `langfuse.local.json`。请勿提交该文件，也不要将密钥粘贴到命令行。
+
+```json
+{
+  "type": "langfuse",
+  "options": {
+    "baseUrl": "https://us.cloud.langfuse.com",
+    "projectId": "YOUR_PROJECT_ID",
+    "secretKey": "YOUR_VIEWER_SECRET_KEY"
+  }
+}
+```
+
+将项目网址中的项目 ID 填入 `projectId`，将 Viewer 密钥的 Secret Key 填入 `secretKey`。根据项目所在区域将 `baseUrl` 设为 `https://cloud.langfuse.com`（欧洲）、`https://us.cloud.langfuse.com`（美国）或 `https://jp.cloud.langfuse.com`（日本），末尾不加斜杠。
+
+在配置文件所在目录运行以下命令。
+
+```sh
+ava source @langfuse.local.json
+```
+
+也可以运行 `ava source - < langfuse.local.json` 从标准输入读取同一份配置。使用 Node.js SDK 时，将 JSON 解析为 `config` 对象，直接调用 `await ava.source(config)`。
+
+AVA 默认读取最近七天内开始的调用，截止时间为本次加载开始的时刻。要指定时段，可在 `options` 中设置 `fromStartTime`（含）和 `toStartTime`（不含）。请使用带时区的 ISO 8601 时间戳，例如 `2026-12-01T00:00:00Z`。调用数超过 `maxRecords`（默认 10,000）时加载会失败，可缩短时段后重试。
+
+<Heading as="h2" id="compare-models">比较各模型的用量和错误率</Heading>
+
+将 `ds_example` 替换为 `ava source` 返回的数据集 ID。下面的查询按各模型已上报的 Token 总数降序排列，并列出缺少用量或日志级别的调用次数。
+
+```sh
+ava query ds_example --dsl "
+  SELECT model, COUNT(*) AS calls,
+         SUM(total_tokens) AS reported_tokens,
+         COUNT(*) - COUNT(total_tokens) AS missing_usage,
+         COUNT(*) - COUNT(level) AS missing_levels,
+         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')
+               / NULLIF(COUNT(level), 0), 1) AS error_pct
+  FROM generations
+  GROUP BY model
+  ORDER BY reported_tokens DESC NULLS LAST"
+ava dispose ds_example
+```
+
+- 上报的 0 是有效值。缺失的用量保留为 `NULL`。某个模型的所有调用都缺少用量时，求和结果为 `NULL`。
+- 错误率是 `level` 已知的调用中 `ERROR` 所占的比例。所有调用的 `level` 都缺失时，错误率为 `NULL`。
+- 空模型名（`''`）和缺失的模型名（`NULL`）分开统计。

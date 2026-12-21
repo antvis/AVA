@@ -1,0 +1,52 @@
+AVA uses DuckDB in Node.js to load a read-only snapshot of one Langfuse Cloud project. Each row in `generations` represents one model call (`GENERATION`). A single trace can contain several calls.
+
+**Check the usage unit before loading.** Every reported `usageDetails.total` in the selected window must count tokens. AVA copies these values into `total_tokens` without detecting or converting units.
+
+## Connect a project
+
+In **Project Settings → API Keys**, create a project key with [Viewer permissions](https://langfuse.com/faq/all/read-only-api-keys). Save the following configuration as `langfuse.local.json` in a private directory outside your repository. Never commit the file or paste the secret key into a shell command.
+
+```json
+{
+  "type": "langfuse",
+  "options": {
+    "baseUrl": "https://us.cloud.langfuse.com",
+    "projectId": "YOUR_PROJECT_ID",
+    "secretKey": "YOUR_VIEWER_SECRET_KEY"
+  }
+}
+```
+
+Copy the project ID from the project URL into `projectId` and the Viewer secret key into `secretKey`. Set `baseUrl` to the URL for your region, without a trailing slash. Use `https://cloud.langfuse.com` (EU), `https://us.cloud.langfuse.com` (US) or `https://jp.cloud.langfuse.com` (Japan).
+
+Run the CLI from the directory containing the file.
+
+```sh
+ava source @langfuse.local.json
+```
+
+To read the same file from standard input, run `ava source - < langfuse.local.json`. In the Node.js SDK, parse the JSON into `config` and pass the entire object to `await ava.source(config)`.
+
+By default, AVA selects calls that started in the seven days before loading began. To choose a window, set `fromStartTime` (inclusive) and `toStartTime` (exclusive) in `options`. Use ISO 8601 timestamps with a time zone, such as `2026-12-01T00:00:00Z`. If the result exceeds `maxRecords` (10,000 by default), the load fails. Try a shorter window.
+
+## Compare models
+
+Replace `ds_example` with the dataset ID returned by `ava source`. This query ranks models by reported tokens and shows how many calls lack usage or level data.
+
+```sh
+ava query ds_example --dsl "
+  SELECT model, COUNT(*) AS calls,
+         SUM(total_tokens) AS reported_tokens,
+         COUNT(*) - COUNT(total_tokens) AS missing_usage,
+         COUNT(*) - COUNT(level) AS missing_levels,
+         ROUND(100.0 * COUNT(*) FILTER (WHERE level = 'ERROR')
+               / NULLIF(COUNT(level), 0), 1) AS error_pct
+  FROM generations
+  GROUP BY model
+  ORDER BY reported_tokens DESC NULLS LAST"
+ava dispose ds_example
+```
+
+- A reported zero counts as a value. Missing totals stay `NULL`. If all totals for a model are missing, its sum is `NULL`.
+- The error rate counts `ERROR` calls among calls with a known `level`. If no levels are known, the rate is `NULL`.
+- An empty model name (`''`) and a missing name (`NULL`) form separate groups.
