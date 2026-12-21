@@ -146,6 +146,8 @@ export type GitHubSourceOptions = Extract<SourceConfigInput, { type: 'github' }>
 export type GitLabSourceOptions = Extract<SourceConfigInput, { type: 'gitlab' }>['options'];
 export type NotionSourceOptions = Extract<SourceConfigInput, { type: 'notion' }>['options'];
 export type FigmaSourceOptions = Extract<SourceConfigInput, { type: 'figma' }>['options'];
+/** Requires token-denominated usageDetails.total values for all generations in the selected window. */
+export type LangfuseSourceOptions = Extract<SourceConfigInput, { type: 'langfuse' }>['options'];
 export type CSVReadOptions = z.input<typeof csvReadOptionsSchema>;
 export type JSONReadOptions = z.input<typeof jsonReadOptionsSchema>;
 export type ExcelSheetOptions = z.input<typeof excelSheetSchema>;

@@ -79,6 +79,7 @@ export type {
   GitLabSourceOptions,
   NotionSourceOptions,
   FigmaSourceOptions,
+  LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,
   JSONReadOptions,

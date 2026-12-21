@@ -20,6 +20,7 @@ import { loadTencentDocs } from './tencent-smartsheet';
 import { loadGitHub } from './github';
 import { loadGitLab } from './gitlab';
 import { loadFigma } from './figma';
+import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
 
@@ -81,5 +82,7 @@ export async function loadSource(config: DataSourceConfig, llmConfig: LLMConfig)
       return loadGitLab(config.options);
     case 'figma':
       return loadFigma(config.options);
+    case 'langfuse':
+      return loadLangfuse(config.options);
   }
 }
