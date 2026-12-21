@@ -1,14 +1,37 @@
--- 对账校验（验收门槛）：逐类差值恒等式、行数守恒、外部参考值核对、元数据一致性
--- 验证项：
+-- 对账校验（验收门槛）：逐类差值恒等式、预期结构、类别完整性、外部参考值核对、元数据一致性
+-- 验证项（6 项）：
 --   1. dAP50   == AP50_b   - AP50_a   （允许误差 2e-6：CSV 保留 6 位小数 + IEEE754 浮点表示误差）
 --   2. dAP5095 == AP5095_b - AP5095_a （允许误差 2e-6，同上）
---   3. 行数守恒 100 strict + 40 exploratory = 140，且每组恰 20 类
---   4. 宏观口径外部核对：逐类 AP50 算术平均 vs tables/main_summary.md 的官方 mAP50（允许误差 1e-4，
+--   3. 03_预期结构：预期 7 组（5 strict + 2 exploratory）、140 行（100 strict + 40 exploratory）；
+--      缺组、多组、轮数分层计数不符都会 FAIL
+--   4. 03b_类别完整性：每组 20 行且 20 个不同类别；7 个预期组、20 个预期类别都必须存在，
+--      类别重复/缺失/多了不认识的类别都会 FAIL
+--   5. 04_宏观口径外部核对：逐类 AP50 算术平均 vs tables/main_summary.md 的官方 mAP50（允许误差 1e-4，
 --      差异来自 COCO 式 mAP 的插值/舍入与逐类算术平均的口径差别，不是错误）
---   5. 参数量元数据一致性：同一实验在所有行中的 params_m / gflops 取值唯一
+--   6. 05_参数量元数据一致性：同一实验在所有行中的 params_m / gflops 取值唯一
 -- 用法：ava query <datasetId> --dsl @examples/industry-cases/obb-perclass-ap-audit/queries/q5_reconciliation.sql
 
-WITH c1 AS (
+WITH expected_groups AS (
+  SELECT * FROM (VALUES
+    ('dior_baseline_n',   'dior_full_n_100',        'exploratory'),
+    ('dior_baseline_n',   'dior_rmsa_n',            'exploratory'),
+    ('dior_baseline_n_100', 'dior_lskdsc_n_100',    'strict'),
+    ('dior_baseline_n_100', 'dior_lskdscooa_n_100', 'strict'),
+    ('dior_baseline_n_100', 'dior_slimlsimam_wiou_n_100', 'strict'),
+    ('dior_full_n_100',   'dior_lskdscooa_n_100',   'strict'),
+    ('dior_lskdsc_n_100', 'dior_lskdscooa_n_100',   'strict')
+  ) AS t(experiment_a, experiment_b, comparable)
+),
+expected_classes AS (
+  SELECT * FROM (VALUES
+    ('Expressway-Service-area'), ('Expressway-toll-station'), ('airplane'),
+    ('airport'), ('baseballfield'), ('basketballcourt'), ('bridge'), ('chimney'),
+    ('dam'), ('golffield'), ('groundtrackfield'), ('harbor'), ('overpass'),
+    ('ship'), ('stadium'), ('storagetank'), ('tenniscourt'), ('trainstation'),
+    ('vehicle'), ('windmill')
+  ) AS t(class)
+),
+c1 AS (
   SELECT '01_差值恒等式_AP50' AS check_name, COUNT(*) AS n_rows,
          MAX(ABS(d_ap50 - (ap50_b - ap50_a))) AS max_abs_err, 0.000002 AS tolerance
   FROM data
@@ -19,16 +42,56 @@ c2 AS (
   FROM data
 ),
 c3 AS (
-  SELECT '03_行数守恒' AS check_name, COUNT(*) AS n_rows,
-         ABS(COUNT(*) - (SUM(CASE WHEN comparable = 'strict' THEN 1 ELSE 0 END)
-                       + SUM(CASE WHEN comparable = 'exploratory' THEN 1 ELSE 0 END)))::DOUBLE AS max_abs_err,
+  SELECT '03_预期结构_7组_140行' AS check_name, COUNT(*) AS n_rows,
+         CAST(GREATEST(
+           ABS(COUNT(*) - 140),
+           ABS(SUM(CASE WHEN comparable = 'strict' THEN 1 ELSE 0 END) - 100),
+           ABS(SUM(CASE WHEN comparable = 'exploratory' THEN 1 ELSE 0 END) - 40),
+           ABS(COUNT(DISTINCT experiment_a || '~' || experiment_b) - (SELECT COUNT(*) FROM expected_groups)),
+           (SELECT COUNT(*) FROM expected_groups eg
+            WHERE NOT EXISTS (
+              SELECT 1 FROM data d
+              WHERE d.experiment_a = eg.experiment_a
+                AND d.experiment_b = eg.experiment_b
+                AND d.comparable = eg.comparable
+            ))
+         ) AS DOUBLE) AS max_abs_err,
          0::DOUBLE AS tolerance
   FROM data
 ),
 c3b AS (
-  SELECT '03b_每组类别数守恒' AS check_name, COUNT(*) AS n_rows,
-         MAX(ABS(n_class - 20))::DOUBLE AS max_abs_err, 0::DOUBLE AS tolerance
-  FROM (SELECT experiment_a, experiment_b, COUNT(*) AS n_class FROM data GROUP BY 1, 2) t
+  SELECT '03b_每组20个不同类别' AS check_name, COUNT(*) AS n_rows,
+         CAST(GREATEST(
+           COALESCE(MAX(ABS(n_rows - 20)), 0),
+           COALESCE(MAX(ABS(n_classes - 20)), 0),
+           (SELECT COUNT(*) FROM expected_groups eg
+            WHERE NOT EXISTS (
+              SELECT 1 FROM data d
+              WHERE d.experiment_a = eg.experiment_a
+                AND d.experiment_b = eg.experiment_b
+                AND d.comparable = eg.comparable
+            )),
+           (SELECT COUNT(*) FROM (
+              SELECT eg.experiment_a, eg.experiment_b, ec.class
+              FROM expected_groups eg CROSS JOIN expected_classes ec
+              WHERE NOT EXISTS (
+                SELECT 1 FROM data d
+                WHERE d.experiment_a = eg.experiment_a
+                  AND d.experiment_b = eg.experiment_b
+                  AND d.class = ec.class
+              )
+            ) miss),
+           (SELECT COUNT(*) FROM (
+              SELECT DISTINCT class FROM data
+              WHERE class NOT IN (SELECT class FROM expected_classes)
+            ) u)
+         ) AS DOUBLE) AS max_abs_err,
+         0::DOUBLE AS tolerance
+  FROM (
+    SELECT experiment_a, experiment_b,
+           COUNT(*) AS n_rows, COUNT(DISTINCT class) AS n_classes
+    FROM data GROUP BY 1, 2
+  ) t
 ),
 c4 AS (
   SELECT '04_宏观口径外部核对' AS check_name, COUNT(*) AS n_rows,
