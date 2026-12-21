@@ -58,6 +58,14 @@ async function readPage(response: Response, pageSize: number, budget: { remainin
   if (!response.body) throw new LangfuseError('Missing observations response body.');
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
+  function decode(chunk?: Uint8Array) {
+    try {
+      return decoder.decode(chunk, { stream: chunk !== undefined });
+    } catch {
+      throw new LangfuseError('Invalid UTF-8 from the observations API.');
+    }
+  }
+
   let text = '';
   let size = 0;
   try {
@@ -67,20 +75,23 @@ async function readPage(response: Response, pageSize: number, budget: { remainin
       size += value.byteLength;
       budget.remaining -= value.byteLength;
       if (size > MAX_PAGE_BYTES || budget.remaining < 0) {
-        await reader.cancel().catch(() => undefined);
         throw new LangfuseError(
           'Response exceeds 16 MiB per page or 64 MiB per load. Reduce pageSize or the time range.'
         );
       }
-      text += decoder.decode(value, { stream: true });
+      text += decode(value);
     }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
   } finally {
     reader.releaseLock();
   }
 
+  text += decode();
   let body: unknown;
   try {
-    body = JSON.parse(text + decoder.decode());
+    body = JSON.parse(text);
   } catch {
     throw new LangfuseError('Invalid JSON from the observations API.');
   }
@@ -131,7 +142,7 @@ export async function readGenerations(options: LangfuseSourceOptions): Promise<G
         rows.set(JSON.stringify([item.traceId, item.id]), {
           start_time: new Date(start).toISOString(),
           end_time: item.endTime ? new Date(item.endTime).toISOString() : null,
-          model: item.model || null,
+          model: item.model ?? null,
           total_tokens: item.usageDetails?.total ?? null,
           level: item.level ?? null,
         });

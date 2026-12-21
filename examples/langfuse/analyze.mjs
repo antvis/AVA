@@ -24,8 +24,12 @@ if (!verifyOnly && (!model || !apiKey)) {
 
 const ava = new AVA({ llm: { model: model || 'offline', apiKey, baseURL, maxRetries: 0 } });
 try {
-  if (values.fixture) await loadFixture(ava);
-  else await ava.source({ type: 'langfuse', options: { baseUrl, projectId, secretKey } });
+  if (values.fixture) {
+    await loadFixture(ava);
+  } else {
+    console.warn('This example assumes all reported usageDetails.total values count tokens. AVA cannot infer units.');
+    await ava.source({ type: 'langfuse', options: { baseUrl, projectId, secretKey } });
+  }
 
   for (const { question, reference, expected } of cases) {
     const baseline = await ava.query(reference);

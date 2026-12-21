@@ -123,6 +123,35 @@ describe('Langfuse Cloud source', () => {
     ]);
   });
 
+  it('uses the reported token total without adding or inferring it from usage details', async () => {
+    responses.push(
+      page([
+        { ...generation, usageDetails: { input: 20, output: 7, total: 27 } },
+        { ...generation, id: 'b', usageDetails: { input: 10, output: 5 } },
+      ])
+    );
+    await load();
+    const result = await ava.query('SELECT total_tokens FROM generations ORDER BY total_tokens NULLS LAST');
+    expect(result.data).toEqual([{ total_tokens: 27 }, { total_tokens: null }]);
+  });
+
+  it('keeps empty model names separate from null and omitted names when grouping', async () => {
+    responses.push(
+      page([
+        { ...generation, model: '', usageDetails: { total: 10 } },
+        { ...generation, id: 'b', model: null, usageDetails: { total: 20 } },
+        { ...generation, id: 'c', model: undefined, usageDetails: {} },
+      ])
+    );
+    await load();
+    const result = await ava.query(`SELECT model, count(*) AS calls, sum(total_tokens) AS tokens
+      FROM generations GROUP BY model ORDER BY model NULLS LAST`);
+    expect(result.data).toEqual([
+      { model: '', calls: 1, tokens: 10 },
+      { model: null, calls: 2, tokens: 20 },
+    ]);
+  });
+
   it('normalizes timezone offsets and retains the inclusive start boundary', async () => {
     const since = '2026-11-01T08:00:00+08:00';
     responses.push(page([{ ...generation, startTime: since, endTime: null, model: null }]));
@@ -196,6 +225,45 @@ describe('Langfuse Cloud source', () => {
     responses.push(new Response(stream));
     await expect(load()).rejects.toThrow(/16 MiB/);
     expect(cancel).toHaveBeenCalledOnce();
+    expect(stream.locked).toBe(false);
+  });
+
+  it('preserves a model name split across UTF-8 chunks', async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ data: [{ ...generation, model: '百灵' }], meta: {} }));
+    const split = bytes.findIndex((byte) => byte >= 0x80) + 1;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, split));
+        controller.enqueue(bytes.subarray(split));
+        controller.close();
+      },
+    });
+    responses.push(new Response(stream));
+    await load();
+    expect((await ava.query('SELECT model FROM generations')).data).toEqual([{ model: '百灵' }]);
+    expect(stream.locked).toBe(false);
+  });
+
+  it('attempts cancellation on invalid UTF-8 and preserves the decode error if cancellation rejects', async () => {
+    const cancel = vi.fn().mockRejectedValue(new Error(secret));
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(0xff));
+      },
+      cancel,
+    });
+    responses.push(page([generation], 'next'), new Response(stream));
+    const task = load();
+    await expect(task).rejects.toThrow(/Invalid UTF-8/);
+    await expect(task).rejects.not.toThrow(secret);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(stream.locked).toBe(false);
+    await expect(ava.schema()).rejects.toThrow('No data loaded');
+  });
+
+  it('rejects a truncated UTF-8 sequence at the end of the response', async () => {
+    responses.push(new Response(Uint8Array.of(0xe2, 0x82)));
+    await expect(load()).rejects.toThrow(/Invalid UTF-8/);
   });
 
   it('does not publish a partial result when a cursor repeats', async () => {

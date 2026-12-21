@@ -35,6 +35,8 @@ I ran `node examples/langfuse/analyze.mjs` with a Viewer key. One `ava.source()`
 
 ### Which models reported the most tokens and how many calls lacked usage?
 
+Every reported total in the five synthetic calls and the offline fixture counts tokens. Check the [usage unit](./README.md#connect-a-project) before applying this query to another project.
+
 ```sql
 SELECT model, SUM(total_tokens) AS reported_tokens,
        COUNT(*) - COUNT(total_tokens) AS missing_usage

@@ -305,5 +305,7 @@ Langfuse (Node.js / DuckDB):
     { "type": "langfuse", "options": {} }
   Reads the generations table for the past seven days. Optional ISO timestamps
   fromStartTime (inclusive) and toStartTime (exclusive) must include a time zone.
+  Use only when all reported usageDetails.total values in the window count tokens.
+  AVA copies them to total_tokens without detecting or converting units.
   A load exceeding maxRecords (default 10000) fails without returning partial data.
 `;

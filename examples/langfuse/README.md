@@ -21,6 +21,8 @@ This runs the native loader and both reference queries on seven synthetic observ
 
 ## Connect a project
 
+**Check the usage unit first.** Use this source only when every reported `usageDetails.total` for `GENERATION` observations in the selected window counts tokens. AVA copies each total into `total_tokens` without detecting or converting [usage units](https://langfuse.com/docs/observability/features/token-and-cost-tracking). Totals in seconds or mixed units can distort the ranking. For example, 60 seconds would rank above 27 tokens.
+
 In **Project Settings → API Keys**, create a project key with [Viewer permissions](https://langfuse.com/faq/all/read-only-api-keys). Use the project ID from the project URL and the [regional origin](https://langfuse.com/security/data-regions) where the account lives. The supported origins are `https://cloud.langfuse.com`, `https://us.cloud.langfuse.com` and `https://jp.cloud.langfuse.com`. Omit the trailing slash.
 
 In Bash, set the values in your local shell. Keep the key out of source files and command history.
@@ -101,14 +103,20 @@ Use ISO 8601 timestamps with a zone and at most millisecond precision, e.g. `202
 | --- | --- | --- |
 | `start_time` | TIMESTAMP | Observation start in UTC |
 | `end_time` | TIMESTAMP | Observation end in UTC, nullable |
-| `model` | VARCHAR | Reported model name, nullable |
-| `total_tokens` | BIGINT | Nonnegative `usageDetails.total`, nullable |
+| `model` | VARCHAR | Reported name, including `''`. Missing or null names become `NULL`. |
+| `total_tokens` | BIGINT | Nonnegative `usageDetails.total` (see [usage unit](#connect-a-project)). Missing totals become `NULL`. |
 | `level` | VARCHAR | DEBUG, DEFAULT, WARNING, ERROR or NULL |
 
-Sum reported totals only. Zero counts as a reported value. If a model has no known totals, its sum stays NULL. Report missing usage separately. Divide ERROR calls by calls with a non-NULL level and report missing levels separately. A model with no known levels has a NULL error rate. Round percentages to one decimal place.
+Both examples use `GROUP BY model`, so an empty name (`''`) and an unknown name (`NULL`) form separate groups.
+
+Sum reported totals only. Zero counts as a reported value. If a model has no known totals, its sum stays NULL. Report missing usage separately.
+
+Divide ERROR calls by calls with a non-NULL level and report missing levels separately. A model with no known levels has a NULL error rate. Round percentages to one decimal place.
 
 ## API choice and limits
 
 [Observations API v2](https://langfuse.com/docs/api-and-data-platform/features/observations-api) supplies per-call usage and levels. The loader sends a [Bearer credential and project ID](https://langfuse.com/docs/api-and-data-platform/features/public-api) to `GET /api/public/v2/observations` with `type=GENERATION` and `fields=core,basic,model,usage`. It omits the input/output and metadata groups. The loader discards extra fields returned in `basic` and `model`, including diagnostic messages and model parameters. IDs are used only during loading. The last occurrence of each trace ID and observation ID pair wins.
 
-The loader follows `meta.cursor` even after an empty page and refuses redirects. It fails the whole load on repeated cursors, pages larger than requested, malformed or out-of-scope data, a deadline, a record limit, more than 1,000 pages, or a response exceeding 16 MiB per page or 64 MiB in total. Reduce the time range or page size for large responses. On HTTP 401 check the key and region, on 403 check project access, and on 429 wait for the indicated delay before retrying. There are no automatic retries, self-hosted endpoints, writes or background synchronization.
+The loader follows `meta.cursor` even after an empty page and refuses redirects. It fails the whole load on repeated cursors, pages larger than requested, malformed or out-of-scope data, a deadline, a record limit, more than 1,000 pages, or a response exceeding 16 MiB per page or 64 MiB in total. If UTF-8 decoding fails mid-page, the loader requests cancellation of the remaining response stream.
+
+Reduce the time range or page size for large responses. On HTTP 401 check the key and region, on 403 check project access, and on 429 wait for the indicated delay before retrying. There are no automatic retries, self-hosted endpoints, writes or background synchronization.
