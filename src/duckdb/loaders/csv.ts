@@ -31,10 +31,14 @@ function toCSV(rows: any[]): string {
 export async function loadCSV(loaderOptions: CSVSourceOptions): Promise<LoadedSource> {
   const { csv, options } = loaderOptions;
 
+  // Keep every value as text here: casting in csv-parse would turn a
+  // zero-padded code such as "001" into 1 before the rows are re-serialized,
+  // so DuckDB could no longer honor all_varchar / VARCHAR columns. DuckDB's
+  // own reader performs type inference on the temp file instead.
   const rows = parse(csv, {
     columns: true,
     skip_empty_lines: true,
-    cast: true,
+    cast: false,
     cast_date: false,
   });
 

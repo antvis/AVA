@@ -25,4 +25,38 @@ describe('loaders/csv', () => {
       { name: 'Bob', age: 25 },
     ]);
   });
+
+  it('preserves leading zeros for an all_varchar inline CSV (#1191)', async () => {
+    engine = new DuckDBEngine(getLLMConfig());
+    await engine.load({
+      type: 'csv',
+      options: {
+        csv: 'id\n001\n1\n',
+        options: { header: true, all_varchar: true },
+      },
+    });
+
+    const rows = await engine.execute('SELECT id FROM "data" ORDER BY id');
+    expect(rows.data.map((row: any) => row.id)).toEqual(['001', '1']);
+
+    const count = await engine.execute('SELECT COUNT(DISTINCT id) AS n FROM "data"');
+    expect(Number((count.data[0] as any).n)).toBe(2);
+  });
+
+  it('preserves leading zeros with an explicit VARCHAR column (#1191)', async () => {
+    engine = new DuckDBEngine(getLLMConfig());
+    await engine.load({
+      type: 'csv',
+      options: {
+        csv: 'id\n001\n1\n',
+        options: { header: true, auto_detect: false, columns: { id: 'VARCHAR' } },
+      },
+    });
+
+    const rows = await engine.execute('SELECT id FROM "data" ORDER BY id');
+    expect(rows.data.map((row: any) => row.id)).toEqual(['001', '1']);
+
+    const count = await engine.execute('SELECT COUNT(DISTINCT id) AS n FROM "data"');
+    expect(Number((count.data[0] as any).n)).toBe(2);
+  });
 });
