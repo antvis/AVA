@@ -294,6 +294,26 @@ describe('DingTalk AI Table', () => {
     }
   });
 
+  it('preserves unquoted high-precision JSON numbers without float64 rounding', async () => {
+    const fields = [field('amount', 'currency'), field('qty', 'number')];
+    const body =
+      '{"records":[{"id":"r1","fields":{"amount":9007199254740992,"qty":100000000000000.01}},{"id":"r2","fields":{"amount":9007199254740993,"qty":100000000000000.02}}],"hasMore":false}';
+    serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options });
+      expect(
+        (
+          await ava.query(
+            'SELECT COUNT(DISTINCT amount) AS n, MAX(amount) - MIN(amount) AS diff, COUNT(DISTINCT qty) AS qn, MAX(qty) - MIN(qty) AS qdiff FROM data'
+          )
+        ).data
+      ).toEqual([{ n: 2, diff: 1, qn: 2, qdiff: 0.01 }]);
+    } finally {
+      await ava.dispose();
+    }
+  });
+
   it('rejects non-zero sub-millisecond timestamps while accepting exact millisecond values', async () => {
     for (const bad of ['2026-12-01T10:00:00.123199Z', '2026-12-01T10:00:00.123456Z']) {
       serve([field('ts', 'date')], page([record('r', { ts: bad })]));

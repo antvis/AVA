@@ -4,6 +4,27 @@ import { MAX_BYTES } from './config';
 
 import type { DingTalkConfig } from './config';
 
+function parseJsonPreservingNumbers(text: string): unknown {
+  // Node 22+ exposes context.source so unquoted JSON numbers survive before float64 rounding.
+  return (
+    JSON.parse as (
+      input: string,
+      reviver: (this: unknown, key: string, value: unknown, context?: { source?: string }) => unknown
+    ) => unknown
+  )(text, (_key, value, context) => {
+    if (typeof value !== 'number') return value;
+    const raw = context?.source;
+    if (typeof raw !== 'string') return value;
+    if (!Number.isFinite(value)) return raw;
+    if (/^-?\d+$/.test(raw) && !Number.isSafeInteger(value)) return raw;
+    if (raw.includes('.') || raw.includes('e') || raw.includes('E')) {
+      const trim = (s: string) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      if (trim(String(value)) !== trim(raw)) return raw;
+    }
+    return value;
+  });
+}
+
 function retryDelay(header: string | null, attempt: number): number {
   if (!header) return 250 * 2 ** attempt;
   if (/^\d+$/.test(header)) return Number(header) * 1000;
@@ -52,7 +73,7 @@ export function createClient(config: DingTalkConfig) {
       reader.releaseLock();
     }
     try {
-      return JSON.parse(text + decoder.decode());
+      return parseJsonPreservingNumbers(text + decoder.decode());
     } catch {
       throw new Error('Invalid DingTalk JSON response.');
     }
