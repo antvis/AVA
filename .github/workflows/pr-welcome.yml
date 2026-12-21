@@ -1,0 +1,73 @@
+name: Welcome first-time PR authors
+
+# Run trusted workflow code only. Never check out or execute PR contents here.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: pr-welcome-${{ github.event.pull_request.user.id }}
+  cancel-in-progress: false
+
+jobs:
+  welcome:
+    if: >-
+      github.repository == 'antvis/AVA' &&
+      github.event.pull_request.user.type == 'User' &&
+      !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { pull_request: pr, repository } = context.payload;
+            const author = pr.user.login;
+            const target = { ...context.repo, issue_number: pr.number };
+            const marker = '<!-- ava:first-pr-welcome -->';
+
+            // Like QwenPaw's PR welcome workflow, check for earlier PRs across all branches and states.
+            // The issues endpoint also includes ordinary issues, and may not list this PR yet.
+            for await (const { data } of github.paginate.iterator(github.rest.issues.listForRepo, {
+              ...context.repo, creator: author, state: 'all', sort: 'created', direction: 'asc', per_page: 100,
+            })) {
+              if (data.some(item => item.pull_request && item.number < pr.number)) return;
+            }
+
+            for await (const { data } of github.paginate.iterator(github.rest.issues.listComments, {
+              ...target, per_page: 100,
+            })) {
+              if (data.some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker))) return;
+            }
+
+            const lines = [
+              `Welcome to AVA, @${author}! 👋`,
+              'For code changes, run `npm test` and share the results here. For new features, include tests, an example, and documentation.',
+            ];
+
+            async function shouldInvite() {
+              for (let page = 1; page <= 10; page++) {
+                const { data, headers } = await github.rest.activity.listReposStarredByUser({
+                  username: author, per_page: 100, page,
+                });
+                // Private profiles also return an empty list. Invite only after a complete, visible list.
+                if (!data.length || data.some(repo => repo.id === repository.id)) return false;
+                if (!headers.link?.includes('rel="next"')) return true;
+              }
+              return false;
+            }
+
+            try {
+              if (await shouldInvite()) {
+                lines.push('---', '⭐ If you find AVA useful, please **[star the repo](https://github.com/antvis/AVA)**');
+              }
+            } catch {
+              core.info('Star status unavailable. Skipping the invitation.');
+            }
+
+            lines.push(marker);
+            await github.rest.issues.createComment({ ...target, body: lines.join('\n\n') });
