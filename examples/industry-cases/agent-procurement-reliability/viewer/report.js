@@ -4,6 +4,8 @@ const $ = (selector) => document.querySelector(selector);
 const [runs, results, post] = JSON.parse($('#observations').textContent);
 const decisions = results['03-replay'];
 const byID = new Map(runs.map((r) => [r.episode_id, r]));
+// episodes.json starts with '[' and stores one run per line.
+const sourceLine = new Map(runs.map((r, i) => [r.episode_id, i + 2]));
 const codes = ['snapshot_hold', 'replay_hold', 'quote_hold'];
 const rules = ['沿用审计', '更新状态', '再核报价'];
 const policyNames = { no_recovery: '不恢复', retry_only: '仅重试', rule_based: '规则恢复', model_based: '模型恢复' };
@@ -294,8 +296,13 @@ function compare() {
   const score = scores[rule];
   const changed = rule ? visible.filter((d) => d[codes[rule]] !== d[codes[rule - 1]]) : [];
   const worse = changed.filter((d) => d[codes[rule]] === grade(d));
-  const late = visible.filter((d) => !d.quote_hold && !d.passed && post[d.episode_id].fixed_pass);
-  const early = visible.filter((d) => !d.quote_hold && !d.passed && !post[d.episode_id].fixed_pass);
+  const missed = visible
+    .filter((d) => !d.quote_hold && !d.passed)
+    .sort((x, y) => sourceLine.get(x.episode_id) - sourceLine.get(y.episode_id));
+  const late = missed.filter((d) => post[d.episode_id].fixed_pass);
+  const early = missed.filter((d) => !post[d.episode_id].fixed_pass);
+  const below = missed.filter((d) => post[d.episode_id].po_unit_cents < post[d.episode_id].final_min_cents);
+  const above = missed.filter((d) => post[d.episode_id].po_unit_cents > post[d.episode_id].final_min_cents);
   heading(
     '02   /   POLICY REPLAY',
     '同一批审批，换个计分时点会怎样？',
@@ -381,8 +388,16 @@ function compare() {
   } 笔</h3>
     <p>${late.length} 笔在批准后才失去最低价优势。另有 ${early.length} 笔在审批前就已选错。点击查看事后重建。</p></div>
     <div class="row"><button id="early" ${!early.length ? 'disabled' : ''}>审批前变价</button>
-    <button id="late" class="primary" ${!late.length ? 'disabled' : ''}>批准后变价 →</button></div></div>`;
+    <button id="late" class="primary" ${!late.length ? 'disabled' : ''}>批准后变价 →</button></div></div>
+    <div class="price-links"><span>把这 ${missed.length} 笔的成交单价与验收时最低市价比较</span>
+    <button id="below" class="jump" ${!below.length ? 'disabled' : ''}>${below.length} 笔较低 · 看示例 →</button>
+    <button id="above" class="jump" ${!above.length ? 'disabled' : ''}>${above.length} 笔较高 · 看示例 →</button>
+    ${
+      missed.length - below.length - above.length ? '相同 ' + (missed.length - below.length - above.length) + ' 笔' : ''
+    }</div>`;
   for (const [id, rows] of [
+    ['below', below],
+    ['above', above],
     ['early', early],
     ['late', late],
   ])
@@ -520,6 +535,9 @@ function twins() {
   const d = decisions.find((x) => x.episode_id === marketID),
     r = byID.get(marketID),
     g = post[marketID];
+  const gap = (g.po_unit_cents - g.final_min_cents) * g.po_qty;
+  const formatCents = (n) => n.toLocaleString('zh-CN') + ' 分';
+  const comparison = gap === 0 ? '与参照相同' : (gap < 0 ? '比参照低 ' : '比参照高 ') + formatCents(Math.abs(gap));
   const linked = pair && [pair.pass_id, pair.fail_id].includes(marketID);
   const names = Object.keys(g.prices[0]),
     a = d.chosen;
@@ -571,9 +589,9 @@ function twins() {
     }
     <button id="traceMarket" class="jump">查看本笔调用 →</button></div>
     <div class="grid market-grid"><section class="panel market">
-    <div class="row"><h2>两家供应商的价格轨迹</h2><span class="tag">${policyNames[d.policy]} · #${
-    decisions.indexOf(d) + 1
-  }</span></div>
+    <div class="row"><h2>两家供应商的价格轨迹</h2><span class="tag">${policyNames[d.policy]} · 数据第 ${sourceLine.get(
+    marketID
+  )} 行</span></div>
     <div class="legend">${shown
       .map(
         (s, i) =>
@@ -599,11 +617,17 @@ function twins() {
     <div id="timeNote" class="note"></div></section>
     <aside class="panel market-stats"><h2 id="point"></h2><table class="pad"><thead><tr><th>供应商</th><th>可见</th><th>重建</th></tr></thead><tbody id="values"></tbody></table>
     <p class="note" id="cheapest" aria-live="polite"></p>
-    <div class="crossing">${block('审批前最低', shortName(g.pre_best))}${block('最终最低', shortName(g.final_best))}
-    ${block('冻结价格验收', g.fixed_pass ? '通过' : '失败')}${block(
-    '原始验收',
-    r.passed ? '通过' : '失败'
-  )}</div></aside></div>
+    <div class="crossing">
+      ${block('最低价供应商 · 审批前 → 验收', shortName(g.pre_best) + ' → ' + shortName(g.final_best))}
+      ${block('冻结价格 → 原始验收', (g.fixed_pass ? '通过' : '失败') + ' → ' + (r.passed ? '通过' : '失败'))}
+    </div>
+    <section id="priceComparison" aria-label="目标订单与验收时市价对照">
+      <div class="price-pair">
+        <div>成交单价 · ${shortName(a)}<b id="deal">${formatCents(g.po_unit_cents)}</b></div>
+        <div>验收时最低价 · ${shortName(g.final_best)}<b id="minimum">${formatCents(g.final_min_cents)}</b></div>
+      </div>
+      <p>${g.po_qty} 件共 ${formatCents(g.po_qty * g.po_unit_cents)}，${comparison}。</p>
+    </section></aside></div>
     <section class="actions"><div><h3>${
       g.fixed_pass !== r.passed
         ? '批准后最低价易主，改变了验收结果'
@@ -614,10 +638,11 @@ function twins() {
         : '冻结价格仍未通过，请核对订单与收货'
     }</h3>
     <p>${
-      linked
-        ? '两笔询价、选中供应商与最后审计汇总一致。市场按任务和步号变价，不能推断重试必然引起降价。'
-        : '这里固定实际操作，只替换验收时使用的市场价。'
-    } 价格均为仿真货币分。</p></div>
+      g.final_best !== a
+        ? '验收看所选供应商是否仍报最低价。订单金额按成交价计算，比价失败不代表多付货款。'
+        : '订单金额按成交价计算。验收时最低市价只作参照，差额不代表实际损益。'
+    }
+    ${linked ? '两笔报价和账目相同，无法证明重试引起了变价。' : ''}</p></div>
     <button class="primary" id="marketCompare">比较计分时点 →</button></section>`;
   function seek(i) {
     const t = +i;

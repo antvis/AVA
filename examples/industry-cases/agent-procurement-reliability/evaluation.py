@@ -55,7 +55,8 @@ def reconstruct(runs, rows, markets):
         names = [v.split("(")[-1].rstrip(")") for v in r["violations"] if v.startswith("supplier ")]
         check(names == ([] if chosen == final else [final]), r["episode_id"] + " supplier")
         yield dict(row, task=task, eligible_order=valid, pre_best=at_request, final_best=final,
-                   fixed_pass=valid and chosen == at_request, prices=path)
+                   fixed_pass=valid and chosen == at_request, prices=path,
+                   po_unit_cents=po["unit_price_cents"], po_qty=po["qty"], final_min_cents=min(path[-1].values()))
 
 
 def compare(rows):

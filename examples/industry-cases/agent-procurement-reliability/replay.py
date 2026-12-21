@@ -11,8 +11,8 @@ def build(runs, results, scored=None):
     if scored is None:
         markets = json.loads((ROOT / "data/markets.json").read_bytes())
         scored = evaluation.reconstruct(runs, results["03-replay"], markets)
-    post = {r["episode_id"]: {k: r[k] for k in ("prices", "pre_best", "final_best", "fixed_pass")}
-            for r in scored}
+    fields = ("prices", "pre_best", "final_best", "fixed_pass", "po_unit_cents", "po_qty", "final_min_cents")
+    post = {r["episode_id"]: {k: r[k] for k in fields} for r in scored}
     out = ROOT / "build/replay.html"
     out.parent.mkdir(exist_ok=True)
     content = (ROOT / "viewer/index.html").read_text(encoding="utf-8")

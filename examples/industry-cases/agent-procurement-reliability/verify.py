@@ -182,6 +182,11 @@ def main():
     # Only now open the simulation inputs. Never attach these to an approval session.
     check(hashlib.sha256(MARKETS.read_bytes()).hexdigest() == MARKET_SHA, "Market SHA-256 mismatch")
     scored = list(evaluation.reconstruct(runs, results["03-replay"], read(MARKETS)))
+    missed = [r for r in scored if not r["quote_hold"] and not r["passed"]]
+    below = sum(r["po_unit_cents"] < r["final_min_cents"] for r in missed)
+    above = sum(r["po_unit_cents"] > r["final_min_cents"] for r in missed)
+    check((len(missed), below, above) == (10, 6, 4), "Check the price comparison in README")
+    print(f"PASS  {len(missed)} missed approvals: {below} below / {above} above final minimum price")
     write(BUILD / "evaluation.json", [{k: v for k, v in r.items() if k != "prices"} for r in scored])
     results.update(query_group(cli, BUILD / "evaluation.json", [8]))
     stress = list(experiment.shocks())

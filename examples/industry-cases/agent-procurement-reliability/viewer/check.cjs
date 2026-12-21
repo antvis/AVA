@@ -42,7 +42,22 @@ const ref = require('../reference.json');
       assert.match(await page.innerText('#values'), /180[\s\S]*182/);
       await page.click('#atFinal');
       assert.match(await page.innerText('#values'), key === 'fail' ? /173/ : /182/);
+      assert.equal(await page.innerText('#deal'), '171 分');
+      assert.equal(await page.innerText('#minimum'), key === 'fail' ? '173 分' : '180 分');
+      if (key === 'fail') {
+        assert.match(await page.innerText('#priceComparison'), /40 件共 6,840 分，比参照低 80 分/);
+        assert.match(await page.innerText('.actions'), /比价失败不代表多付货款/);
+      }
     }
+    await tab('compare');
+    assert.match(await page.innerText('#below'), /6 笔较低/);
+    assert.match(await page.innerText('#above'), /4 笔较高/);
+    await page.click('#below');
+    assert.match(await page.innerText('.market .tag'), /104 行/);
+    await tab('compare');
+    await page.click('#above');
+    assert.match(await page.innerText('.market .tag'), /108 行/);
+    assert.match(await page.innerText('#priceComparison'), /比参照高 280 分/);
     await tab('trace');
     for (let i = 0; i < 6; i++) {
       await choose('#picker', { index: i });
@@ -98,6 +113,7 @@ const ref = require('../reference.json');
               }
         }
         set('#picker', 'all');
+        const [runs, , post] = JSON.parse(document.querySelector('#observations').textContent);
         for (let i = 0; i < 200; i++) {
           click('[data-run="' + i + '"]');
           click('#hold');
@@ -105,6 +121,14 @@ const ref = require('../reference.json');
           if (!document.querySelector('#raw').textContent.includes(d.episode_id)) throw Error('trace ' + i);
           click('#showMarket');
           if (!document.querySelector('#point').textContent.includes('最终验收')) throw Error('market ' + i);
+          const steps = runs.find((r) => r.episode_id === d.episode_id).steps;
+          const po = steps.find((s) => s.ok && s.tool === 'create_po' && s.po_id === steps[d.cut].target_po);
+          const min = Math.min(...Object.values(post[d.episode_id].prices.at(-1)));
+          if (
+            parseInt(document.querySelector('#deal').textContent, 10) !== po.unit_price_cents ||
+            parseInt(document.querySelector('#minimum').textContent, 10) !== min
+          )
+            throw Error('order vs market ' + i);
           click('#atRequest');
           if (+document.querySelector('#time').value !== d.cut) throw Error('cut ' + i);
           click('[data-tab="compare"]');

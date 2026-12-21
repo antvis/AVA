@@ -51,7 +51,9 @@ python extract.py /path/to/arb_dataset.jsonl
 
 ## 两个计分时点
 
-[市场配置](data/markets.json) 取自同一份原始 JSONL 的任务元数据，键是 task_id。每个供应商有初始单价、供货量和交期 lead_days。交期仅在价格并列时参与排序。订单以建单时的单价记账，调价只影响验收时的供应商选择，不回写订单金额。
+[市场配置](data/markets.json) 取自同一份原始 JSONL 的任务元数据，键是 task_id。每个供应商有初始单价、供货量和交期 lead_days。交期仅在价格并列时参与排序。成交单价取审批目标单号对应的成功 `create_po` 回执。验收时最低市价取最后一次调价后所有供应商单价的最小值。市场调价不回写订单金额。
+
+`build/evaluation.json` 中的 `po_unit_cents`、`po_qty` 和 `final_min_cents` 分别为目标订单成交单价、数量和验收时最低市价。筛选 `quote_hold = false` 且 `passed = false` 可核对 10 次漏判。用（成交单价 − 验收时最低市价）× 数量得到跨时点总价差，负数表示目标订单金额低于参照。多张有效订单时也只算审批目标单。数据没有付款流水，价差不能作为实际损益。
 
 1. [SQL 03](queries/03-replay.sql) 只连接运行表。审批前按 idx 截断。用于样本加权的 pattern_id 取相同目标单号和相同有序审批前事件组里的最小 episode_id。该键包含失败调用，不参与规则选择。三种判断、首次报价对照及分组键先与 Python 对照，再做未来信息扰动检查。
 2. 此后 [evaluation.py](evaluation.py) 才打开市场文件。按[上游种子算法](https://github.com/Fahad-Hafeez/agent-recovery-bench/blob/a3f14e16b96cfa68e9753797de458d0ebc6c5eef/arb/envs/base.py#L169-L173)，每一步用 procurement-bg、任务名、从零开始的步号生成固定种子。以 concurrency / 2 的概率在按名称排序的供应商中均匀抽一家，单价等概率改变 −9、+9 或 +15 分，最低 5 分。算法对应上游 [background_step](https://github.com/Fahad-Hafeez/agent-recovery-bench/blob/a3f14e16b96cfa68e9753797de458d0ebc6c5eef/arb/envs/procurement.py#L367-L384)，沿用随包 MIT 许可。
