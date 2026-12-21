@@ -8,13 +8,12 @@ The records below can be reproduced with the [Langfuse Python SDK](https://langf
 
 ```python
 # Tested with langfuse==5.3.0. Run as a local script with an interactive terminal.
-import os
 from getpass import getpass
 from langfuse import Langfuse
 
 client = Langfuse(
-    base_url=os.environ["LANGFUSE_BASE_URL"],
-    public_key=os.environ["LANGFUSE_PROJECT_ID"],
+    base_url=input("Cloud region URL  ").strip(),
+    public_key=input("Project ID  ").strip(),
     secret_key=getpass("Temporary Application key  "),
 )
 for model, total in [("demo-a", 120), ("demo-a", 80), ("demo-a", None), ("demo-b", 260), ("demo-b", 60)]:
@@ -31,7 +30,7 @@ Allow time for ingestion before reading. I saw an initial empty response, then a
 
 ## Natural language results
 
-I ran `node examples/langfuse/analyze.mjs` with a Viewer key. One `ava.source()` call populated the snapshot. Two sequential `ava.analyze()` calls on the same AVA instance generated and executed SQL. The direct strategy allowed one correction retry, with text summaries disabled. [cases.mjs](./cases.mjs) contains the full English questions, metric definitions, output aliases, ordering rules and separate reference SQL. No reference rows or queries were passed to the model. The statements below are the generated SQL with whitespace normalized.
+I ran the example with a Viewer key. To repeat it with the current configuration, run `node examples/langfuse/analyze.mjs --source ~/langfuse.local.json`. One `ava.source()` call populated the snapshot. Two sequential `ava.analyze()` calls on the same AVA instance generated and executed SQL. The direct strategy allowed one correction retry, with text summaries disabled. [cases.mjs](./cases.mjs) contains the full English questions, metric definitions, output aliases, ordering rules and separate reference SQL. No reference rows or queries were passed to the model. The statements below are the generated SQL with whitespace normalized.
 
 ### Which models reported the most tokens and how many calls lacked usage?
 

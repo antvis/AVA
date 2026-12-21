@@ -6,7 +6,6 @@ import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
 import { githubTableSchema } from '../../contracts/source/github';
-import { langfuseQuerySchema } from '../../contracts/source/langfuse';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -55,14 +54,6 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     input = type === 'github' ? { type, options: { repository: dataset } } : { type, options: { path: dataset } };
   }
 
-  if (input && typeof input === 'object' && 'type' in input && input.type === 'langfuse' && 'options' in input) {
-    const query = langfuseQuerySchema.parse(input.options);
-    const { LANGFUSE_BASE_URL: baseUrl, LANGFUSE_PROJECT_ID: projectId, LANGFUSE_SECRET_KEY: secretKey } = process.env;
-    if (!baseUrl || !projectId || !secretKey) {
-      throw new Error('Set LANGFUSE_BASE_URL, LANGFUSE_PROJECT_ID and LANGFUSE_SECRET_KEY for a Langfuse source.');
-    }
-    input = { ...input, options: { ...query, baseUrl, projectId, secretKey } };
-  }
   const config = sourceInputSchema.parse(input);
 
   if (
@@ -175,9 +166,6 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
-  LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
-  LANGFUSE_PROJECT_ID  Project to read.
-  LANGFUSE_SECRET_KEY  Project key with Viewer permissions.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -262,8 +250,10 @@ GitHub (Node.js / DuckDB):
   Response bodies are capped at 16 MiB each and 64 MiB per load.
 
 Langfuse (Node.js / DuckDB):
-  Pass @langfuse.json or stdin with the three LANGFUSE_ variables above:
-    { "type": "langfuse", "options": {} }
+  Pass a private @langfuse.json file or use stdin (ava source -).
+  Set options.baseUrl to the project's Cloud origin (EU, US or Japan),
+  options.projectId to its ID and options.secretKey to a Viewer key.
+  Keep the file out of version control.
   Reads the generations table for the past seven days. With multiple sources,
   use <sourceName>.generations. Optional ISO timestamps fromStartTime (inclusive)
   and toStartTime (exclusive) must include a time zone.

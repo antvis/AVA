@@ -1,22 +1,18 @@
+import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 import { AVA } from '../../lib/index.js';
 import { cases, verify } from './cases.mjs';
 import { loadFixture } from './fixture.mjs';
 
-const { values } = parseArgs({ options: { fixture: { type: 'boolean' }, 'verify-only': { type: 'boolean' } } });
+const { values } = parseArgs({
+  options: { fixture: { type: 'boolean' }, source: { type: 'string' }, 'verify-only': { type: 'boolean' } },
+});
 const verifyOnly = values['verify-only'];
-const {
-  LANGFUSE_BASE_URL: baseUrl,
-  LANGFUSE_PROJECT_ID: projectId,
-  LANGFUSE_SECRET_KEY: secretKey,
-  OPENAI_MODEL: model,
-  OPENAI_API_KEY: apiKey,
-  OPENAI_BASE_URL: baseURL,
-} = process.env;
+const { OPENAI_MODEL: model, OPENAI_API_KEY: apiKey, OPENAI_BASE_URL: baseURL } = process.env;
 
-if (!values.fixture && (!projectId || !secretKey || !baseUrl)) {
-  throw new Error('Set LANGFUSE_BASE_URL, LANGFUSE_PROJECT_ID and LANGFUSE_SECRET_KEY or use --fixture.');
+if (Boolean(values.fixture) === Boolean(values.source)) {
+  throw new Error('Choose either --fixture or --source <path-to-private-json>.');
 }
 if (!verifyOnly && (!model || !apiKey)) {
   throw new Error('Set OPENAI_MODEL and OPENAI_API_KEY or use --verify-only to run just the reference queries.');
@@ -28,7 +24,9 @@ try {
     await loadFixture(ava);
   } else {
     console.warn('This example assumes all reported usageDetails.total values count tokens. AVA cannot infer units.');
-    await ava.source({ type: 'langfuse', options: { baseUrl, projectId, secretKey } });
+    const source = JSON.parse(await readFile(values.source, 'utf8'));
+    if (source?.type !== 'langfuse') throw new Error('Expected a Langfuse source.');
+    await ava.source(source);
   }
 
   for (const { question, reference, expected } of cases) {
@@ -49,7 +47,7 @@ try {
 } catch (error) {
   // Never print upstream response bodies, model requests or credentials.
   console.error(
-    error.code === 'ERR_ASSERTION' ? error.message.split('\n')[0] : 'Check source access and model configuration.'
+    error.code === 'ERR_ASSERTION' ? error.message.split('\n')[0] : 'Check the Langfuse source file, project access and model configuration.'
   );
   process.exitCode = 1;
 } finally {

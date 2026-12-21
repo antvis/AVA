@@ -25,15 +25,12 @@ This runs the native loader and both reference queries on seven synthetic observ
 
 In **Project Settings → API Keys**, create a project key with [Viewer permissions](https://langfuse.com/faq/all/read-only-api-keys). Use the project ID from the project URL and the [regional origin](https://langfuse.com/security/data-regions) where the account lives. The supported origins are `https://cloud.langfuse.com`, `https://us.cloud.langfuse.com` and `https://jp.cloud.langfuse.com`. Omit the trailing slash.
 
-In Bash, set the values in your local shell. Keep the key out of source files and command history.
+Copy [source.json](./source.json) to a private file outside the repository. Set `options.baseUrl`, `options.projectId` and `options.secretKey` in that file. Use a separate file for each project. Keep credentials out of version control and command history.
 
-```bash
-export LANGFUSE_BASE_URL=https://us.cloud.langfuse.com
-read -rp 'Project ID  ' LANGFUSE_PROJECT_ID
-read -rsp 'Viewer secret key  ' LANGFUSE_SECRET_KEY
-echo
-export LANGFUSE_PROJECT_ID LANGFUSE_SECRET_KEY
-node examples/langfuse/analyze.mjs --verify-only
+```sh
+# Create a private copy, then edit it before running the example.
+(umask 077 && cp -n examples/langfuse/source.json ~/langfuse.local.json)
+node examples/langfuse/analyze.mjs --source ~/langfuse.local.json --verify-only
 ```
 
 The example needs at least one generation for comparison. The loader supports an empty project and returns a typed empty table. For a fresh project, see [how the test data was prepared](./VERIFICATION.md).
@@ -44,28 +41,25 @@ Set `OPENAI_MODEL` and `OPENAI_API_KEY` for an OpenAI-compatible Chat Completion
 
 ```sh
 node examples/langfuse/analyze.mjs --fixture
-node examples/langfuse/analyze.mjs
+node examples/langfuse/analyze.mjs --source ~/langfuse.local.json
 ```
 
 The first command uses the fixture with a real model. The second uses your project and a real model. The script loads once, calls `ava.analyze()` twice and compares each result against a separate reference query on the same snapshot. It exits with a failure for a truncated result or a mismatch in models, columns, values or ordering. `--verify-only` skips model calls. Choose a provider appropriate for the data you share with it.
 
 ## Use the SDK
 
-The SDK takes explicit connection options. Application code decides where to obtain them.
+Pass the same source object to `ava.source()`. This example reads the private file created above.
 
 ```js
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { AVA } from '@antv/ava';
 
+const source = JSON.parse(await readFile(join(homedir(), 'langfuse.local.json'), 'utf8'));
 const ava = new AVA({ llm: { model: 'offline' } });
 try {
-  await ava.source({
-    type: 'langfuse',
-    options: {
-      baseUrl: process.env.LANGFUSE_BASE_URL,
-      projectId: process.env.LANGFUSE_PROJECT_ID,
-      secretKey: process.env.LANGFUSE_SECRET_KEY,
-    },
-  });
+  await ava.source(source);
   const result = await ava.query('SELECT model, count(*) AS calls FROM generations GROUP BY model');
   console.table(result.data);
 } finally {
@@ -75,10 +69,10 @@ try {
 
 ## Use the CLI
 
-The CLI reads the three connection variables above. Supply only query options via [source.json](./source.json) or stdin. Set `ID` to the returned dataset ID before running the remaining commands.
+Pass the private source file with `@file` or pipe the same JSON to `ava source -`. Set `ID` to the returned dataset ID before running the remaining commands.
 
 ```sh
-node lib/cli/index.js source @examples/langfuse/source.json
+node lib/cli/index.js source "@$HOME/langfuse.local.json"
 node lib/cli/index.js schema "$ID"
 node lib/cli/index.js profile "$ID"
 node lib/cli/index.js query "$ID" --dsl "SELECT model, sum(total_tokens) AS tokens FROM generations GROUP BY model"

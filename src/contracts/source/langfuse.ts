@@ -11,8 +11,13 @@ const regions = new Set([
   'https://jp.cloud.langfuse.com',
 ]);
 
-export const langfuseQuerySchema = z
+export const langfuseOptionsSchema = z
   .object({
+    baseUrl: z
+      .string()
+      .refine((url) => regions.has(url), { message: 'Use the EU, US or Japan Langfuse Cloud origin.' }),
+    projectId: z.string().trim().min(1),
+    secretKey: z.string().trim().min(1),
     /** Inclusive lower bound. Defaults to seven days before toStartTime. */
     fromStartTime: langfuseTimestamp.optional(),
     /** Exclusive upper bound. Defaults to the start of the load. */
@@ -22,11 +27,5 @@ export const langfuseQuerySchema = z
     timeoutMs: z.number().int().min(1).max(110000).optional(),
   })
   .strict();
-
-export const langfuseOptionsSchema = langfuseQuerySchema.extend({
-  baseUrl: z.string().refine((url) => regions.has(url), { message: 'Use the EU, US or Japan Langfuse Cloud origin.' }),
-  projectId: z.string().trim().min(1),
-  secretKey: z.string().trim().min(1),
-});
 
 export const langfuseSourceSchema = z.object({ type: z.literal('langfuse'), options: langfuseOptionsSchema }).strict();

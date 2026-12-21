@@ -1,4 +1,8 @@
 {
   "type": "langfuse",
-  "options": {}
+  "options": {
+    "baseUrl": "https://us.cloud.langfuse.com",
+    "projectId": "",
+    "secretKey": ""
+  }
 }
