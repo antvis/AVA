@@ -168,13 +168,25 @@
     "04_retry_cap_and_shift_policy_impact.sql": [
       {
         "baseline_total_cost_usd": 15.5655,
-        "simulated_total_cost_usd": 12.8837,
-        "cost_saved_usd": 2.6818,
-        "cost_saved_pct": 17.23,
+        "simulated_total_cost_usd": 12.8059,
+        "cost_saved_usd": 2.7596,
+        "cost_saved_pct": 17.73,
         "baseline_total_latency_s": 14209.74,
-        "simulated_total_latency_s": 10315.55,
-        "latency_saved_s": 3894.19,
-        "latency_saved_pct": 27.41
+        "simulated_total_latency_s": 10291.13,
+        "latency_saved_s": 3918.61,
+        "latency_saved_pct": 27.58,
+        "baseline_total_runs": 300,
+        "baseline_success_runs": 258,
+        "simulated_success_runs": 201,
+        "baseline_success_rate_pct": 86,
+        "simulated_success_rate_pct": 67,
+        "baseline_cost_per_success_usd": 0.06033,
+        "simulated_cost_per_success_usd": 0.06371,
+        "cost_per_success_change_pct": 5.6,
+        "runs_with_retry_breaker": 61,
+        "excluded_call_rows": 147,
+        "excluded_post_breaker_call_rows": 26,
+        "late_success_calls_excluded": 58
       }
     ],
     "05_single_run_audit.sql": [

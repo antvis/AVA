@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import random
 import sqlite3
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -42,7 +43,198 @@ def pick_timestamp(rng: random.Random, year: int, month: int, shift: str) -> dat
     return datetime(year, month, day, hour, minute, second)
 
 
-def generate() -> dict[str, int]:
+def validate_dataset(
+    runs_rows: list[dict[str, object]],
+    calls_rows: list[dict[str, object]],
+    approvals_rows: list[dict[str, object]],
+) -> Counter:
+    """Fail fast on broken references or impossible run/step timelines.
+
+    Key rule for approvals: an ``approved`` approval must point at the first call
+    (attempt 1) of its own step in the same run. A ``rejected`` / ``timed_out``
+    approval never executed a call, so its ``call_id`` must be the empty string;
+    keeping a placeholder there would let it collide with a later run's real call.
+    """
+    run_by_id = {str(r["run_id"]): r for r in runs_rows}
+    if len(run_by_id) != len(runs_rows):
+        raise AssertionError("agent_runs: duplicate run_id")
+
+    calls_by_run: dict[str, list[dict[str, object]]] = {}
+    call_by_id: dict[str, dict[str, object]] = {}
+    for c in calls_rows:
+        cid, rid = str(c["call_id"]), str(c["run_id"])
+        if cid in call_by_id:
+            raise AssertionError(f"tool_calls: duplicate call_id {cid}")
+        if rid not in run_by_id:
+            raise AssertionError(f"tool_calls: {cid} references unknown run_id {rid}")
+        if int(c["step_no"]) < 1 or int(c["attempt_no"]) < 1:
+            raise AssertionError(f"tool_calls: {cid} has non-positive step_no/attempt_no")
+        if c["status"] not in ("ok", "timeout", "error"):
+            raise AssertionError(f"tool_calls: {cid} has unknown status {c['status']}")
+        call_by_id[cid] = c
+        calls_by_run.setdefault(rid, []).append(c)
+
+    last_step_by_run: dict[str, int] = {}
+    for rid, cs in calls_by_run.items():
+        if [str(c["call_id"]) for c in cs] != sorted(str(c["call_id"]) for c in cs):
+            raise AssertionError(f"tool_calls: call order is not monotonic within run {rid}")
+        by_step: dict[int, list[dict[str, object]]] = {}
+        for c in cs:
+            by_step.setdefault(int(c["step_no"]), []).append(c)
+        steps = sorted(by_step)
+        if steps != list(range(1, len(steps) + 1)):
+            raise AssertionError(f"tool_calls: non-contiguous step_no in {rid}: {steps}")
+        for step, step_calls in by_step.items():
+            if [int(c["attempt_no"]) for c in step_calls] != list(range(1, len(step_calls) + 1)):
+                raise AssertionError(f"tool_calls: non-contiguous attempt_no in {rid} step {step}")
+            if any(str(c["status"]) == "ok" for c in step_calls[:-1]):
+                raise AssertionError(f"tool_calls: an intermediate attempt succeeded in {rid} step {step}")
+            if str(step_calls[-1]["status"]) not in ("ok", "error"):
+                raise AssertionError(f"tool_calls: last attempt did not finish in {rid} step {step}")
+        last_step_by_run[rid] = steps[-1]
+
+    first_call_by_step: dict[tuple[str, int], str] = {}
+    for rid, cs in calls_by_run.items():
+        for c in cs:
+            key = (rid, int(c["step_no"]))
+            first_call_by_step.setdefault(key, str(c["call_id"]))
+    for (rid, step), cid in first_call_by_step.items():
+        if int(call_by_id[cid]["attempt_no"]) != 1:
+            raise AssertionError(f"tool_calls: first call {cid} of {rid} step {step} is not attempt 1")
+
+    approval_step_by_id: dict[str, int] = {}
+    approvals_by_run: dict[str, list[dict[str, object]]] = {}
+    for a in approvals_rows:
+        aid, rid = str(a["approval_id"]), str(a["run_id"])
+        if rid not in run_by_id:
+            raise AssertionError(f"approvals: {aid} references unknown run_id {rid}")
+        if a["decision"] not in ("approved", "rejected", "timed_out"):
+            raise AssertionError(f"approvals: {aid} has unknown decision {a['decision']}")
+        if a["shift"] != run_by_id[rid]["shift"]:
+            raise AssertionError(f"approvals: {aid} shift mismatch with its run {rid}")
+        cid = str(a["call_id"])
+        if a["decision"] == "approved":
+            if cid not in call_by_id:
+                raise AssertionError(f"approvals: approved {aid} references missing call_id {cid!r}")
+            c = call_by_id[cid]
+            if str(c["run_id"]) != rid:
+                raise AssertionError(f"approvals: {aid} ({rid}) references call {cid} of {c['run_id']}")
+            step = int(c["step_no"])
+            if int(c["attempt_no"]) != 1 or first_call_by_step.get((rid, step)) != cid:
+                raise AssertionError(f"approvals: {aid} does not point to the first call of {rid} step {step}")
+            if c["risk_tier"] != "high":
+                raise AssertionError(f"approvals: {aid} points to non-high-risk call {cid}")
+        else:
+            if cid != "":
+                raise AssertionError(f"approvals: unexecuted {aid} ({a['decision']}) must have empty call_id")
+            step = last_step_by_run.get(rid, 0) + 1
+        approval_step_by_id[aid] = step
+        approvals_by_run.setdefault(rid, []).append(a)
+
+    for rid, r in run_by_id.items():
+        cs = calls_by_run.get(rid, [])
+        apps = approvals_by_run.get(rid, [])
+        if len({approval_step_by_id[str(a["approval_id"])] for a in apps}) != len(apps):
+            raise AssertionError(f"approvals: multiple approvals for the same step in {rid}")
+        outcomes = []
+        for step in range(1, last_step_by_run.get(rid, 0) + 1):
+            step_calls = [c for c in cs if int(c["step_no"]) == step]
+            outcomes.append(str(step_calls[-1]["status"]))
+        aborted = [a for a in apps if a["decision"] in ("rejected", "timed_out")]
+        if len(aborted) > 1:
+            raise AssertionError(f"approvals: multiple rejected/timed_out approvals in {rid}")
+        if aborted:
+            if any(o != "ok" for o in outcomes):
+                raise AssertionError(f"agent_runs: {rid} aborted after a non-ok step")
+            if r["status"] != "aborted":
+                raise AssertionError(f"agent_runs: {rid} has an aborted approval but status={r['status']}")
+            if approval_step_by_id[str(aborted[0]["approval_id"])] != last_step_by_run.get(rid, 0) + 1:
+                raise AssertionError(f"approvals: aborted approval is not the first unexecuted step in {rid}")
+        else:
+            if any(o != "ok" for o in outcomes[:-1]):
+                raise AssertionError(f"agent_runs: {rid} continued after a failed step")
+            expected = "succeeded" if outcomes and outcomes[-1] == "ok" else "failed"
+            if r["status"] != expected:
+                raise AssertionError(f"agent_runs: {rid} status={r['status']} but timeline implies {expected}")
+
+    unlinked = [a for a in approvals_rows if str(a["call_id"]) == ""]
+    if any(a["decision"] == "approved" for a in unlinked):
+        raise AssertionError("approvals: an approved approval has an empty call_id")
+    return Counter(str(a["decision"]) for a in approvals_rows)
+
+
+def validate_sqlite(
+    db_path: Path,
+    runs_rows: list[dict[str, object]],
+    calls_rows: list[dict[str, object]],
+    approvals_rows: list[dict[str, object]],
+) -> None:
+    """Re-check the written SQLite mirror: counts, foreign keys and approval references."""
+    conn = sqlite3.connect(db_path)
+    try:
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise AssertionError("sqlite: integrity_check failed")
+        if conn.execute("PRAGMA foreign_key_check").fetchall():
+            raise AssertionError("sqlite: foreign_key_check failed")
+        expected_counts = {
+            "agent_runs": len(runs_rows),
+            "tool_calls": len(calls_rows),
+            "approvals": len(approvals_rows),
+        }
+        for table, expected in expected_counts.items():
+            actual = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            if actual != expected:
+                raise AssertionError(f"sqlite: {table} row count {actual} != {expected}")
+        broken = conn.execute(
+            """
+            SELECT COUNT(*) FROM approvals a
+            LEFT JOIN tool_calls c ON c.call_id = a.call_id
+            WHERE COALESCE(a.call_id, '') <> ''
+              AND (c.call_id IS NULL OR c.run_id <> a.run_id)
+            """
+        ).fetchone()[0]
+        if broken:
+            raise AssertionError(f"sqlite: {broken} non-empty approvals.call_id references are broken")
+        bad_first = conn.execute(
+            """
+            SELECT COUNT(*) FROM approvals a
+            JOIN tool_calls c ON c.call_id = a.call_id
+            WHERE COALESCE(a.call_id, '') <> ''
+              AND (
+                  a.decision <> 'approved'
+                  OR c.attempt_no <> 1
+                  OR c.call_id <> (
+                      SELECT c2.call_id FROM tool_calls c2
+                      WHERE c2.run_id = c.run_id AND c2.step_no = c.step_no
+                      ORDER BY c2.attempt_no LIMIT 1
+                  )
+              )
+            """
+        ).fetchone()[0]
+        if bad_first:
+            raise AssertionError(f"sqlite: {bad_first} approvals do not point to the first call of their step")
+        shift_mismatch = conn.execute(
+            """
+            SELECT COUNT(*) FROM approvals a
+            JOIN agent_runs r ON r.run_id = a.run_id
+            WHERE a.shift <> r.shift
+            """
+        ).fetchone()[0]
+        if shift_mismatch:
+            raise AssertionError(f"sqlite: {shift_mismatch} approvals have a shift different from their run")
+        empty_decisions = dict(
+            conn.execute(
+                "SELECT decision, COUNT(*) FROM approvals WHERE COALESCE(call_id, '') = '' GROUP BY decision"
+            ).fetchall()
+        )
+        expected_empty = dict(Counter(str(a["decision"]) for a in approvals_rows if str(a["call_id"]) == ""))
+        if empty_decisions != expected_empty or "approved" in empty_decisions:
+            raise AssertionError(f"sqlite: unexpected unlinked approval decisions {empty_decisions}")
+    finally:
+        conn.close()
+
+
+def generate() -> dict[str, object]:
     rng = random.Random(SEED)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -120,8 +312,11 @@ def generate() -> dict[str, int]:
                     dec_ts = req_ts + timedelta(seconds=wait_s)
                     cursor_ts = dec_ts
 
-                    # Create placeholder call_id for the first attempt of this step
-                    first_call_id = f"call_{call_idx + 1:05d}"
+                    # Link only executed (approved) approvals to the first call of the
+                    # step. Rejected / timed-out approvals execute no call at all, so
+                    # their call_id stays empty instead of leaving a placeholder that a
+                    # later run's call would accidentally inherit.
+                    first_call_id = f"call_{call_idx + 1:05d}" if decision == "approved" else ""
                     approvals_rows.append(
                         {
                             "approval_id": approval_id,
@@ -252,11 +447,14 @@ def generate() -> dict[str, int]:
     write_csv(DATA_DIR / "tool_calls.csv", calls_cols, calls_rows)
     write_csv(DATA_DIR / "approvals.csv", app_cols, approvals_rows)
 
+    decisions = validate_dataset(runs_rows, calls_rows, approvals_rows)
+
     db_path = DATA_DIR / "agent_audit.sqlite"
     if db_path.exists():
         db_path.unlink()
     conn = sqlite3.connect(db_path)
     try:
+        conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(
             """
             CREATE TABLE agent_runs (
@@ -274,10 +472,10 @@ def generate() -> dict[str, int]:
             CREATE TABLE tool_calls (
                 call_id TEXT PRIMARY KEY,
                 run_id TEXT NOT NULL,
-                step_no INTEGER NOT NULL,
+                step_no INTEGER NOT NULL CHECK (step_no >= 1),
                 tool_name TEXT NOT NULL,
                 risk_tier TEXT NOT NULL,
-                attempt_no INTEGER NOT NULL,
+                attempt_no INTEGER NOT NULL CHECK (attempt_no >= 1),
                 is_idempotent INTEGER NOT NULL,
                 status TEXT NOT NULL,
                 exec_latency_s REAL NOT NULL,
@@ -294,6 +492,12 @@ def generate() -> dict[str, int]:
                 wait_seconds REAL NOT NULL,
                 requested_at TEXT NOT NULL,
                 decided_at TEXT NOT NULL,
+                -- '' means the approval was rejected/timed out and no call was executed.
+                -- An approved approval must be linked to a same-run call (checked below).
+                CHECK (
+                    (decision = 'approved' AND call_id <> '')
+                    OR (decision IN ('rejected', 'timed_out') AND call_id = '')
+                ),
                 FOREIGN KEY (run_id) REFERENCES agent_runs(run_id)
             );
             """
@@ -314,10 +518,16 @@ def generate() -> dict[str, int]:
     finally:
         conn.close()
 
+    validate_sqlite(db_path, runs_rows, calls_rows, approvals_rows)
+    unlinked = Counter(str(a["decision"]) for a in approvals_rows if str(a["call_id"]) == "")
+
     return {
         "agent_runs": len(runs_rows),
         "tool_calls": len(calls_rows),
         "approvals": len(approvals_rows),
+        "approvals_linked": len(approvals_rows) - sum(unlinked.values()),
+        "approvals_unlinked": dict(unlinked),
+        "approval_decisions": dict(decisions),
     }
 
 
