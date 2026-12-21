@@ -279,6 +279,8 @@
     "askAboutYourDataOrTypeFor": "输入你的问题，或输入 / 查看快捷操作…",
     "demoCompleteHitToReplay": "演示结束，点击 ↻ 再看一遍",
     "agentIsWorking": "Agent 正在分析…",
+    "worksheet": "分析工作表",
+    "switchWorksheet": "切换工作表会开启新对话，并清除当前的语义设置。",
     "datasetStats": "{rows} 行 · {columns} 列 · 可以开始分析了",
     "preview": "{name} 数据预览",
     "previewNote": "这里只预览前 {rows} 行{columns}，分析时会使用完整数据。",

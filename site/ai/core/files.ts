@@ -1,56 +1,56 @@
-import { readSheet } from 'read-excel-file/browser';
-import type { AIDataset } from './types';
+/* eslint-env browser */
+import { unzipSync } from 'fflate';
+import readWorkbook from 'read-excel-file/browser';
 
-const excelDateFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+import type { AIDataset, AITable } from './types';
 
-const formatExcelDate = (value: Date): string => {
-  const parts = excelDateFormatter.formatToParts(value);
-  const year = parts.find((part) => part.type === 'year')?.value ?? '';
-  const month = parts.find((part) => part.type === 'month')?.value ?? '';
-  const day = parts.find((part) => part.type === 'day')?.value ?? '';
-  return `${year}-${month}-${day}`;
-};
+export type Worksheet = AITable & { visible: boolean };
 
-// Parse Excel worksheets into data records.
-export const parseExcel = async (arrayBuffer: ArrayBuffer): Promise<AIDataset['rows']> => {
-  const jsonData = await readSheet(arrayBuffer);
+// read-excel-file omits visibility. Only a confirmed visible sheet may trigger automatic suggestions.
+function workbookSheets(buffer: ArrayBuffer) {
+  if (typeof DOMParser === 'undefined') return [];
+  const path = 'xl/workbook.xml';
+  const xml = unzipSync(new Uint8Array(buffer), { filter: (entry) => entry.name === path })[path];
+  const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
+  return doc.getElementsByTagNameNS(doc.documentElement.namespaceURI, 'sheet');
+}
 
-  if (jsonData.length < 2) return [];
+export async function parseWorkbook(arrayBuffer: ArrayBuffer): Promise<Worksheet[]> {
+  const sheets = await readWorkbook(arrayBuffer, { trim: false });
+  const metadata = workbookSheets(arrayBuffer);
+  const tables: Worksheet[] = [];
+  const names = new Set<string>();
 
-  const headers = (jsonData[0] as any[]).map((h) => (h !== null && h !== undefined ? String(h).trim() : ''));
-  const result: AIDataset['rows'] = [];
+  for (const [index, { sheet, data }] of sheets.entries()) {
+    if (data.length < 2) continue;
+    const name = sheet.trim();
+    if (!name || names.has(name.toLowerCase())) throw new Error(`Worksheet "${sheet}" has an empty or duplicate name`);
+    names.add(name.toLowerCase());
 
-  for (let i = 1; i < jsonData.length; i++) {
-    const row = jsonData[i];
-    if (!row || row.length === 0) continue;
+    const headers = data[0].map((value) => String(value ?? '').trim());
+    if (headers.some((header) => !header) || new Set(headers).size !== headers.length) {
+      throw new Error(`Worksheet "${name}" has empty or duplicate column headers`);
+    }
 
-    const rowData: AIDataset['rows'][number] = {};
-    headers.forEach((header, index) => {
-      const val = row[index];
-      if (val === undefined || val === null) {
-        rowData[header] = '';
-      } else if (typeof val === 'number') {
-        rowData[header] = val;
-      } else if (typeof val === 'boolean') {
-        rowData[header] = val;
-      } else if (val instanceof Date) {
-        rowData[header] = formatExcelDate(val);
-      } else {
-        const strVal = String(val).trim();
-        const num = Number(strVal);
-        rowData[header] = !isNaN(num) && strVal !== '' ? num : strVal;
-      }
-    });
-    result.push(rowData);
+    const textColumns = new Set<string>();
+    const rows: AITable['rows'] = [];
+    for (let i = 1; i < data.length; i++) {
+      const row: Record<string, unknown> = Object.create(null);
+      headers.forEach((header, index) => {
+        const value = data[i][index];
+        if (typeof value === 'string') textColumns.add(header);
+        row[header] = value instanceof Date ? value.toISOString().replace(/T00:00:00\.000Z$/, '') : value ?? null;
+      });
+      rows.push(row);
+    }
+    const entry = metadata[index];
+    const visible = entry?.getAttribute('name') === sheet && (entry.getAttribute('state') ?? 'visible') === 'visible';
+    tables.push({ name, rows, textColumns: [...textColumns], visible });
   }
 
-  return result;
-};
+  if (!tables.length) throw new Error('Workbook has no worksheets with data rows');
+  return tables;
+}
 
 // Parse CSV rows, preserving the existing upload behavior.
 export const parseCSV = (csvContent: string): AIDataset['rows'] => {

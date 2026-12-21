@@ -261,6 +261,16 @@ export class DuckDBEngine implements AnalysisEngine {
         return value;
       } catch (error) {
         throwIfAborted(signal);
+        // Excel views are lazy. A bad type inference surfaces when a query or profile scans the sheet.
+        if (
+          error instanceof Error &&
+          error.message.startsWith('Invalid Input Error: read_xlsx: Failed to parse cell ') &&
+          error.message.endsWith(' to DOUBLE')
+        ) {
+          error.message +=
+            '\nIf the first data cell in this column is blank, try empty_as_varchar: true on this sheet. ' +
+            'This reads all columns that start with a blank as text.';
+        }
         throw error;
       }
     });

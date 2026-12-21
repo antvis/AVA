@@ -130,6 +130,24 @@ const ChatPanel: React.FC<{
                           {msg.dataset.name}
                         </span>
                       </div>
+                      {live?.worksheet && (
+                        <label className="mt-2 block text-xs text-ink-2">
+                          {t('worksheet')}
+                          <select
+                            className="ml-2 max-w-[65%] rounded-md border border-line bg-surface px-2 py-1 text-ink"
+                            value={live.worksheet.index}
+                            disabled={live.busy}
+                            onChange={(event) => live.worksheet?.select(Number(event.target.value))}
+                          >
+                            {live.worksheet.names.map((name, index) => (
+                              <option key={name} value={index}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="mt-1 block">{t('switchWorksheet')}</span>
+                        </label>
+                      )}
                       <div className="mt-1 text-xs text-ink-2" role="status">
                         {t('datasetStats', { rows: msg.dataset.rowCount, columns: msg.dataset.columns.length })}
                       </div>

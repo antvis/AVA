@@ -227,6 +227,9 @@ describe('loaders/excel', () => {
 <row r="4"><c r="B4"><v>1</v></c><c r="C4"><v>2</v></c></row>
 <row r="6"><c r="B6"><v>3</v></c><c r="C6"><v>4</v></c></row>
 <row r="7"><c r="B7" t="inlineStr"><is><t>Private notes</t></is></c></row>
+<row r="8"><c r="B8" t="inlineStr"><is><t>Amount</t></is></c><c r="C8" t="inlineStr"><is><t>Medal</t></is></c></row>
+<row r="9"><c r="B9"><v>20</v></c></row>
+<row r="10"><c r="B10"><v>22</v></c><c r="C10" t="inlineStr"><is><t>Gold</t></is></c></row>
 </sheetData></worksheet>`)
       );
       zip.writeZip(file);
@@ -323,6 +326,25 @@ describe('loaders/excel', () => {
         );
       }
     );
+
+    it('diagnoses text after a blank and supports a per-sheet empty_as_varchar override', async () => {
+      engine = new DuckDBEngine(getLLMConfig());
+      const sales = { sheet: 'Sales', range: 'B8:C10' };
+      const costs = { sheet: 'Costs', range: 'A1:B3' };
+      await engine.load({ type: 'excel', options: { path: file, sheets: [sales, costs] } });
+      await expect(engine.execute('SELECT Medal FROM Sales')).rejects.toThrow(/C10.*Gold.*DOUBLE\n.*empty_as_varchar/);
+
+      await engine.load({
+        type: 'excel',
+        options: { path: file, sheets: [{ ...sales, empty_as_varchar: true }, costs] },
+      });
+      expect((await engine.execute('SELECT Medal FROM Sales ORDER BY Amount')).data).toEqual([
+        { Medal: null },
+        { Medal: 'Gold' },
+      ]);
+      expect((await engine.execute('SELECT SUM(Amount) AS total FROM Sales')).data).toEqual([{ total: 42 }]);
+      expect((await engine.execute('SELECT SUM(cost) AS total FROM Costs')).data).toEqual([{ total: 585 }]);
+    });
 
     it('applies independent ranges and headers to two sheets', async () => {
       const instance = new DuckDBEngine(getLLMConfig());

@@ -52,6 +52,7 @@ export interface LiveChat {
   ready: boolean;
   error: string;
   dataset: { name: string; rowCount: number; semantic?: Semantic };
+  worksheet?: { names: string[]; index: number; select: (index: number) => void };
   model: string;
   onSend: (text: string) => void;
   onReset: () => void;

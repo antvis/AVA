@@ -227,6 +227,25 @@ await ava.source({
 });
 ```
 
+DuckDB 根据首条数据行推断列类型。如果该行的 `Medal` 为空，DuckDB 可能将这一列推断为 `DOUBLE`，查询或生成数据画像时读到 `Gold` 就会报错。可以在 `sheets` 中列出所有要加载的工作表，仅为受影响的表启用 `empty_as_varchar`。
+
+```typescript
+await ava.source({
+  type: 'excel',
+  options: {
+    path: './olympics_multi_sheet.xlsx',
+    sheets: [
+      { sheet: 'athlete_events', empty_as_varchar: true },
+      { sheet: 'athlete_fields' },
+      { sheet: 'country_definitions', empty_as_varchar: true },
+      { sheet: 'country_fields' },
+    ],
+  },
+});
+```
+
+空单元格仍保留为 `NULL`。启用该选项后，工作表中首条数据为空的列都会按文本读取，包括数值列和日期列。聚合前请检查列类型。如果单行列名上方有合并的标题，可以用 `range` 从列名所在行开始读取，例如 `A2:F100`。AVA 不会自动合并多行表头。
+
 DuckDB 会拒绝含有字面 XML 实体文本工作表名的工作簿，例如 `Sales &amp; Tax`，因为 Excel 扩展可能将它与另一张表混淆。请重命名这些工作表，或使用 Python 引擎。普通的 &、引号和 Unicode 名称均受支持。
 
 <Heading as="h2" id="text">文本</Heading>

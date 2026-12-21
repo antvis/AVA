@@ -225,6 +225,25 @@ await ava.source({
 });
 ```
 
+DuckDB infers column types from the first data row. A blank `Medal` cell in that row can cause DuckDB to infer `DOUBLE` and fail on a later value such as `Gold` when you query or profile the sheet. Enable `empty_as_varchar` only on the affected sheets and list every sheet you want to load.
+
+```typescript
+await ava.source({
+  type: 'excel',
+  options: {
+    path: './olympics_multi_sheet.xlsx',
+    sheets: [
+      { sheet: 'athlete_events', empty_as_varchar: true },
+      { sheet: 'athlete_fields' },
+      { sheet: 'country_definitions', empty_as_varchar: true },
+      { sheet: 'country_fields' },
+    ],
+  },
+});
+```
+
+Blank cells remain `NULL`. On each configured sheet, every column starting with a blank is read as text, including numeric and date columns. Check the schema before aggregating. If a merged title sits above a single row of column names, start `range` at that row (for example, `A2:F100`). AVA does not combine multiple header rows.
+
 DuckDB rejects workbooks containing sheet names with literal XML entity text, such as `Sales &amp; Tax`, because its Excel extension can confuse them with another sheet. Rename those sheets or use the Python engine. Ordinary ampersands, quotes, and Unicode names are supported.
 
 ## Text
