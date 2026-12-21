@@ -16,7 +16,7 @@ Use Node.js 22.13 or newer. From a fresh checkout, build the root `@antv/ava` pa
 
 The AI playground previews and analyzes one worksheet at a time. Use the worksheet selector to switch tables and start a new chat. Each populated sheet needs a single header row with unique, nonempty column names. Empty sheets and sheets with only headers are skipped.
 
-After building the root package and installing the site dependencies, run `npm test -- --root site` from the repository root. The tests use local workbooks and mock model requests.
+After building the root package and installing the site dependencies, run `npm test -- --root site` from the repository root. The tests use local workbooks and do not call a model. To check the UI, switch worksheets and verify that the preview changes, then upload an invalid file and check that the selected sheet stays active.
 
 ## Documentation
 

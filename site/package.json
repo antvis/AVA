@@ -29,12 +29,10 @@
     "use-intl": "^4.14.9"
   },
   "devDependencies": {
-    "@types/jsdom": "^21.1.7",
     "@types/mdx": "^2.0.14",
     "@types/node": "^24.10.10",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
-    "jsdom": "^26.1.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.1.18",
     "typescript": "~5.9.3"
