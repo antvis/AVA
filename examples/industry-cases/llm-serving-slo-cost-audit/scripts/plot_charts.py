@@ -76,15 +76,15 @@ def main() -> int:
     plt.savefig(CHARTS_DIR / "ttft_simpson_paradox.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
-    # --- Chart 2: Multi-Table Join Double-Counting Flip (70B Deployments) ---
+    # --- Chart 2: Multi-Table Join Double-Counting Flip (70B Deployments incl. Same-Version Control) ---
     rows_70b = [r for r in q3_rows if "70b" in r["model_version"]]
-    rows_70b.sort(key=lambda r: (r["req_month"], r["model_version"]))
+    rows_70b.sort(key=lambda r: (r["req_month"], r["model_version"], r["routing_policy"]))
     labels = [f"{r['req_month']}\n{r['model_version']}\n({r['routing_policy']})" for r in rows_70b]
     naive_vals = [float(r["naive_usd_per_1m_eff_tok"]) for r in rows_70b]
     exact_vals = [float(r["exact_usd_per_1m_eff_tok"]) for r in rows_70b]
 
     x2 = np.arange(len(labels))
-    fig, ax = plt.subplots(figsize=(9.5, 4.8), dpi=160)
+    fig, ax = plt.subplots(figsize=(10.5, 5.0), dpi=160)
     fig.patch.set_facecolor("white")
     ax.set_facecolor("#FAFAFC")
 

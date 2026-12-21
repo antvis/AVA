@@ -5,24 +5,24 @@
       "total_requests": 6000,
       "short_prompt_share_pct": 30,
       "long_prompt_share_pct": 34,
-      "mean_ttft_ms": 262.64,
-      "p50_ttft_ms": 276.2,
-      "p95_ttft_ms": 485.52,
-      "p99_ttft_ms": 611.51,
+      "mean_ttft_ms": 274.25,
+      "p50_ttft_ms": 273.71,
+      "p95_ttft_ms": 552.5,
+      "p99_ttft_ms": 652.47,
       "slo_breach_pct": 0,
-      "final_error_pct": 0.47
+      "final_error_pct": 0.42
     },
     {
       "req_month": "2026-08",
       "total_requests": 6000,
       "short_prompt_share_pct": 67,
       "long_prompt_share_pct": 15,
-      "mean_ttft_ms": 244.62,
-      "p50_ttft_ms": 95.14,
-      "p95_ttft_ms": 1074.1,
-      "p99_ttft_ms": 1630.39,
-      "slo_breach_pct": 5.88,
-      "final_error_pct": 0.95
+      "mean_ttft_ms": 226.93,
+      "p50_ttft_ms": 93.86,
+      "p95_ttft_ms": 898.28,
+      "p99_ttft_ms": 1537.18,
+      "slo_breach_pct": 4.52,
+      "final_error_pct": 1.13
     }
   ],
   "schema": [

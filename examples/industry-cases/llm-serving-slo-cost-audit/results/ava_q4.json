@@ -1,56 +1,56 @@
 {
   "data": [
     {
-      "request_id": "req_202608_11297",
-      "prompt_tokens": 7369,
-      "completion_tokens": 392,
-      "single_req_effective_tokens": 7761,
-      "ttft_ms": 1503.34,
+      "request_id": "req_202608_06014",
+      "prompt_tokens": 6562,
+      "completion_tokens": 341,
+      "single_req_effective_tokens": 6903,
+      "ttft_ms": 1462.01,
       "final_status": "ok",
       "attempt_no": 1,
       "attempt_status": "failed",
-      "failure_reason": "kv_cache_oom",
-      "attempt_gpu_ms": 1258.41,
-      "attempt_billed_tokens": 7394
+      "failure_reason": "prefill_timeout",
+      "attempt_gpu_ms": 1311.16,
+      "attempt_billed_tokens": 6591
     },
     {
-      "request_id": "req_202608_11297",
-      "prompt_tokens": 7369,
-      "completion_tokens": 392,
-      "single_req_effective_tokens": 7761,
-      "ttft_ms": 1503.34,
+      "request_id": "req_202608_06014",
+      "prompt_tokens": 6562,
+      "completion_tokens": 341,
+      "single_req_effective_tokens": 6903,
+      "ttft_ms": 1462.01,
       "final_status": "ok",
       "attempt_no": 2,
       "attempt_status": "failed",
       "failure_reason": "kv_cache_oom",
-      "attempt_gpu_ms": 1512.19,
-      "attempt_billed_tokens": 7401
+      "attempt_gpu_ms": 1384.61,
+      "attempt_billed_tokens": 6575
     },
     {
-      "request_id": "req_202608_11297",
-      "prompt_tokens": 7369,
-      "completion_tokens": 392,
-      "single_req_effective_tokens": 7761,
-      "ttft_ms": 1503.34,
+      "request_id": "req_202608_06014",
+      "prompt_tokens": 6562,
+      "completion_tokens": 341,
+      "single_req_effective_tokens": 6903,
+      "ttft_ms": 1462.01,
       "final_status": "ok",
       "attempt_no": 3,
       "attempt_status": "failed",
       "failure_reason": "kv_cache_oom",
-      "attempt_gpu_ms": 1165.59,
-      "attempt_billed_tokens": 7385
+      "attempt_gpu_ms": 1323.21,
+      "attempt_billed_tokens": 6583
     },
     {
-      "request_id": "req_202608_11297",
-      "prompt_tokens": 7369,
-      "completion_tokens": 392,
-      "single_req_effective_tokens": 7761,
-      "ttft_ms": 1503.34,
+      "request_id": "req_202608_06014",
+      "prompt_tokens": 6562,
+      "completion_tokens": 341,
+      "single_req_effective_tokens": 6903,
+      "ttft_ms": 1462.01,
       "final_status": "ok",
       "attempt_no": 4,
       "attempt_status": "ok",
       "failure_reason": "none",
-      "attempt_gpu_ms": 18891.57,
-      "attempt_billed_tokens": 7761
+      "attempt_gpu_ms": 15644.63,
+      "attempt_billed_tokens": 6903
     }
   ],
   "schema": [

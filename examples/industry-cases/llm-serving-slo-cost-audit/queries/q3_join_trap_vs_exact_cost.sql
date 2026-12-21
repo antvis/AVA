@@ -47,6 +47,7 @@ exact_bill AS (
 )
 SELECT
     e.req_month,
+    e.deployment_id,
     d.model_version,
     d.routing_policy,
     e.exact_requests,
