@@ -54,7 +54,12 @@ c3 AS (
               WHERE d.experiment_a = eg.experiment_a
                 AND d.experiment_b = eg.experiment_b
                 AND d.comparable = eg.comparable
-            ))
+            )),
+           (SELECT COUNT(*) FROM data d
+            JOIN expected_groups eg
+              ON d.experiment_a = eg.experiment_a
+             AND d.experiment_b = eg.experiment_b
+            WHERE d.comparable <> eg.comparable)
          ) AS DOUBLE) AS max_abs_err,
          0::DOUBLE AS tolerance
   FROM data
@@ -78,6 +83,7 @@ c3b AS (
                 SELECT 1 FROM data d
                 WHERE d.experiment_a = eg.experiment_a
                   AND d.experiment_b = eg.experiment_b
+                  AND d.comparable = eg.comparable
                   AND d.class = ec.class
               )
             ) miss),
