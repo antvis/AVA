@@ -16,9 +16,9 @@ Keep evidence internal and exclude credentials from inputs. See the [report spec
 
 ## Interrupted reports
 
-Follow [CLI setup and session recovery](setup.md#session-recovery) before repeating any command. Use `node "$S/evidence.mjs" index --evidence proof` to locate completed records. Inspect their SQL, snapshot, checks, coverage and truncation. A SQL file or an empty result file cannot establish that a query completed.
+During [session recovery](setup.md#session-recovery), use the evidence index above to find completed queries. Check their SQL, snapshot, coverage, truncation and `ok_*` fields. SQL alone or an empty result file cannot establish completion.
 
-After reconnecting and rechecking the inputs, rerun all related measurements, population checks and detail queries with the new dataset ID. Keep the old records separate. Bind the new `queryId` values in `report.json`, including `scope.queryId`, and rebuild `report.html` at a fresh path. Run [full-page verification](validation.md#automated-checks) with `report.mjs check --html`. Confirm that `coverage` is `facts-and-rendered-artifact` and `checks.artifact` is `matched`, then compare key values and units across the data, prose and charts.
+With a new dataset ID, rerun all related measurements, population checks and detail queries. Keep the old records separate. Bind the new `queryId` values in `report.json`, including `scope.queryId`, and rebuild `report.html` at a fresh path. Run [full-page verification](validation.md#automated-checks) with `report.mjs check --html`. Confirm that `coverage` is `facts-and-rendered-artifact` and `checks.artifact` is `matched`, then compare key values and units across the data, prose and charts.
 
 If blocked, deliver only independently verified findings supported by intact records, with their scope, units and limitations. If none qualify, withhold figures. Identify the failed step and sanitized error, missing evidence and files, checks still pending and conditions for resuming. Label any saved SQL or draft as unfinished. When AVA is required throughout, do not substitute external calculations or hand-written HTML, invent IDs or claim verification for incomplete work.
 

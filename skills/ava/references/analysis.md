@@ -29,7 +29,7 @@ Review applicability and input requirements, then select the execution mode. Bot
 node "$S/method.mjs" trend/period-change params.json > measure.sql
 ```
 
-For a direct answer, run `ava query "$id" --dsl @measure.sql`. For a report, run the [evidence query](evidence.md) with `--dsl measure.sql` to obtain the result and its `queryId` in one execution.
+For a direct answer, run `ava query "$id" --dsl @measure.sql`. For reports, [record the query](evidence.md) with `--dsl measure.sql` and bind its `queryId`, `method` and `params`.
 
 **Script methods.** Retrieve the complete raw counts or observations with the AVA CLI. Save calculation parameters separately in `params.json`. With `--input`, the command calls `analyze(result, params)` in the module alongside the method guide. This step runs without an active database session. The following example compares positive-valued time series.
 
@@ -37,11 +37,11 @@ For a direct answer, run `ava query "$id" --dsl @measure.sql`. For a report, run
 node "$S/method.mjs" trend/trajectories params.json --input result.json
 ```
 
-For reports, [record evidence](evidence.md) from the first material query. For SQL methods, bind the query to its template with `method`. For script methods, bind the original `queryId` and parameters as described in the method guide. The renderer recomputes the result. Manually entered estimates cannot serve as source evidence.
+For script-based reports, bind the original [evidence query](evidence.md) `queryId` and parameters as described in the method guide. The renderer recomputes the result. Manually entered estimates cannot serve as source evidence.
 
 ### Saving method SQL in PowerShell
 
-Set `$S` as in [Windows setup](setup.md#powershell-7-on-windows). PowerShell 7.4+ preserves native stdout bytes when redirected directly with `>`, so the example above works as written. PowerShell 7.0–7.3 can convert LF to CRLF. Use Node to write the original bytes on those versions.
+Set `$S` as in [Windows setup](setup.md#powershell-7-on-windows). PowerShell 7.4+ preserves native stdout bytes with direct `>` redirection. PowerShell 7.0–7.3 can convert LF to CRLF. Use Node to write the original bytes on those versions.
 
 ```powershell
 @'
@@ -53,7 +53,7 @@ writeFileSync('measure.sql', sql);
 if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
 ```
 
-Keep internal line endings intact through [evidence capture](evidence.md). A query can succeed after a newline conversion and still fail verification when the report binds `method` and `params`.
+Changing internal line endings breaks SQL verification against `method` and `params` even if the query succeeds.
 
 ### Query preparation and validation
 

@@ -32,7 +32,7 @@ Read the relevant guides at each stage. Use material already supplied in full. R
 
 ## Collect and assess evidence
 
-Reuse a valid session. For new data, set up [Node.js ≥22.13 and the AVA CLI](references/setup.md). Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Connect all [sources](references/sources.md) required for joins in the same session.
+Reuse a valid session or [set up Node.js ≥22.13 and the AVA CLI](references/setup.md). For [Windows commands](references/setup.md#powershell-7-on-windows) or [session recovery](references/setup.md#session-recovery), follow the setup guide. Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Connect all [sources](references/sources.md) required for joins in the same session.
 
 ```sh
 S="$AVA_SKILL/scripts"
@@ -40,8 +40,6 @@ ava source /data/sales.csv > session.json
 id=$(node -p 'require("./session.json").datasetId')
 ava schema "$id" > schema.json
 ```
-
-On Windows or when the CLI is missing from PATH, [select a trusted CLI entry](references/setup.md#powershell-7-on-windows). If a command fails, [identify the failure](references/setup.md#session-recovery) before retrying. Reconnect only once for confirmed session loss. If the replacement session also fails, stop and [report the verified subset and remaining gaps](references/evidence.md#interrupted-reports).
 
 1. Read the data dictionary and check `tableReference`, `columns` and dialect instructions in the schema. Verify entity definitions, encodings, units and coverage. [Profile unfamiliar data](references/sources.md#data-profiling). Consult project documentation and `ava semantic "$id"`, then implement the confirmed [metric definitions](references/semantic.md) in SQL. Ask only about unresolved ambiguities that could change the decision.
 2. **Record query evidence.** For HTML reports, read the entire [report guide](references/reports.md) and [report specification](references/worked-example.md#report-specification) before the first analytical query. Use any complete text already supplied and retrieve missing sections. [Execute and record queries](references/evidence.md) with `evidence.mjs query` and retain each `queryId`. For direct answers, use `ava query`. Check source coverage and result truncation separately.

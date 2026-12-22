@@ -39,7 +39,7 @@ node "$env:AVA_CLI_JS" schema $datasetId > schema.json
 if ($LASTEXITCODE -ne 0) { throw 'Schema failed' }
 ```
 
-Inspect `schema.json` and prepare `measure.sql`. PowerShell 7.4+ preserves native stdout bytes with direct `>` redirection. PowerShell 7.0–7.3 can rewrite line endings. For method SQL on those versions, [save the original bytes with Node](analysis.md#saving-method-sql-in-powershell) so the recorded SQL matches the template. Review the SQL before continuing.
+Inspect `schema.json`, then prepare and review `measure.sql`. For templates, follow [Saving method SQL in PowerShell](analysis.md#saving-method-sql-in-powershell).
 
 ```powershell
 $result = node "$S/evidence.mjs" query $datasetId --dsl measure.sql --source sales --evidence proof
@@ -68,7 +68,9 @@ Use the same account, environment and CLI throughout a session. Read `datasetId`
 
 Only for confirmed loss, and while still authorized, reconnect **once** with `source` using the same frozen inputs and engine. Read the new ID, fetch the schema again and compare the snapshot, table references, types, coverage, filters and units. Restore applicable saved definitions and verify the SQL against them. If the snapshot or metric basis changed, reassess the comparison before proceeding.
 
-Use the new ID to [refresh linked evidence](evidence.md#interrupted-reports). If the replacement session cannot be established or is lost again, stop retrying. Resume only in an authorized environment that preserves the worker and permits IPC across commands.
+If the replacement session cannot be established or is lost again, stop retrying. Resume only in an authorized environment that preserves the worker and permits IPC across commands.
+
+For reports, [rebuild evidence or deliver verified partial results](evidence.md#interrupted-reports).
 
 ## Optional model calls
 
