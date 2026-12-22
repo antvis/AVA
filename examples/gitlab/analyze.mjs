@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 
 import { AVA } from '../../lib/index.js';
-import { cases, verify } from './cases.mjs';
+import { cases, parseXTotal, verify } from './cases.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -30,9 +30,11 @@ async function xTotal(resource, params) {
   });
   await response.body?.cancel();
   if (!response.ok) throw new Error(`GitLab x-total check failed for ${resource} (HTTP ${response.status}).`);
-  const total = Number(response.headers.get('x-total'));
-  if (!Number.isInteger(total)) throw new Error(`GitLab did not return a numeric x-total for ${resource}.`);
-  return total;
+  try {
+    return parseXTotal(response.headers.get('x-total'));
+  } catch {
+    throw new Error(`GitLab did not return a valid x-total header for ${resource}.`);
+  }
 }
 
 const ava = new AVA({

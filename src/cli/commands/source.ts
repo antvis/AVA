@@ -321,6 +321,10 @@ GitLab (Node.js / DuckDB):
   gitlab.json:
     { "type": "gitlab", "options": { "project": "gitlab-org/cli", "since": "2026-01-01" } }
   since keeps every open item and the closed/merged ones updated since then (UTC).
+  Next pages keep the first request's scope/state/updated_after/per_page and only take
+  a valid page from the link; conflicting or credential-bearing links stop the load.
+  Errors show only the API path, never query strings or raw project/base URL input.
+  Full project URLs reject "."/".."/backslash path segments before URL normalization.
   More than maxRecords distinct items (default 10000) fail the load.
   Response bodies are capped at 16 MiB each and 64 MiB per load.
 

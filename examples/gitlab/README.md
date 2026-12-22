@@ -21,7 +21,7 @@ Load a GitLab project's `issues` and `merge_requests` into DuckDB (read-only) vi
 
 [`analyze.mjs`](./analyze.mjs) loads one public snapshot and asks `ava.analyze()` two natural-language questions: **issue backlog distribution** and **merge efficiency**. [`cases.mjs`](./cases.mjs) contains the exact questions, the separate reference SQL, and the `verify()` assertion. The reference SQL and its rows are never passed to the model. The script compares each generated result with a direct `ava.query()` on the same snapshot and also checks the snapshot counts against GitLab's `x-total`.
 
-### Live evidence (2026-12-21 UTC)
+### Live evidence (2026-12-22 UTC)
 
 Snapshot: `project: 'gitlab-org/cli'`, `since: '2026-12-01'`, `maxRecords: 3000`. The model run used `OPENAI_MODEL=deepseek/deepseek-v4.1-flash` through an OpenAI-compatible endpoint. The snapshot was loaded once; both `ava.analyze()` calls ran sequentially on that same load with `{ strategy: { type: 'direct', maxRetries: 1 }, includeSummary: false }`.
 
@@ -34,18 +34,18 @@ Question:
 Generated SQL:
 
 ```sql
-SELECT CAST("state" AS VARCHAR) AS "state", CAST(COUNT(*) AS INTEGER) AS "issue_count"
-FROM "memory"."main"."issues"
-GROUP BY "state"
-ORDER BY "state" ASC;
+SELECT CAST(state AS VARCHAR) AS state, CAST(COUNT(*) AS INTEGER) AS issue_count
+FROM memory.main.issues
+GROUP BY state
+ORDER BY state ASC;
 ```
 
 Result (identical to the reference SQL):
 
 | state | issue_count |
 | --- | ---: |
-| closed | 80 |
-| opened | 253 |
+| closed | 81 |
+| opened | 254 |
 
 #### 2. Merge efficiency
 
@@ -57,18 +57,18 @@ Generated SQL:
 
 ```sql
 SELECT
-  COUNT(*) AS merged_count,
-  ROUND(AVG(EPOCH(merged_at) - EPOCH(created_at)) / 3600.0, 2) AS avg_lead_hours,
+  COUNT(*)::INTEGER AS merged_count,
+  ROUND(AVG(date_diff('second', created_at, merged_at) / 3600.0), 2) AS avg_lead_hours,
   ROUND(AVG(comments), 2) AS avg_comments
 FROM memory.main.merge_requests
-WHERE is_merged = true;
+WHERE is_merged = TRUE;
 ```
 
 Result (identical to the reference SQL):
 
 | merged_count | avg_lead_hours | avg_comments |
 | ---: | ---: | ---: |
-| 173 | 171.64 | 21.2 |
+| 179 | 167.47 | 20.7 |
 
 ### Reconciliation
 
@@ -89,15 +89,17 @@ WHERE is_merged = true;
 
 On the same load, every state count matched GitLab REST API v4 `x-total` (`scope=all&per_page=1`; opened counts use `state=opened`; closed/merged counts use `state=closed` or `state=merged` plus `updated_after=2026-12-01T00:00:00Z`, matching how closed/merged items enter the snapshot):
 
+`x-total` is parsed strictly: the header must exist, be non-empty after trimming and be a safe non-negative integer. An explicit `0` is a valid count; a missing, empty or non-integer header fails the reconciliation instead of being treated as zero.
+
 | Slice | Snapshot count | `x-total` | Matches |
 | --- | ---: | ---: | --- |
-| `issues`, opened | 253 | 253 | yes |
-| `issues`, closed (updated since) | 80 | 80 | yes |
-| `merge_requests`, opened | 93 | 93 | yes |
-| `merge_requests`, closed (updated since) | 48 | 48 | yes |
-| `merge_requests`, merged (updated since) | 173 | 173 | yes |
+| `issues`, opened | 254 | 254 | yes |
+| `issues`, closed (updated since) | 81 | 81 | yes |
+| `merge_requests`, opened | 92 | 92 | yes |
+| `merge_requests`, closed (updated since) | 49 | 49 | yes |
+| `merge_requests`, merged (updated since) | 179 | 179 | yes |
 
-The snapshot held 333 issues and 314 merge requests in total. Live projects keep changing: a later run can legitimately return different counts. In the one recorded run, both model-generated results deep-equal the reference rows and the snapshot counts equal `x-total`.
+The snapshot held 335 issues and 320 merge requests in total. Live projects keep changing: a later run can legitimately return different counts. In the one recorded run, both model-generated results deep-equal the reference rows and the snapshot counts equal `x-total`.
 
 ### Reproduce the evidence
 
@@ -188,10 +190,20 @@ ava source @gitlab.json
 
 Keep tokens out of version control. Use a token with `read_api` scope (a read-only `read_api` token is enough for public projects too).
 
+## API, pagination and safety
+
+The loader reads one project snapshot through the [List all project issues](https://docs.gitlab.com/api/issues/#list-all-project-issues) (`GET /projects/:id/issues`) and [List project merge requests](https://docs.gitlab.com/api/merge_requests/#list-project-merge-requests) (`GET /projects/:id/merge_requests`) endpoints. Only read-only GET requests are made.
+
+- **Next pages keep the first request's filters.** For a `Link` `rel="next"`, only a single positive `page` is taken from the link; the next URL is rebuilt from the first request's `scope`, `state`, `updated_after` and `per_page` plus that page. If a link explicitly repeats one of those filters with a different value (instants are compared for `updated_after`, numbers for `per_page`), adds a filter the first request did not send, or repeats or empties a filter, the load stops before the next request. Harmless GitLab defaults such as `id`, `order_by`, `sort`, `with_labels_details` and `with_merge_status_recheck` are ignored and not propagated. `x-next-page` uses the same rebuild rule, and repeated pages are rejected.
+- **Credentials never appear in errors or pagination requests.** A next link with URL userinfo or a credential-looking query key (for example `private_token`, `job_token`, `access_token`, `password`, `secret`, `credential`, `authorization` or `api_key`, case-insensitive) is rejected before the second request. Diagnostics show only the safe API pathname, never the query string or raw project/base URL input; tokens or credential-like query pairs echoed by the server are redacted. Project/base URL validation errors are generic and do not echo the original input.
+- **Full URLs and bare paths share the raw-path check.** Before `new URL()` normalization, the raw URL path is rejected if it contains `.`/`..` segments (including percent-encoded variants such as `%2e%2e`) or backslashes. `https://gitlab.com/acme/ops/../widgets` and `acme/ops/../widgets` both fail before any request, while `https://gitlab.com/org/sub/team/app` and self-hosted sub-path URLs still load.
+- **Millisecond `since` stays precise.** The `updated_after` request starts at the whole second at or before `since - 1s` (matching how GitLab echoes the filter in `Link` headers), and every returned closed/merged row is filtered against the precise millisecond cutoff before insertion.
+
 ## Known Limitations
 
-- Read-only snapshot at load time (`GET /projects/:id/issues` and `GET /projects/:id/merge_requests`), not continuous synchronization. Pagination is bound to one project and one resource; a next link that changes the project, resource, or API base stops the load before it is requested.
-- The CLI attaches `GITLAB_TOKEN` automatically only to trusted HTTPS `gitlab.com` targets. Self-hosted instances, HTTP base URLs and HTTP project links receive no ambient token; pass `token` explicitly in the config when you trust that target. URL credentials are redacted from validation errors.
-- `since` keeps all opened items and closed/merged items updated since that UTC timestamp. Millisecond precision is preserved in the API request, the final filter, and the loaded `TIMESTAMP` values. The API request may start one second earlier than `since`, but rows before the precise cutoff are dropped.
+- Read-only snapshot at load time (`GET /projects/:id/issues` and `GET /projects/:id/merge_requests`), not continuous synchronization. Pagination is bound to one project and one resource; a next link that changes the project, resource or API base, changes a known filter, omits a valid page or carries credentials stops the load before it is requested. Harmless GitLab default parameters are ignored and not propagated.
+- The CLI attaches `GITLAB_TOKEN` automatically only to trusted HTTPS `gitlab.com` targets. Self-hosted instances, HTTP base URLs and HTTP project links receive no ambient token; pass `token` explicitly in the config when you trust that target. Validation errors do not echo the original URL or credentials, and all error messages omit query strings.
+- `since` keeps all opened items and closed/merged items updated since that UTC timestamp. Millisecond precision is preserved in the final filter and the loaded `TIMESTAMP` values. The API request starts at the whole second at or before `since - 1s` (GitLab filters whole seconds), and rows before the precise cutoff are dropped.
+- The example's `x-total` reconciliation requires the header to be present, non-empty after trimming and a safe non-negative integer; `0` is valid while missing or empty headers fail.
 - Combined distinct `issues + merge_requests` is capped by `maxRecords` (default `10,000`, max `100,000`) and fails closed instead of silently truncating.
 - Per-response body is capped at `16 MiB` and total read per load at `64 MiB`; HTTP redirects are refused to protect `PRIVATE-TOKEN`.

@@ -25,8 +25,24 @@ const realClock: GitLabClock = {
   sleep: (ms, signal) => delay(ms, undefined, { signal }),
 };
 
-/** Path and query of a request; never contains credentials. */
-const describe = (url: URL) => `${url.pathname}${url.search}`;
+/** Safe request path for diagnostics. Query strings may carry credentials and are never printed. */
+const describe = (url: URL) => url.pathname;
+
+/** Query keys that look like credentials and must never be accepted from a pagination link. */
+const SENSITIVE_QUERY_KEY = /token|secret|password|passwd|credential|authorization|api[_-]?key/i;
+const FILTER_KEYS = ['scope', 'state', 'updated_after', 'per_page'] as const;
+
+/** Compare one filter echoed by a pagination link with the value sent in the first request. */
+function sameFilterValue(key: (typeof FILTER_KEYS)[number], actual: string, expected: string): boolean {
+  if (key === 'per_page') return /^\d+$/.test(actual) && Number(actual) === Number(expected);
+  if (key === 'updated_after') {
+    // GitLab echoes `+00:00` while the first request sends `Z` (and may omit `.000`).
+    const actualMs = Date.parse(actual);
+    const expectedMs = Date.parse(expected);
+    return !Number.isNaN(actualMs) && !Number.isNaN(expectedMs) && actualMs === expectedMs;
+  }
+  return actual === expected;
+}
 
 /** The rel="next" target of a Link header. */
 export function nextLink(header: string | null): string | undefined {
@@ -91,7 +107,12 @@ export class GitLabClient {
   }
 
   private redact(text: string): string {
-    return this.token ? text.split(this.token).join('[REDACTED]') : text;
+    const withToken = this.token ? text.split(this.token).join('[REDACTED]') : text;
+    // Also mask credential-looking query pairs that an upstream error message may echo.
+    return withToken.replace(
+      /([?&][^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key)[^=&#\s]*=)[^&#\s]*/gi,
+      '$1[REDACTED]'
+    );
   }
 
   /** Consume each page before requesting the next one. */
@@ -108,36 +129,70 @@ export class GitLabClient {
       if (!Array.isArray(body)) throw new GitLabError(`GitLab returned a non-list response for ${describe(url)}`);
       for (const item of body) append(item);
 
-      const next = nextLink(headers.get('link'));
-      if (next) {
-        url = new URL(next, this.apiOrigin);
-        if (url.username || url.password) {
-          throw new GitLabError('GitLab pagination link must not contain credentials.');
-        }
-        // Pagination links must stay under the configured API base so PRIVATE-TOKEN is never leaked.
-        if (
-          url.origin !== this.apiOrigin ||
-          !(url.href === this.apiPrefix || url.href.startsWith(`${this.apiPrefix}/`))
-        ) {
-          throw new GitLabError(`GitLab pagination left ${this.apiPrefix}: ${url.origin}${url.pathname}`);
-        }
-        // The next page must not switch to another project or resource: that
-        // would mix records (and overwrite items that share an `iid`). Stop
-        // before requesting a mismatching page.
-        if (url.pathname !== expectedPath) {
-          throw new GitLabError(
-            `GitLab pagination changed project or resource: expected ${expectedPath}, got ${url.pathname}`
-          );
-        }
+      const link = nextLink(headers.get('link'));
+      if (link) {
+        url = this.nextFromLink(link, path, baseQuery, expectedPath);
       } else {
         const nextPage = headers.get('x-next-page')?.trim();
-        if (nextPage && /^\d+$/.test(nextPage)) {
-          url = new URL(`${this.apiBase}${path}?${new URLSearchParams({ ...baseQuery, page: nextPage })}`);
-        } else {
-          url = undefined;
-        }
+        url = nextPage && /^[1-9]\d*$/.test(nextPage) ? this.pageUrl(path, baseQuery, nextPage) : undefined;
       }
     }
+  }
+
+  /** Build a page URL from the first request's filters only. */
+  private pageUrl(path: string, baseQuery: Record<string, string>, page: string): URL {
+    return new URL(`${this.apiBase}${path}?${new URLSearchParams({ ...baseQuery, page })}`);
+  }
+
+  /**
+   * Validate a Link `rel="next"` target. The next URL is rebuilt from the first
+   * request's filters plus only the link's page number, so a link can never
+   * change the loaded scope. Credentials in the link are rejected before any
+   * request is made; errors never echo the link or its query string.
+   */
+  private nextFromLink(link: string, path: string, baseQuery: Record<string, string>, expectedPath: string): URL {
+    let candidate: URL;
+    try {
+      candidate = new URL(link, this.apiOrigin);
+    } catch {
+      throw new GitLabError('GitLab pagination link is invalid; refusing to follow it.');
+    }
+    if (candidate.username || candidate.password) {
+      throw new GitLabError('GitLab pagination link must not contain credentials.');
+    }
+    if ([...candidate.searchParams.keys()].some((key) => SENSITIVE_QUERY_KEY.test(key))) {
+      throw new GitLabError('GitLab pagination link must not contain credentials.');
+    }
+    // Pagination links must stay under the configured API base so PRIVATE-TOKEN is never leaked.
+    if (
+      candidate.origin !== this.apiOrigin ||
+      !(candidate.href === this.apiPrefix || candidate.href.startsWith(`${this.apiPrefix}/`))
+    ) {
+      throw new GitLabError(`GitLab pagination left ${this.apiPrefix}: ${candidate.origin}${candidate.pathname}`);
+    }
+    // The next page must not switch to another project or resource: that would
+    // mix records (and overwrite items that share an `iid`). Stop before requesting.
+    if (candidate.pathname !== expectedPath) {
+      throw new GitLabError(
+        `GitLab pagination changed project or resource: expected ${expectedPath}, got ${candidate.pathname}`
+      );
+    }
+    // Known filters echoed by the link must agree with the first request. Unknown
+    // harmless defaults such as id, order_by, sort and with_labels_details are
+    // ignored and not propagated. A missing filter is re-added from baseQuery.
+    for (const key of FILTER_KEYS) {
+      const values = candidate.searchParams.getAll(key);
+      if (values.length === 0) continue;
+      const expected = baseQuery[key];
+      if (values.length > 1 || expected === undefined || !sameFilterValue(key, values[0], expected)) {
+        throw new GitLabError('GitLab pagination link changed the request filters; refusing to follow it.');
+      }
+    }
+    const pages = candidate.searchParams.getAll('page');
+    if (pages.length !== 1 || !/^[1-9]\d*$/.test(pages[0])) {
+      throw new GitLabError('GitLab pagination link must provide a single valid page.');
+    }
+    return this.pageUrl(path, baseQuery, pages[0]);
   }
 
   private async readBody(response: Response): Promise<string> {

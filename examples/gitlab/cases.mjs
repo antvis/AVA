@@ -29,3 +29,18 @@ export function verify(result, expected) {
   assert.ok(result.data.length > 0, 'The snapshot returned no rows.');
   assert.deepEqual(result.data, expected, 'Unexpected columns, values or ordering.');
 }
+
+/**
+ * Parse GitLab's `x-total` header strictly. Missing, empty, whitespace-only and
+ * non-integer values throw; an explicit `"0"` is a valid total and must not be
+ * confused with a missing header.
+ */
+export function parseXTotal(value) {
+  if (typeof value !== 'string') throw new Error('Missing x-total header.');
+  const text = value.trim();
+  if (!text) throw new Error('Empty x-total header.');
+  if (!/^\d+$/.test(text)) throw new Error('Invalid x-total header.');
+  const total = Number(text);
+  if (!Number.isSafeInteger(total)) throw new Error('Invalid x-total header.');
+  return total;
+}

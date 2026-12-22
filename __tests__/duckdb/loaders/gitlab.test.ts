@@ -148,6 +148,7 @@ describe('GitLab config and URL parsing', () => {
       apiBase: 'https://git.example.com/gitlab/api/v4',
     });
     expect(() => parseGitLabBaseUrl('https://user:pass@gitlab.com')).toThrow(/Invalid GitLab baseUrl/);
+    expect(() => parseGitLabBaseUrl('https://gitlab.example.com/gitlab/../other')).toThrow(/Invalid GitLab baseUrl/);
     expect(() => parseGitLabProject('https://other.example.com/a/b', 'https://gitlab.com')).toThrow(
       /does not match baseUrl/
     );
@@ -156,25 +157,107 @@ describe('GitLab config and URL parsing', () => {
     expect(() => parseGitLabProject('0')).toThrow(/Invalid GitLab project/);
   });
 
-  it('hides URL credentials in validation errors', () => {
+  it('never echoes raw input or credentials in validation errors', () => {
     const secret = 'glpat-url-secret';
-    const attempts: Array<() => unknown> = [
-      () => parseGitLabBaseUrl(`https://user:${secret}@gitlab.com`),
-      () => parseGitLabProject(`https://user:${secret}@gitlab.com/acme/widgets`),
-      () => parseGitLabProject(`https://gitlab.com/acme/widgets?private_token=${secret}`, 'https://gitlab.com/subpath'),
-      () => parseGitLabBaseUrl(`https://gitlab.com?private_token=${secret}`),
+    const jobSecret = 'glpat-job-secret';
+    const attempts: Array<{ run: () => unknown; pattern: RegExp; echoes: string[] }> = [
+      {
+        run: () => parseGitLabBaseUrl(`https://user:${secret}@gitlab.com`),
+        pattern: /Invalid GitLab baseUrl/,
+        echoes: ['user:', secret],
+      },
+      {
+        run: () => parseGitLabBaseUrl(`https://gitlab.com?job_token=${jobSecret}`),
+        pattern: /Invalid GitLab baseUrl/,
+        echoes: ['job_token', jobSecret, '?'],
+      },
+      {
+        run: () => parseGitLabProject(`https://user:${secret}@gitlab.com/acme/widgets`),
+        pattern: /Invalid GitLab project/,
+        echoes: ['user:', secret, 'acme/widgets'],
+      },
+      {
+        run: () =>
+          parseGitLabProject(`https://gitlab.com/acme/widgets?job_token=${jobSecret}`, 'https://gitlab.com/subpath'),
+        pattern: /does not match baseUrl/,
+        echoes: ['job_token', jobSecret, '?', 'acme/widgets'],
+      },
+      {
+        run: () => parseGitLabProject(`https://other.example.com/a/b?job_token=${jobSecret}`, 'https://gitlab.com'),
+        pattern: /does not match baseUrl/,
+        echoes: ['job_token', jobSecret, '?', 'other.example.com/a'],
+      },
+      {
+        run: () => parseGitLabProject(`https://gitlab.com/acme/%2e%2e/widgets?job_token=${jobSecret}`),
+        pattern: /Invalid GitLab project/,
+        echoes: ['job_token', jobSecret, '%2e', 'widgets'],
+      },
     ];
-    for (const attempt of attempts) {
+    for (const { run, pattern, echoes } of attempts) {
       let message = '';
       try {
-        attempt();
+        run();
         throw new Error('expected validation to fail');
       } catch (error) {
         message = (error as Error).message;
       }
-      expect(message).not.toContain(secret);
-      expect(message).toContain('[REDACTED]');
+      expect(message).toMatch(pattern);
+      for (const echo of echoes) expect(message).not.toContain(echo);
     }
+
+    // A malformed `since` is also reported without echoing its raw value.
+    try {
+      gitlabSince(`glpat-${secret}`);
+      throw new Error('expected validation to fail');
+    } catch (error) {
+      expect((error as Error).message).toMatch(/Invalid GitLab "since"/);
+      expect((error as Error).message).not.toContain(secret);
+    }
+  });
+
+  it('rejects dot segments and backslashes in raw URL paths before normalization', () => {
+    const unsafe = [
+      'acme/ops/../widgets',
+      'acme/./widgets',
+      './acme/widgets',
+      'acme/ops/..',
+      'https://gitlab.com/acme/ops/../widgets',
+      'https://gitlab.com/acme/./widgets',
+      'https://gitlab.com/./acme/widgets',
+      'https://gitlab.com/acme/%2e%2e/widgets',
+      'https://gitlab.com/acme/%2E./widgets',
+      'https://gitlab.com/acme/.%2e/widgets',
+      'https://gitlab.com/acme/ops\\widgets',
+      'https://gitlab.com/acme%5Cwidgets/ops',
+      'https://gitlab.com/acme%2Fops/widgets',
+      'https://gitlab.com/acme/ops/../widgets?job_token=glpat-dot-secret',
+    ];
+    for (const input of unsafe) {
+      let message = '';
+      try {
+        parseGitLabProject(input);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/Invalid GitLab project/);
+      expect(message).not.toMatch(/glpat-dot-secret|job_token/);
+    }
+    expect(isGitLabProjectUrl('https://gitlab.com/acme/ops/../widgets')).toBe(false);
+
+    // Valid multi-level subgroups and self-hosted sub-paths keep working.
+    expect(parseGitLabProject('https://gitlab.com/org/sub/team/app')).toMatchObject({
+      projectPath: 'org/sub/team/app',
+      encodedProject: 'org%2Fsub%2Fteam%2Fapp',
+    });
+    expect(parseGitLabProject('https://gitlab.com/org/sub/team/app/-/merge_requests')).toMatchObject({
+      projectPath: 'org/sub/team/app',
+    });
+    expect(
+      parseGitLabProject('https://git.example.com/gitlab/org/sub/app', 'https://git.example.com/gitlab')
+    ).toMatchObject({
+      projectPath: 'org/sub/app',
+      apiBase: 'https://git.example.com/gitlab/api/v4',
+    });
   });
 
   it('trusts only HTTPS gitlab.com targets for the ambient CLI token', () => {
@@ -220,12 +303,12 @@ describe('GitLab transport', () => {
         now += ms;
       },
     });
-    const list = async (state = 'all') => {
+    const list = async (query: Record<string, string> = { state: 'all' }) => {
       const items: unknown[] = [];
-      await gitlab.forEachItem(issuesPath, { state }, (entry) => items.push(entry));
+      await gitlab.forEachItem(issuesPath, query, (entry) => items.push(entry));
       return items;
     };
-    return { fetch, list, waits };
+    return { fetch, list, waits, gitlab };
   }
 
   it('follows Link and x-next-page pagination with PRIVATE-TOKEN when provided', async () => {
@@ -238,8 +321,12 @@ describe('GitLab transport', () => {
 
     expect(await list()).toEqual(['你', 2, 3]);
     expect(fetch.mock.calls[0][1]?.headers).toMatchObject({ 'PRIVATE-TOKEN': 'glpat-secret' });
-    expect(String(fetch.mock.calls[1][0])).toBe('https://gitlab.com/api/v4/projects/acme%2Fwidgets/issues?page=2');
-    expect(String(fetch.mock.calls[2][0])).toContain('page=3');
+    const secondUrl = new URL(String(fetch.mock.calls[1][0]));
+    expect(secondUrl.pathname).toBe('/api/v4/projects/acme%2Fwidgets/issues');
+    expect(Object.fromEntries(secondUrl.searchParams)).toEqual({ per_page: '100', state: 'all', page: '2' });
+    const thirdUrl = new URL(String(fetch.mock.calls[2][0]));
+    expect(thirdUrl.pathname).toBe('/api/v4/projects/acme%2Fwidgets/issues');
+    expect(Object.fromEntries(thirdUrl.searchParams)).toEqual({ per_page: '100', state: 'all', page: '3' });
   });
 
   it('omits PRIVATE-TOKEN header when token is undefined', async () => {
@@ -249,14 +336,20 @@ describe('GitLab transport', () => {
     expect(headers['PRIVATE-TOKEN']).toBeUndefined();
   });
 
-  it.each([
-    ['https://evil.example/issues', 'GitLab pagination left'],
-    [`${apiBase}${issuesPath}?per_page=100&state=all`, 'GitLab pagination repeated'],
-  ])('stops before following an unsafe or repeated link (%s)', async (url, message) => {
-    const response = Response.json([], { headers: { link: `<${url}>; rel="next"` } });
+  it('stops before following a link outside the API base', async () => {
+    const response = Response.json([], { headers: { link: '<https://evil.example/issues?page=2>; rel="next"' } });
     const { fetch, list } = client([response], 'glpat-secret');
-    await expect(list()).rejects.toThrow(message);
+    await expect(list()).rejects.toThrow('GitLab pagination left');
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('stops before following a repeated page link', async () => {
+    const page2 = `${apiBase}${issuesPath}?per_page=100&state=all&page=2`;
+    const first = Response.json([1], { headers: { link: `<${page2}>; rel="next"` } });
+    const second = Response.json([2], { headers: { link: `<${page2}>; rel="next"` } });
+    const { fetch, list } = client([first, second], 'glpat-secret');
+    await expect(list()).rejects.toThrow(/pagination repeated/i);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -270,12 +363,186 @@ describe('GitLab transport', () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it('rejects next links that carry credentials before requesting them', async () => {
-    const response = Response.json([], {
-      headers: { link: '<https://user:pass@gitlab.com/api/v4/projects/acme%2Fwidgets/issues?page=2>; rel="next"' },
+  const allFilters = { scope: 'all', state: 'all', updated_after: '2026-11-30T23:59:59.000Z' };
+  const nextLinkUrl = (query: string) => `https://gitlab.com/api/v4/projects/acme%2Fwidgets/issues?${query}`;
+
+  it('keeps the first request filters when a Link supplies only page', async () => {
+    const { fetch, list } = client([
+      Response.json([1], { headers: { link: `${nextPageLink(2)}` } }),
+      Response.json([2]),
+    ]);
+    expect(await list({ ...allFilters, per_page: '50' })).toEqual([1, 2]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(Object.fromEntries(new URL(String(fetch.mock.calls[1][0])).searchParams)).toEqual({
+      per_page: '50',
+      scope: 'all',
+      state: 'all',
+      updated_after: '2026-11-30T23:59:59.000Z',
+      page: '2',
     });
+  });
+
+  it.each([
+    [
+      'issues',
+      '/projects/acme%2Fwidgets/issues',
+      'https://gitlab.com/api/v4/projects/acme%2Fwidgets/issues?id=acme%2Fwidgets&order_by=created_at&page=2&per_page=100&scope=all&sort=desc&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00&with_labels_details=false',
+    ],
+    [
+      'merge_requests',
+      '/projects/acme%2Fwidgets/merge_requests',
+      'https://gitlab.com/api/v4/projects/acme%2Fwidgets/merge_requests?id=acme%2Fwidgets&order_by=created_at&page=2&per_page=100&scope=all&sort=desc&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00&with_labels_details=false&with_merge_status_recheck=false',
+    ],
+  ])('accepts a real GitLab Link for %s with harmless default parameters', async (_name, path, link) => {
+    const { fetch, gitlab } = client([
+      Response.json([1], { headers: { link: `<${link}>; rel="next"` } }),
+      Response.json([2]),
+    ]);
+    const items: unknown[] = [];
+    await gitlab.forEachItem(path, allFilters, (entry) => items.push(entry));
+    expect(items).toEqual([1, 2]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const next = new URL(String(fetch.mock.calls[1][0]));
+    expect(next.pathname).toBe(`/api/v4${path}`);
+    expect(Object.fromEntries(next.searchParams)).toEqual({
+      per_page: '100',
+      scope: 'all',
+      state: 'all',
+      updated_after: '2026-11-30T23:59:59.000Z',
+      page: '2',
+    });
+  });
+
+  it('accepts a real opened-only Link that omits updated_after', async () => {
+    const link =
+      'https://gitlab.com/api/v4/projects/acme%2Fwidgets/issues?id=acme%2Fwidgets&order_by=created_at&page=2&per_page=100&scope=all&sort=desc&state=opened&with_labels_details=false';
+    const { fetch, list } = client([
+      Response.json([1], { headers: { link: `<${link}>; rel="next"` } }),
+      Response.json([2]),
+    ]);
+    expect(await list({ scope: 'all', state: 'opened' })).toEqual([1, 2]);
+    expect(Object.fromEntries(new URL(String(fetch.mock.calls[1][0])).searchParams)).toEqual({
+      per_page: '100',
+      scope: 'all',
+      state: 'opened',
+      page: '2',
+    });
+  });
+
+  const filterConflicts: Array<[string, Record<string, string>, string]> = [
+    [
+      'state=closed instead of all',
+      allFilters,
+      'page=2&per_page=100&scope=all&state=closed&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'state=opened instead of all',
+      allFilters,
+      'page=2&per_page=100&scope=all&state=opened&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'per_page=50 instead of 100',
+      allFilters,
+      'page=2&per_page=50&scope=all&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'a different updated_after instant',
+      allFilters,
+      'page=2&per_page=100&scope=all&state=all&updated_after=2026-11-30T23%3A59%3A58%2B00%3A00',
+    ],
+    [
+      'scope=projects instead of all',
+      allFilters,
+      'page=2&per_page=100&scope=projects&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'an added updated_after filter',
+      { scope: 'all', state: 'opened' },
+      'page=2&per_page=100&scope=all&state=opened&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    ['an added scope filter', { state: 'opened' }, 'page=2&per_page=100&scope=all&state=opened'],
+    [
+      'a repeated state filter',
+      allFilters,
+      'page=2&per_page=100&scope=all&state=all&state=closed&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'a repeated per_page filter',
+      allFilters,
+      'page=2&per_page=100&per_page=50&scope=all&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'an empty state filter',
+      allFilters,
+      'page=2&per_page=100&scope=all&state=&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'an empty per_page filter',
+      allFilters,
+      'page=2&per_page=&scope=all&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    [
+      'a non-numeric per_page filter',
+      allFilters,
+      'page=2&per_page=abc&scope=all&state=all&updated_after=2026-11-30T23%3A59%3A59%2B00%3A00',
+    ],
+    ['an invalid updated_after filter', allFilters, 'page=2&per_page=100&scope=all&state=all&updated_after=not-a-date'],
+  ];
+  it.each(filterConflicts)(
+    'stops before the second request when a Link changes filters: %s',
+    async (_name, firstQuery, linkQuery) => {
+      const response = Response.json([1], { headers: { link: `<${nextLinkUrl(linkQuery)}>; rel="next"` } });
+      const { fetch, list } = client([response], 'glpat-secret');
+      await expect(list(firstQuery)).rejects.toThrow(/changed the request filters/i);
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  );
+
+  const invalidPages: Array<[string, string]> = [
+    ['missing page', 'per_page=100&state=all'],
+    ['zero page', 'page=0&per_page=100&state=all'],
+    ['negative page', 'page=-1&per_page=100&state=all'],
+    ['non-numeric page', 'page=two&per_page=100&state=all'],
+    ['empty page', 'page=&per_page=100&state=all'],
+    ['decimal page', 'page=2.0&per_page=100&state=all'],
+    ['repeated page', 'page=2&page=3&per_page=100&state=all'],
+  ];
+  it.each(invalidPages)('stops before the second request when a Link has %s', async (_name, linkQuery) => {
+    const response = Response.json([1], { headers: { link: `<${nextLinkUrl(linkQuery)}>; rel="next"` } });
     const { fetch, list } = client([response], 'glpat-secret');
-    await expect(list()).rejects.toThrow(/must not contain credentials/i);
+    await expect(list()).rejects.toThrow(/single valid page/i);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  const credentialNextLinks: Array<[string, string]> = [
+    ['userinfo', 'https://user:pass@gitlab.com/api/v4/projects/acme%2Fwidgets/issues?page=2&per_page=100&state=all'],
+    ['private_token', nextLinkUrl('page=2&per_page=100&state=all&private_token=glpat-fake-next')],
+    ['job_token', nextLinkUrl('page=2&per_page=100&state=all&job_token=glpat-fake-next')],
+    ['access_token', nextLinkUrl('page=2&per_page=100&state=all&access_token=glpat-fake-next')],
+    ['PRIVATE-TOKEN (case-insensitive)', nextLinkUrl('page=2&per_page=100&state=all&PRIVATE-TOKEN=glpat-fake-next')],
+    ['password', nextLinkUrl('page=2&per_page=100&state=all&password=glpat-fake-next')],
+    ['client_secret', nextLinkUrl('page=2&per_page=100&state=all&client_secret=glpat-fake-next')],
+    ['credential', nextLinkUrl('page=2&per_page=100&state=all&credential=glpat-fake-next')],
+    ['authorization', nextLinkUrl('page=2&per_page=100&state=all&authorization=glpat-fake-next')],
+    ['api_key', nextLinkUrl('page=2&per_page=100&state=all&api_key=glpat-fake-next')],
+  ];
+  it.each(credentialNextLinks)('rejects a next link carrying %s before the second request', async (_name, url) => {
+    const response = Response.json([], { headers: { link: `<${url}>; rel="next"` } });
+    const { fetch, list } = client([response], 'glpat-secret');
+    let message = '';
+    try {
+      await list();
+      throw new Error('expected a rejection');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/must not contain credentials/i);
+    expect(message).not.toContain('glpat-fake-next');
+    expect(message).not.toContain('user:pass');
+    expect(message).not.toContain('page=2');
+    expect(message).not.toContain('state=all');
+    expect(message).not.toContain('private_token');
+    expect(message).not.toContain('job_token');
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -319,16 +586,109 @@ describe('GitLab transport', () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it('redacts token from 401/500/network error diagnostics', async () => {
+  it('redacts request tokens and credential-like query pairs from 401/500/network diagnostics', async () => {
     const token = 'glpat-super-secret';
-    const { list: list401 } = client([Response.json({ message: `bad token ${token}` }, { status: 401 })], token);
+    const other = 'glpat-server-other-secret';
+    const check = (message: string) => {
+      expect(message).not.toContain(token);
+      expect(message).not.toContain(other);
+      expect(message).toContain('[REDACTED]');
+    };
+
+    const { list: list401 } = client(
+      [
+        Response.json(
+          { message: `bad token ${token} at https://gone.example/x?job_token=${other}&state=all` },
+          { status: 401 }
+        ),
+      ],
+      token
+    );
+    let message401 = '';
     try {
       await list401();
-      throw new Error('expected throw');
-    } catch (err) {
-      expect((err as Error).message).not.toContain(token);
-      expect((err as Error).message).toContain('[REDACTED]');
+    } catch (error) {
+      message401 = (error as Error).message;
     }
+    check(message401);
+
+    const serverErrors = Array.from({ length: 4 }, () =>
+      Response.json(
+        { message: `upstream says ${token} at https://gone.example/y?private_token=${other}` },
+        { status: 500 }
+      )
+    );
+    const { list: list500 } = client(serverErrors, token);
+    let message500 = '';
+    try {
+      await list500();
+    } catch (error) {
+      message500 = (error as Error).message;
+    }
+    check(message500);
+
+    const networkErrors = Array.from(
+      { length: 4 },
+      () => new Error(`connect failed for https://gone.example/z?job_token=${other} using ${token}`)
+    );
+    const { list: listNetwork } = client(networkErrors, token);
+    let messageNetwork = '';
+    try {
+      await listNetwork();
+    } catch (error) {
+      messageNetwork = (error as Error).message;
+    }
+    check(messageNetwork);
+  });
+
+  it('does not echo query strings or fake query tokens in HTTP error diagnostics', async () => {
+    const fake = 'glpat-query-job-secret';
+    const query = { state: 'all', job_token: fake, private_token: fake };
+    const run = async (responses: (Response | Error)[]) => {
+      const { gitlab, fetch } = client(responses, 'glpat-header-secret');
+      let message = '';
+      try {
+        await gitlab.forEachItem(issuesPath, query, () => {});
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      return { message, fetch };
+    };
+    const forbidden = async (status: number) => {
+      const { message, fetch } = await run([Response.json({ message: 'Denied' }, { status })]);
+      expect(message).not.toContain(fake);
+      expect(message).not.toContain('job_token');
+      expect(message).not.toContain('private_token');
+      expect(message).not.toContain('state=all');
+      expect(message).not.toContain('?');
+      expect(fetch).toHaveBeenCalledOnce();
+    };
+    for (const status of [400, 401, 403, 404]) await forbidden(status);
+
+    const { message: serverMessage } = await run(
+      Array.from({ length: 4 }, () => Response.json({ message: 'Server boom' }, { status: 500 }))
+    );
+    expect(serverMessage).not.toContain(fake);
+    expect(serverMessage).not.toContain('job_token');
+    expect(serverMessage).not.toContain('?');
+
+    const { message: rateMessage } = await run([
+      Response.json(
+        { message: 'Slow down' },
+        { status: 429, headers: { 'ratelimit-reset': String(start / 1000 + 300) } }
+      ),
+    ]);
+    expect(rateMessage).toMatch(/rate limit exceeded/i);
+    expect(rateMessage).not.toContain(fake);
+    expect(rateMessage).not.toContain('job_token');
+    expect(rateMessage).not.toContain('?');
+
+    const { message: redirectMessage } = await run([
+      new Response(null, { status: 302, headers: { location: 'https://evil.example/steal' } }),
+    ]);
+    expect(redirectMessage).toMatch(/redirects are not followed/i);
+    expect(redirectMessage).not.toContain(fake);
+    expect(redirectMessage).not.toContain('?');
   });
 
   it('cancels oversized responses exceeding 16 MiB', async () => {
@@ -600,14 +960,29 @@ describe('GitLab DuckDB loader & analytics queries', () => {
         },
       ]);
 
-      // The request may start a second earlier; the final filter above is the precise one.
+      // The request starts at the whole second at or before since - 1s (matching GitLab's
+      // Link echo); the final filter above is the precise millisecond one.
       const requestedSince = fetchMock.mock.calls
         .map(([input]) => new URL(String(input)).searchParams.get('updated_after'))
         .filter((value): value is string => value !== null);
-      expect(requestedSince).toEqual(['2026-11-30T23:59:59.900Z', '2026-11-30T23:59:59.900Z']);
+      expect(requestedSince).toEqual(['2026-11-30T23:59:59.000Z', '2026-11-30T23:59:59.000Z']);
     } finally {
       await ava.dispose();
     }
+  });
+
+  it('rejects unsafe full or bare project paths before making any request', async () => {
+    for (const project of ['https://gitlab.com/acme/ops/../widgets', 'acme/ops/../widgets']) {
+      const fetchMock = mockFetch(Response.json([]));
+      await expect(loadGitLab({ project })).rejects.toThrow(/Invalid GitLab project/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+
+    const fetchMock = mockFetch(Response.json([]));
+    await expect(
+      loadGitLab({ project: 'https://git.example.com/gitlab/org/../app', baseUrl: 'https://git.example.com/gitlab' })
+    ).rejects.toThrow(/Invalid GitLab project/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('enforces maxRecords across issues and merge_requests', async () => {

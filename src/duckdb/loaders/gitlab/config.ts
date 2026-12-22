@@ -12,40 +12,55 @@ const SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._-]*[A-Za-z0-9_])?$/;
 const NUMERIC_ID = /^[1-9]\d*$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
 
-/** Hide credentials embedded in a URL before printing it in an error. */
-function redactCredentials(input: string): string {
-  return input
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)([^/?#\s]+)@/gi, '$1[REDACTED]@')
-    .replace(/([?&](?:private_token|access_token|token|password|secret|oauth_token)=)[^&#\s]*/gi, '$1[REDACTED]');
-}
-
-function invalidProject(input: string): Error {
+function invalidProject(): Error {
   return new Error(
-    `Invalid GitLab project "${redactCredentials(
-      input
-    )}". Use group/project, a numeric project ID, or https://gitlab.com/group/project.`
+    'Invalid GitLab project. Use group/project, a numeric project ID, or https://gitlab.com/group/project.'
   );
 }
 
-function invalidBaseUrl(input: string): Error {
+function invalidBaseUrl(): Error {
   return new Error(
-    `Invalid GitLab baseUrl "${redactCredentials(
-      input
-    )}". Use an http(s) origin without embedded credentials, such as https://gitlab.com.`
+    'Invalid GitLab baseUrl. Use an http(s) origin without embedded credentials, such as https://gitlab.com.'
   );
+}
+
+/**
+ * Whether the raw URL path contains segments that `new URL()` would normalize
+ * away (`.` / `..`, including percent-encoded variants) or backslashes that it
+ * would treat as separators. Checked before parsing so a complete project URL
+ * cannot silently point at a different project than its literal path.
+ */
+function hasUnsafeRawPath(input: string): boolean {
+  const beforeQuery = input.split(/[?#]/, 1)[0];
+  if (beforeQuery.includes('\\')) return true;
+  const match = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*(\/[^?#]*)?/i.exec(beforeQuery);
+  if (!match) return true;
+  for (const segment of (match[1] ?? '').split('/')) {
+    if (!segment) continue;
+    if (segment === '.' || segment === '..') return true;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return true;
+    }
+    if (decoded === '.' || decoded === '..' || /[\\/]/.test(decoded)) return true;
+  }
+  return false;
 }
 
 /** Normalize a GitLab instance base URL and derive its REST v4 API base. */
 export function parseGitLabBaseUrl(input?: string): { origin: string; baseUrl: string; apiBase: string } {
   const raw = input?.trim() || DEFAULT_BASE_URL;
+  if (hasUnsafeRawPath(raw)) throw invalidBaseUrl();
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw invalidBaseUrl(raw);
+    throw invalidBaseUrl();
   }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw invalidBaseUrl(raw);
+    throw invalidBaseUrl();
   }
   const cleanPath = url.pathname.replace(/\/+$/, '').replace(/\/api\/v4$/i, '');
   const baseUrl = `${url.origin}${cleanPath}`;
@@ -91,19 +106,20 @@ function isValidPathSegments(parts: string[]): boolean {
 /** Parse `group/project`, `group/subgroup/project`, numeric project ID, or a GitLab project URL. */
 export function parseGitLabProject(input: string, baseUrlInput?: string): GitLabProject {
   const value = input.trim();
-  if (!value) throw invalidProject(input);
+  if (!value) throw invalidProject();
 
   const configuredBase = baseUrlInput !== undefined ? parseGitLabBaseUrl(baseUrlInput) : undefined;
 
   if (/^https?:\/\//i.test(value)) {
+    if (hasUnsafeRawPath(value)) throw invalidProject();
     let url: URL;
     try {
       url = new URL(value);
     } catch {
-      throw invalidProject(input);
+      throw invalidProject();
     }
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-      throw invalidProject(input);
+      throw invalidProject();
     }
     const base = configuredBase ?? parseGitLabBaseUrl(url.origin);
     if (configuredBase && url.origin !== configuredBase.origin) {
@@ -113,12 +129,12 @@ export function parseGitLabProject(input: string, baseUrlInput?: string): GitLab
     let pathname = url.pathname;
     if (basePrefix) {
       if (pathname !== basePrefix && !pathname.startsWith(`${basePrefix}/`)) {
-        throw new Error(`GitLab project URL "${redactCredentials(value)}" does not match baseUrl "${base.baseUrl}".`);
+        throw new Error(`GitLab project URL does not match baseUrl "${base.baseUrl}".`);
       }
       pathname = pathname.slice(basePrefix.length);
     }
     const parts = stripUrlSuffix(pathname.split('/').filter(Boolean));
-    if (!isValidPathSegments(parts)) throw invalidProject(input);
+    if (!isValidPathSegments(parts)) throw invalidProject();
     const projectPath = parts.join('/');
     return {
       projectPath,
@@ -140,7 +156,7 @@ export function parseGitLabProject(input: string, baseUrlInput?: string): GitLab
 
   const parts = stripGitSuffix(value.split('/').filter(Boolean));
   if (value.startsWith('/') || value.endsWith('/') || !isValidPathSegments(parts)) {
-    throw invalidProject(input);
+    throw invalidProject();
   }
   const projectPath = parts.join('/');
   return {
@@ -190,7 +206,7 @@ export function isTrustedGitLabTarget(project: string, baseUrl?: string): boolea
 export function gitlabSince(value: string): string {
   const input = value.trim();
   const match = DATE.exec(input);
-  const invalid = new Error(`Invalid GitLab "since" value "${value}". Use an ISO 8601 date such as 2026-01-01.`);
+  const invalid = new Error('Invalid GitLab "since" value. Use an ISO 8601 date such as 2026-01-01.');
   if (!match) throw invalid;
   const [year, month, day] = match.slice(1, 4).map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));

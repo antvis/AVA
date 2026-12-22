@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { cases, verify } from '../examples/gitlab/cases.mjs';
+import { cases, parseXTotal, verify } from '../examples/gitlab/cases.mjs';
 import { AVA } from '../src';
 
 const issue = (iid: number, fields: Record<string, unknown> = {}) => ({
@@ -118,5 +118,35 @@ describe('GitLab example', () => {
     expect(() =>
       verify({ data: [...expected, { state: 'closed', issue_count: 0 }], truncated: false }, expected)
     ).toThrow();
+  });
+
+  it('parses x-total strictly and treats only an explicit zero as zero', () => {
+    expect(parseXTotal('0')).toBe(0);
+    expect(parseXTotal(' 0 ')).toBe(0);
+    expect(parseXTotal('173')).toBe(173);
+    expect(parseXTotal(' 253 ')).toBe(253);
+    expect(parseXTotal('007')).toBe(7);
+    expect(parseXTotal('9007199254740991')).toBe(9007199254740991);
+
+    for (const invalid of [
+      null,
+      undefined,
+      '',
+      '   ',
+      'abc',
+      '1.5',
+      '1e3',
+      '-1',
+      '+1',
+      '12abc',
+      '0x10',
+      '9007199254740992',
+    ]) {
+      expect(() => parseXTotal(invalid)).toThrow();
+    }
+
+    // A missing header stays missing instead of silently becoming zero.
+    expect(() => parseXTotal(new Response('').headers.get('x-total'))).toThrow();
+    expect(parseXTotal(new Response('', { headers: { 'x-total': '0' } }).headers.get('x-total'))).toBe(0);
   });
 });
