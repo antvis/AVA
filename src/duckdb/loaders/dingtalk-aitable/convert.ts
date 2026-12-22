@@ -1,3 +1,5 @@
+import { isRawJsonNumber, RAW_JSON_NUMBER } from './client';
+
 export interface Field {
   id: string;
   name: string;
@@ -9,11 +11,17 @@ const DECIMAL_SCALE = 6;
 const DECIMAL_INT_DIGITS = DECIMAL_PRECISION - DECIMAL_SCALE;
 const DECIMAL_TYPE = `DECIMAL(${DECIMAL_PRECISION},${DECIMAL_SCALE})`;
 
-type RawJsonValue = { rawJSON: string };
-const isRawJSON = (value: unknown): value is RawJsonValue => {
-  const fn = (JSON as unknown as { isRawJSON?: (v: unknown) => boolean }).isRawJSON;
-  return typeof fn === 'function' && fn(value);
-};
+function stringifyPreservingRawNumbers(value: unknown): string {
+  if (isRawJsonNumber(value)) return value[RAW_JSON_NUMBER];
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map((item) => stringifyPreservingRawNumbers(item)).join(',') + ']';
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+    parts.push(`${JSON.stringify(k)}:${stringifyPreservingRawNumbers(v)}`);
+  }
+  return '{' + parts.join(',') + '}';
+}
 
 function expandScientific(text: string): string | null {
   const match = text.match(/^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
@@ -36,8 +44,8 @@ function expandScientific(text: string): string | null {
 
 function normalizeDecimal(value: unknown): string {
   let raw: string;
-  if (isRawJSON(value)) {
-    const src = value.rawJSON;
+  if (isRawJsonNumber(value)) {
+    const src = value[RAW_JSON_NUMBER];
     if (/^-?\d+(\.\d+)?$/.test(src)) {
       raw = src;
     } else {
@@ -85,13 +93,13 @@ function columnType(field: Field) {
 function cell(field: Field, value: unknown) {
   if (value == null) return null;
   const type = columnType(field);
-  if (type === 'VARCHAR') return typeof value === 'string' ? value : JSON.stringify(value);
+  if (type === 'VARCHAR') return typeof value === 'string' ? value : stringifyPreservingRawNumbers(value);
   if (type === 'BOOLEAN' && typeof value === 'boolean') return value;
   if (type === DECIMAL_TYPE) return normalizeDecimal(value);
   if (type === 'TIMESTAMPTZ') {
     // Unix milliseconds or ISO date/time. Treat zone-less wall times as UTC.
-    if (isRawJSON(value)) {
-      const src = value.rawJSON;
+    if (isRawJsonNumber(value)) {
+      const src = value[RAW_JSON_NUMBER];
       const expanded = /^-?\d+(\.\d+)?$/.test(src) ? src : expandScientific(src);
       if (!expanded) {
         if (/\.\d*[1-9]/.test(src)) throw new Error('DingTalk timestamp precision exceeds milliseconds.');
