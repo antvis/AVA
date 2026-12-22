@@ -20,6 +20,7 @@ import { loadDingTalk } from './dingtalk-aitable';
 import { loadTencentDocs } from './tencent-smartsheet';
 import { loadGitHub } from './github';
 import { loadGitLab } from './gitlab';
+import { loadHuggingFace } from './huggingface';
 import { loadFigma } from './figma';
 import { loadLangfuse } from './langfuse';
 import { loadThingSpeak } from './thingspeak';
@@ -84,6 +85,8 @@ export async function loadSource(config: DataSourceConfig, llmConfig: LLMConfig)
       return loadGitHub(config.options);
     case 'gitlab':
       return loadGitLab(config.options);
+    case 'huggingface':
+      return loadHuggingFace(config.options);
     case 'figma':
       return loadFigma(config.options);
     case 'langfuse':

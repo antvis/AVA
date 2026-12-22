@@ -1033,6 +1033,36 @@ Two common R&D analytics queries work directly on the loaded tables:
 1. **Issue backlog & monthly closure trend**: group `issues` by `state` and `date_trunc('month', created_at)` or `closed_at` to track open backlog and resolution pace.
 2. **Merge request cycle time & review load**: filter `merge_requests` where `is_merged = true` and compute average/p95 `epoch(merged_at - created_at) / 3600.0` hours and `comments` by `target_branch` or `author`.
 
+## Hugging Face Hub
+
+Load one Hugging Face Hub user or organization's public `models` and `datasets` metadata as a read-only snapshot via the official [Hugging Face Hub API](https://huggingface.co/docs/hub/api) (`GET /api/models` and `GET /api/datasets`), then analyze them with DuckDB. This source requires the Node.js SDK or CLI with the DuckDB engine.
+
+```typescript
+await ava.source({
+  type: 'huggingface',
+  options: { author: 'inclusionAI' },
+});
+```
+
+Public repositories on `huggingface.co` require no token. For gated/private repositories or higher rate limits, pass `token` or set `HF_TOKEN` / `HUGGINGFACE_HUB_TOKEN`; the CLI attaches ambient tokens automatically only to trusted HTTPS `huggingface.co` targets. Custom HTTPS mirrors pass `baseUrl` (such as `https://hf-mirror.com`) and must supply an explicit `token`. Only read-only GET requests are sent with `redirect: 'manual'`. Pagination parses RFC 8288 `Link` headers outside quotes/angle brackets, takes only a single non-empty unseen `cursor`, validates matching `author`/`full`/`limit` and endpoint, rejects credential-bearing links, and rebuilds URLs strictly from initial parameters. Raw handles, profile URLs, and `baseUrl` reject `.`/`..`, backslashes, and ASCII control characters before URL normalization.
+
+### Connection options
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `author` | `string` | Required. User/organization handle (e.g. `inclusionAI`) or HTTPS `https://huggingface.co/<author>` / `/organizations/<author>` URL. |
+| `baseUrl` | `string` | Optional HTTPS Hub or mirror origin. Defaults to `https://huggingface.co`. Ambient tokens are never auto-attached to custom hosts. |
+| `token` | `string` | Optional Hugging Face access token (`Authorization: Bearer`). CLI reads `HF_TOKEN` / `HUGGINGFACE_HUB_TOKEN` only for trusted HTTPS `huggingface.co` targets. |
+| `maxRecords` | `number` | Maximum distinct models and datasets combined. Defaults to 5,000 (1–20,000). |
+| `timeoutMs` | `number` | Overall read deadline including retries. Defaults to 60,000 ms (1,000–300,000). |
+
+### Tables
+
+| Table | Columns |
+| --- | --- |
+| `models` | `id`, `author`, `pipeline_tag`, `library_name`, `downloads`, `likes`, `trending_score`, `gated` (`auto` / `false` / `manual`), `is_private`, `is_disabled`, `license`, `tags`, `sha`, `created_at`, `last_modified` |
+| `datasets` | `id`, `author`, `downloads`, `likes`, `trending_score`, `gated` (`auto` / `false` / `manual`), `is_private`, `is_disabled`, `license`, `size_category`, `tags`, `sha`, `created_at`, `last_modified` |
+
 ## Figma
 
 Load one authorized Figma Design or FigJam file as a read-only snapshot through the official [Figma REST API](https://developers.figma.com/docs/rest-api/), then analyze its pages, layers, components, styles, comments, and version history with DuckDB. This source requires the Node.js SDK or CLI with the DuckDB engine.

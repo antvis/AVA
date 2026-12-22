@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
+import { isHuggingFaceAuthorUrl, isTrustedHuggingFaceTarget } from '../../duckdb/loaders/huggingface/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
@@ -54,6 +55,9 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   } else if (isGitLabProjectUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitLab project link.');
     input = { type: 'gitlab', options: { project: dataset } };
+  } else if (isHuggingFaceAuthorUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a Hugging Face link.');
+    input = { type: 'huggingface', options: { author: dataset } };
   } else if (isFigmaFileUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
     input = { type: 'figma', options: { file: dataset } };
@@ -70,6 +74,11 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
           'Only GitLab project links are supported: https://gitlab.com/<group>/<project>, or its /-/issues or /-/merge_requests page.'
         );
       }
+      if (/^https?:\/\/(www\.)?huggingface\.co(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only HTTPS Hugging Face user or organization links are supported: https://huggingface.co/<author> or https://huggingface.co/organizations/<org>.'
+        );
+      }
       if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
         throw new Error(
           'Only Figma Design or FigJam file links are supported: https://www.figma.com/design|file|proto|board/<key>/<name>.'
@@ -82,6 +91,8 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
         ? { type, options: { repository: dataset } }
         : type === 'gitlab'
         ? { type, options: { project: dataset } }
+        : type === 'huggingface'
+        ? { type, options: { author: dataset } }
         : type === 'figma'
         ? { type, options: { file: dataset } }
         : { type, options: { path: dataset } };
@@ -127,6 +138,9 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   }
   if (config.type === 'gitlab' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('GitLab sources require the duckdb engine.');
+  }
+  if (config.type === 'huggingface' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Hugging Face sources require the duckdb engine.');
   }
   if (config.type === 'tencent-smartsheet' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
@@ -175,6 +189,17 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     if (token) config.options.token = token;
   }
 
+  // The ambient HF_TOKEN / HUGGINGFACE_HUB_TOKEN is only attached to trusted
+  // HTTPS huggingface.co targets. Custom mirrors must opt in with an explicit token.
+  if (
+    config.type === 'huggingface' &&
+    config.options.token === undefined &&
+    isTrustedHuggingFaceTarget(config.options.author, config.options.baseUrl)
+  ) {
+    const token = process.env.HF_TOKEN?.trim() || process.env.HUGGINGFACE_HUB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   if (config.type === 'figma' && config.options.token === undefined) {
     const token = process.env.FIGMA_TOKEN?.trim();
     if (token) config.options.token = token;
@@ -204,14 +229,14 @@ Arguments:
 
 Options:
   -t, --type <type>  Override the type inferred from the file extension.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, figma.
-                    With github, dataset is owner/name; with gitlab, dataset is group/project or a numeric ID; with figma, dataset is a file key.
-                    Cannot be used with @file, stdin configs, Feishu or GitHub/GitLab/Figma links.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, huggingface, figma.
+                    With github, dataset is owner/name; with gitlab, dataset is group/project or a numeric ID; with huggingface, dataset is an author/org handle; with figma, dataset is a file key.
+                    Cannot be used with @file, stdin configs, Feishu or GitHub/GitLab/Hugging Face/Figma links.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    dingtalk-aitable, github, gitlab, notion, tencent-smartsheet, figma and langfuse also require duckdb.
+                    dingtalk-aitable, github, gitlab, huggingface, notion, tencent-smartsheet, figma and langfuse also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -244,6 +269,7 @@ Environment:
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
   GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
+  HF_TOKEN           Hugging Face token for HTTPS huggingface.co targets; HUGGINGFACE_HUB_TOKEN is read next.
   FIGMA_TOKEN        Figma access token for figma sources.
   LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
   LANGFUSE_PROJECT_ID  Project to read.
@@ -275,6 +301,7 @@ Examples:
   ava source @examples/thingspeak/source.json
   ava source https://github.com/antvis/AVA
   ava source https://gitlab.com/gitlab-org/cli
+  ava source https://huggingface.co/inclusionAI
   ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:
