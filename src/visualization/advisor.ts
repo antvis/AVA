@@ -5,7 +5,6 @@
 import { generateText } from 'ai';
 
 import { languageModel } from '../util/model';
-import { extractDataSchema } from '../util/schema';
 
 import { chartDefinitions } from './vis';
 
@@ -26,62 +25,6 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
 }
 
 const catalog = buildChartCatalog(chartDefinitions);
-const distinctLimit = 100;
-
-/** Count observations in one pass. Keep the set bounded and return no raw values. */
-function summarizeColumn(rows: Record<string, unknown>[], name: string) {
-  const distinct = new Set<unknown>();
-  const itemTypes = new Set<string>();
-  let nullCount = 0;
-  let maxLength = 0;
-  let arrayCount = 0;
-  let itemCount = 0;
-
-  for (const row of rows) {
-    const value = row[name];
-    if (value == null) {
-      nullCount++;
-      continue;
-    }
-    if (Array.isArray(value)) {
-      arrayCount++;
-      itemCount += value.length;
-      for (const item of value) itemTypes.add(item === null ? 'null' : typeof item);
-      continue;
-    }
-    if (typeof value === 'object') continue;
-    if (distinct.size < distinctLimit) distinct.add(value);
-    if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
-  }
-
-  return { distinctCount: distinct.size, nullCount, maxLength, arrayCount, itemCount, itemTypes };
-}
-
-function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
-  const { distinctCount, nullCount, maxLength, arrayCount, itemCount, itemTypes } = summarizeColumn(rows, name);
-  const facts: string[] = [];
-  if (distinctCount) {
-    const count = distinctCount === distinctLimit ? `${distinctLimit}+` : distinctCount;
-    facts.push(`${count} distinct`);
-  }
-  if (nullCount) facts.push(`${nullCount} null`);
-  if (maxLength) facts.push(`max length ${maxLength}`);
-
-  const quotedName = JSON.stringify(name);
-  const column = `- ${quotedName.slice(1, -1)} (${type}) ${facts.join(', ')}`;
-  if (!arrayCount) return column;
-
-  const types = [...itemTypes].join(', ');
-  return `${column}\n  ${quotedName}: ${arrayCount} arrays, ${itemCount} items (${types})`;
-}
-
-function describeData(data: unknown): string {
-  if (!Array.isArray(data)) return JSON.stringify(data);
-
-  const { columns } = extractDataSchema(data).models[0];
-  const descriptions = columns.map(({ name, type }) => describeColumn(data, name, type));
-  return ['# Data Model', `Rows: ${data.length}`, ...descriptions].join('\n');
-}
 
 function buildAdvisorPrompt(query: string, dataDescription: string): string {
   return `为用户选择一种最能展示回答依据的表达。只返回目录中的一个英文标识或 none，不加解释、引号或代码块。
@@ -89,13 +32,13 @@ function buildAdvisorPrompt(query: string, dataDescription: string): string {
 ## 判断方法
 1. 先看要完成的任务。明确只要文字、直接读取单个现成值，或缺少回答所需的结构时，返回 none。比较、定位、排序、梳理关系和概括多项信息通常值得展示。即使只有一行，也要区分直接查值和依据多个字段计算差距、比例或进度。
 2. 根据字段和观测粒度判断可行性。Rows 是外层记录数，数值数组里的每个元素也是观测，嵌套子项可以形成层级。一个时点无法支持趋势。字段统计没有展示原值，不代表原值缺失。不要假定存在未给出的关系或指标。
-3. 优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
+3. 本地仅支持宽表转长表、数组展开、分组聚合、筛选、排序和截取。不可依赖尚未计算的派生列。优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
 - 时间顺序用 line，可加总的多系列构成用 area，量纲不同用 dual-axes。无序排名用 bar 或 column，长标签优先 bar。
-- 有明确基准且能计算完成比例时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
+- 只有已提供单个完成比例字段时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
 - 原始样本看频数用 histogram，比较组间中位数或离群点用 boxplot，比较密度形态用 violin。保留多维度量时可用 scatter。
 - 分类交叉的单元格用 heatmap，父子类别的份额用 treemap。按贡献排序看累计覆盖用 column，按业务顺序累加有符号变动用 waterfall。
-- 有权重的流向用 sankey，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。
-- 需要逐条核对记录时用 table，提炼多项结论与行动用 summary。
+- 有权重的流向用 sankey，已有单个含 nodes 和 edges 的对象时，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。
+- 需要逐条核对记录时用 table，已有单条可信简报文本可用 summary。不要编造分析或从边表推测节点结构。
 
 ## 目录（英文标识、用途、所需数据）
 ${catalog.text}
@@ -120,11 +63,11 @@ function parseChartType(text: string): ChartType | null {
 /** Return null for "none" and unrecognized model responses. */
 export async function adviseChartType(
   query: string,
-  data: unknown,
+  description: string,
   llmConfig: LLMConfig,
   signal?: AbortSignal
 ): Promise<ChartType | null> {
-  const prompt = buildAdvisorPrompt(query, describeData(data));
+  const prompt = buildAdvisorPrompt(query, description);
 
   const { text } = await generateText({
     model: languageModel(llmConfig),

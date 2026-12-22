@@ -25,9 +25,11 @@ describe('native chart contracts', () => {
       const html = await ava.viz(spec);
       expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
       expect(html).toContain('integrity="sha256-VJjY9z8m+Bg3i2YNZdCCA+fu27sUwU5txYvxiUB1Z/E=" crossorigin="anonymous"');
-      expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 }).type).toBe(
-        chartType
-      );
+      expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 })).toEqual({
+        ...config,
+        type: chartType,
+        customOption: true,
+      });
     }
   });
 

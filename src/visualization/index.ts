@@ -5,3 +5,5 @@
 export { adviseChartType } from './advisor';
 export { generateVisualizationConfig } from './generator';
 export { wrapConfigInHTML } from './html';
+export { describeData } from './summary';
+export { bindVisualization } from './binding';

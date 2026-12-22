@@ -6,7 +6,13 @@ import EventEmitter from '@antv/event-emitter';
 import { schemaOutputSchema, profileOutputSchema, semanticOutputSchema, vizInputSchema } from './contracts';
 import { getEngineClass } from './engines';
 import { buildDataModel } from './util/data-model';
-import { adviseChartType, generateVisualizationConfig, wrapConfigInHTML } from './visualization';
+import {
+  adviseChartType,
+  bindVisualization,
+  describeData,
+  generateVisualizationConfig,
+  wrapConfigInHTML,
+} from './visualization';
 import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
@@ -399,11 +405,14 @@ export class AVA extends EventEmitter {
     if (!hasData(data)) return null;
 
     throwIfAborted(signal);
-    const chartType = await adviseChartType(query, data, this.llmConfig, signal);
+    const description = describeData(data);
+    const chartType = await adviseChartType(query, description, this.llmConfig, signal);
+    throwIfAborted(signal);
     if (!chartType) return null;
 
-    const config = await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
-    return vizInputSchema.parse({ chartType, config });
+    const declaration = await generateVisualizationConfig(chartType, description, query, this.llmConfig, signal);
+    throwIfAborted(signal);
+    return bindVisualization(data, declaration);
   }
 
   /**

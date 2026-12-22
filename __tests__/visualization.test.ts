@@ -18,8 +18,8 @@ const result = {
   schema: [{ name: 'city' }, { name: 'revenue' }],
   data: [{ city: 'Hangzhou', revenue: 100 }],
 };
-const config = { type: 'column', data: [{ category: 'Hangzhou', value: 100 }] };
-const json = JSON.stringify(config);
+const config = { type: 'column' as const, data: [{ category: 'Hangzhou', value: 100 }] };
+const json = JSON.stringify({ type: 'column', encode: { category: 'city', value: 'revenue' } });
 const ava = new AVA({ llm: { model: 'test' } });
 
 beforeEach(() => vi.resetAllMocks());
@@ -31,7 +31,7 @@ function reply(text: string) {
 describe('chart recommendation', () => {
   it('generates a chart specification without rendering HTML', async () => {
     reply('column');
-    reply(`\`\`\`json\n${JSON.stringify({ data: config.data })}\n\`\`\``);
+    reply(`\`\`\`json\n${json}\n\`\`\``);
     expect(await ava['recommend'](result)).toEqual({ chartType: 'column', config });
     expect(generateText).toHaveBeenCalledTimes(2);
     const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
@@ -41,7 +41,7 @@ describe('chart recommendation', () => {
     expect(prompt).not.toContain('Hangzhou');
     expect(prompt).toContain('- city (string)');
     expect(prompt).toContain('- revenue (number)');
-    expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('Hangzhou');
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toContain('Hangzhou');
     expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"category"');
   });
 
@@ -59,8 +59,10 @@ describe('chart recommendation', () => {
     ['organization-chart', { data: { name: 'Product', children: [{ name: 'Design' }] } }],
   ])('recommends and renders a native %s specification', async (chartType, config) => {
     reply(chartType);
-    reply(JSON.stringify(config));
-    const chart = await ava.visualize(result);
+    const encode = chartType === 'heatmap' ? { row: 'row', column: 'column', value: 'value' } : undefined;
+    reply(JSON.stringify({ type: chartType, encode }));
+    const data = Array.isArray(config.data) ? config.data : [config.data];
+    const chart = await ava.visualize({ ...result, data });
     expect(chart).toMatchObject({ chartType, config: { ...config, type: chartType } });
     expect(chart?.html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
     expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain(`"${chartType}"`);
@@ -110,8 +112,9 @@ describe('chart recommendation', () => {
     const prompt = String(vi.mocked(generateText).mock.calls[1][0].prompt);
     const contract = JSON.parse(prompt.split('\n').find((line) => line.startsWith('{'))!);
     expect(contract.properties.theme.enum).toContain('default');
-    expect(contract.required).toContain('data');
-    expect(contract.properties.data.items.required).toEqual(expect.arrayContaining(['category', 'value']));
+    expect(contract.required).toContain('encode');
+    expect(contract.properties).not.toHaveProperty('data');
+    expect(contract.properties.encode.required).toEqual(expect.arrayContaining(['category', 'value']));
     expect(prompt).not.toContain('colorTextSecondary');
   });
 
@@ -120,6 +123,29 @@ describe('chart recommendation', () => {
     expect(await ava['recommend'](result)).toBeNull();
     expect(generateText).toHaveBeenCalledOnce();
   });
+
+  it.each(['advisor', 'generator'])(
+    'stops after cancellation in the %s and emits one terminal event',
+    async (stage) => {
+      const controller = new AbortController();
+      const reason = new Error('stop');
+      const onEnd = vi.fn();
+      ava.on('visualizeend', onEnd);
+      if (stage === 'generator') reply('column');
+      vi.mocked(generateText).mockImplementationOnce(async () => {
+        controller.abort(reason);
+        return { text: stage === 'advisor' ? 'column' : json } as never;
+      });
+      await expect(ava.visualize(result, controller.signal)).rejects.toBe(reason);
+      ava.off('visualizeend', onEnd);
+      expect(onEnd).toHaveBeenCalledExactlyOnceWith({
+        type: 'visualizeend',
+        data: { error: { name: 'Error', message: 'stop' } },
+      });
+      expect(generateText).toHaveBeenCalledTimes(stage === 'advisor' ? 1 : 2);
+      for (const [call] of vi.mocked(generateText).mock.calls) expect(call.abortSignal).toBe(controller.signal);
+    }
+  );
 
   it('propagates recommendation errors', async () => {
     vi.mocked(generateText).mockRejectedValueOnce(new Error('Model unavailable'));
@@ -130,16 +156,16 @@ describe('chart recommendation', () => {
     const query = 'Create a visual summary of revenue by city';
     const summary = '# Revenue\nHangzhou earned [100](metric_value, origin=100).';
     reply('summary');
-    reply(JSON.stringify(summary));
+    reply(JSON.stringify({ type: 'summary', encode: { text: 'report' } }));
 
-    const visualization = await ava.visualize({ ...result, query });
+    const visualization = await ava.visualize({ ...result, query, data: [{ report: summary }] });
 
-    expect(visualization).toMatchObject({ chartType: 'summary', config: summary });
+    expect(visualization).toMatchObject({ chartType: 'summary', config: { type: 'summary', text: summary } });
     expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain('"summary"');
     expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"type":"string"');
     expect(
       runInNewContext(`(${visualization!.html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 })
-    ).toBe(summary);
+    ).toEqual({ type: 'summary', text: summary });
   });
 
   it('renders the recommended specification through visualize', async () => {
