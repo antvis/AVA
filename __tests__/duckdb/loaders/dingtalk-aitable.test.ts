@@ -315,9 +315,9 @@ describe('DingTalk AI Table', () => {
   });
 
   it('handles unquoted scientific notation without losing numeric equality, precision, or nested JSON types', async () => {
-    const fields = [field('amount', 'currency'), field('meta', 'text')];
+    const fields = [field('amount', 'currency'), field('meta', 'text'), field('ts', 'date')];
     const body =
-      '{"records":[{"id":"r1","fields":{"amount":1e3,"meta":{"v":1e3}}},{"id":"r2","fields":{"amount":1000,"meta":{"v":"1e3"}}},{"id":"r3","fields":{"amount":1e-6,"meta":{"v":0}}}],"hasMore":false}';
+      '{"records":[{"id":"r1","fields":{"amount":1e3,"meta":{"v":1e3},"ts":1.7e12}},{"id":"r2","fields":{"amount":1000,"meta":{"v":"1e3"},"ts":1700000000000}},{"id":"r3","fields":{"amount":1e-6,"meta":{"v":0}}}],"hasMore":false}';
     serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
     const ava = new AVA({ llm: { model: 'offline' } });
     try {
@@ -333,6 +333,12 @@ describe('DingTalk AI Table', () => {
         { meta: '{"v":1e3}' },
         { meta: '{"v":"1e3"}' },
       ]);
+      expect(
+        (await ava.query("SELECT _record_id, epoch_ms(ts) AS ms FROM data WHERE _record_id IN ('r1','r2') ORDER BY _record_id")).data
+      ).toEqual([
+        { _record_id: 'r1', ms: 1700000000000 },
+        { _record_id: 'r2', ms: 1700000000000 },
+      ]);
     } finally {
       await ava.dispose();
     }
@@ -340,6 +346,14 @@ describe('DingTalk AI Table', () => {
     const tooFine = '{"records":[{"id":"r1","fields":{"amount":1e-7}}],"hasMore":false}';
     serve([field('amount', 'currency')], new Response(tooFine, { headers: { 'content-type': 'application/json' } }));
     await expect(loadDingTalk(options)).rejects.toThrow(/DECIMAL\(38,6\)/);
+
+    const subMsTs = '{"records":[{"id":"r1","fields":{"ts":1700000000000.5}}],"hasMore":false}';
+    serve([field('ts', 'date')], new Response(subMsTs, { headers: { 'content-type': 'application/json' } }));
+    await expect(loadDingTalk(options)).rejects.toThrow(/milliseconds/);
+
+    const tooBigTs = '{"records":[{"id":"r1","fields":{"ts":1e40}}],"hasMore":false}';
+    serve([field('ts', 'date')], new Response(tooBigTs, { headers: { 'content-type': 'application/json' } }));
+    await expect(loadDingTalk(options)).rejects.toThrow(/Invalid DingTalk date/);
   });
 
   it('rejects non-zero sub-millisecond timestamps while accepting exact millisecond values', async () => {

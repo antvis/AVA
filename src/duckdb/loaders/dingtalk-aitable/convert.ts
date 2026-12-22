@@ -90,7 +90,23 @@ function cell(field: Field, value: unknown) {
   if (type === DECIMAL_TYPE) return normalizeDecimal(value);
   if (type === 'TIMESTAMPTZ') {
     // Unix milliseconds or ISO date/time. Treat zone-less wall times as UTC.
+    if (isRawJSON(value)) {
+      const src = value.rawJSON;
+      const expanded = /^-?\d+(\.\d+)?$/.test(src) ? src : expandScientific(src);
+      if (!expanded) {
+        if (/\.\d*[1-9]/.test(src)) throw new Error('DingTalk timestamp precision exceeds milliseconds.');
+        throw new Error('Invalid DingTalk date.');
+      }
+      const [intPart, frac = ''] = expanded.split('.');
+      if (/[1-9]/.test(frac)) throw new Error('DingTalk timestamp precision exceeds milliseconds.');
+      const ms = Number(intPart);
+      if (!Number.isSafeInteger(ms)) throw new Error('Invalid DingTalk date.');
+      value = ms;
+    }
     if (typeof value === 'string' && /^-?\d{13}$/.test(value)) value = Number(value);
+    if (typeof value === 'number' && Number.isFinite(value) && !Number.isInteger(value)) {
+      throw new Error('DingTalk timestamp precision exceeds milliseconds.');
+    }
     if (typeof value === 'number' && Number.isSafeInteger(value)) {
       const date = new Date(value);
       if (Number.isFinite(date.getTime())) return date.toISOString();
