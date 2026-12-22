@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { access, mkdir, open, readFile, readdir, rm } from 'node:fs/promises';
-import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
+import { access, mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { basename, delimiter, dirname, extname, isAbsolute, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, isDeepStrictEqual as equal } from 'node:util';
 
@@ -51,7 +51,24 @@ export async function writeNew(path, value) {
   }
 }
 
-async function windowsAvaEntry() {
+async function avaEntry() {
+  const configured = process.env.AVA_CLI_JS;
+  if (configured !== undefined) {
+    // Windows treats a lone root separator as absolute on the current drive.
+    const { root, ext } = parse(configured);
+    const absolute = isAbsolute(configured) && (process.platform !== 'win32' || root.length > 1);
+    check(
+      absolute && ['.js', '.cjs', '.mjs'].includes(ext),
+      'AVA_CLI_JS requires an absolute JavaScript file path. On Windows include the drive or a full UNC path.'
+    );
+    try {
+      check((await stat(configured)).isFile(), 'Expected a file.');
+    } catch (error) {
+      throw new Error(`Invalid AVA_CLI_JS: ${error.message}`);
+    }
+    return configured;
+  }
+  if (process.platform !== 'win32') return;
   for (const item of (process.env.PATH ?? '').split(delimiter)) {
     if (!item) continue;
     const directory = resolve(item.replace(/^"|"$/g, ''));
@@ -66,15 +83,15 @@ async function windowsAvaEntry() {
       // Continue looking for the scoped AVA package.
     }
   }
-  throw new Error('Could not find the @antv/ava npm CLI on PATH. Install it with npm install -g @antv/ava.');
+  throw new Error('Could not find the @antv/ava npm CLI on PATH. Set AVA_CLI_JS to the absolute CLI file path.');
 }
 
 // Keep argv and stdin separate even on Windows, where npm's launcher is a .cmd file.
 export async function runAVA(args, input) {
-  const windows = process.platform === 'win32';
-  const argv = windows ? [await windowsAvaEntry(), ...args] : args;
+  const entry = await avaEntry();
+  const argv = entry ? [entry, ...args] : args;
   return new Promise((resolveResult, reject) => {
-    const child = spawn(windows ? process.execPath : 'ava', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(entry ? process.execPath : 'ava', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
     const output = [];
     const errors = [];
     child.stdout.on('data', (chunk) => output.push(chunk));

@@ -32,7 +32,7 @@ Read the relevant guides at each stage. Use material already supplied in full. R
 
 ## Collect and assess evidence
 
-Reuse a valid session. For new data, set up [Node.js ≥22.13 and the AVA CLI](references/setup.md). Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Connect all [sources](references/sources.md) required for joins in the same session.
+Reuse a valid session or [set up Node.js ≥22.13 and the AVA CLI](references/setup.md). For [Windows commands](references/setup.md#powershell-7-on-windows) or [session recovery](references/setup.md#session-recovery), follow the setup guide. Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Connect all [sources](references/sources.md) required for joins in the same session.
 
 ```sh
 S="$AVA_SKILL/scripts"
