@@ -22,6 +22,10 @@ import unittest
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+# Keep the checkout clean when this file is run directly: importing reconcile below must not
+# leave an untracked scripts/__pycache__ directory behind.
+sys.dont_write_bytecode = True
+
 SCRIPTS_DIR = Path(__file__).resolve().parent
 CASE_DIR = SCRIPTS_DIR.parent
 REF_PATH = CASE_DIR / "results" / "reference_results.json"
@@ -319,7 +323,9 @@ class ReconcileRegressionTests(unittest.TestCase):
                         q: str = query_name,
                         f: str = field,
                     ) -> None:
-                        row = queries[q][0]
+                        # Rotate across rows so group keys and values on non-first rows are
+                        # also perturbed (Q4/Q5 have a single row, so this stays index 0).
+                        row = queries[q][fields.index(f) % len(queries[q])]
                         if f in rec.STRING_FIELDS:
                             row[f] = f"tampered-{row[f]}"
                         elif isinstance(row[f], int):
