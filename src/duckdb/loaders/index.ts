@@ -22,6 +22,7 @@ import { loadGitHub } from './github';
 import { loadGitLab } from './gitlab';
 import { loadFigma } from './figma';
 import { loadLangfuse } from './langfuse';
+import { loadThingSpeak } from './thingspeak';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
 
@@ -87,5 +88,7 @@ export async function loadSource(config: DataSourceConfig, llmConfig: LLMConfig)
       return loadFigma(config.options);
     case 'langfuse':
       return loadLangfuse(config.options);
+    case 'thingspeak':
+      return loadThingSpeak(config.options);
   }
 }
