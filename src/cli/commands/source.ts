@@ -10,6 +10,7 @@ import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
 import { langfuseQuerySchema } from '../../contracts/source/langfuse';
+import { sentryQuerySchema } from '../../contracts/source/sentry';
 import { thingSpeakOptionsSchema } from '../../contracts/source/thingspeak';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
@@ -118,7 +119,18 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     }
     input = { ...input, options: { ...options, readApiKey } };
   }
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'sentry' && 'options' in input) {
+    const options = sentryQuerySchema.parse(input.options);
+    const { SENTRY_ORG: organization, SENTRY_PROJECT_ID: projectId, SENTRY_AUTH_TOKEN: token } = process.env;
+    if (!organization || !projectId || !token) {
+      throw new Error('Set SENTRY_ORG, SENTRY_PROJECT_ID and SENTRY_AUTH_TOKEN for a Sentry source.');
+    }
+    input = { ...input, options: { ...options, organization, projectId, token } };
+  }
   const config = sourceInputSchema.parse(input);
+  if (config.type === 'sentry' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Sentry sources require the duckdb engine.');
+  }
   if (config.type === 'thingspeak' && engine !== undefined && engine !== 'duckdb') {
     throw new Error('ThingSpeak sources require the duckdb engine.');
   }
@@ -211,7 +223,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    dingtalk-aitable, github, gitlab, notion, tencent-smartsheet, figma and langfuse also require duckdb.
+                    dingtalk-aitable, github, gitlab, notion, tencent-smartsheet, figma, sentry and langfuse also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -245,6 +257,9 @@ Environment:
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
   GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
   FIGMA_TOKEN        Figma access token for figma sources.
+  SENTRY_ORG         Sentry Cloud organization slug.
+  SENTRY_PROJECT_ID  Numeric ID of a single project.
+  SENTRY_AUTH_TOKEN  Sentry token with event:read. Never put it in the source JSON.
   LANGFUSE_BASE_URL  Langfuse Cloud region (EU, US or Japan).
   LANGFUSE_PROJECT_ID  Project to read.
   LANGFUSE_SECRET_KEY  Project key with Viewer permissions.
@@ -271,6 +286,7 @@ Examples:
   ava source @feishu.json
   ava source @sqlserver.json
   ava source @snowflake.json
+  ava source @examples/sentry/source.json
   ava source @langfuse.json
   ava source @examples/thingspeak/source.json
   ava source https://github.com/antvis/AVA
@@ -392,6 +408,12 @@ ThingSpeak (Node.js / DuckDB):
   For a private channel, add "readApiKeyEnv": "THINGSPEAK_READ_API_KEY" to options.
   The selected environment variable must start with THINGSPEAK_.
   Loads up to 8000 recent reports into thingspeak_feeds.
+
+Sentry (Node.js / DuckDB):
+  Pass @examples/sentry/source.json or stdin with the three SENTRY_ variables above:
+    { "type": "sentry", "options": {} }
+  Loads issues across statuses for one project. Optional pageSize (1-100),
+  maxRecords (default 5000, fails on overflow) and timeoutMs (default 60000).
 
 Langfuse (Node.js / DuckDB):
   Pass @langfuse.json or stdin with the three LANGFUSE_ variables above:

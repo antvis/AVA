@@ -149,6 +149,8 @@ export type NotionSourceOptions = Extract<SourceConfigInput, { type: 'notion' }>
 export type FigmaSourceOptions = Extract<SourceConfigInput, { type: 'figma' }>['options'];
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = Extract<SourceConfigInput, { type: 'langfuse' }>['options'];
+/** Sentry Cloud issues for one numeric project ID. Requires a token with event:read. */
+export type SentrySourceOptions = Extract<SourceConfigInput, { type: 'sentry' }>['options'];
 export type ThingSpeakSourceOptions = Extract<SourceConfigInput, { type: 'thingspeak' }>['options'];
 export type CSVReadOptions = z.input<typeof csvReadOptionsSchema>;
 export type JSONReadOptions = z.input<typeof jsonReadOptionsSchema>;

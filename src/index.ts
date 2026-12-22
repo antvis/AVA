@@ -81,6 +81,7 @@ export type {
   NotionSourceOptions,
   FigmaSourceOptions,
   LangfuseSourceOptions,
+  SentrySourceOptions,
   ThingSpeakSourceOptions,
   SchemaOptions,
   SemanticOptions,
