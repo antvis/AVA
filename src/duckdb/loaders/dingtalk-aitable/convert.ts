@@ -9,22 +9,43 @@ const DECIMAL_SCALE = 6;
 const DECIMAL_INT_DIGITS = DECIMAL_PRECISION - DECIMAL_SCALE;
 const DECIMAL_TYPE = `DECIMAL(${DECIMAL_PRECISION},${DECIMAL_SCALE})`;
 
+type RawJsonValue = { rawJSON: string };
+const isRawJSON = (value: unknown): value is RawJsonValue => {
+  const fn = (JSON as unknown as { isRawJSON?: (v: unknown) => boolean }).isRawJSON;
+  return typeof fn === 'function' && fn(value);
+};
+
 function expandScientific(text: string): string | null {
   const match = text.match(/^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
   if (!match) return null;
   const [, sign, intPart, fracPart = '', expRaw] = match;
   const exp = Number(expRaw);
   if (!Number.isSafeInteger(exp)) return null;
-  const digits = intPart + fracPart;
-  const decimalPos = intPart.length + exp;
-  if (decimalPos <= 0) return `${sign}0.${'0'.repeat(-decimalPos)}${digits}`;
-  if (decimalPos >= digits.length) return `${sign}${digits}${'0'.repeat(decimalPos - digits.length)}`;
-  return `${sign}${digits.slice(0, decimalPos)}.${digits.slice(decimalPos)}`;
+  // Trim insignificant outer zeros before checking bounds to avoid huge allocations on inputs like 1e1000000000.
+  const combined = intPart + fracPart;
+  const firstNonZero = combined.search(/[1-9]/);
+  if (firstNonZero === -1) return '0';
+  const lastNonZero = combined.length - 1 - [...combined].reverse().findIndex((ch) => ch !== '0');
+  const significant = combined.slice(firstNonZero, lastNonZero + 1);
+  const decimalPos = intPart.length + exp - firstNonZero;
+  if (decimalPos > DECIMAL_INT_DIGITS || significant.length - decimalPos > DECIMAL_SCALE) return null;
+  if (decimalPos <= 0) return `${sign}0.${'0'.repeat(-decimalPos)}${significant}`;
+  if (decimalPos >= significant.length) return `${sign}${significant}${'0'.repeat(decimalPos - significant.length)}`;
+  return `${sign}${significant.slice(0, decimalPos)}.${significant.slice(decimalPos)}`;
 }
 
 function normalizeDecimal(value: unknown): string {
   let raw: string;
-  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) {
+  if (isRawJSON(value)) {
+    const src = value.rawJSON;
+    if (/^-?\d+(\.\d+)?$/.test(src)) {
+      raw = src;
+    } else {
+      const expanded = expandScientific(src);
+      if (!expanded) throw new Error('DingTalk decimal value exceeds supported DECIMAL(38,6) precision.');
+      raw = expanded;
+    }
+  } else if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)) {
     raw = value;
   } else if (typeof value === 'number' && Number.isFinite(value)) {
     const str = String(value);

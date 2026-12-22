@@ -4,8 +4,15 @@ import { MAX_BYTES } from './config';
 
 import type { DingTalkConfig } from './config';
 
+type RawJsonApi = {
+  rawJSON?: (text: string) => unknown;
+  isRawJSON?: (value: unknown) => boolean;
+};
+
 function parseJsonPreservingNumbers(text: string): unknown {
-  // Node 22+ exposes context.source so unquoted JSON numbers survive before float64 rounding.
+  const rawJson = (JSON as unknown as RawJsonApi).rawJSON;
+  // Node 22+ exposes context.source and JSON.rawJSON so unquoted JSON numbers keep
+  // both their exact source text and their JSON number type (never coerced to string).
   return (
     JSON.parse as (
       input: string,
@@ -15,13 +22,17 @@ function parseJsonPreservingNumbers(text: string): unknown {
     if (typeof value !== 'number') return value;
     const raw = context?.source;
     if (typeof raw !== 'string') return value;
-    if (!Number.isFinite(value)) return raw;
-    if (/^-?\d+$/.test(raw) && !Number.isSafeInteger(value)) return raw;
-    if (raw.includes('.') || raw.includes('e') || raw.includes('E')) {
-      const trim = (s: string) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
-      if (trim(String(value)) !== trim(raw)) return raw;
-    }
-    return value;
+    const needsRaw =
+      !Number.isFinite(value) ||
+      (/^-?\d+$/.test(raw) && !Number.isSafeInteger(value)) ||
+      ((raw.includes('.') || raw.includes('e') || raw.includes('E')) &&
+        raw.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') !==
+          String(value)
+            .replace(/(\.\d*?)0+$/, '$1')
+            .replace(/\.$/, ''));
+    if (!needsRaw) return value;
+    if (!rawJson) throw new Error('Node.js JSON.rawJSON is required for exact DingTalk numeric decoding.');
+    return rawJson(raw);
   });
 }
 

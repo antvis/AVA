@@ -314,6 +314,34 @@ describe('DingTalk AI Table', () => {
     }
   });
 
+  it('handles unquoted scientific notation without losing numeric equality, precision, or nested JSON types', async () => {
+    const fields = [field('amount', 'currency'), field('meta', 'text')];
+    const body =
+      '{"records":[{"id":"r1","fields":{"amount":1e3,"meta":{"v":1e3}}},{"id":"r2","fields":{"amount":1000,"meta":{"v":"1e3"}}},{"id":"r3","fields":{"amount":1e-6,"meta":{"v":0}}}],"hasMore":false}';
+    serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
+    const ava = new AVA({ llm: { model: 'offline' } });
+    try {
+      await ava.source({ type: 'dingtalk-aitable', options: { ...options, pageSize: 3 } });
+      expect(
+        (
+          await ava.query(
+            "SELECT COUNT(DISTINCT amount) FILTER (WHERE _record_id IN ('r1','r2')) AS eq_n, MIN(amount) FILTER (WHERE _record_id = 'r3') AS tiny, COUNT(DISTINCT meta) AS meta_groups FROM data"
+          )
+        ).data
+      ).toEqual([{ eq_n: 1, tiny: 0.000001, meta_groups: 3 }]);
+      expect((await ava.query('SELECT meta FROM data WHERE _record_id IN (\'r1\',\'r2\') ORDER BY _record_id')).data).toEqual([
+        { meta: '{"v":1e3}' },
+        { meta: '{"v":"1e3"}' },
+      ]);
+    } finally {
+      await ava.dispose();
+    }
+
+    const tooFine = '{"records":[{"id":"r1","fields":{"amount":1e-7}}],"hasMore":false}';
+    serve([field('amount', 'currency')], new Response(tooFine, { headers: { 'content-type': 'application/json' } }));
+    await expect(loadDingTalk(options)).rejects.toThrow(/DECIMAL\(38,6\)/);
+  });
+
   it('rejects non-zero sub-millisecond timestamps while accepting exact millisecond values', async () => {
     for (const bad of ['2026-12-01T10:00:00.123199Z', '2026-12-01T10:00:00.123456Z']) {
       serve([field('ts', 'date')], page([record('r', { ts: bad })]));
