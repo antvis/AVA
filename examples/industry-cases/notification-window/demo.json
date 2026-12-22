@@ -1,0 +1,17 @@
+{
+  "cutoff": "2026-12-01 13:00:00",
+  "window_s": 180,
+  "lookback_minutes": 15,
+  "routes": [
+    "East",
+    "West"
+  ],
+  "review_seconds": [
+    90,
+    180
+  ],
+  "reference_share": [
+    1,
+    5
+  ]
+}

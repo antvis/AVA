@@ -1,0 +1,5 @@
+!package-lock.json
+node_modules/
+__pycache__/
+*.pyc
+/demo-events.csv

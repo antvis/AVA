@@ -1,0 +1,910 @@
+{
+  "01_snapshot.sql": [
+    {
+      "profile": "incident",
+      "route": "A",
+      "paid": 11,
+      "receipt_rows": 11,
+      "confirmed": 9,
+      "on_time": 7,
+      "naive_pct": 63.64
+    },
+    {
+      "profile": "incident",
+      "route": "B",
+      "paid": 15,
+      "receipt_rows": 8,
+      "confirmed": 8,
+      "on_time": 3,
+      "naive_pct": 20.0
+    },
+    {
+      "profile": "lagged",
+      "route": "A",
+      "paid": 11,
+      "receipt_rows": 11,
+      "confirmed": 9,
+      "on_time": 7,
+      "naive_pct": 63.64
+    },
+    {
+      "profile": "lagged",
+      "route": "B",
+      "paid": 15,
+      "receipt_rows": 9,
+      "confirmed": 9,
+      "on_time": 9,
+      "naive_pct": 60.0
+    },
+    {
+      "profile": "peak",
+      "route": "A",
+      "paid": 11,
+      "receipt_rows": 11,
+      "confirmed": 9,
+      "on_time": 7,
+      "naive_pct": 63.64
+    },
+    {
+      "profile": "peak",
+      "route": "B",
+      "paid": 15,
+      "receipt_rows": 9,
+      "confirmed": 9,
+      "on_time": 9,
+      "naive_pct": 60.0
+    },
+    {
+      "profile": "steady",
+      "route": "A",
+      "paid": 11,
+      "receipt_rows": 12,
+      "confirmed": 10,
+      "on_time": 8,
+      "naive_pct": 72.73
+    },
+    {
+      "profile": "steady",
+      "route": "B",
+      "paid": 15,
+      "receipt_rows": 14,
+      "confirmed": 13,
+      "on_time": 13,
+      "naive_pct": 86.67
+    }
+  ],
+  "02_window.sql": [
+    {
+      "profile": "incident",
+      "route": "A",
+      "mature_orders": 10,
+      "mature_hits": 7,
+      "pending": 1,
+      "mature_pct": 70.0,
+      "lower_pct": 63.64,
+      "upper_pct": 72.73
+    },
+    {
+      "profile": "incident",
+      "route": "B",
+      "mature_orders": 10,
+      "mature_hits": 3,
+      "pending": 5,
+      "mature_pct": 30.0,
+      "lower_pct": 20.0,
+      "upper_pct": 53.33
+    },
+    {
+      "profile": "lagged",
+      "route": "A",
+      "mature_orders": 10,
+      "mature_hits": 7,
+      "pending": 1,
+      "mature_pct": 70.0,
+      "lower_pct": 63.64,
+      "upper_pct": 72.73
+    },
+    {
+      "profile": "lagged",
+      "route": "B",
+      "mature_orders": 10,
+      "mature_hits": 9,
+      "pending": 5,
+      "mature_pct": 90.0,
+      "lower_pct": 60.0,
+      "upper_pct": 93.33
+    },
+    {
+      "profile": "peak",
+      "route": "A",
+      "mature_orders": 10,
+      "mature_hits": 7,
+      "pending": 1,
+      "mature_pct": 70.0,
+      "lower_pct": 63.64,
+      "upper_pct": 72.73
+    },
+    {
+      "profile": "peak",
+      "route": "B",
+      "mature_orders": 10,
+      "mature_hits": 9,
+      "pending": 5,
+      "mature_pct": 90.0,
+      "lower_pct": 60.0,
+      "upper_pct": 93.33
+    },
+    {
+      "profile": "steady",
+      "route": "A",
+      "mature_orders": 10,
+      "mature_hits": 7,
+      "pending": 0,
+      "mature_pct": 70.0,
+      "lower_pct": 72.73,
+      "upper_pct": 72.73
+    },
+    {
+      "profile": "steady",
+      "route": "B",
+      "mature_orders": 14,
+      "mature_hits": 13,
+      "pending": 1,
+      "mature_pct": 92.86,
+      "lower_pct": 86.67,
+      "upper_pct": 93.33
+    }
+  ],
+  "03_replay.sql": [
+    {
+      "profile": "incident",
+      "route": "A",
+      "paid": 11,
+      "on_time": 8,
+      "late": 2,
+      "no_ack": 1,
+      "final_pct": 72.73
+    },
+    {
+      "profile": "incident",
+      "route": "B",
+      "paid": 15,
+      "on_time": 3,
+      "late": 7,
+      "no_ack": 5,
+      "final_pct": 20.0
+    },
+    {
+      "profile": "lagged",
+      "route": "A",
+      "paid": 11,
+      "on_time": 8,
+      "late": 2,
+      "no_ack": 1,
+      "final_pct": 72.73
+    },
+    {
+      "profile": "lagged",
+      "route": "B",
+      "paid": 15,
+      "on_time": 13,
+      "late": 1,
+      "no_ack": 1,
+      "final_pct": 86.67
+    },
+    {
+      "profile": "peak",
+      "route": "A",
+      "paid": 11,
+      "on_time": 8,
+      "late": 2,
+      "no_ack": 1,
+      "final_pct": 72.73
+    },
+    {
+      "profile": "peak",
+      "route": "B",
+      "paid": 15,
+      "on_time": 13,
+      "late": 1,
+      "no_ack": 1,
+      "final_pct": 86.67
+    },
+    {
+      "profile": "steady",
+      "route": "A",
+      "paid": 11,
+      "on_time": 8,
+      "late": 2,
+      "no_ack": 1,
+      "final_pct": 72.73
+    },
+    {
+      "profile": "steady",
+      "route": "B",
+      "paid": 15,
+      "on_time": 13,
+      "late": 1,
+      "no_ack": 1,
+      "final_pct": 86.67
+    }
+  ],
+  "04_exceptions.sql": [
+    {
+      "profile": "incident",
+      "order_id": "A01",
+      "ack_rows": 3,
+      "delay_s": 8,
+      "hit_visible_s": -892,
+      "result": "on_time"
+    },
+    {
+      "profile": "incident",
+      "order_id": "A07",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -240,
+      "result": "on_time"
+    },
+    {
+      "profile": "incident",
+      "order_id": "A08",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "A09",
+      "ack_rows": 1,
+      "delay_s": 410,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "A10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B04",
+      "ack_rows": 1,
+      "delay_s": 318,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B05",
+      "ack_rows": 1,
+      "delay_s": 332,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B06",
+      "ack_rows": 1,
+      "delay_s": 355,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B07",
+      "ack_rows": 1,
+      "delay_s": 388,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B08",
+      "ack_rows": 1,
+      "delay_s": 477,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B09",
+      "ack_rows": 1,
+      "delay_s": 540,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B11",
+      "ack_rows": 1,
+      "delay_s": 320,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B12",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B13",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B14",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "incident",
+      "order_id": "B15",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "A01",
+      "ack_rows": 3,
+      "delay_s": 8,
+      "hit_visible_s": -892,
+      "result": "on_time"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "A07",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -240,
+      "result": "on_time"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "A08",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "A09",
+      "ack_rows": 1,
+      "delay_s": 410,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "A10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "B09",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -120,
+      "result": "on_time"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "B10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "B13",
+      "ack_rows": 2,
+      "delay_s": 120,
+      "hit_visible_s": 111,
+      "result": "on_time"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "B14",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": 280,
+      "result": "on_time"
+    },
+    {
+      "profile": "lagged",
+      "order_id": "B15",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "peak",
+      "order_id": "A01",
+      "ack_rows": 3,
+      "delay_s": 8,
+      "hit_visible_s": -892,
+      "result": "on_time"
+    },
+    {
+      "profile": "peak",
+      "order_id": "A07",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -240,
+      "result": "on_time"
+    },
+    {
+      "profile": "peak",
+      "order_id": "A08",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "peak",
+      "order_id": "A09",
+      "ack_rows": 1,
+      "delay_s": 410,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "peak",
+      "order_id": "A10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "peak",
+      "order_id": "B09",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -120,
+      "result": "on_time"
+    },
+    {
+      "profile": "peak",
+      "order_id": "B10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "peak",
+      "order_id": "B13",
+      "ack_rows": 2,
+      "delay_s": 120,
+      "hit_visible_s": 90,
+      "result": "on_time"
+    },
+    {
+      "profile": "peak",
+      "order_id": "B14",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": 280,
+      "result": "on_time"
+    },
+    {
+      "profile": "peak",
+      "order_id": "B15",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "steady",
+      "order_id": "A01",
+      "ack_rows": 3,
+      "delay_s": 8,
+      "hit_visible_s": -3472,
+      "result": "on_time"
+    },
+    {
+      "profile": "steady",
+      "order_id": "A07",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -1164,
+      "result": "on_time"
+    },
+    {
+      "profile": "steady",
+      "order_id": "A08",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "steady",
+      "order_id": "A09",
+      "ack_rows": 1,
+      "delay_s": 410,
+      "hit_visible_s": null,
+      "result": "late"
+    },
+    {
+      "profile": "steady",
+      "order_id": "A10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "steady",
+      "order_id": "B09",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -1260,
+      "result": "on_time"
+    },
+    {
+      "profile": "steady",
+      "order_id": "B10",
+      "ack_rows": 0,
+      "delay_s": null,
+      "hit_visible_s": null,
+      "result": "unconfirmed"
+    },
+    {
+      "profile": "steady",
+      "order_id": "B13",
+      "ack_rows": 2,
+      "delay_s": 120,
+      "hit_visible_s": -480,
+      "result": "on_time"
+    },
+    {
+      "profile": "steady",
+      "order_id": "B14",
+      "ack_rows": 1,
+      "delay_s": 300,
+      "hit_visible_s": -60,
+      "result": "on_time"
+    },
+    {
+      "profile": "steady",
+      "order_id": "B15",
+      "ack_rows": 1,
+      "delay_s": 301,
+      "hit_visible_s": null,
+      "result": "late"
+    }
+  ],
+  "05_decision.sql": [
+    {
+      "profile": "incident",
+      "right_rate_higher_s": null,
+      "left_rate_higher_s": 0,
+      "left_more_misses_s": null,
+      "right_more_misses_s": 0
+    },
+    {
+      "profile": "lagged",
+      "right_rate_higher_s": 110,
+      "left_rate_higher_s": null,
+      "left_more_misses_s": 280,
+      "right_more_misses_s": null
+    },
+    {
+      "profile": "peak",
+      "right_rate_higher_s": 90,
+      "left_rate_higher_s": null,
+      "left_more_misses_s": 280,
+      "right_more_misses_s": null
+    },
+    {
+      "profile": "steady",
+      "right_rate_higher_s": 0,
+      "left_rate_higher_s": null,
+      "left_more_misses_s": 0,
+      "right_more_misses_s": null
+    }
+  ],
+  "06_arrivals.sql": [
+    {
+      "scope": "all",
+      "minutes": 15,
+      "active_days": 269,
+      "invoices": 744,
+      "largest_batch": 9,
+      "recent_invoices": 201,
+      "at_1155": 52,
+      "affected_days": 155,
+      "days_at_reference_share": 137,
+      "days_including_1155": 163
+    },
+    {
+      "scope": "all",
+      "minutes": 30,
+      "active_days": 302,
+      "invoices": 1495,
+      "largest_batch": 14,
+      "recent_invoices": 201,
+      "at_1155": 52,
+      "affected_days": 155,
+      "days_at_reference_share": 78,
+      "days_including_1155": 103
+    },
+    {
+      "scope": "all",
+      "minutes": 60,
+      "active_days": 305,
+      "invoices": 2396,
+      "largest_batch": 21,
+      "recent_invoices": 201,
+      "at_1155": 52,
+      "affected_days": 155,
+      "days_at_reference_share": 36,
+      "days_including_1155": 47
+    },
+    {
+      "scope": "min10",
+      "minutes": 30,
+      "active_days": 14,
+      "invoices": 157,
+      "largest_batch": 14,
+      "recent_invoices": 18,
+      "at_1155": 7,
+      "affected_days": 11,
+      "days_at_reference_share": 1,
+      "days_including_1155": 4
+    },
+    {
+      "scope": "min10",
+      "minutes": 60,
+      "active_days": 92,
+      "invoices": 1156,
+      "largest_batch": 21,
+      "recent_invoices": 83,
+      "at_1155": 21,
+      "affected_days": 60,
+      "days_at_reference_share": 4,
+      "days_including_1155": 5
+    },
+    {
+      "scope": "min15",
+      "minutes": 60,
+      "active_days": 18,
+      "invoices": 303,
+      "largest_batch": 21,
+      "recent_invoices": 18,
+      "at_1155": 6,
+      "affected_days": 11,
+      "days_at_reference_share": 0,
+      "days_including_1155": 0
+    },
+    {
+      "scope": "paired",
+      "minutes": 15,
+      "active_days": 89,
+      "invoices": 328,
+      "largest_batch": 9,
+      "recent_invoices": 83,
+      "at_1155": 21,
+      "affected_days": 60,
+      "days_at_reference_share": 48,
+      "days_including_1155": 56
+    },
+    {
+      "scope": "paired",
+      "minutes": 30,
+      "active_days": 89,
+      "invoices": 672,
+      "largest_batch": 14,
+      "recent_invoices": 83,
+      "at_1155": 21,
+      "affected_days": 60,
+      "days_at_reference_share": 13,
+      "days_including_1155": 21
+    },
+    {
+      "scope": "paired",
+      "minutes": 60,
+      "active_days": 89,
+      "invoices": 1124,
+      "largest_batch": 21,
+      "recent_invoices": 83,
+      "at_1155": 21,
+      "affected_days": 60,
+      "days_at_reference_share": 4,
+      "days_including_1155": 5
+    }
+  ],
+  "07_workload.sql": [
+    {
+      "profile": "incident",
+      "left_unit_s": 120,
+      "right_unit_s": 120,
+      "left_heavier_s": null,
+      "right_heavier_s": 0,
+      "left_total_s": 360,
+      "right_total_s": 1440,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 1440
+    },
+    {
+      "profile": "incident",
+      "left_unit_s": 120,
+      "right_unit_s": 180,
+      "left_heavier_s": null,
+      "right_heavier_s": 0,
+      "left_total_s": 360,
+      "right_total_s": 2160,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 2160
+    },
+    {
+      "profile": "incident",
+      "left_unit_s": 120,
+      "right_unit_s": 240,
+      "left_heavier_s": null,
+      "right_heavier_s": 0,
+      "left_total_s": 360,
+      "right_total_s": 2880,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 2880
+    },
+    {
+      "profile": "lagged",
+      "left_unit_s": 120,
+      "right_unit_s": 120,
+      "left_heavier_s": 280,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 240,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 240
+    },
+    {
+      "profile": "lagged",
+      "left_unit_s": 120,
+      "right_unit_s": 180,
+      "left_heavier_s": null,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 360,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 360
+    },
+    {
+      "profile": "lagged",
+      "left_unit_s": 120,
+      "right_unit_s": 240,
+      "left_heavier_s": null,
+      "right_heavier_s": 311,
+      "left_total_s": 360,
+      "right_total_s": 480,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 480
+    },
+    {
+      "profile": "peak",
+      "left_unit_s": 120,
+      "right_unit_s": 120,
+      "left_heavier_s": 280,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 240,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 240
+    },
+    {
+      "profile": "peak",
+      "left_unit_s": 120,
+      "right_unit_s": 180,
+      "left_heavier_s": null,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 360,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 360
+    },
+    {
+      "profile": "peak",
+      "left_unit_s": 120,
+      "right_unit_s": 240,
+      "left_heavier_s": null,
+      "right_heavier_s": 290,
+      "left_total_s": 360,
+      "right_total_s": 480,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 480
+    },
+    {
+      "profile": "steady",
+      "left_unit_s": 120,
+      "right_unit_s": 120,
+      "left_heavier_s": 0,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 240,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 240
+    },
+    {
+      "profile": "steady",
+      "left_unit_s": 120,
+      "right_unit_s": 180,
+      "left_heavier_s": null,
+      "right_heavier_s": null,
+      "left_total_s": 360,
+      "right_total_s": 360,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 360
+    },
+    {
+      "profile": "steady",
+      "left_unit_s": 120,
+      "right_unit_s": 240,
+      "left_heavier_s": null,
+      "right_heavier_s": 180,
+      "left_total_s": 360,
+      "right_total_s": 480,
+      "left_done": 2,
+      "left_remaining_s": 120,
+      "right_remaining_s": 480
+    }
+  ],
+  "08_dates.sql": [
+    {
+      "sample_date": "2011-09-11",
+      "n": 13,
+      "at_1155": 0,
+      "recent": 4
+    },
+    {
+      "sample_date": "2011-10-07",
+      "n": 13,
+      "at_1155": 1,
+      "recent": 3
+    }
+  ]
+}

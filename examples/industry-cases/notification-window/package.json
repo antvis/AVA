@@ -1,0 +1,9 @@
+{
+  "name": "campus-notification-window",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13.0"},
+  "scripts": {"test":"node run.mjs"},
+  "dependencies": {"@antv/ava": "4.0.2"}
+}
