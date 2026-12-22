@@ -68,6 +68,7 @@ export type {
   FigmaSourceOptions,
   DingTalkSourceOptions,
   GitLabSourceOptions,
+  ThingSpeakSourceOptions,
   LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,

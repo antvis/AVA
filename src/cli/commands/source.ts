@@ -1,5 +1,7 @@
 import { resolve } from 'path';
 
+import { z } from 'zod';
+
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
@@ -8,6 +10,7 @@ import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
 import { githubTableSchema } from '../../contracts/source/github';
+import { thingSpeakOptionsSchema } from '../../contracts/source/thingspeak';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -17,7 +20,11 @@ import { accent, badge, muted } from '../util';
 import type { Options } from '../options';
 import type { DataSourceConfig } from '../../types';
 
-export const description = 'Load one or more sources and return a dataset ID';
+const thingSpeakCLIOptions = thingSpeakOptionsSchema.omit({ readApiKey: true }).extend({
+  // A config file must not be able to forward unrelated credentials to ThingSpeak.
+  readApiKeyEnv: z.string().regex(/^THINGSPEAK_[A-Za-z0-9_]+$/).optional(),
+});
+
 
 export const definition = {
   positionals: { min: 1 },
@@ -94,6 +101,14 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
       };
     }
   }
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'thingspeak' && 'options' in input) {
+    const { readApiKeyEnv, ...options } = thingSpeakCLIOptions.parse(input.options);
+    const readApiKey = readApiKeyEnv ? process.env[readApiKeyEnv]?.trim() : undefined;
+    if (readApiKeyEnv && !readApiKey) {
+      throw new Error('The selected ThingSpeak Read API Key environment variable is empty.');
+    }
+    input = { ...input, options: { ...options, readApiKey } };
+  }
   const config = sourceInputSchema.parse(input);
 
   if (
@@ -148,6 +163,7 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
     if (sources.some(({ type }) => type === 'notion')) throw new Error('Notion sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'figma')) throw new Error('Figma sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'gitlab')) throw new Error('GitLab sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'thingspeak')) throw new Error('ThingSpeak sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
@@ -255,6 +271,7 @@ Examples:
   ava source @sqlserver.json
   ava source @snowflake.json
   ava source @langfuse.json
+  ava source @examples/thingspeak/source.json
   ava source https://github.com/antvis/AVA
   ava source https://gitlab.com/gitlab-org/cli
   ava source "https://www.figma.com/design/<key>/<name>"
@@ -387,4 +404,10 @@ Figma (Node.js / DuckDB):
   silently truncating. This is a load-time snapshot, not live synchronization.
   v1 targets one small file snapshot per session; repeated reloads and files
   above the response/node limits are outside the target.
+
+ThingSpeak (Node.js / DuckDB):
+  { "type": "thingspeak", "options": { "channelId": 9, "results": 100 } }
+  For a private channel, add "readApiKeyEnv": "THINGSPEAK_READ_API_KEY" to options.
+  The selected environment variable must start with THINGSPEAK_.
+  Loads up to 8000 recent reports into thingspeak_feeds.
 `;

@@ -24,6 +24,7 @@ import { bigquerySourceSchema } from './bigquery';
 import { figmaSourceSchema } from './figma';
 import { dingTalkSourceSchema } from './dingtalk-aitable';
 import { gitlabSourceSchema } from './gitlab';
+import { thingSpeakSourceSchema } from './thingspeak';
 import { langfuseSourceSchema } from './langfuse';
 import { starrocksSourceSchema } from './starrocks';
 
@@ -65,6 +66,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   figmaSourceSchema.extend(sourceFields),
   dingTalkSourceSchema.extend(sourceFields),
   gitlabSourceSchema.extend(sourceFields),
+  thingSpeakSourceSchema.extend(sourceFields),
   langfuseSourceSchema.extend(sourceFields),
   starrocksSourceSchema.extend(sourceFields),
 ]);
