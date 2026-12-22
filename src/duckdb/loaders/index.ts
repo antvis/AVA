@@ -21,6 +21,7 @@ import { loadTencentSmartsheet } from './tencent-smartsheet';
 import { loadGitHub } from './github';
 import { loadNotion } from './notion';
 import { loadFigma } from './figma';
+import { loadDingTalk } from './dingtalk-aitable';
 import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
@@ -89,6 +90,8 @@ export async function loadSource(
       return loadNotion(config.options);
     case 'figma':
       return loadFigma(config.options);
+    case 'dingtalk-aitable':
+      return loadDingTalk(config.options);
     case 'langfuse':
       return loadLangfuse(config.options);
   }

@@ -49,6 +49,29 @@ describe('parseSourceConfigs', () => {
 });
 
 describe('public source contracts', () => {
+  it('validates explicit DingTalk options in the public contract and CLI worker', () => {
+    const options: node.DingTalkSourceOptions = {
+      baseId: 'base',
+      sheetId: 'sheet',
+      operatorId: 'operator',
+      accessToken: 'test-only',
+    };
+    const source = { type: 'dingtalk-aitable', options };
+    expect(node.sourceInputSchema.parse(source)).toEqual(source);
+    expect(startupSchema.parse({ source, llm: { model: 'offline' } }).source).toEqual(source);
+    for (const bad of [
+      { accessToken: undefined },
+      { operatorId: '' },
+      { maxRetries: 6 },
+      { pageSize: 101 },
+      { endpoint: 'custom' },
+      { method: 'POST' },
+    ]) {
+      const invalid = { ...source, options: { ...options, ...bad } };
+      expect(sourceInputSchema.safeParse(invalid).success).toBe(false);
+      expect(startupSchema.safeParse({ source: invalid, llm: { model: 'offline' } }).success).toBe(false);
+    }
+  });
   it.each([null, [], 1, 'row', new Date()])('rejects non-record JSON rows: %j', (row) => {
     expect(() => sourceInputSchema.parse({ type: 'json', options: { data: [row] } })).toThrow(z.ZodError);
   });

@@ -66,6 +66,7 @@ export type {
   GitHubSourceOptions,
   NotionSourceOptions,
   FigmaSourceOptions,
+  DingTalkSourceOptions,
   LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,
