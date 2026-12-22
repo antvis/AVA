@@ -1,0 +1,23 @@
+{
+  "cutoff": "2026-12-01 12:00:00",
+  "window_s": 300,
+  "lookback_minutes": 60,
+  "routes": [
+    "A",
+    "B"
+  ],
+  "review_seconds": [
+    120,
+    120
+  ],
+  "lag_bounds_s": {
+    "peak": 0,
+    "steady": 0,
+    "incident": 0,
+    "lagged": 21
+  },
+  "reference_share": [
+    6,
+    26
+  ]
+}
