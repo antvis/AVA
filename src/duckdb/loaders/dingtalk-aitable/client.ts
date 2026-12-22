@@ -24,19 +24,33 @@ function needsRawNumber(raw: string): boolean {
   return false;
 }
 
-function parseJsonPreservingNumbers(text: string): unknown {
-  // Rewrite unquoted lossy JSON numbers before JSON.parse so Node 20.x (which lacks
-  // JSON.rawJSON / reviver context.source) keeps exact source text and number type.
-  let marker = '__avaRawNum__';
-  while (text.includes(marker)) marker += '_';
+function collectObjectKeys(root: unknown): Set<string> {
+  const keys = new Set<string>();
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (typeof current !== 'object' || current === null) continue;
+    if (Array.isArray(current)) {
+      for (const item of current) stack.push(item);
+      continue;
+    }
+    for (const key of Object.keys(current)) {
+      keys.add(key);
+      stack.push((current as Record<string, unknown>)[key]);
+    }
+  }
+  return keys;
+}
 
-  let out = '';
+function parseJsonPreservingNumbers(text: string): unknown {
+  // Find unquoted lossy JSON numbers by position so Node 20.x (which lacks
+  // JSON.rawJSON / reviver context.source) keeps exact source text and number type.
+  const spans: Array<{ start: number; end: number; raw: string }> = [];
   let i = 0;
-  let mutated = false;
   while (i < text.length) {
     const ch = text[i];
     if (ch === '"') {
-      const start = i++;
+      i++;
       while (i < text.length) {
         if (text[i] === '\\') {
           i += 2;
@@ -48,7 +62,6 @@ function parseJsonPreservingNumbers(text: string): unknown {
         }
         i++;
       }
-      out += text.slice(start, i);
       continue;
     }
     if (ch === '-' || (ch >= '0' && ch <= '9')) {
@@ -56,31 +69,42 @@ function parseJsonPreservingNumbers(text: string): unknown {
       const match = JSON_NUMBER_RE.exec(text);
       if (match && match.index === i) {
         const raw = match[0];
-        if (needsRawNumber(raw)) {
-          out += `{"${marker}":"${raw}"}`;
-          mutated = true;
-        } else {
-          out += raw;
-        }
+        if (needsRawNumber(raw)) spans.push({ start: i, end: i + raw.length, raw });
         i += raw.length;
         continue;
       }
     }
-    out += ch;
     i++;
   }
 
-  if (!mutated) return JSON.parse(text);
+  const baseline = JSON.parse(text);
+  if (spans.length === 0) return baseline;
+
+  // Choose a marker absent from all DECODED object keys (handles \uXXXX escapes too).
+  const seenKeys = collectObjectKeys(baseline);
+  let marker = '__avaRawNum__';
+  while (seenKeys.has(marker)) marker += '_';
+
+  let out = '';
+  let cursor = 0;
+  spans.forEach((span, idx) => {
+    out += text.slice(cursor, span.start) + `{"${marker}":${idx}}`;
+    cursor = span.end;
+  });
+  out += text.slice(cursor);
+
   return JSON.parse(out, (_key, value) => {
     if (
       typeof value === 'object' &&
       value !== null &&
       !Array.isArray(value) &&
       Object.keys(value).length === 1 &&
-      Object.prototype.hasOwnProperty.call(value, marker) &&
-      typeof (value as Record<string, unknown>)[marker] === 'string'
+      Object.prototype.hasOwnProperty.call(value, marker)
     ) {
-      return { [RAW_JSON_NUMBER]: (value as Record<string, string>)[marker] } as RawJsonNumber;
+      const idx = (value as Record<string, unknown>)[marker];
+      if (typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < spans.length) {
+        return { [RAW_JSON_NUMBER]: spans[idx].raw } as RawJsonNumber;
+      }
     }
     return value;
   });

@@ -356,6 +356,25 @@ describe('DingTalk AI Table', () => {
     await expect(loadDingTalk(options)).rejects.toThrow(/Invalid DingTalk date/);
   });
 
+  it('does not collide when a real field name matches the internal raw-number marker (escaped or unescaped)', async () => {
+    const fields = [field('amount', 'currency'), field('__avaRawNum__', 'text', 'f_marker')];
+    for (const keyToken of ['\\u005f_avaRawNum__', '__avaRawNum__']) {
+      const body =
+        `{"records":[{"id":"r1","fields":{"amount":1e3}},{"id":"r2","fields":{"${keyToken}":"West"}}],"hasMore":false}`;
+      serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
+      const ava = new AVA({ llm: { model: 'offline' } });
+      try {
+        await ava.source({ type: 'dingtalk-aitable', options });
+        expect((await ava.query('SELECT _record_id, amount, "__avaRawNum__" AS label FROM data ORDER BY _record_id')).data).toEqual([
+          { _record_id: 'r1', amount: 1000, label: null },
+          { _record_id: 'r2', amount: null, label: 'West' },
+        ]);
+      } finally {
+        await ava.dispose();
+      }
+    }
+  });
+
   it('rejects non-zero sub-millisecond timestamps while accepting exact millisecond values', async () => {
     for (const bad of ['2026-12-01T10:00:00.123199Z', '2026-12-01T10:00:00.123456Z']) {
       serve([field('ts', 'date')], page([record('r', { ts: bad })]));
