@@ -77,6 +77,7 @@ export type {
   DingTalkSourceOptions,
   TencentDocsSourceOptions,
   GitHubSourceOptions,
+  GitLabSourceOptions,
   NotionSourceOptions,
   FigmaSourceOptions,
   LangfuseSourceOptions,
