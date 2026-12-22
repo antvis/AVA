@@ -21,14 +21,15 @@ Select a method for the analytical question. Use SQL for aggregations and window
 
 ## Read a method in stages
 
-Review applicability and input requirements, then select the execution mode. Use the path after `methods/` without `.md` as the method ID. Set `S="$AVA_SKILL/scripts"`.
+Review applicability and input requirements, then select the execution mode. Both modes use the bundled [method runner](../scripts/method.mjs). Pass the guide path after `methods/` without `.md` as its first argument. For example, the [period-over-period guide](methods/trend/period-change.md) has ID `trend/period-change`. Set `S="$AVA_SKILL/scripts"`.
 
-**SQL methods.** Save the template parameters in `params.json`. The command generates DuckDB SQL for review. Run the query with the AVA CLI. For the period-over-period example below, first verify the source table, columns and calendar.
+**SQL methods.** Save the template parameters in `params.json`. For the period-over-period example below, first verify the source table, columns and calendar. Review the generated DuckDB SQL before running it. On Windows, check the [PowerShell version](#saving-method-sql-in-powershell) before redirecting output.
 
 ```sh
 node "$S/method.mjs" trend/period-change params.json > measure.sql
-ava query "$id" --dsl @measure.sql > result.json
 ```
+
+For a direct answer, run `ava query "$id" --dsl @measure.sql`. For reports, [record the query](evidence.md) with `--dsl measure.sql` and bind its `queryId`, `method` and `params`.
 
 **Script methods.** Retrieve the complete raw counts or observations with the AVA CLI. Save calculation parameters separately in `params.json`. With `--input`, the command calls `analyze(result, params)` in the module alongside the method guide. This step runs without an active database session. The following example compares positive-valued time series.
 
@@ -36,7 +37,23 @@ ava query "$id" --dsl @measure.sql > result.json
 node "$S/method.mjs" trend/trajectories params.json --input result.json
 ```
 
-For reports, [record evidence](evidence.md) from the first material query. For SQL methods, bind the query to its template with `method`. For script methods, bind the original `queryId` and parameters as described in the method guide. The renderer recomputes the result. Manually entered estimates cannot serve as source evidence.
+For script-based reports, bind the original [evidence query](evidence.md) `queryId` and parameters as described in the method guide. The renderer recomputes the result. Manually entered estimates cannot serve as source evidence.
+
+### Saving method SQL in PowerShell
+
+Set `$S` as in [Windows setup](setup.md#powershell-7-on-windows). PowerShell 7.4+ preserves native stdout bytes with direct `>` redirection. PowerShell 7.0–7.3 can convert LF to CRLF. Use Node to write the original bytes on those versions.
+
+```powershell
+@'
+const { execFileSync } = require('node:child_process');
+const { writeFileSync } = require('node:fs');
+const sql = execFileSync(process.execPath, process.argv.slice(2));
+writeFileSync('measure.sql', sql);
+'@ | node - "$S/method.mjs" trend/period-change params.json
+if ($LASTEXITCODE -ne 0) { throw 'SQL generation failed' }
+```
+
+Changing internal line endings breaks SQL verification against `method` and `params` even if the query succeeds.
 
 ### Query preparation and validation
 
