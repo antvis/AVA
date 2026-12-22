@@ -37,9 +37,9 @@
         "total_calls": 137,
         "retry_calls": 85,
         "retry_rate_pct": 62.04,
-        "wasted_retry_latency_s": 1323.16,
-        "wasted_retry_cost_usd": 1.9533,
-        "share_of_retry_cost_pct": 45.19
+        "retry_spend_latency_s": 1323.16,
+        "retry_spend_cost_usd": 1.9533,
+        "share_of_retry_spend_pct": 45.19
       },
       {
         "risk_tier": "high",
@@ -48,9 +48,9 @@
         "total_calls": 152,
         "retry_calls": 97,
         "retry_rate_pct": 63.82,
-        "wasted_retry_latency_s": 1392.61,
-        "wasted_retry_cost_usd": 1.7712,
-        "share_of_retry_cost_pct": 40.97
+        "retry_spend_latency_s": 1392.61,
+        "retry_spend_cost_usd": 1.7712,
+        "share_of_retry_spend_pct": 40.97
       },
       {
         "risk_tier": "medium",
@@ -59,9 +59,9 @@
         "total_calls": 265,
         "retry_calls": 40,
         "retry_rate_pct": 15.09,
-        "wasted_retry_latency_s": 119.46,
-        "wasted_retry_cost_usd": 0.3868,
-        "share_of_retry_cost_pct": 8.95
+        "retry_spend_latency_s": 119.46,
+        "retry_spend_cost_usd": 0.3868,
+        "share_of_retry_spend_pct": 8.95
       },
       {
         "risk_tier": "low",
@@ -70,9 +70,9 @@
         "total_calls": 354,
         "retry_calls": 17,
         "retry_rate_pct": 4.8,
-        "wasted_retry_latency_s": 13.77,
-        "wasted_retry_cost_usd": 0.1098,
-        "share_of_retry_cost_pct": 2.54
+        "retry_spend_latency_s": 13.77,
+        "retry_spend_cost_usd": 0.1098,
+        "share_of_retry_spend_pct": 2.54
       },
       {
         "risk_tier": "low",
@@ -81,9 +81,9 @@
         "total_calls": 156,
         "retry_calls": 9,
         "retry_rate_pct": 5.77,
-        "wasted_retry_latency_s": 12.68,
-        "wasted_retry_cost_usd": 0.071,
-        "share_of_retry_cost_pct": 1.64
+        "retry_spend_latency_s": 12.68,
+        "retry_spend_cost_usd": 0.071,
+        "share_of_retry_spend_pct": 1.64
       },
       {
         "risk_tier": "low",
@@ -92,9 +92,9 @@
         "total_calls": 149,
         "retry_calls": 4,
         "retry_rate_pct": 2.68,
-        "wasted_retry_latency_s": 5.69,
-        "wasted_retry_cost_usd": 0.0307,
-        "share_of_retry_cost_pct": 0.71
+        "retry_spend_latency_s": 5.69,
+        "retry_spend_cost_usd": 0.0307,
+        "share_of_retry_spend_pct": 0.71
       }
     ],
     "03_shift_approval_tail_latency.sql": [

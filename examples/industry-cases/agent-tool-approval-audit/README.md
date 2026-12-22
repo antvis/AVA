@@ -2,14 +2,15 @@
 
 本案例包为 **2026 蚂蚁开源轻训营 · AVA `#1130`** 行业分析案例包，演示如何使用 **`@antv/ava@4.0.2`**（DuckDB 引擎）对多智能体运维系统（Agentic Ops）的「人工审批（Interrupt）+ 工具调用重试」链路进行多表审计，揭示**多表关联扇出重复计数（Join Fan-Out）**与**均值掩盖夜班尾延迟**两个典型分析陷阱，并用反事实回放评估“重试上限 + 夜班等待封顶”的**成本–成功率权衡**，同时展示审批引用完整性与纯 Python 零依赖独立对账。
 
-> **2026-12-21 修订**：回应 PR #1181 评审意见，修复未执行审批的 `call_id` 占位复用问题，并将 Q4 从“只删第 3 次及以后成本”改为完整的策略回放；相关数据、SQL、参考结果和文档均已同步更新。
+> **2026-12-21 修订**：第二轮回应 PR #1181 评审，修复未执行审批的 `call_id` 占位复用问题，并将 Q4 从“只删第 3 次及以后成本”改为完整的策略回放；**第三轮**按最新评审补齐对账的分组完整性/全字段校验与负例回归测试，Q2 统一为“重试支出”口径并重命名字段，新增两月直接增量归因，将 Q3 标题改为“分班次看审批等待的尾延迟”并说明不存在趋势反转，同时在 AI 使用说明中补充具体工具与模型名称。
 
 ## 摘要
 
 - **数据**：固定 `SEED=20261217` 的确定性合成数据；3 张表 600 个任务（2026-10 基线 300 个 / 2026-11 策略全量上线后 300 个）、2,205 次工具调用、142 条人工审批。
 - **口径陷阱 1（扇出）**：直接 `agent_runs JOIN tool_calls` 会把编排成本重复计数，10 月放大 **3.30x**、11 月 **4.20x**；正确做法是先按 `run_id` 预聚合再关联。
-- **口径陷阱 2（均值）**：11 月审批整体 P50 仅 `24.17 s`，但夜班 P95 高达 `318.50 s`、超时率 `18.75%`；夜班只占 27.4% 的审批数，却占 69.8% 的审批等待时长。
-- **重试浪费**：11 月 `attempt_no > 1` 的重试成本中 **86.16%** 集中在 `db_schema_migrate`（45.19%）与 `k8s_rollback`（40.97%）两个非幂等高危工具。
+- **分班次看尾延迟（均值掩盖尾部）**：11 月审批整体 P50 仅 `24.17 s`，但夜班 P95 高达 `318.50 s`、超时率 `18.75%`；夜班只占 27.4% 的审批数，却占 69.8% 的审批等待时长。10→11 月整体、日班、夜班超时率都在上升（4.00%→5.98%、0.00%→1.18%、12.50%→18.75%），不存在趋势反转；整体均值/P50 仍掩盖了夜班尾部。
+- **重试支出（非“可避免浪费”）**：11 月 `attempt_no > 1` 的实际工具支出中 **86.16%** 集中在 `db_schema_migrate`（45.19%）与 `k8s_rollback`（40.97%）两个非幂等高危工具。该支出包含重试后最终成功的调用（如 `run_0310`），不等同于可节省金额。
+- **两月直接增量归因（各 300 个任务）**：总支出增加 `$4.7386`（`$10.8269 → $15.5655`），其中重试支出增加 `$3.9516`（`$0.3712 → $4.3228`，占 **83.39%**）；总耗时增加 `8,989.85 s`（`5,219.89 → 14,209.74 s`），其中审批等待增加 `5,417.04 s`（`1,298.79 → 6,715.83 s`，占 **60.26%**）。即成本端主因是重试支出、耗时端主因是审批等待。
 - **审批关联修复**：142 条审批 = 131 条 `approved`（均严格指向同 run 该 step 的首个调用）+ 11 条未执行（3 `rejected` + 8 `timed_out`，`call_id` 置空）；非空 `call_id` 的悬空/跨任务引用为 **0**。
 - **Q4 策略回放（两项模拟假设）**：按“每步最多尝试 2 次、仍未成功即停止、无额外补救”且“夜班等待按 120 s 封顶”回放，11 月总支出 `$15.5655 → $12.8059`（−17.73%）、总耗时 `14,209.74 s → 10,291.13 s`（−27.58%），但成功率 `86.00% → 67.00%`（−19.00 个百分点）、单位成功成本 `$0.06033 → $0.06371`（**+5.60%**）。**这是成本与成功率的权衡，不是纯收益。**
 
@@ -22,14 +23,14 @@
 
 - **四个递进追问**：
   1. **追问①（核心难点：多表关联扇出重复计数）**：直接 `agent_runs LEFT JOIN tool_calls` 后汇总 `SUM(orchestration_cost_usd)` 会产生多大误差？如何通过先按 `run_id` 预聚合再关联消除扇出？
-  2. **追问②（工具重试风暴定位）**：11 月工具重试浪费（`attempt_no > 1`）主要集中在哪些风险等级和具体工具？非幂等高危工具占比多少？
+  2. **追问②（工具重试支出定位）**：11 月工具重试支出（`attempt_no > 1`）主要集中在哪些风险等级和具体工具？非幂等高危工具占比多少？这些支出中哪些是重试后成功的调用（因此不等同于可避免浪费）？
   3. **追问③（策略回放与代价）**：11 月整体审批 P50 仅 `24.17 s`，但拆出日班/夜班后真实阻塞在哪里？若按“每步最多尝试 2 次、仍未成功即停止且无额外补救”回放，并将夜班审批等待按 `120 s` 封顶，11 月**总支出、成功率、单位成功成本、总耗时**分别如何变化？成本下降是否等于纯收益？
   4. **追问④（审批引用完整性）**：142 条审批中，未执行的 `rejected`/`timed_out` 审批应如何关联调用？如何保证非空 `call_id` 不跨任务、且已执行审批严格指向同 run 该 step 的首个调用？
 
 ```mermaid
 flowchart LR
-    Q1["Q1: 朴素JOIN vs 粒度对齐<br/>揭露 3.30x / 4.20x 成本放大"] --> Q2["Q2: 风险等级×工具重试拆解<br/>定位 86.16% 浪费在两高危工具"]
-    Q1 --> Q3["Q3: 日班 vs 夜班审批尾延迟<br/>P50=24.17s 掩盖夜班 P95=318.50s"]
+    Q1["Q1: 朴素JOIN vs 粒度对齐<br/>揭露 3.30x / 4.20x 成本放大"] --> Q2["Q2: 风险等级×工具重试支出拆解<br/>86.16% 重试支出在两高危工具"]
+    Q1 --> Q3["Q3: 分班次看审批等待的尾延迟<br/>整体 P50=24.17s 掩盖夜班 P95=318.50s"]
     Q2 --> Q4["Q4: 策略回放（2 项模拟假设）<br/>支出 -17.73% / 耗时 -27.58%<br/>但成功率 86%→67%，单位成功成本 +5.60%"]
     Q3 --> Q4
     Q1 --> Q5["Q5: run_0308 逐行手算核对<br/>+ Python stdlib 零误差对账"]
@@ -105,6 +106,9 @@ node examples/industry-cases/agent-tool-approval-audit/scripts/run_ava.mjs
 
 # 4. 运行纯 Python（仅 csv/json/sqlite3 标准库）独立对账脚本：引用完整性 + 时间线 + 5 条查询复算
 python examples/industry-cases/agent-tool-approval-audit/scripts/reconcile.py
+
+# 5. 运行对账回归/负例测试（纯标准库 unittest；仅改 tempfile 副本，不改原始参考文件）
+python examples/industry-cases/agent-tool-approval-audit/scripts/test_reconcile.py -v
 ```
 
 ### 方式二：通过 AVA CLI 逐条执行
@@ -126,8 +130,20 @@ ava dispose <datasetId>
 
 完整表格见 [results/summary.md](results/summary.md)：
 
-1. **成本与耗时归因**：11 月单任务均价上升 43.8%、耗时上升 172.2%，其中非幂等高危工具 `db_schema_migrate`（45.19%）与 `k8s_rollback`（40.97%）的超时重试占全部重试浪费的 **86.16%**。
-2. **均值掩盖夜班阻塞**：11 月审批整体 P50 仅 `24.17 s`，但夜班超时率达 **18.75%**（日班仅 1.18%）、P95 高达 **318.50 s**，夜班虽仅占 27.4% 审批数，却占了 **69.8%** 的总审批等待时长。
+**两月直接增量归因（2026-10 → 2026-11，各 300 个任务，回答主问题）**
+
+| 指标 | 2026-10 | 2026-11 | 增量 | 占对应总量增量 |
+|---|---:|---:|---:|---:|
+| 总支出 | $10.8269 | $15.5655 | +$4.7386 | 100% |
+| 其中：重试支出（`attempt_no > 1`） | $0.3712 | $4.3228 | +$3.9516 | **83.39%** |
+| 总耗时 | 5,219.89 s | 14,209.74 s | +8,989.85 s | 100% |
+| 其中：审批等待 | 1,298.79 s | 6,715.83 s | +5,417.04 s | **60.26%** |
+
+- 总支出增量 `$4.7386` 中 `$3.9516`（**83.39%**）来自重试支出增加；总耗时增量 `8,989.85 s` 中 `5,417.04 s`（**60.26%**）来自审批等待增加。成本端主要压力是超时重试（集中于 `db_schema_migrate`、`k8s_rollback`），耗时端主要压力是人工审批等待（夜班长尾尤甚）。
+- **重试支出 ≠ 可避免浪费**：`attempt_no > 1` 的重试支出是实际已发生的调用支出，包含重试后成功的调用，例如 `run_0310`（step 4 `k8s_rollback` 第 4 次尝试成功、step 5 `read_metrics` 第 2 次尝试成功）；“可节省金额”只能由 Q4 反事实回放估计，且伴随成功率下降与单位成功成本上升。
+
+1. **成本与耗时归因**：11 月单任务均价上升 43.8%、耗时上升 172.2%，其中非幂等高危工具 `db_schema_migrate`（45.19%）与 `k8s_rollback`（40.97%）占 11 月全部重试支出的 **86.16%**（重试支出为 `attempt_no > 1` 的实际调用支出，不等同于可避免浪费）。
+2. **分班次看审批等待的尾延迟**：11 月审批整体 P50 仅 `24.17 s`，但夜班超时率达 **18.75%**（日班仅 1.18%）、P95 高达 **318.50 s**，夜班虽仅占 27.4% 审批数，却占了 **69.8%** 的总审批等待时长。10→11 月整体、日班、夜班超时率均在上升，不存在趋势反转；整体均值/P50 仍掩盖了夜班尾部。
 3. **审批引用完整性（本次修订）**：142 条审批中，131 条 `approved` 的 `call_id` 全部有效、同 run，且指向同 run 该 step 的 `attempt_no = 1` 首个调用；11 条未执行审批（3 `rejected` + 8 `timed_out`）的 `call_id` 已置空，旧版 11 条跨任务引用（如 `app_0023` → `run_0273` 的 `call_00902`）全部消除，非空引用悬空/跨任务数为 **0**。审批 `shift` 与 run `shift` 全部一致，run/step 时间线不变量全部通过。
 4. **Q4 策略回放是“成本–成功率”权衡，不是纯收益**：11 月总支出 `$15.5655 → $12.8059`（−$2.7596，−17.73%），总耗时 `14,209.74 s → 10,291.13 s`（−3,918.61 s，−27.58%）；但成功任务 `258 → 201`（成功率 `86.00% → 67.00%`，−19.00 个百分点）、单位成功成本 `$0.06033 → $0.06371`（**+5.60%**）。该回放基于两项**模拟假设**：“每步最多尝试 2 次、仍未成功即停止且无额外补救”与“夜班等待按 120 s 封顶”。具体地：61 个 run 存在超限 step（57 个原成功→失败，4 个原已失败）；58 次 `attempt_no >= 3` 成功调用分布在 58 个不同 run（57 个原成功 + `run_0536` 原失败），因此失去成功的是 **57 个 run**（不是 58 个）。回放排除 121 条超限调用（`$2.6818`）与 26 条停止点之后的调用（`$0.0778` / `24.42 s`），共 147 条、`$2.7596` / `1,643.15 s`；其余耗时节省来自夜班等待封顶使审批总等待 `6,715.83 s → 4,440.37 s`（−2,275.46 s）。**不能表述为“直接节省 17.23% 成本 / 27.41% 耗时”的纯收益。**
 
@@ -139,25 +155,51 @@ ava dispose <datasetId>
   ```text
   Generated deterministic dataset (SEED=20261217): {'agent_runs': 600, 'tool_calls': 2205, 'approvals': 142, 'approvals_linked': 131, 'approvals_unlinked': {'timed_out': 8, 'rejected': 3}, 'approval_decisions': {'approved': 131, 'timed_out': 8, 'rejected': 3}}
   ```
-- **AVA 执行**（`node .../run_ava.mjs`）：5 条 SQL 全部通过 AVA DuckDB 引擎执行，输出 `AVA DuckDB queries completed: [ 'agent_runs', 'approvals', 'tool_calls' ]`，并重写 `results/reference_results.json`（仅 Q4 结果变化，Q1/Q2/Q3/Q5 与修订前一致）。
-- **纯 Python 独立对账**（`python .../reconcile.py`，不依赖 AVA/DuckDB）：从原始 CSV 复算 5 条查询的核心指标，同时校验审批引用完整性、时间线不变量与 SQLite 镜像。关键输出：
+- **AVA 执行**（`node .../run_ava.mjs`）：5 条 SQL 全部通过 AVA DuckDB 引擎执行，输出 `AVA DuckDB queries completed: [ 'agent_runs', 'approvals', 'tool_calls' ]`，并重写 `results/reference_results.json`。本次第三轮重跑仅 Q2 字段重命名（`wasted_retry_*` → `retry_spend_*`、`share_of_retry_cost_pct` → `share_of_retry_spend_pct`）；Q1/Q3/Q4/Q5 数值未变，Q4 数字与模拟假设未改，`data/` 下的 CSV/SQLite 未改。
+- **纯 Python 独立对账**（`python .../reconcile.py`，不依赖 AVA/DuckDB；`reconcile(reference_path=..., quiet=...)` 支持注入参考路径）：
+  - **分组完整性**：从 CSV 独立生成 Q1 月份（2 组）、Q2 `(risk_tier, tool_name)`（6 组）、Q3 `(month, shift_group)`（6 组，含 `ALL`）期望分组，检查**缺失、多余、重复**并核对排序（Q1 month 升序；Q2 `retry_spend_cost_usd` 降序、`tool_name` 升序；Q3 month 升序、`shift_group` 按 `ALL/day/night`）；Q4/Q5 要求恰好 1 行。
+  - **全字段**：Q1 11 字段、Q2 9 字段、Q3 9 字段逐组逐字段核对；Q4 20 字段、Q5 13 字段按精确字段集合比对（缺失/多余字段均报错）。拒绝旧的 `wasted_retry_*` / `share_of_retry_cost_pct` 字段名。
+  - **Q3 分位数**：P50/P90/P95 用排序后 `pos = (n − 1)q` 的线性插值。11 月夜班 32 条审批，等待时间第 30、31 个值为 `317.73`、`319.45`，`P95 = 317.73 + 0.45 × (319.45 − 317.73) = 318.504 → 318.50 s`；显式核对 32 条、6 条超时（18.75%）、P50 `55.56`、P90 `304.73`、P95 `318.50`、总等待 `4,690.07 s`。
+  - **舍入与容差**：秒与百分比保留 2 位小数、USD 金额 4 位、单位成功成本 5 位，统一四舍五入（half-up，与 DuckDB `ROUND` 一致）；对账容差为计数精确 `0`、秒/百分比/膨胀系数 `±0.01`、4 位金额 `±0.0001`、5 位单位成本 `±0.00001`。
+  - **两月增量交叉核对**：从 CSV 独立计算增量，并与 Q1 总支出、Q2 重试支出（11 月分组求和，10 月由 CSV 计算并与 Q1 工具成本勾稽）、Q3 `ALL` 总等待、Q4 11 月基线总耗时交叉核对，断言 `$3.9516 / $4.7386 = 83.39%`、`5,417.04 / 8,989.85 = 60.26%`。
+  - 关键输出：
   ```text
   Integrity OK: 600 runs / 2205 calls / 142 approvals; 131 non-empty approval call_ids all point to the first call of the same run+step; 11 unexecuted approvals (rejected=3, timed_out=8) have empty call_id.
   SQLite mirror OK: agent_audit.sqlite exactly matches the 3 CSVs and passes reference checks.
+  Q1 OK: 2 groups in expected order (month ascending); all 11 fields per group verified; no missing/extra/duplicate groups.
+  Q2 OK: 6 groups in expected order (retry_spend_cost_usd DESC, tool_name ASC); all 9 fields per group verified; no missing/extra/duplicate groups.
+  Q3 OK: 6 groups in expected order (month ASC, shift_group ALL/day/night); all 9 fields per group verified; no missing/extra/duplicate groups.
+  Q3 explicit check [2026-11/night]: 32 approvals, 6 timed_out (18.75%), P50=55.56 s, P90=304.73 s, P95=318.50 s, total_wait=4690.07 s; P95 = 317.73 + 0.45 * (319.45 - 317.73) = 318.504 -> 318.50 s.
   Q4 replay: success 258->201 runs (86.0% -> 67.0%); cost $15.5655 -> $12.8059; cost/success $0.06033 -> $0.06371 (+5.60%); latency 14209.74 -> 10291.13 s.
   Q4 evidence: 61 runs hit a retry breaker (57 succeeded + 4 failed); 58 ok calls at attempt>=3 sit on 58 distinct runs (57 originally succeeded + run_0536 failed); excluding 26 post-breaker calls ($0.0778, 24.42 s) moves the naive attempt_no<=2 simulation from $12.8837/10315.55 s to $12.8059/10291.13 s.
-  RECONCILIATION PASSED: 0 discrepancies across all 5 AVA DuckDB queries vs raw CSVs; approval referential integrity, run/step timelines and CSV/SQLite parity verified.
+  Q4 OK: single row; exact 20-field set verified (no missing/extra fields).
+  Q5 OK: single row (run_0308); all 13 fields verified.
+  Increment attribution: total cost +$4.7386 ($10.8269 -> $15.5655); retry spend +$3.9516 ($0.3712 -> $4.3228) = 83.39% of cost growth; total latency +8989.85 s (5219.89 -> 14209.74); approval wait +5417.04 s (1298.79 -> 6715.83) = 60.26% of latency growth.
+  RECONCILIATION PASSED: 0 discrepancies across all 5 AVA DuckDB queries vs raw CSVs (all fields; Q1/Q2/Q3 group completeness, duplicates and ordering; Q4/Q5 exact field sets); Q3 quantiles linear-interpolated; increment attribution 83.39% / 60.26%; approval referential integrity, run/step timelines and CSV/SQLite parity verified.
+  ```
+- **回归/负例测试**（`python examples/industry-cases/agent-tool-approval-audit/scripts/test_reconcile.py -v`，纯标准库 `unittest`）：`Ran 29 tests ... OK`。覆盖原始参考通过、原始参考字节不被修改、Q3 线性插值分位数、Q1/Q2/Q3 缺失/多余/重复组与排序、Q2 重试率/重试支出/旧字段名、Q3 `timed_out_pct` 与 `p95_wait_s`、Q4/Q5 精确字段集与行数、顶层查询集合完整性，以及**对 5 条查询每个字段逐一扰动**的穷举测试。所有负例只改 `tempfile.mkstemp` 生成的临时副本（运行结束即删除），原始 [results/reference_results.json](results/reference_results.json) 不变。代表性负例输出：
+  ```text
+  Q3 Nov/night p95=0 -> MISMATCH [Q3[2026-11/night].p95_wait_s]: python=318.5 vs ava=0 (diff=318.5, tol=0.01)
+  Q3 delete 2026-11/night row -> Q3: missing group(s): ['2026-11/night']
+  Q3 duplicate 2026-11/night -> Q3: duplicate group(s): ['2026-11/night']
+  Q3 extra 2026-11/evening -> Q3: unexpected extra group(s): ['2026-11/evening']
+  Q2 retry_rate_pct=0 -> MISMATCH [Q2[high/db_schema_migrate].retry_rate_pct]: python=62.04 vs ava=0 (diff=62.04, tol=0.01)
+  Q2 retry_spend_cost_usd=0 -> MISMATCH [Q2[high/k8s_rollback].retry_spend_cost_usd]: python=1.7712 vs ava=0 (diff=1.7712, tol=0.0001)
+  Q3 Nov/night timed_out_pct=0 -> MISMATCH [Q3[2026-11/night].timed_out_pct]: python=18.75 vs ava=0 (diff=18.75, tol=0.01)
+  Q2 old wasted_retry_cost_usd field -> Q2[row 0]: field-set mismatch: missing=['retry_spend_cost_usd'], extra=['wasted_retry_cost_usd']
   ```
 - **Q4 验收数字**：成功 `258 → 201`（`86.00% → 67.00%`）；总支出 `$15.5655 → $12.8059`（−17.73%）；单位成功成本 `$0.06033 → $0.06371`（+5.60%）；总耗时 `14,209.74 s → 10,291.13 s`（−27.58%）；26 条停止点后续调用（`$0.0778` / `24.42 s`）已排除；58 次晚尝试成功调用分布在 58 个不同 run（57 个原成功 + `run_0536` 原失败）。
-- **Lint 与 diff 范围**：在 `AVA` 根目录运行 `npm run lint`（`eslint --ext .ts,.tsx src __tests__`）退出码 0；本次改动仅限 `examples/industry-cases/agent-tool-approval-audit/` 下的 `data/`、`queries/`、`scripts/`、`results/` 与 `README.md`，未改动 `src/`、`__tests__/` 或其他案例，也不提交 `lib/`、`esm/` 构建产物。
+- **Lint 与 diff 范围**：在 `AVA` 根目录运行 `npm run lint`（`eslint --ext .ts,.tsx src __tests__`）退出码 0；本次第三轮改动仅限 `examples/industry-cases/agent-tool-approval-audit/` 下 `queries/02_tool_retry_cost_breakdown.sql`、`results/reference_results.json`、`results/summary.md`、`scripts/reconcile.py`、`scripts/test_reconcile.py`（新增）与 `README.md`，未改 `data/`、Q4 SQL/数字/假设、`src/`、`__tests__/` 或其他案例，也不提交 `lib/`、`esm/` 构建产物。
 
 ---
 
 ## 7. AI 使用说明
 
-- **使用环节**：使用 AI 编程助手辅助设计合成数据生成器字段分布、编写 5 条 DuckDB SQL 分析模板、梳理案例文档结构，并在本次修订中辅助定位审批引用问题、改写生成器/对账不变量、实现 Q4 策略回放 SQL 与纯 Python 独立复算、同步更新数据与文档。
+- **AI 工具与模型**：使用 **DeepSeek Harness（DSH，DeepSeek 模型）** 的 AI 编码 Agent 辅助实现与修订本案例；`ava.analyze()` 实跑使用 **ZenMux** OpenAI 兼容端点上的 **`deepseek/deepseek-v4.1-flash`**。本案例的离线确定性复现（`run_ava.mjs` 的 `source`/`query`）不调用模型，无需密钥。
+- **使用环节**：使用 DSH（DeepSeek 模型）AI 编码 Agent 辅助设计合成数据生成器字段分布、编写 5 条 DuckDB SQL 分析模板、梳理案例文档结构；第二轮辅助定位审批引用问题、改写生成器/对账不变量、实现 Q4 策略回放 SQL 与纯 Python 独立复算；第三轮辅助补齐 Q1/Q2/Q3 分组完整性与 Q2/Q3 全字段校验、线性插值分位数、可注入 reference 路径与 `test_reconcile.py` 负例测试，修正重试支出口径、两月增量归因和 AI 使用说明。
 - **人工与自动化核验**：
   1. 逐条核对 142 条审批的关联语义：131 条 `approved` 均指向同 run 该 step 的 `attempt_no = 1` 首个调用；11 条 `rejected`/`timed_out` 的 `call_id` 为空；对其他数据（`agent_runs` 600 行、`tool_calls` 2,205 行及 `approvals` 其余 131 行）与修订前做逐值对比，确认只有 11 条 `call_id` 变化；
   2. 独立复核 Q4 回放：确认 61 个 run 在 step 4 触发停止点（57 个原 `succeeded` + 4 个原 `failed`）；58 次 `attempt_no >= 3` 成功调用分布在 58 个不同 run（57 个原 `succeeded` + `run_0536` 原 `failed`），故回放成功数 `258 − 57 = 201`；核对“只按 `attempt_no <= 2` 过滤”的旧模拟值 `$12.8837 / 10,315.55 s` 与正确回放 `$12.8059 / 10,291.13 s` 之差恰为 26 条后续调用的 `$0.0778 / 24.42 s`；
-  3. 编写独立于 SQL 的纯 Python 标准库脚本 [scripts/reconcile.py](scripts/reconcile.py)（`csv`/`json`/`sqlite3`），直接读取原始 CSV 全量重算 5 条查询的核心指标并断言零误差，同时校验审批引用/时间线不变量与 SQLite 镜像；逐行抽取 `run_0308` 原始明细完成手工算术核对，并通过 AVA DuckDB 实测与 `npm run lint` 验证。
+  3. 编写独立于 SQL 的纯 Python 标准库脚本 [scripts/reconcile.py](scripts/reconcile.py)（`csv`/`json`/`sqlite3`），直接读取原始 CSV 全量重算 5 条查询的全部指标，校验分组完整性/排序、线性插值分位数、精确字段集、审批引用/时间线不变量与 SQLite 镜像；逐行抽取 `run_0308` 原始明细完成手工算术核对，并通过 AVA DuckDB 实测与 `npm run lint` 验证；
+  4. 第三轮人工复核 11 月夜班 32 条等待时间（排序后第 30/31 个值 `317.73`/`319.45` → P95 `318.504` → `318.50`、6/32=18.75%），并复核两月增量：重试支出 `$0.3712 → $4.3228`（增量 `$3.9516` 占 `$4.7386` 的 83.39%）、审批等待 `1,298.79 → 6,715.83 s`（增量 `5,417.04 s` 占 `8,989.85 s` 的 60.26%）；通过 [scripts/test_reconcile.py](scripts/test_reconcile.py) 的 29 个回归/负例测试（含 P95 改 0、删除/重复/额外组、旧字段名等）确认错误会被拦截且不修改原始参考结果。
 - **局限与假设**：Q4 是反事实**模拟**而非 A/B 实验；“每步最多尝试 2 次、仍未成功即停止且无额外补救”和“夜班等待按 120 s 封顶”均为模拟假设；编排成本按保守口径全额保留；未建模人工接管、补偿操作、失败任务的后续重试或业务损失。数据为合成数据，结论用于演示审计方法，不代表真实生产收益。
