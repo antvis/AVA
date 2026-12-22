@@ -32,6 +32,13 @@ function invalidBaseUrl(): Error {
  */
 function hasUnsafeRawPath(input: string): boolean {
   const beforeQuery = input.split(/[?#]/, 1)[0];
+  // WHATWG URL strips ASCII tab/LF/CR before parsing, which can turn `.\t.`
+  // into a `..` segment. Reject every ASCII control character in the raw URL
+  // before normalization can silently remove it.
+  for (let index = 0; index < beforeQuery.length; index += 1) {
+    const code = beforeQuery.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
   if (beforeQuery.includes('\\')) return true;
   const match = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*(\/[^?#]*)?/i.exec(beforeQuery);
   if (!match) return true;

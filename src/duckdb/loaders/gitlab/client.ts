@@ -108,10 +108,15 @@ export class GitLabClient {
 
   private redact(text: string): string {
     const withToken = this.token ? text.split(this.token).join('[REDACTED]') : text;
-    // Also mask credential-looking query pairs that an upstream error message may echo.
-    return withToken.replace(
-      /([?&][^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key)[^=&#\s]*=)[^&#\s]*/gi,
-      '$1[REDACTED]'
+    return (
+      withToken
+        // A network/server error may quote a URL; drop its query and fragment entirely.
+        .replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/gi, '$1')
+        // Mask credential-looking query pairs anywhere else in the message.
+        .replace(
+          /([?&][^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key)[^=&#\s]*=)[^&#\s]*/gi,
+          '$1[REDACTED]'
+        )
     );
   }
 
@@ -168,7 +173,7 @@ export class GitLabClient {
       candidate.origin !== this.apiOrigin ||
       !(candidate.href === this.apiPrefix || candidate.href.startsWith(`${this.apiPrefix}/`))
     ) {
-      throw new GitLabError(`GitLab pagination left ${this.apiPrefix}: ${candidate.origin}${candidate.pathname}`);
+      throw new GitLabError(`GitLab pagination left ${this.apiPrefix}.`);
     }
     // The next page must not switch to another project or resource: that would
     // mix records (and overwrite items that share an `iid`). Stop before requesting.
@@ -247,12 +252,21 @@ export class GitLabClient {
         if (this.signal.aborted) {
           throw new GitLabError(`GitLab request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
         }
+        // Wrap and redact the raw fetch/stream error before it can be stored
+        // in a wait() failure or thrown. `wait()` must only ever rethrow a
+        // GitLabError, otherwise a deadline overflow would leak the original
+        // message (which may contain the header token or a query job_token).
+        const wrapped = new GitLabError(
+          `GitLab request failed for ${describe(url)}: ${this.redact(
+            error instanceof Error ? error.message : String(error)
+          )}`
+        );
         if (transient < RETRIES) {
           transient += 1;
-          await this.wait(1000 * 2 ** (transient - 1), url, error as Error);
+          await this.wait(1000 * 2 ** (transient - 1), url, wrapped);
           continue;
         }
-        throw new GitLabError(`GitLab request failed for ${describe(url)}: ${this.redact((error as Error).message)}`);
+        throw wrapped;
       }
 
       if (response.status === 429) {
@@ -321,7 +335,7 @@ export class GitLabClient {
     }
   }
 
-  private async wait(ms: number, url: URL, error: Error): Promise<void> {
+  private async wait(ms: number, url: URL, error: GitLabError): Promise<void> {
     if (ms <= 0) return;
     if (this.clock.now() + ms > this.deadline) throw error;
     try {

@@ -231,6 +231,14 @@ describe('GitLab config and URL parsing', () => {
       'https://gitlab.com/acme%5Cwidgets/ops',
       'https://gitlab.com/acme%2Fops/widgets',
       'https://gitlab.com/acme/ops/../widgets?job_token=glpat-dot-secret',
+      // WHATWG URL strips ASCII tab/LF/CR, so `.\t.` would otherwise become `..`.
+      'https://gitlab.com/acme/sub/.\t./project',
+      'https://gitlab.com/acme/sub/.\n./project',
+      'https://gitlab.com/acme/sub/.\r./project',
+      'https://gitlab.com/acme/sub/%2e\t%2e/project',
+      'acme/sub/.\t./project',
+      'acme/sub/.\n./project',
+      'acme/sub/.\r./project',
     ];
     for (const input of unsafe) {
       let message = '';
@@ -243,6 +251,17 @@ describe('GitLab config and URL parsing', () => {
       expect(message).not.toMatch(/glpat-dot-secret|job_token/);
     }
     expect(isGitLabProjectUrl('https://gitlab.com/acme/ops/../widgets')).toBe(false);
+    expect(isGitLabProjectUrl('https://gitlab.com/acme/sub/.\t./widgets')).toBe(false);
+
+    // baseUrl must run the same raw control-character check as project paths.
+    for (const base of [
+      'https://gitlab.com/gitlab/.\t.',
+      'https://gitlab.com/gitlab/.\n.',
+      'https://gitlab.com/gitlab/.\r.',
+      'https://gitlab.com/gitlab/%2e\t%2e',
+    ]) {
+      expect(() => parseGitLabBaseUrl(base)).toThrow(/Invalid GitLab baseUrl/);
+    }
 
     // Valid multi-level subgroups and self-hosted sub-paths keep working.
     expect(parseGitLabProject('https://gitlab.com/org/sub/team/app')).toMatchObject({
@@ -641,6 +660,100 @@ describe('GitLab transport', () => {
     check(messageNetwork);
   });
 
+  it('wraps network errors with redaction before a deadline-overflowing wait can throw them', async () => {
+    const headerToken = 'glpat-header-secret';
+    const queryToken = 'glpat-query-job-secret';
+    const safePath = '/api/v4/projects/acme%2Fwidgets/issues';
+    const networkMessage = `connect ECONNREFUSED https://gone.example/x?job_token=${queryToken}&state=all using ${headerToken}`;
+    const query = { scope: 'all', state: 'all', job_token: queryToken };
+    const read = async (gitlab: GitLabClient) => {
+      let caught: unknown;
+      try {
+        await gitlab.forEachItem(issuesPath, query, () => {});
+      } catch (error) {
+        caught = error;
+      }
+      return caught as Error;
+    };
+    const expectSafe = (error: Error) => {
+      expect(error.name).toBe('GitLabError');
+      expect(error.message).toContain(`GitLab request failed for ${safePath}`);
+      for (const secret of [headerToken, queryToken, 'job_token', 'state=all', '?']) {
+        expect(error.message).not.toContain(secret);
+      }
+    };
+
+    // First backoff (1000 ms) already exceeds a 300 ms deadline.
+    {
+      const { gitlab, fetch } = client([new Error(networkMessage)], headerToken, 300);
+      expectSafe(await read(gitlab));
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+
+    // First 1000 ms backoff fits, but the second 2000 ms backoff exceeds a 2500 ms deadline.
+    {
+      const { gitlab, fetch } = client([new Error(networkMessage), new Error(networkMessage)], headerToken, 2500);
+      expectSafe(await read(gitlab));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    }
+
+    // A non-abort sleep() failure rethrows the already-redacted GitLabError, not the sleep error.
+    {
+      const fetch = mockFetch(new Error(networkMessage));
+      const gitlab = new GitLabClient(apiBase, headerToken, 60000, {
+        now: () => start,
+        sleep: async () => {
+          throw new Error(`sleep failed with ${headerToken}?job_token=${queryToken}&state=all`);
+        },
+      });
+      expectSafe(await read(gitlab));
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+
+    // The independent review's exact repro: no header token, only a query job_token.
+    {
+      const error = new Error(`connect ECONNREFUSED https://gone.example/x?job_token=${queryToken}&state=all`);
+      const { gitlab, fetch } = client([error], undefined, 300);
+      const caught = await read(gitlab);
+      expect(caught.name).toBe('GitLabError');
+      expect(caught.message).toContain(`GitLab request failed for ${safePath}`);
+      for (const leak of [queryToken, 'job_token', 'state=all', '?']) {
+        expect(caught.message).not.toContain(leak);
+      }
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+
+    // 429 and 5xx waits that overflow the deadline also surface only redacted GitLabErrors.
+    {
+      const { gitlab, fetch } = client(
+        [Response.json({ message: 'Slow down' }, { status: 429, headers: { 'retry-after': '5' } })],
+        headerToken,
+        300
+      );
+      const caught = await read(gitlab);
+      expect(caught.name).toBe('GitLabError');
+      expect(caught.message).toMatch(/rate limit exceeded/i);
+      for (const leak of [headerToken, queryToken, 'job_token', 'state=all', '?']) {
+        expect(caught.message).not.toContain(leak);
+      }
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+    {
+      const { gitlab, fetch } = client(
+        [Response.json({ message: `upstream ${headerToken}` }, { status: 500 })],
+        headerToken,
+        300
+      );
+      const caught = await read(gitlab);
+      expect(caught.name).toBe('GitLabError');
+      expect(caught.message).toContain('[REDACTED]');
+      for (const leak of [headerToken, queryToken, 'job_token', 'state=all', '?']) {
+        expect(caught.message).not.toContain(leak);
+      }
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  });
+
   it('does not echo query strings or fake query tokens in HTTP error diagnostics', async () => {
     const fake = 'glpat-query-job-secret';
     const query = { state: 'all', job_token: fake, private_token: fake };
@@ -972,7 +1085,15 @@ describe('GitLab DuckDB loader & analytics queries', () => {
   });
 
   it('rejects unsafe full or bare project paths before making any request', async () => {
-    for (const project of ['https://gitlab.com/acme/ops/../widgets', 'acme/ops/../widgets']) {
+    for (const project of [
+      'https://gitlab.com/acme/ops/../widgets',
+      'acme/ops/../widgets',
+      'https://gitlab.com/acme/sub/.\t./project',
+      'https://gitlab.com/acme/sub/.\n./project',
+      'https://gitlab.com/acme/sub/.\r./project',
+      'https://gitlab.com/acme/sub/%2e\t%2e/project',
+      'acme/sub/.\t./project',
+    ]) {
       const fetchMock = mockFetch(Response.json([]));
       await expect(loadGitLab({ project })).rejects.toThrow(/Invalid GitLab project/);
       expect(fetchMock).not.toHaveBeenCalled();
@@ -983,6 +1104,13 @@ describe('GitLab DuckDB loader & analytics queries', () => {
       loadGitLab({ project: 'https://git.example.com/gitlab/org/../app', baseUrl: 'https://git.example.com/gitlab' })
     ).rejects.toThrow(/Invalid GitLab project/);
     expect(fetchMock).not.toHaveBeenCalled();
+
+    // A control-character-hidden dot segment in a self-hosted baseUrl also stops before fetch.
+    const baseFetchMock = mockFetch(Response.json([]));
+    await expect(
+      loadGitLab({ project: 'acme/widgets', baseUrl: 'https://git.example.com/gitlab/.\t.' })
+    ).rejects.toThrow(/Invalid GitLab baseUrl/);
+    expect(baseFetchMock).not.toHaveBeenCalled();
   });
 
   it('enforces maxRecords across issues and merge_requests', async () => {

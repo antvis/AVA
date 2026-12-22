@@ -764,7 +764,7 @@ await ava.source({
 });
 ```
 
-`gitlab.com` 上的公开项目无需令牌即可读取。`gitlab.com` 上的私有项目可配置 `token`，或由 CLI 自动附带环境变量 `GITLAB_TOKEN`（需 `read_api` 权限）；CLI 仅向 HTTPS 的 `gitlab.com` 目标自动附带该环境令牌。自建实例需配置 `baseUrl`（如 `https://gitlab.example.com`）并在配置中显式提供 `token`；自建实例与明文 HTTP 目标不会收到环境令牌。连接器仅调用只读 GET 接口（`/projects/:id/issues` 与 `/projects/:id/merge_requests`）。分页仅从 `Link` 的 next 链接取正整数 `page`，并按首请求的 `scope`、`state`、`updated_after`、`per_page` 重建下一页请求；筛选冲突或重复、页码缺失或非法、项目/资源变化，或链接带 userinfo / 凭据类查询参数时，在发起下一页请求前终止加载；`id`、`order_by`、`sort`、`with_labels_details`、`with_merge_status_recheck` 等 GitLab 默认参数会被忽略且不传播。错误消息只保留安全的 API 路径，不回显查询串或原始项目/地址配置输入。完整项目链接与裸路径一样，在 URL 归一化前拒绝 `.`、`..`（含百分号编码变体）与反斜杠路径段。
+`gitlab.com` 上的公开项目无需令牌即可读取。`gitlab.com` 上的私有项目可配置 `token`，或由 CLI 自动附带环境变量 `GITLAB_TOKEN`（需 `read_api` 权限）；CLI 仅向 HTTPS 的 `gitlab.com` 目标自动附带该环境令牌。自建实例需配置 `baseUrl`（如 `https://gitlab.example.com`）并在配置中显式提供 `token`；自建实例与明文 HTTP 目标不会收到环境令牌。连接器仅调用只读 GET 接口（`/projects/:id/issues` 与 `/projects/:id/merge_requests`）。分页仅从 `Link` 的 next 链接取正整数 `page`，并按首请求的 `scope`、`state`、`updated_after`、`per_page` 重建下一页请求；筛选冲突或重复、页码缺失或非法、项目/资源变化，或链接带 userinfo / 凭据类查询参数时，在发起下一页请求前终止加载；`id`、`order_by`、`sort`、`with_labels_details`、`with_merge_status_recheck` 等 GitLab 默认参数会被忽略且不传播。错误消息只保留安全的 API 路径，不回显查询串或原始项目/地址配置输入；网络原始错误在重试等待前先脱敏并包装为 `GitLabError`。完整项目链接、`baseUrl` 与裸路径一样，在 URL 归一化前拒绝 `.`、`..`（含百分号编码变体）、反斜杠以及 ASCII 控制字符（tab/LF/CR 等）路径段。
 
 | 数据表 | 可读取字段 |
 | --- | --- |
