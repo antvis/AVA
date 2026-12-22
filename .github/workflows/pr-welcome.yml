@@ -1,31 +1,49 @@
 name: Welcome first-time PR authors
 
-# Run trusted workflow code only. Never check out or execute PR contents here.
+# Run on the default branch without checking out PR code or reading build artifacts.
 on:
-  pull_request_target:
-    types: [opened]
+  workflow_run:
+    workflows: [build]
+    types: [requested]
 
 permissions:
   issues: read
   pull-requests: write
 
-concurrency:
-  group: pr-welcome-${{ github.event.pull_request.user.id }}
-  cancel-in-progress: false
-
 jobs:
   welcome:
     if: >-
       github.repository == 'antvis/AVA' &&
-      github.event.pull_request.user.type == 'User' &&
-      !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/build.yml'
+    concurrency:
+      group: pr-welcome-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/github-script@v9
         with:
           script: |
-            const { pull_request: pr, repository } = context.payload;
+            const { workflow_run: run, repository } = context.payload;
+            const owner = run.head_repository?.owner?.login;
+            if (!owner || !run.head_branch) return;
+
+            // Fork runs can have an empty pull_requests array. Resolve the live PR
+            // from GitHub and ignore stale builds or ambiguous branch matches.
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              ...context.repo, state: 'open', per_page: 100,
+              head: `${owner}:${run.head_branch}`,
+            });
+            const matches = pulls.filter(pr =>
+              pr.head.repo?.id === run.head_repository.id &&
+              pr.head.ref === run.head_branch && pr.head.sha === run.head_sha
+            );
+            if (matches.length !== 1) return;
+
+            const [pr] = matches;
+            if (pr.user?.type !== 'User' || ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(pr.author_association)) return;
+
             const author = pr.user.login;
             const target = { ...context.repo, issue_number: pr.number };
             const marker = '<!-- ava:first-pr-welcome -->';
