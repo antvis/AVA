@@ -2,6 +2,7 @@ import { resolve } from 'path';
 
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
+import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
@@ -42,6 +43,9 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
   } else if (isGitHubRepositoryUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitHub repository link.');
     input = { type: 'github', options: { repository: dataset } };
+  } else if (isGitLabProjectUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a GitLab project link.');
+    input = { type: 'gitlab', options: { project: dataset } };
   } else if (isFigmaFileUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
     input = { type: 'figma', options: { file: dataset } };
@@ -51,6 +55,11 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
       if (/^https?:\/\/(www\.)?github\.com(\/|$)/i.test(dataset)) {
         throw new Error(
           'Only GitHub repository links are supported: https://github.com/<owner>/<repo>, or its /issues or /pulls page.'
+        );
+      }
+      if (/^https?:\/\/(www\.)?gitlab\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only GitLab project links are supported: https://gitlab.com/<group>/<project>, or its /-/issues or /-/merge_requests page.'
         );
       }
       if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
@@ -63,6 +72,8 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     input =
       type === 'github'
         ? { type, options: { repository: dataset } }
+        : type === 'gitlab'
+        ? { type, options: { project: dataset } }
         : type === 'figma'
         ? { type, options: { file: dataset } }
         : { type, options: { path: dataset } };
@@ -102,6 +113,18 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     if (token) config.options.token = token;
   }
 
+  // The ambient GITLAB_TOKEN is only attached to the trusted HTTPS gitlab.com
+  // SaaS instance. Self-hosted instances and plain HTTP targets must opt in
+  // with an explicit token in their config.
+  if (
+    config.type === 'gitlab' &&
+    config.options.token === undefined &&
+    isTrustedGitLabTarget(config.options.project, config.options.baseUrl)
+  ) {
+    const token = process.env.GITLAB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   if (config.type === 'figma' && config.options.token === undefined) {
     const token = process.env.FIGMA_TOKEN?.trim();
     if (token) config.options.token = token;
@@ -124,6 +147,7 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
   if (engine !== undefined && engine !== 'duckdb') {
     if (sources.some(({ type }) => type === 'notion')) throw new Error('Notion sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'figma')) throw new Error('Figma sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'gitlab')) throw new Error('GitLab sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
@@ -157,7 +181,7 @@ Arguments:
 
 Options:
   -t, --type <type>  Set the type for all file paths, file URLs, or repository names.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github, figma.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, figma.
                     With github, dataset is owner/name.
                     Cannot be used with @file, stdin configs, Feishu or GitHub repository URLs.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
@@ -203,6 +227,7 @@ Environment:
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
   FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
@@ -231,6 +256,7 @@ Examples:
   ava source @snowflake.json
   ava source @langfuse.json
   ava source https://github.com/antvis/AVA
+  ava source https://gitlab.com/gitlab-org/cli
   ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:
@@ -326,6 +352,24 @@ Langfuse (Node.js / DuckDB):
   Use only when all reported usageDetails.total values in the window count tokens.
   AVA copies them to total_tokens without detecting or converting units.
   A load exceeding maxRecords (default 10000) fails without returning partial data.
+
+GitLab (Node.js / DuckDB):
+  A gitlab.com project link, or its /-/issues or /-/merge_requests page, is detected automatically;
+  group/project (including subgroups) or a numeric project ID works with --type gitlab.
+  For self-hosted instances, pass baseUrl in @file or stdin config.
+  Loads the tables issues and merge_requests (read-only). Set GITLAB_TOKEN for private projects.
+  The CLI attaches GITLAB_TOKEN automatically only to HTTPS gitlab.com targets; for self-hosted
+  instances or HTTP, put an explicit "token" in the config.
+  gitlab.json:
+    { "type": "gitlab", "options": { "project": "gitlab-org/cli", "since": "2026-01-01" } }
+  since keeps every open item and the closed/merged ones updated since then (UTC).
+  Next pages keep the first request's scope/state/updated_after/per_page and only take
+  a valid page from a quoted/unquoted Link rel=next; conflicts or credentials stop the load.
+  Without a usable Link, an empty x-next-page ends normally and an invalid non-empty value fails.
+  Errors show only the API path, never query strings or raw project/base URL input.
+  Full project URLs reject "."/".."/backslash/ASCII-control path segments before normalization.
+  More than maxRecords distinct items (default 10000) fail the load.
+  Response bodies are capped at 16 MiB each and 64 MiB per load.
 
 Figma (Node.js / DuckDB):
   A figma.com/design|file|proto|board link is detected automatically; a file key

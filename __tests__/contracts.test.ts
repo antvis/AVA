@@ -342,4 +342,22 @@ describe('API input and output contracts', () => {
     expect(inputColumn?.properties?.config.required).not.toContain('type');
     expect(outputColumn?.properties?.config.required).toContain('type');
   });
+
+  it('validates gitlab source contract options strictly', () => {
+    const valid = {
+      type: 'gitlab',
+      options: {
+        project: 'gitlab-org/cli',
+        baseUrl: 'https://gitlab.example.com',
+        since: '2026-01-01',
+        maxRecords: 500,
+        timeoutMs: 30000,
+      },
+    };
+    expect(sourceInputSchema.parse(valid)).toEqual(valid);
+    expect(() => sourceInputSchema.parse({ type: 'gitlab', options: { project: '  ' } })).toThrow(z.ZodError);
+    expect(() =>
+      sourceInputSchema.parse({ type: 'gitlab', options: { project: 'gitlab-org/cli', extraField: true } })
+    ).toThrow(z.ZodError);
+  });
 });

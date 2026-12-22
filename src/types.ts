@@ -124,6 +124,7 @@ export type MockTableSeed = NonNullable<BigQuerySourceOptions['tables']>[number]
 export type MockTableColumn = MockTableSeed['columns'][number];
 export type FigmaSourceOptions = DataSourceOptions<'figma'>;
 export type DingTalkSourceOptions = DataSourceOptions<'dingtalk-aitable'>;
+export type GitLabSourceOptions = DataSourceOptions<'gitlab'>;
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 
