@@ -28,7 +28,9 @@ export async function readText(value: string): Promise<string> {
 
 export async function readJSON(value: string): Promise<unknown> {
   try {
-    return JSON.parse(await readText(value));
+    const text = await readText(value);
+    const fromStream = value === '-' || value.startsWith('@');
+    return JSON.parse(fromStream && text.startsWith('\uFEFF') ? text.slice(1) : text);
   } catch (error) {
     throw new Error(`Cannot read JSON: ${error instanceof Error ? error.message : String(error)}`);
   }

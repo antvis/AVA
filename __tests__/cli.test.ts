@@ -3,7 +3,7 @@ import { Readable } from 'stream';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ZodError } from 'zod';
 
 import { AVA } from '../src/ava';
@@ -59,6 +59,11 @@ async function execute(argv: string[]): Promise<string> {
   return write.mock.calls[0][0];
 }
 
+function mockStdin(input: string): void {
+  const stream = Readable.from([Buffer.from(input)], { objectMode: false });
+  vi.spyOn(process, 'stdin', 'get').mockReturnValue(stream as typeof process.stdin);
+}
+
 describe('help and validation', () => {
   it('prints root help with the current commands', async () => {
     for (const argv of [[], ['--help'], ['-h']]) {
@@ -101,11 +106,6 @@ describe('metadata input', () => {
 
   describe.each(['schema', 'profile', 'semantic'])('%s from stdin', (kind) => {
     const args = [kind, datasetId, '--file', '-'];
-
-    function mockStdin(input: string): void {
-      const stream = Readable.from([input], { objectMode: false });
-      vi.spyOn(process, 'stdin', 'get').mockReturnValue(stream as typeof process.stdin);
-    }
 
     it('imports valid metadata', async () => {
       const value = kind === 'semantic' ? semantic : { models: [] };
@@ -513,6 +513,54 @@ describe('chart commands', () => {
       run(['viz', '--spec', JSON.stringify({ ...input, config: { type: 'pie', data: [] } })])
     ).rejects.toThrow();
     expect(AVA).not.toHaveBeenCalled();
+  });
+
+  describe.each(['file', 'stdin'])('viz --spec from %s', (source) => {
+    const rows = [{ category: 'A', value: 1 }];
+    const json = JSON.stringify({ chartType: 'column', config: { data: rows } });
+
+    async function specArgs(input: string): Promise<string[]> {
+      if (source === 'stdin') {
+        mockStdin(input);
+        return ['viz', '--spec', '-'];
+      }
+
+      const directory = await mkdtemp(join(tmpdir(), 'ava-cli-test-'));
+      onTestFinished(() => rm(directory, { recursive: true, force: true }));
+      const file = join(directory, 'chart.json');
+      await writeFile(file, input);
+      return ['viz', '--spec', `@${file}`];
+    }
+
+    it('normalizes a spec with a leading UTF-8 BOM exactly like plain stdin', async () => {
+      mockStdin(json);
+      const expected = JSON.parse(await execute(['viz', '--spec', '-']));
+      expect(expected).toEqual({ chartType: 'column', config: { type: 'column', data: rows } });
+
+      const args = await specArgs(`\uFEFF${json}`);
+      expect(JSON.parse(await execute(args))).toEqual(expected);
+    });
+
+    it('preserves U+FEFF inside a string when removing a leading BOM', async () => {
+      const data = [{ category: 'A\uFEFFB', value: 1 }];
+      const args = await specArgs(`\uFEFF${JSON.stringify({ chartType: 'column', config: { data } })}`);
+      expect(JSON.parse(await execute(args)).config.data).toEqual(data);
+    });
+
+    it.each([
+      ['two leading BOMs', `\uFEFF\uFEFF${json}`],
+      ['a BOM after whitespace', ` \uFEFF${json}`],
+      ['truncated JSON', json.slice(0, -1)],
+      ['truncated JSON with a BOM', `\uFEFF${json.slice(0, -1)}`],
+    ])('rejects %s without writing a result', async (_, input) => {
+      const write = vi.fn();
+      await expect(run(await specArgs(input), write)).rejects.toThrow('Cannot read JSON');
+      expect(write).not.toHaveBeenCalled();
+    });
+  });
+
+  it('rejects a leading BOM in an inline spec', async () => {
+    await expect(run(['viz', '--spec', `\uFEFF${JSON.stringify(spec)}`])).rejects.toThrow('Cannot read JSON');
   });
 
   it.each([{ data: [{ month: 'Jan', revenue: 10 }] }, { data: [{ category: 'Jan', value: '10' }] }])(
