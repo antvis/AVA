@@ -141,6 +141,7 @@ export type BigQuerySourceOptions = Extract<SourceConfigInput, { type: 'bigquery
 export type MockTableSeed = NonNullable<BigQuerySourceOptions['tables']>[number];
 export type MockTableColumn = MockTableSeed['columns'][number];
 export type FeishuBitableSourceOptions = Extract<SourceConfigInput, { type: 'feishu-bitable' }>['options'];
+export type DingTalkSourceOptions = Extract<SourceConfigInput, { type: 'dingtalk-aitable' }>['options'];
 export type TencentDocsSourceOptions = Extract<SourceConfigInput, { type: 'tencent-smartsheet' }>['options'];
 export type GitHubSourceOptions = Extract<SourceConfigInput, { type: 'github' }>['options'];
 export type NotionSourceOptions = Extract<SourceConfigInput, { type: 'notion' }>['options'];

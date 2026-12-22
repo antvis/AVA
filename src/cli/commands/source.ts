@@ -64,10 +64,25 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
       type === 'github'
         ? { type, options: { repository: dataset } }
         : type === 'figma'
-          ? { type, options: { file: dataset } }
-          : { type, options: { path: dataset } };
+        ? { type, options: { file: dataset } }
+        : { type, options: { path: dataset } };
   }
 
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'dingtalk-aitable') {
+    if (engine !== undefined && engine !== 'duckdb') throw new Error('DingTalk AI Table requires the duckdb engine.');
+    if ('options' in input && input.options && typeof input.options === 'object' && !Array.isArray(input.options)) {
+      input = {
+        ...input,
+        options: {
+          baseId: process.env.DINGTALK_BASE_ID,
+          sheetId: process.env.DINGTALK_SHEET_ID,
+          operatorId: process.env.DINGTALK_UNION_ID,
+          accessToken: process.env.DINGTALK_ACCESS_TOKEN,
+          ...input.options,
+        },
+      };
+    }
+  }
   if (input && typeof input === 'object' && 'type' in input && input.type === 'langfuse' && 'options' in input) {
     const options = langfuseQuerySchema.parse(input.options);
     const { LANGFUSE_BASE_URL: baseUrl, LANGFUSE_PROJECT_ID: projectId, LANGFUSE_SECRET_KEY: secretKey } = process.env;
@@ -151,7 +166,7 @@ Options:
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    github, notion, tencent-smartsheet, figma and langfuse also require duckdb.
+                    dingtalk-aitable, github, notion, tencent-smartsheet, figma and langfuse also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -237,6 +252,12 @@ Notion (Node.js / DuckDB):
   Set NOTION_TOKEN before loading. Only supported scalar properties are exposed.
   Reads a complete, bounded snapshot into data; _id preserves source identity.
   Explicit database ids are required; sharing links are not auto-detected.
+
+DingTalk AI Table (Node.js / DuckDB):
+  dingtalk.json:
+    { "type": "dingtalk-aitable", "options": { "baseId": "<base-id>", "sheetId": "<sheet-id>", "operatorId": "<union-id>" } }
+  CLI defaults: DINGTALK_BASE_ID, DINGTALK_SHEET_ID, DINGTALK_UNION_ID and DINGTALK_ACCESS_TOKEN.
+  Explicit options win. Use a short-lived internal app token. Reads one sheet into data.
 
 Tencent Docs SmartSheet (Node.js / DuckDB):
   tencent-docs.json:
