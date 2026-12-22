@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate diagnostic charts for the AVA Industry Analysis Case from AVA CLI query results:
-  1. charts/ttft_simpson_paradox.png        - Mean/P50 vs. P95/P99 TTFT paradox & enterprise cohort drilldown
+  1. charts/ttft_simpson_paradox.png        - Traffic mix shift masking tail-latency degradation (Mean/P50 vs. P95/P99 TTFT)
   2. charts/join_double_counting_audit.png  - Naive JOIN vs. Exact Pre-Aggregated Cost-per-1M-Effective-Tokens
 """
 
@@ -28,7 +28,7 @@ def main() -> int:
     q1_rows = q1.get("rows", q1.get("data", []))
     q3_rows = q3.get("rows", q3.get("data", []))
 
-    # --- Chart 1: Simpson's Paradox (Mean/P50 drop vs P95/P99 explosion) ---
+    # --- Chart 1: Traffic Mix Shift Masks Tail-Latency Degradation (Mean/P50 drop vs P95/P99 explosion) ---
     by_m = {r["req_month"]: r for r in q1_rows}
     m7, m8 = by_m["2026-07"], by_m["2026-08"]
 
@@ -64,7 +64,7 @@ def main() -> int:
         )
 
     ax.set_ylabel("TTFT Latency (ms)", fontsize=10.5, fontweight="bold")
-    ax.set_title("Simpson's Paradox in LLM Serving: Mean & P50 Drop While P95/P99 Explode", fontsize=12, fontweight="bold", pad=12)
+    ax.set_title("Traffic Mix Shift Masks Tail-Latency Degradation: Mean & P50 Drop While P95/P99 Explode", fontsize=11.5, fontweight="bold", pad=12)
     ax.set_xticks(x)
     ax.set_xticklabels(metrics, fontsize=10)
     ax.set_ylim(0, max(v8) * 1.24)

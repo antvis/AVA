@@ -40,6 +40,53 @@
       "attempt_billed_tokens"
     ]
   },
+  "traffic_mix_decomposition": {
+    "bucket_stats_by_month": {
+      "2026-07": {
+        "short_<=512": {
+          "count": 1800,
+          "share_pct": 30.0,
+          "mean_ttft_ms": 86.38
+        },
+        "medium_513_4096": {
+          "count": 2160,
+          "share_pct": 36.0,
+          "mean_ttft_ms": 293.56
+        },
+        "long_>4096": {
+          "count": 2040,
+          "share_pct": 34.0,
+          "mean_ttft_ms": 419.58
+        }
+      },
+      "2026-08": {
+        "short_<=512": {
+          "count": 4020,
+          "share_pct": 67.0,
+          "mean_ttft_ms": 82.13
+        },
+        "medium_513_4096": {
+          "count": 1080,
+          "share_pct": 18.0,
+          "mean_ttft_ms": 322.87
+        },
+        "long_>4096": {
+          "count": 900,
+          "share_pct": 15.0,
+          "mean_ttft_ms": 758.58
+        }
+      }
+    },
+    "july_fixed_weight_august_mean_ttft_ms": 398.79,
+    "actual_august_mean_ttft_ms": 226.93,
+    "actual_july_mean_ttft_ms": 274.25
+  },
+  "oom_attempt_breakdown": {
+    "cohort": "2026-08|enterprise|llama-70b-v2|round_robin|long_>4096",
+    "total_kv_oom_failed_attempts": 372,
+    "followed_by_retry": 347,
+    "terminal_final_attempt_no_retry": 25
+  },
   "q1_independent_python": {
     "2026-07": {
       "total_requests": 6000,
@@ -339,6 +386,7 @@
     "v2_rr_cost_under_alt_headrooms": {
       "headroom_1.80x": 4.1683,
       "headroom_2.00x": 4.6314,
+      "headroom_2.30x": 5.3261,
       "headroom_2.35x_baseline": 5.4419,
       "headroom_2.65x": 6.1366
     }

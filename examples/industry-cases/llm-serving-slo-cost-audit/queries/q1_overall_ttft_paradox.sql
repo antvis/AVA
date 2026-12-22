@@ -1,6 +1,8 @@
 -- Q1 (Main Question): Monthly Overall TTFT (Mean vs. P50/P95/P99), Traffic Mix & SLO Breach Rate
--- Reveals Simpson's Paradox: Mean TTFT appears to improve (-14%+) due to starter short-prompt surge,
--- while tail latency (P99 TTFT) and >1000ms SLO breaches actually deteriorate sharply.
+-- Shows how traffic mix shift (short prompt share 30% -> 67%) masks tail-latency degradation:
+-- overall Mean/P50 TTFT drop even though medium/long buckets and P95/P99/SLO breaches deteriorate sharply.
+-- Note: short-bucket Mean TTFT also drops (86.38 -> 82.13 ms), so this is mix-shift masking rather than
+-- a strict Simpson's Paradox (under fixed July bucket weights 30%/36%/34%, August Mean TTFT is 398.79 ms).
 
 SELECT
     req_month,

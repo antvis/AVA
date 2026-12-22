@@ -1,6 +1,14 @@
 -- Q2 (Follow-up 1): Cohort Drilldown by Month x Tenant Tier x Model Version x Routing Policy x Prompt Bucket
--- Pinpoints exact root cause: enterprise long-context (>4096) migrated to llama-70b-v2 (round_robin),
--- collapsing prefix-cache hit rate and driving extreme P99 TTFT & retry amplification.
+-- Isolates tail-latency & OOM anomalies to the 2026-08 llama-70b-v2 (round_robin) long-context cohort
+-- while keeping same-version llama-70b-v2 (prefix_sticky) as an explicit control.
+-- Scope note on synthetic data boundaries (see README Section 2 & 4.2):
+--   - `prefix_cache_hit_pct` comes from the 4-replica bounded LRU cache simulation (`ReplicaClusterCache`).
+--   - `slo_breach_pct = 0.00%` in sticky cohorts and `kv_cache_oom` occurring only on `round_robin` long
+--     requests are explicit scenario presets in `generate_data.py` (sticky long TTFT is capped at 980 ms < 1000 ms).
+--   - Therefore Q2 motivates prioritizing a controlled online A/B canary rather than proving routing alone
+--     is the root cause.
+--   - `total_kv_oom_attempts` counts all failed attempts with `failure_reason = 'kv_cache_oom'`, including
+--     terminal final-attempt failures with no subsequent retry (372 = 347 followed by retry + 25 terminal).
 
 WITH retry_agg AS (
     SELECT

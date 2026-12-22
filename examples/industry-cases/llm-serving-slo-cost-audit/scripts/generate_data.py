@@ -17,11 +17,16 @@ Key design principles:
    `dep_70b_v2`        (llama-70b-v2 + round_robin,   $3.90/hr),
    isolating routing policy within the exact same model version, GPU rate, and
    cluster headroom factor (2.35x across all 70B deployments).
-2. Mechanistic per-replica LRU prefix cache simulation:
-   Prefix-cache hits are NOT hardcoded by deployment_id; they emerge from routing
-   recurring prompt-prefix groups across 4 replicas with bounded per-replica KV
-   prefix cache capacity (prefix_sticky hashes prefix_group -> fixed replica,
-   whereas round_robin cycles replicas and thrashes the bounded cache).
+2. Mechanistic per-replica LRU prefix cache simulation vs. explicit scenario presets:
+   - Simulated by `ReplicaClusterCache`: `prefix_cache_hit` emerges from routing
+     recurring prompt-prefix groups across 4 replicas with bounded per-replica KV
+     prefix cache capacity (`prefix_sticky` hashes `prefix_id % 4` -> fixed replica,
+     whereas `round_robin` cycles replicas and thrashes the bounded cache).
+   - Explicit synthetic scenario presets (NOT independently derived from the LRU
+     simulator): cold-miss attempt counts, `kv_cache_oom` failure reason assignment
+     (emitted only for `long_>4096` + `round_robin`), and TTFT bounds (`prefix_sticky`
+     long-context cold-miss TTFT is capped at 980 ms < 1,000 ms SLO threshold, so
+     0.00% SLO breach in sticky cohorts is a preset boundary condition).
 
 All numbers are strictly deterministic (seed=20261217).
 """
@@ -117,7 +122,7 @@ def generate_dataset() -> None:
     req_seq = 1
 
     # Two monthly snapshots: 2026-07 (baseline) vs 2026-08 (post-expansion with same-version control)
-    # Deliberate traffic mix shift (Simpson's Paradox):
+    # Traffic mix shift that masks tail-latency degradation:
     #   2026-07: short=30.0%, medium=36.0%, long=34.0% (total 6,000)
     #   2026-08: short=67.0%, medium=18.0%, long=15.0% (total 6,000)
     # Within 2026-08, llama-70b-v2 is deployed in TWO routing configurations:
@@ -190,8 +195,11 @@ def generate_dataset() -> None:
                 unique_prefix = 1_000_000 + req_seq
                 cache_hit = cluster_caches[dep_id].route_and_lookup(bucket, unique_prefix)
 
-            # Retry & latency dynamics depend on (prompt_bucket, cache_hit, routing-induced
-            # KV pressure on cold long prefills), NOT directly on deployment_id.
+            # Explicit synthetic scenario presets (not independently derived from LRU):
+            # - Only `long_>4096` cold misses under `round_robin` draw up to 4 attempts and
+            #   may emit `kv_cache_oom` (see lines 282-286);
+            # - `prefix_sticky` long-context TTFT is capped at 980 ms (< 1,000 ms SLO
+            #   threshold), so 0.00% SLO breach in sticky cohorts is a preset boundary.
             is_70b_v2 = model_ver == "llama-70b-v2"
             version_ttft_delta = 6.0 if is_70b_v2 else 0.0
 
