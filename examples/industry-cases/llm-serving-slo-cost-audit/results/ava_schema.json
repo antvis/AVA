@@ -1,0 +1,204 @@
+{
+  "models": [
+    {
+      "name": "deployments",
+      "tableReference": {
+        "table": "deployments"
+      },
+      "columns": [
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "cluster_name",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "model_version",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "routing_policy",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "gpu_type",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "hourly_gpu_usd",
+          "type": "REAL",
+          "notNull": true
+        }
+      ],
+      "primaryKey": "deployment_id"
+    },
+    {
+      "name": "gpu_billing",
+      "tableReference": {
+        "table": "gpu_billing"
+      },
+      "columns": [
+        {
+          "name": "billing_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "req_month",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "billing_week",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "gpu_hours",
+          "type": "REAL",
+          "notNull": true
+        },
+        {
+          "name": "compute_cost_usd",
+          "type": "REAL",
+          "notNull": true
+        }
+      ],
+      "primaryKey": "billing_id"
+    },
+    {
+      "name": "requests",
+      "tableReference": {
+        "table": "requests"
+      },
+      "columns": [
+        {
+          "name": "request_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "req_month",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "req_hour",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "tenant_tier",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "deployment_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "prompt_bucket",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "prompt_tokens",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "completion_tokens",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "prefix_cache_hit",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "ttft_ms",
+          "type": "REAL",
+          "notNull": true
+        },
+        {
+          "name": "tpot_ms",
+          "type": "REAL",
+          "notNull": true
+        },
+        {
+          "name": "final_status",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "total_attempts",
+          "type": "INTEGER",
+          "notNull": true
+        }
+      ],
+      "primaryKey": "request_id"
+    },
+    {
+      "name": "retries",
+      "tableReference": {
+        "table": "retries"
+      },
+      "columns": [
+        {
+          "name": "attempt_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "request_id",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "attempt_no",
+          "type": "INTEGER",
+          "notNull": true
+        },
+        {
+          "name": "attempt_status",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "failure_reason",
+          "type": "TEXT",
+          "notNull": true
+        },
+        {
+          "name": "attempt_gpu_ms",
+          "type": "REAL",
+          "notNull": true
+        },
+        {
+          "name": "attempt_billed_tokens",
+          "type": "INTEGER",
+          "notNull": true
+        }
+      ],
+      "primaryKey": "attempt_id"
+    }
+  ],
+  "relationships": [],
+  "views": [],
+  "language": "duckdb-sql",
+  "instructions": "Use read-only SELECT queries (WITH is allowed).\n  Use the exact table references and column names from the data model, joining tables when needed. Use double quotes for identifier components that need quoting and single quotes for strings.\n  Use DuckDB SQL syntax and functions appropriate to the column types. UNION removes duplicates and UNION ALL preserves them; align columns by position, or explicitly choose UNION BY NAME to align them by name."
+}

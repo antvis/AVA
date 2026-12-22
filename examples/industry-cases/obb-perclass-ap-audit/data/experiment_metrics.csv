@@ -1,0 +1,8 @@
+experiment,epochs,map50,map50_95,params_m,gflops,source,role
+dior_baseline_n_100,100,0.872,0.6844,3.081,8.3,main_summary.md,公平基线（一切对比以此为准）
+dior_lskdsc_n_100,100,0.8731,0.6885,3.194,8.4,main_summary.md,当前最佳 LSK+DSC
+dior_lskdscooa_n_100,100,0.8724,0.6874,3.283,8.6,main_summary.md,LSK+DSC+OOA
+dior_full_n_100,100,0.8696,0.6812,,,交接文档·实验全记录,自研模块组合（净负）
+dior_slimlsimam_wiou_n_100,100,0.868,0.6787,,,交接文档·实验全记录,Slim-neck 路线（负面）
+dior_baseline_n,50,0.8698,0.6783,,,交接文档·实验全记录,早期 50 轮探索基线
+dior_rmsa_n,50,0.8577,0.6686,,,交接文档·实验全记录,含头部权重丢失 bug
