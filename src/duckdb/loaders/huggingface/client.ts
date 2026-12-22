@@ -94,9 +94,10 @@ function parseLinkParameter(parameter: string): { name: string; value: string } 
 /**
  * Extract the `rel="next"` target of an RFC 8288 Link header. Separates entries
  * only outside `<...>` targets and quoted strings, and matches `rel` only outside
- * quoted values.
+ * quoted values. Returns `{ target }` even when the angle brackets are empty so
+ * callers can distinguish "no next page" from an invalid empty next target.
  */
-export function nextLink(header: string | null): string | undefined {
+export function nextLink(header: string | null): { target: string } | undefined {
   for (const part of header ? splitLinkValues(header) : []) {
     const target = /^<([^>]*)>/.exec(part);
     if (!target) continue;
@@ -107,7 +108,7 @@ export function nextLink(header: string | null): string | undefined {
         .split(/\s+/)
         .filter(Boolean)
         .map((rel) => rel.toLowerCase());
-      if (rels.includes('next')) return target[1];
+      if (rels.includes('next')) return { target: target[1] };
     }
   }
   return undefined;
@@ -198,25 +199,31 @@ export class HuggingFaceClient {
       }
       for (const item of body) append(item);
 
-      const link = nextLink(headers.get('link'));
-      if (!link) {
+      const next = nextLink(headers.get('link'));
+      if (!next) {
         url = undefined;
       } else {
-        url = this.nextFromLink(link, resourcePath, baseQuery, expectedPath, seenCursors);
+        url = this.nextFromLink(next.target, url, resourcePath, baseQuery, expectedPath, seenCursors);
       }
     }
   }
 
   private nextFromLink(
     link: string,
+    currentUrl: URL,
     resourcePath: '/models' | '/datasets',
     baseQuery: Record<string, string>,
     expectedPath: string,
     seenCursors: Set<string>
   ): URL {
+    const trimmed = link.trim();
+    if (!trimmed) {
+      throw new HuggingFaceError('Hugging Face pagination link target is empty.');
+    }
     let candidate: URL;
     try {
-      candidate = new URL(link, this.apiOrigin);
+      // Resolve relative references (such as `?cursor=c1`) against the current page URL.
+      candidate = new URL(trimmed, currentUrl);
     } catch {
       throw new HuggingFaceError('Hugging Face pagination link is invalid; refusing to follow it.');
     }

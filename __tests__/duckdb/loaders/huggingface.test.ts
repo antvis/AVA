@@ -145,18 +145,64 @@ describe('huggingface config', () => {
 
 describe('huggingface Link parsing & client security', () => {
   it('parses RFC 8288 rel=next outside quotes and angle brackets', () => {
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="next"')).toBe(
-      'https://huggingface.co/api/models?cursor=abc'
-    );
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; title="Models, page 2"; rel=next')).toBe(
-      'https://huggingface.co/api/models?cursor=abc'
-    );
+    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="next"')).toEqual({
+      target: 'https://huggingface.co/api/models?cursor=abc',
+    });
+    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; title="Models, page 2"; rel=next')).toEqual({
+      target: 'https://huggingface.co/api/models?cursor=abc',
+    });
+    expect(nextLink('<?cursor=c1>; rel=next')).toEqual({ target: '?cursor=c1' });
+    expect(nextLink('<>; rel="next"')).toEqual({ target: '' });
     expect(nextLink('<https://huggingface.co/api/models?cursor=x>; title="mentions; rel=next, fake"; rel="prev"')).toBe(
       undefined
     );
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="prev next"')).toBe(
-      'https://huggingface.co/api/models?cursor=abc'
-    );
+    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="prev next"')).toEqual({
+      target: 'https://huggingface.co/api/models?cursor=abc',
+    });
+  });
+
+  it('rejects empty rel=next targets and follows relative cursor references on the same endpoint', async () => {
+    for (const link of ['<>; rel="next"', '<   >; rel=next']) {
+      const fetchMock = vi.fn(async () => jsonResponse([modelItem({ id: 'inclusionAI/A' })], { headers: { link } }));
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        await expect(loadHuggingFace({ author: 'inclusionAI' })).rejects.toThrow(/target is empty/);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+
+    const seenUrls: string[] = [];
+    const fetchMock = vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      seenUrls.push(url);
+      if (url.includes('/api/models') && seenUrls.length === 1) {
+        return jsonResponse([modelItem({ id: 'inclusionAI/A' })], {
+          headers: { link: '<?cursor=c1>; rel="next"' },
+        });
+      }
+      if (url.includes('/api/models') && url.includes('cursor=c1')) {
+        return jsonResponse([modelItem({ id: 'inclusionAI/B' })]);
+      }
+      return jsonResponse([]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const client = new HuggingFaceClient('https://huggingface.co/api', undefined, 10000);
+      const ids: string[] = [];
+      await client.forEachItem('/models', 'inclusionAI', (item) => ids.push((item as { id: string }).id));
+      expect(ids).toEqual(['inclusionAI/A', 'inclusionAI/B']);
+      expect(seenUrls).toHaveLength(2);
+      const second = new URL(seenUrls[1]);
+      expect(second.pathname).toBe('/api/models');
+      expect(second.searchParams.get('author')).toBe('inclusionAI');
+      expect(second.searchParams.get('limit')).toBe('100');
+      expect(second.searchParams.get('full')).toBe('true');
+      expect(second.searchParams.get('cursor')).toBe('c1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('follows valid cursor pagination and rebuilds URLs strictly from initial params', async () => {
@@ -285,6 +331,8 @@ describe('huggingface conversion & DuckDB integration', () => {
     const model = convertModel(modelItem());
     expect(model.license).toBe('mit');
     expect(model.gated).toBe('false');
+    expect(model.is_private).toBe(false);
+    expect(model.is_disabled).toBe(false);
     expect(model.tags).toEqual(['transformers', 'safetensors', 'license:mit']);
     expect(model.last_modified).toBe('2026-12-01 12:00:00.900');
 
@@ -292,6 +340,60 @@ describe('huggingface conversion & DuckDB integration', () => {
     expect(dataset.license).toBe('cc-by-4.0');
     expect(dataset.size_category).toBe('1K<n<10K');
     expect(dataset.gated).toBe('auto');
+
+    // Missing counts & booleans stay null; real zeros stay 0.
+    const sparse = convertModel({
+      id: 'inclusionAI/sparse',
+      downloads: 0,
+      likes: null,
+      private: undefined,
+      disabled: null,
+      gated: undefined,
+    });
+    expect(sparse.downloads).toBe(0);
+    expect(sparse.likes).toBeNull();
+    expect(sparse.is_private).toBeNull();
+    expect(sparse.is_disabled).toBeNull();
+    expect(sparse.gated).toBeNull();
+  });
+
+  it('rejects invalid counts, string booleans, and unrecognized gated states instead of coercing them', () => {
+    for (const bad of [-1, 1.5, '10', Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => convertModel(modelItem({ downloads: bad }))).toThrow(HuggingFaceError);
+      expect(() => convertModel(modelItem({ likes: bad }))).toThrow(HuggingFaceError);
+    }
+    expect(() => convertModel(modelItem({ trendingScore: 'hot' }))).toThrow(HuggingFaceError);
+    expect(() => convertModel(modelItem({ private: 'false' }))).toThrow(HuggingFaceError);
+    expect(() => convertModel(modelItem({ disabled: 'false' }))).toThrow(HuggingFaceError);
+    expect(() => convertDataset(datasetItem({ private: 'true' }))).toThrow(HuggingFaceError);
+    for (const badGated of ['pending', 'false', 'true', 1, {}]) {
+      expect(() => convertModel(modelItem({ gated: badGated }))).toThrow(HuggingFaceError);
+    }
+  });
+
+  it('preserves NULL likes so AVG(likes) on [10, null] equals 10 and keeps real zeros as 0', async () => {
+    const fetchMock = vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/api/models') {
+        return jsonResponse([
+          modelItem({ id: 'inclusionAI/m1', downloads: 0, likes: 10 }),
+          modelItem({ id: 'inclusionAI/m2', downloads: null, likes: null }),
+        ]);
+      }
+      return jsonResponse([]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const engine = new DuckDBEngine({ model: 'offline' });
+    try {
+      await engine.load({ type: 'huggingface', options: { author: 'inclusionAI' } });
+      const res = await engine.execute(
+        'SELECT AVG(likes) AS avg_likes, MIN(downloads)::INTEGER AS min_dl, COUNT(downloads)::INTEGER AS dl_non_null FROM models'
+      );
+      expect(res.data).toEqual([{ avg_likes: 10, min_dl: 0, dl_non_null: 1 }]);
+    } finally {
+      await engine.dispose();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('loads models and datasets into DuckDB and supports SQL aggregation and schema discovery', async () => {

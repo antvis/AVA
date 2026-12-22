@@ -32,12 +32,12 @@ export const modelsTable: HuggingFaceTable = {
     column('author', 'VARCHAR'),
     column('pipeline_tag', 'VARCHAR'),
     column('library_name', 'VARCHAR'),
-    column('downloads', 'BIGINT', true),
-    column('likes', 'BIGINT', true),
+    column('downloads', 'BIGINT'),
+    column('likes', 'BIGINT'),
     column('trending_score', 'DOUBLE'),
-    category('gated', ['auto', 'false', 'manual'], true),
-    column('is_private', 'BOOLEAN', true),
-    column('is_disabled', 'BOOLEAN', true),
+    category('gated', ['auto', 'false', 'manual']),
+    column('is_private', 'BOOLEAN'),
+    column('is_disabled', 'BOOLEAN'),
     column('license', 'VARCHAR'),
     column('tags', 'VARCHAR[]'),
     column('sha', 'VARCHAR'),
@@ -51,12 +51,12 @@ export const datasetsTable: HuggingFaceTable = {
   columns: [
     column('id', 'VARCHAR', true),
     column('author', 'VARCHAR'),
-    column('downloads', 'BIGINT', true),
-    column('likes', 'BIGINT', true),
+    column('downloads', 'BIGINT'),
+    column('likes', 'BIGINT'),
     column('trending_score', 'DOUBLE'),
-    category('gated', ['auto', 'false', 'manual'], true),
-    column('is_private', 'BOOLEAN', true),
-    column('is_disabled', 'BOOLEAN', true),
+    category('gated', ['auto', 'false', 'manual']),
+    column('is_private', 'BOOLEAN'),
+    column('is_disabled', 'BOOLEAN'),
     column('license', 'VARCHAR'),
     column('size_category', 'VARCHAR'),
     column('tags', 'VARCHAR[]'),
@@ -78,13 +78,22 @@ function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-function integer(value: unknown): number {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
-  return 0;
+function nonNegativeCount(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) invalid();
+  return value;
 }
 
 function finiteNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) invalid();
+  return value;
+}
+
+function optionalBoolean(value: unknown): boolean | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'boolean') invalid();
+  return value;
 }
 
 function stringList(values: unknown): string[] {
@@ -100,10 +109,12 @@ function tagValue(tags: string[], prefix: string): string | null {
   return match ? match.slice(prefix.length) : null;
 }
 
-function normalizeGated(value: unknown): string {
-  if (value === 'auto' || value === 'manual') return value;
+function normalizeGated(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (value === false) return 'false';
   if (value === true) return 'manual';
-  return 'false';
+  if (value === 'auto' || value === 'manual') return value;
+  invalid();
 }
 
 /** An ISO 8601 time as a UTC `YYYY-MM-DD HH:MM:SS.SSS` TIMESTAMP, keeping milliseconds. */
@@ -127,12 +138,12 @@ function baseRow(raw: Record<string, unknown>): {
     row: {
       id,
       author,
-      downloads: integer(raw.downloads),
-      likes: integer(raw.likes),
+      downloads: nonNegativeCount(raw.downloads),
+      likes: nonNegativeCount(raw.likes),
       trending_score: finiteNumber(raw.trendingScore),
       gated: normalizeGated(raw.gated),
-      is_private: Boolean(raw.private),
-      is_disabled: Boolean(raw.disabled),
+      is_private: optionalBoolean(raw.private),
+      is_disabled: optionalBoolean(raw.disabled),
       license: tagValue(tags, 'license:'),
       tags,
       sha: text(raw.sha),

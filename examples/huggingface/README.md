@@ -40,13 +40,13 @@ Generated SQL:
 
 ```sql
 SELECT
-  COALESCE(pipeline_tag, 'unspecified') AS pipeline_tag,
-  COUNT(*)::INTEGER AS model_count,
-  SUM(downloads)::INTEGER AS total_downloads,
-  SUM(likes)::INTEGER AS total_likes
-FROM "memory"."main"."models"
+  CAST(COALESCE(pipeline_tag, 'unspecified') AS VARCHAR) AS pipeline_tag,
+  CAST(COUNT(*) AS INTEGER) AS model_count,
+  CAST(COALESCE(SUM(downloads), 0) AS BIGINT) AS total_downloads,
+  CAST(COALESCE(SUM(likes), 0) AS BIGINT) AS total_likes
+FROM memory.main.models
 GROUP BY COALESCE(pipeline_tag, 'unspecified')
-ORDER BY total_downloads DESC, pipeline_tag ASC
+ORDER BY total_downloads DESC, pipeline_tag ASC;
 ```
 
 Top rows (14 groups total, exact match with reference query):
@@ -56,8 +56,8 @@ Top rows (14 groups total, exact match with reference query):
 | `text-generation` | 80 | 206,148 | 6,391 |
 | `any-to-any` | 13 | 181,000 | 1,161 |
 | `video-to-video` | 1 | 143,413 | 29 |
-| `image-text-to-text` | 48 | 131,072 | 964 |
-| `unspecified` | 101 | 112,272 | 1,633 |
+| `image-text-to-text` | 48 | 131,072 | 965 |
+| `unspecified` | 101 | 112,272 | 1,634 |
 | `text-to-speech` | 4 | 30,665 | 445 |
 | `text-to-image` | 8 | 20,116 | 1,482 |
 
@@ -66,29 +66,21 @@ Top rows (14 groups total, exact match with reference query):
 Generated SQL:
 
 ```sql
-WITH models_stats AS (
-    SELECT
-        'models' AS asset_type,
-        CAST(COUNT(*) AS INTEGER) AS repo_count,
-        CAST(SUM(downloads) AS BIGINT) AS total_downloads,
-        CAST(SUM(likes) AS BIGINT) AS total_likes,
-        ROUND(AVG(likes), 2) AS avg_likes
-    FROM memory.main.models
-),
-datasets_stats AS (
-    SELECT
-        'datasets' AS asset_type,
-        CAST(COUNT(*) AS INTEGER) AS repo_count,
-        CAST(SUM(downloads) AS BIGINT) AS total_downloads,
-        CAST(SUM(likes) AS BIGINT) AS total_likes,
-        ROUND(AVG(likes), 2) AS avg_likes
-    FROM memory.main.datasets
-)
-SELECT asset_type, repo_count, total_downloads, total_likes, avg_likes
-FROM models_stats
+SELECT
+  'datasets' AS asset_type,
+  CAST(COUNT(*) AS INTEGER) AS repo_count,
+  CAST(COALESCE(SUM(downloads), 0) AS BIGINT) AS total_downloads,
+  CAST(COALESCE(SUM(likes), 0) AS BIGINT) AS total_likes,
+  ROUND(AVG(likes), 2) AS avg_likes
+FROM memory.main.datasets
 UNION ALL
-SELECT asset_type, repo_count, total_downloads, total_likes, avg_likes
-FROM datasets_stats
+SELECT
+  'models' AS asset_type,
+  CAST(COUNT(*) AS INTEGER) AS repo_count,
+  CAST(COALESCE(SUM(downloads), 0) AS BIGINT) AS total_downloads,
+  CAST(COALESCE(SUM(likes), 0) AS BIGINT) AS total_likes,
+  ROUND(AVG(likes), 2) AS avg_likes
+FROM memory.main.models
 ORDER BY asset_type ASC;
 ```
 
@@ -97,7 +89,7 @@ Result (exact match with reference query):
 | asset_type | repo_count | total_downloads | total_likes | avg_likes |
 | --- | ---: | ---: | ---: | ---: |
 | `datasets` | 42 | 342,627 | 663 | 15.79 |
-| `models` | 268 | 856,007 | 13,179 | 49.18 |
+| `models` | 268 | 856,007 | 13,182 | 49.19 |
 
 > Live Hugging Face Hub download and like counts drift continuously; re-running `analyze.mjs` compares both model-generated queries against the reference SQL on the same loaded snapshot.
 
