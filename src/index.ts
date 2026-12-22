@@ -74,6 +74,7 @@ export type {
   DuckDBEngineOptions,
   PythonEngineOptions,
   DataSourceConfig,
+  DingTalkSourceOptions,
   TencentDocsSourceOptions,
   GitHubSourceOptions,
   GitLabSourceOptions,

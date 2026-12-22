@@ -16,6 +16,7 @@ import { loadSQLite } from './sqlite';
 import { loadText } from './text';
 import { loadFeishuBitable } from './feishu-bitable';
 import { loadNotion } from './notion';
+import { loadDingTalk } from './dingtalk-aitable';
 import { loadTencentDocs } from './tencent-smartsheet';
 import { loadGitHub } from './github';
 import { loadGitLab } from './gitlab';
@@ -74,6 +75,8 @@ export async function loadSource(config: DataSourceConfig, llmConfig: LLMConfig)
       return loadFeishuBitable(config.options);
     case 'notion':
       return loadNotion(config.options);
+    case 'dingtalk-aitable':
+      return loadDingTalk(config.options);
     case 'tencent-smartsheet':
       return loadTencentDocs(config.options);
     case 'github':

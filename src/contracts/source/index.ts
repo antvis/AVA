@@ -18,6 +18,7 @@ import { sqlserverSourceSchema } from './sqlserver';
 import { snowflakeSourceSchema } from './snowflake';
 import { bigquerySourceSchema } from './bigquery';
 import { feishuBitableSourceSchema } from './feishu-bitable';
+import { dingTalkSourceSchema } from './dingtalk-aitable';
 import { tencentDocsSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
 import { gitlabSourceSchema } from './gitlab';
@@ -44,6 +45,7 @@ export const sourceSchemas = {
   snowflake: snowflakeSourceSchema,
   bigquery: bigquerySourceSchema,
   'feishu-bitable': feishuBitableSourceSchema,
+  'dingtalk-aitable': dingTalkSourceSchema,
   'tencent-smartsheet': tencentDocsSourceSchema,
   github: githubSourceSchema,
   gitlab: gitlabSourceSchema,
@@ -71,6 +73,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas.snowflake,
   sourceSchemas.bigquery,
   sourceSchemas['feishu-bitable'],
+  sourceSchemas['dingtalk-aitable'],
   sourceSchemas['tencent-smartsheet'],
   sourceSchemas.github,
   sourceSchemas.gitlab,
