@@ -343,7 +343,8 @@ GitLab (Node.js / DuckDB):
     { "type": "gitlab", "options": { "project": "gitlab-org/cli", "since": "2026-01-01" } }
   since keeps every open item and the closed/merged ones updated since then (UTC).
   Next pages keep the first request's scope/state/updated_after/per_page and only take
-  a valid page from the link; conflicting or credential-bearing links stop the load.
+  a valid page from a quoted/unquoted Link rel=next; conflicts or credentials stop the load.
+  Without a usable Link, an empty x-next-page ends normally and an invalid non-empty value fails.
   Errors show only the API path, never query strings or raw project/base URL input.
   Full project URLs reject "."/".."/backslash/ASCII-control path segments before normalization.
   More than maxRecords distinct items (default 10000) fail the load.

@@ -401,6 +401,84 @@ describe('GitLab transport', () => {
     });
   });
 
+  const issuePage = (start: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ iid: start + index }));
+  const expectedNextFilters = {
+    per_page: '100',
+    scope: 'all',
+    state: 'all',
+    updated_after: '2026-11-30T23:59:59.000Z',
+    page: '2',
+  };
+
+  it.each([
+    ['quoted rel="next"', 'rel="next"'],
+    ['unquoted RFC 8288 rel=next', 'rel=next'],
+    ['unquoted rel=next with other parameters', 'type="application/json"; rel=next; title="next page"'],
+    ['a quoted relation list containing next', 'rel="prev next"'],
+  ])('reads all 101 issues across two pages with %s and keeps the first-request filters', async (_name, relation) => {
+    const firstPage = issuePage(1, 100);
+    const secondPage = issuePage(101, 1);
+    const link = `<${nextLinkUrl('page=2')}>; ${relation}`;
+    const { fetch, gitlab } = client([Response.json(firstPage, { headers: { link } }), Response.json(secondPage)]);
+    const items: unknown[] = [];
+    await gitlab.forEachItem(issuesPath, allFilters, (entry) => items.push(entry));
+
+    expect(items).toHaveLength(101);
+    expect(items[0]).toEqual({ iid: 1 });
+    expect(items[100]).toEqual({ iid: 101 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const secondUrl = new URL(String(fetch.mock.calls[1][0]));
+    expect(secondUrl.pathname).toBe('/api/v4/projects/acme%2Fwidgets/issues');
+    expect(Object.fromEntries(secondUrl.searchParams)).toEqual(expectedNextFilters);
+  });
+
+  it('reads all 101 issues across two pages from x-next-page without a Link and keeps filters', async () => {
+    const { fetch, gitlab } = client([
+      Response.json(issuePage(1, 100), { headers: { 'x-next-page': '2' } }),
+      Response.json(issuePage(101, 1)),
+    ]);
+    const items: unknown[] = [];
+    await gitlab.forEachItem(issuesPath, allFilters, (entry) => items.push(entry));
+
+    expect(items).toHaveLength(101);
+    expect(items[100]).toEqual({ iid: 101 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(Object.fromEntries(new URL(String(fetch.mock.calls[1][0])).searchParams)).toEqual(expectedNextFilters);
+  });
+
+  it.each(['abc', '0', '-1', '2.0', '2 3'])(
+    'fails the load when x-next-page is a non-empty invalid value (%s) and no usable Link exists',
+    async (value) => {
+      const { fetch, list } = client([Response.json([1], { headers: { 'x-next-page': value } })]);
+      await expect(list()).rejects.toThrow(/invalid x-next-page/i);
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('fails when x-next-page is invalid even if the Link header has only unrelated relations', async () => {
+    const { fetch, list } = client([
+      Response.json([1], {
+        headers: {
+          link: `<${nextLinkUrl('page=2')}>; rel="prev"`,
+          'x-next-page': 'not-a-page',
+        },
+      }),
+    ]);
+    await expect(list()).rejects.toThrow(/invalid x-next-page/i);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it.each([undefined, '', '   '])(
+    'treats a missing or empty x-next-page marker (%j) as the final page',
+    async (marker) => {
+      const headers: Record<string, string> = marker === undefined ? {} : { 'x-next-page': marker };
+      const { fetch, list } = client([Response.json([1], { headers })]);
+      expect(await list()).toEqual([1]);
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  );
+
   it.each([
     [
       'issues',

@@ -44,11 +44,22 @@ function sameFilterValue(key: (typeof FILTER_KEYS)[number], actual: string, expe
   return actual === expected;
 }
 
-/** The rel="next" target of a Link header. */
+/**
+ * The `rel="next"` target of a Link header. RFC 8288 allows the relation type
+ * to be quoted or unquoted (`rel="next"` / `rel=next`), and more than one
+ * relation can be listed in the quoted form.
+ */
 export function nextLink(header: string | null): string | undefined {
   for (const part of header?.split(',') ?? []) {
-    const match = /<([^>]+)>\s*;\s*rel="([^"]+)"/.exec(part);
-    if (match?.[2].split(/\s+/).includes('next')) return match[1];
+    const target = /<([^>]+)>/.exec(part);
+    if (!target) continue;
+    const relation = /;\s*rel\s*=\s*(?:"([^"]*)"|([^;\s,]+))/i.exec(part.slice(target.index + target[0].length));
+    if (!relation) continue;
+    const rels = (relation[1] ?? relation[2])
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((rel) => rel.toLowerCase());
+    if (rels.includes('next')) return target[1];
   }
   return undefined;
 }
@@ -138,8 +149,17 @@ export class GitLabClient {
       if (link) {
         url = this.nextFromLink(link, path, baseQuery, expectedPath);
       } else {
-        const nextPage = headers.get('x-next-page')?.trim();
-        url = nextPage && /^[1-9]\d*$/.test(nextPage) ? this.pageUrl(path, baseQuery, nextPage) : undefined;
+        const nextPageHeader = headers.get('x-next-page');
+        if (nextPageHeader === null || nextPageHeader.trim() === '') {
+          // A missing or empty marker means this is the final page.
+          url = undefined;
+        } else {
+          const nextPage = nextPageHeader.trim();
+          if (!/^[1-9]\d*$/.test(nextPage)) {
+            throw new GitLabError('GitLab returned an invalid x-next-page header.');
+          }
+          url = this.pageUrl(path, baseQuery, nextPage);
+        }
       }
     }
   }
