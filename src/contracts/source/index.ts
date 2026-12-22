@@ -25,6 +25,7 @@ import { gitlabSourceSchema } from './gitlab';
 import { notionSourceSchema } from './notion';
 import { figmaSourceSchema } from './figma';
 import { langfuseSourceSchema } from './langfuse';
+import { thingSpeakSourceSchema } from './thingspeak';
 
 /** Engines reuse these shapes and narrow only the options they can execute. */
 export const sourceSchemas = {
@@ -52,6 +53,7 @@ export const sourceSchemas = {
   notion: notionSourceSchema,
   figma: figmaSourceSchema,
   langfuse: langfuseSourceSchema,
+  thingspeak: thingSpeakSourceSchema,
 };
 
 /** Shared runtime contract for built-in source configurations. */
@@ -80,4 +82,5 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas.notion,
   sourceSchemas.figma,
   sourceSchemas.langfuse,
+  sourceSchemas.thingspeak,
 ]);
