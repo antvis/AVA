@@ -44,22 +44,84 @@ function sameFilterValue(key: (typeof FILTER_KEYS)[number], actual: string, expe
   return actual === expected;
 }
 
+/** Split a Link header on commas outside `<...>` targets and quoted parameters. */
+function splitLinkValues(header: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let inTarget = false;
+  let inQuote = false;
+  for (let index = 0; index < header.length; index += 1) {
+    const char = header[index];
+    if (inQuote) {
+      if (char === '\\') index += 1;
+      else if (char === '"') inQuote = false;
+    } else if (inTarget) {
+      if (char === '>') inTarget = false;
+    } else if (char === '<') {
+      inTarget = true;
+    } else if (char === '"') {
+      inQuote = true;
+    } else if (char === ',') {
+      parts.push(header.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  parts.push(header.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+/** Split link parameters on semicolons outside quoted strings. */
+function splitLinkParameters(parameters: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let inQuote = false;
+  for (let index = 0; index < parameters.length; index += 1) {
+    const char = parameters[index];
+    if (inQuote) {
+      if (char === '\\') index += 1;
+      else if (char === '"') inQuote = false;
+    } else if (char === '"') {
+      inQuote = true;
+    } else if (char === ';') {
+      parts.push(parameters.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  parts.push(parameters.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function parseLinkParameter(parameter: string): { name: string; value: string } | undefined {
+  const match = /^([^=\s]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^\s;]+))\s*$/.exec(parameter);
+  if (!match) return undefined;
+  const quoted = match[2];
+  return {
+    name: match[1].toLowerCase(),
+    value: quoted === undefined ? match[3] : quoted.replace(/\\(.)/g, '$1'),
+  };
+}
+
 /**
- * The `rel="next"` target of a Link header. RFC 8288 allows the relation type
- * to be quoted or unquoted (`rel="next"` / `rel=next`), and more than one
- * relation can be listed in the quoted form.
+ * The `rel="next"` target of an RFC 8288 Link header. Entries are separated
+ * only outside angle-bracket targets and quoted strings, and relation
+ * parameters are parsed only outside quoted values, so a title such as
+ * `title="Issues, page 2"` or `title="mentions; rel=next"` cannot split or
+ * spoof the relation. The relation type may be quoted or unquoted and may
+ * contain a whitespace-separated list (`rel="prev next"`).
  */
 export function nextLink(header: string | null): string | undefined {
-  for (const part of header?.split(',') ?? []) {
-    const target = /<([^>]+)>/.exec(part);
+  for (const part of header ? splitLinkValues(header) : []) {
+    const target = /^<([^>]*)>/.exec(part);
     if (!target) continue;
-    const relation = /;\s*rel\s*=\s*(?:"([^"]*)"|([^;\s,]+))/i.exec(part.slice(target.index + target[0].length));
-    if (!relation) continue;
-    const rels = (relation[1] ?? relation[2])
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((rel) => rel.toLowerCase());
-    if (rels.includes('next')) return target[1];
+    for (const parameter of splitLinkParameters(part.slice(target[0].length))) {
+      const parsed = parseLinkParameter(parameter);
+      if (parsed?.name !== 'rel') continue;
+      const rels = parsed.value
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((rel) => rel.toLowerCase());
+      if (rels.includes('next')) return target[1];
+    }
   }
   return undefined;
 }

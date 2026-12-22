@@ -8,7 +8,7 @@ import { AVA } from '../../../src';
 import { run as runSource } from '../../../src/cli/commands/source';
 import { createSession } from '../../../src/cli/session/client';
 import { loadGitLab } from '../../../src/duckdb/loaders/gitlab';
-import { GitLabClient } from '../../../src/duckdb/loaders/gitlab/client';
+import { GitLabClient, nextLink } from '../../../src/duckdb/loaders/gitlab/client';
 import {
   gitlabSince,
   isGitLabProjectUrl,
@@ -431,6 +431,36 @@ describe('GitLab transport', () => {
     const secondUrl = new URL(String(fetch.mock.calls[1][0]));
     expect(secondUrl.pathname).toBe('/api/v4/projects/acme%2Fwidgets/issues');
     expect(Object.fromEntries(secondUrl.searchParams)).toEqual(expectedNextFilters);
+  });
+
+  it('reads all 101 issues when a quoted title containing a comma precedes unquoted rel=next', async () => {
+    const link = `<${nextLinkUrl('page=2')}>; title="Issues, page 2"; rel=next`;
+    const { fetch, gitlab } = client([
+      Response.json(issuePage(1, 100), { headers: { link } }),
+      Response.json(issuePage(101, 1)),
+    ]);
+    const items: unknown[] = [];
+    await gitlab.forEachItem(issuesPath, allFilters, (entry) => items.push(entry));
+
+    expect(items).toHaveLength(101);
+    expect(items[0]).toEqual({ iid: 1 });
+    expect(items[100]).toEqual({ iid: 101 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const secondUrl = new URL(String(fetch.mock.calls[1][0]));
+    expect(secondUrl.pathname).toBe('/api/v4/projects/acme%2Fwidgets/issues');
+    expect(Object.fromEntries(secondUrl.searchParams)).toEqual(expectedNextFilters);
+  });
+
+  it('parses Link headers only outside angle-bracket targets and quoted parameters', () => {
+    const withAngleComma = nextLinkUrl('page=2&labels=a,b');
+    expect(nextLink(`<${withAngleComma}>; title="Issues, page 2"; rel=next`)).toBe(withAngleComma);
+    expect(
+      nextLink(`<${nextLinkUrl('page=2')}>; title="mentions; rel=next, not a relation"; rel="prev"`)
+    ).toBeUndefined();
+    expect(nextLink(`<${nextLinkUrl('page=2')}>; title="a \\"quoted\\", title"; rel=next`)).toBe(nextLinkUrl('page=2'));
+    expect(nextLink(`<${nextLinkUrl('page=2')}>; rel=next, <${nextLinkUrl('page=3')}>; rel="prev"`)).toBe(
+      nextLinkUrl('page=2')
+    );
   });
 
   it('reads all 101 issues across two pages from x-next-page without a Link and keeps filters', async () => {
