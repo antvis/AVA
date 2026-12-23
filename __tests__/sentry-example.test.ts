@@ -23,6 +23,30 @@ describe('Sentry example', () => {
     }
   });
 
+  it('accepts absolute errors up to 1e-9 only for avg_events', () => {
+    const schema = [{ name: 'short_id' }, { name: 'avg_events' }];
+    const expected = [
+      { short_id: 'A', avg_events: 0 },
+      { short_id: 'B', avg_events: 1.5 },
+    ];
+    const data = [
+      { short_id: 'A', avg_events: 1e-9 },
+      { short_id: 'B', avg_events: 1.5 - 5e-10 },
+    ];
+    verify({ schema, data }, expected);
+    expect(() => verify({ schema, data: [...data].reverse() }, expected)).toThrow();
+    const counts = { schema: [{ name: 'user_count' }], data: [{ user_count: 2 + 1e-10 }] };
+    expect(() => verify(counts, [{ user_count: 2 }])).toThrow();
+  });
+
+  it('rejects out-of-tolerance, non-finite and non-numeric averages', () => {
+    const schema = [{ name: 'avg_events' }];
+    for (const value of [1.01e-9, -1.01e-9, NaN, Infinity, -Infinity, null, '0']) {
+      expect(() => verify({ schema, data: [{ avg_events: value }] }, [{ avg_events: 0 }])).toThrow();
+    }
+    expect(() => verify({ schema, data: [{ avg_events: NaN }] }, [{ avg_events: NaN }])).toThrow();
+  });
+
   it('fails incomplete, reordered or incorrectly shaped answers even when the top issue matches', () => {
     const data = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
     const result = { data, schema: [{ name: 'id' }] };

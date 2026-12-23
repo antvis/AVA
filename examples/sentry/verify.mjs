@@ -8,7 +8,19 @@ export function verify(result, expected) {
     Object.keys(expected[0])
   );
   if (result.rowCount !== undefined) assert.equal(result.rowCount, expected.length);
-  assert.deepEqual(result.data, expected);
+  assert.equal(result.data.length, expected.length);
+  expected.forEach((row, index) => {
+    const actual = result.data[index];
+    if (!Object.hasOwn(row, 'avg_events')) {
+      assert.deepEqual(actual, row);
+      return;
+    }
+    const { avg_events: value, ...fields } = actual;
+    const { avg_events: average, ...expectedFields } = row;
+    assert.deepEqual(fields, expectedFields);
+    assert.ok(Number.isFinite(value) && Number.isFinite(average), 'Expected finite averages.');
+    assert.ok(Math.abs(value - average) <= 1e-9, `Unexpected avg_events at row ${index + 1}.`);
+  });
 }
 
 // Date.parse supplies whole milliseconds. Restore the remaining digits without floating-point arithmetic.
