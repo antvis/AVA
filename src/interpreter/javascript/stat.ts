@@ -5,6 +5,12 @@
 export const STAT_SOURCE = `
 const toNumbers = (arr, key) => arr.map((item) => Number(item?.[key]) || 0);
 
+const extreme = (arr, key, compare) => {
+  if (arr.length === 0) return 0;
+  // Avoid passing one argument per row to Math.min or Math.max.
+  return arr.reduce((best, item) => compare(best, Number(item?.[key]) || 0), compare());
+};
+
 const calculateVariance = (arr, key) => {
   if (arr.length === 0) return 0;
   const values = toNumbers(arr, key);
@@ -24,9 +30,9 @@ const stat = {
 
   avg: (arr, key) => (arr.length > 0 ? stat.sum(arr, key) / arr.length : 0),
 
-  max: (arr, key) => (arr.length > 0 ? Math.max(...toNumbers(arr, key)) : 0),
+  max: (arr, key) => extreme(arr, key, Math.max),
 
-  min: (arr, key) => (arr.length > 0 ? Math.min(...toNumbers(arr, key)) : 0),
+  min: (arr, key) => extreme(arr, key, Math.min),
 
   count: (arr) => arr.length,
 
