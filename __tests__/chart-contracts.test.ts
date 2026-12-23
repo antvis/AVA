@@ -20,8 +20,7 @@ describe('native chart contracts', () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     for (const [chartType, config] of Object.entries(fixtures)) {
       const spec = vizInputSchema.parse({ chartType, config: { ...config, customOption: true } });
-      expect(spec.config.type).toBe(chartType);
-      expect(spec.config.customOption).toBe(true);
+      expect(spec.config).toMatchObject({ type: chartType, customOption: true });
       const html = await ava.viz(spec);
       expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
       expect(html).toContain('integrity="sha256-VJjY9z8m+Bg3i2YNZdCCA+fu27sUwU5txYvxiUB1Z/E=" crossorigin="anonymous"');
@@ -116,9 +115,9 @@ describe('native chart contracts', () => {
       style: { mark: { interval: { radius: 4 } } },
     };
     expect(vizInputSchema.parse({ chartType: 'column', config }).config).toMatchObject(config);
-    expect(vizInputSchema.parse({ chartType: 'column', config: { ...config, theme: 'midnight' } }).config.theme).toBe(
-      'midnight'
-    );
+    expect(
+      vizInputSchema.parse({ chartType: 'column', config: { ...config, theme: 'midnight' } }).config
+    ).toMatchObject({ theme: 'midnight' });
     expect(() => vizInputSchema.parse({ chartType: 'column', config, hmtl: '' })).toThrow();
     expect(() => vizInputSchema.parse({ chartType: 'column', config, html: 1 })).toThrow();
     expect(() =>

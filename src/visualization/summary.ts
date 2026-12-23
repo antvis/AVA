@@ -8,10 +8,12 @@ class Shape {
   private items?: Shape;
   private count = 0;
   private present = 0;
+  private nulls = 0;
   private maxLength = 0;
 
   add(value: unknown, ancestors: Set<object>) {
     this.count++;
+    if (value === null) this.nulls++;
     if (value == null) return;
     this.present++;
     this.types.add(Array.isArray(value) ? 'array' : typeof value);
@@ -38,28 +40,34 @@ class Shape {
     ancestors.delete(value);
   }
 
-  describe(lines: string[], prefix = '') {
+  describe(lines: string[], query: string, prefix = '') {
     for (const [name, field] of this.fields) {
       const facts: string[] = [];
       const n = field.distinct.size;
       if (n) facts.push(`${n === 100 ? '100+' : n} distinct`);
-      if (field.present < this.objects) facts.push(`${this.objects - field.present} null`);
+      if (field.nulls) facts.push(`${field.nulls} null`);
+      const missing = this.objects - field.present - field.nulls;
+      if (missing) facts.push(`${missing} missing`);
+      // Identify only literal terms already in the question, never arbitrary samples.
+      const mentions = [...field.distinct].filter((v) => typeof v === 'string' && v.length >= 2 && query.includes(v));
+      if (mentions.length) facts.push('exact query terms ' + JSON.stringify(mentions));
       if (field.maxLength) facts.push(`max length ${field.maxLength}`);
-      const path = prefix + JSON.stringify(name).slice(1, -1);
+      const path =
+        /[.[\]"\\\s]/.test(name) || !name ? prefix.slice(0, -1) + '[' + JSON.stringify(name) + ']' : prefix + name;
       lines.push(`- ${path} (${[...field.types].join(', ') || 'null'}) ${facts.join(', ')}`);
-      field.describe(lines, path + '.');
+      field.describe(lines, query, path + '.');
     }
     if (this.items) {
       const types = [...this.items.types];
       if (this.items.present < this.items.count) types.push('null');
       const path = prefix.slice(0, -1);
       lines.push(`  "${path}": ${this.arrays} arrays, ${this.items.count} items (${types.join(', ')})`);
-      this.items.describe(lines, path + '[].');
+      this.items.describe(lines, query, path + '[].');
     }
   }
 }
 
-export function describeData(rows: Record<string, unknown>[]): string {
+export function describeData(rows: Record<string, unknown>[], query = ''): string {
   const root = new Shape();
   const ancestors = new Set<object>();
   rows.forEach((row, index) => {
@@ -68,6 +76,6 @@ export function describeData(rows: Record<string, unknown>[]): string {
     root.add(row, ancestors);
   });
   const lines = ['# Data Model', `Rows: ${rows.length}`];
-  root.describe(lines);
+  root.describe(lines, query);
   return lines.join('\n');
 }

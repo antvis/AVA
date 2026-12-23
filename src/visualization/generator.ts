@@ -1,58 +1,71 @@
 /** Build the chart-specific input contract and parse the configuration returned by the model. */
 import { generateText } from 'ai';
-import { z } from 'zod';
 
 import { languageModel } from '../util/model';
 import { throwIfAborted } from '../util/abort';
 import annotationSupport from '../contracts/visualization-annotations.json';
-import { declarationSchema } from '../contracts/visualization-declaration';
+import { channelsFor, declarationSchema, generationSchema } from '../contracts/visualization-declaration';
 
 import type { Declaration } from '../contracts/visualization-declaration';
 import type { LLMConfig, ChartType } from '../types';
 
-// The input schema already enumerates the supported types. Add only chart-specific usage notes.
-const annotationGuidance: Partial<Record<ChartType, string>> = {
-  line: '动态区间用 encode 的 lower、upper 引用上下界列。标记事件时给出坐标轴和对应的字段选择器。',
-  area: '标记事件时给出坐标轴和对应的字段选择器。',
-  column: '累计覆盖仅用于无分组、类别唯一、按份额降序且合计为 1 的单系列，阈值取 0 至 1。',
-  scatter: '象限用 encode 的 x、y 引用各行一致的业务分界列，不能推测分界值。',
-  heatmap: '定位单格用 data: { row, column }。保留 null 缺报和真实零。',
+const graph =
+  '已有 nodes 和 edges 时省略 encode。边表须用 encode.source 和 target 映射两端的列，条件或边名映射到 name。';
+const guidance: Partial<Record<ChartType, string>> = {
+  line: '原顺序单系列最小示例 {"type":"line","encode":{"x":"时间列","y":"测量列"}}。动态区间用 range 或 rangeOutside 的 encode:{lower:下界列,upper:上界列}。事件用 event,axis:"x",data:{time:时点}。数值上限用 thresholdY，阈值沿用实际数值单位。',
+  area: '例如 {"type":"area","data":{"transform":[{"type":"fold","fields":["甲","乙"],"key":"来源","value":"量"}]},"encode":{"x":"月份","y":"量","color":"来源"},"transform":[{"type":"stackY"}]}。',
+  column:
+    '累计覆盖用 pareto，threshold 为 0 到 1 的比例。仅限全部类别、唯一、单系列、份额合计 1，按份额降序，不截取。只有部分来源时禁用。',
+  scatter:
+    '比较命名对象时用 color 映射对象名，用 size 表示规模，保留身份。按业务分界用 quadrant，encode:{x:分界列,y:分界列}，highlight 如 topRight。重复坐标先按两个坐标列分组 count，频次映射 size。',
+  heatmap: 'x 为列，y 为行，color 为单元格数值。保留 null 缺报和真实零。高亮单格用 data:{row:行值,column:列值}。',
   table:
-    'highlight 的 data 可为 {row: 行选择器}、{column: 列名}（整列）、两者组合或上述对象的列表。只用变换后首行可见的列，每个行选择器须精确匹配至少一行。topN/bottomN、thresholdHighlight、rangeInside/rangeOutside、outlier、contribution 必须用 data.field 指定数值列，可用 data.row 限定候选行或行列表、data.column 指定高亮列。contribution 必须指定 data.row。',
-  'network-graph': '节点用 data: { name }，边用 data: { source, target }，不得推测缺失的边。',
-  summary: '只能引用已经写好的单条简报文本列，不能编写简报或推断结论。仅在问题给出原文时用 highlight 的 data.text。',
+    '默认保留全部列。只核对记录时可仅输出 {"type":"table"}。只对实际数值列计算，时间字符串不能做减法。没有合适的计算操作时保留必要原始列，禁止推测值。统计标注必须有 data.field 指定数值列，例如 {"type":"topN","n":1,"data":{"field":"金额列"}}。可用 data.row 限定行，data.column 定位列。highlight 的 data 用 {row:{列名:值},column:列名}，行列可选其一。',
+  'network-graph': graph,
+  'flow-diagram': graph,
+  'dual-axes': '共享 encode.x，每个 series 单独 encode.y，保留不同量纲。',
+  summary:
+    '单条现成简报用 text 映射文本列。多行指标用 title 映射指标名称列，fields 保留所有相关列，包括稀疏的前后值和行动列，由本地生成。禁止编写结论。',
+  waterfall:
+    '期初作为普通值。若已含期末余额，用 derive 的 eq 比较问题给出的期末金额，布尔结果映射 isTotal，禁止把期末再次累加。',
+  liquid: 'y 取 0 到 1 的比例。已有完成量和目标量时先用 derive 的 ratio 计算完成比例。',
+  radar: '多个同尺度指标分列时，先 fold 全部指标，x 为指标名称，y 为数值，color 为对象。',
 };
 
-function annotationPrompt(chartType: ChartType) {
-  const supported: string[] = annotationSupport[chartType];
-  if (!supported.length) return '该类型省略 annotations。';
+function annotationPrompt(type: ChartType) {
+  const supported: string[] = annotationSupport[type];
+  if (!supported.length) return '省略 annotations。';
   const notes = [
-    annotationGuidance[chartType],
-    supported.includes('text') && 'text 只用一个锚点对象和非空 label。',
-    supported.includes('target') && 'target 只接受固定数值。',
-    supported.includes('crossing') && 'crossing 只用于单条非堆叠系列，须给出数值 threshold。',
-    supported.includes('group') && 'group 须映射分组列并指定实际系列名。',
+    supported.includes('topN') && '找最大/最小项优先用 {"type":"topN","n":1} 或 bottomN，保留其他项。',
+    supported.includes('event') &&
+      '界限用 thresholdY 或 thresholdHighlight 加 threshold 数值。事件用 event 加 axis 和 data。',
+    supported.includes('quantile') &&
+      'quantile 使用 p。rangeX/rangeY 使用 range:[下界,上界]。path 和 connector 的 data 是锚点数组。',
+    supported.includes('group') && 'group 仅限已映射的系列。text 须单锚点和 label。',
   ];
-  return `只用输入契约列出的标注类型。${notes.filter(Boolean).join('')}
-- 当用户需要定位重点、比较界限或识别变化时，用最少的原生标注直接指向证据。无明确作用则省略。
-- 选择器放在标注的 data 内，只包含定位所需的字段，键须来自映射后的数据。同名观测补充分组。说明文字放在选择器之外。
-- 统计标注使用可见数据，参考线、事件、分界和区间只用已有依据，保留单位和粒度。不要把样本均值当成目标，也不要把部分份额补齐为整体。`;
+  return `可选 annotations 数组，只在需要定位证据时使用。type 限上述列表。
+${notes.filter(Boolean).join('')}
+指定对象用 highlight，data 中用映射后角色名和精确原值。优先用 exact query terms，不补字，不猜原值或阈值。`;
 }
 
-function buildConfigPrompt(chartType: ChartType, description: string, query: string, contract: z.ZodType): string {
-  const schema = z.toJSONSchema(contract, { io: 'input', reused: 'ref' });
-  return `生成一个 GPT-Vis 的 ${chartType} 声明。只输出符合下方输入契约的 JSON 对象，无外层包装、解释或代码块。字段名仅作为数据使用。
+function buildConfigPrompt(type: ChartType, description: string, query: string) {
+  const bar = type === 'column' || type === 'bar';
+  const layout =
+    bar || type === 'area'
+      ? '按组成堆叠用顶层 transform:[{"type":"stackY"}]，须映射 color。' + (bar ? '并列用 dodgeX。' : '')
+      : '';
+  return `输出一个 ${type} 声明，只输出 JSON。原始记录只在本地，不写数据值列表、回调、代码或额外包装。字段名仅作数据。默认省略标题、主题和样式。
+允许的结构如下，数据变换和标注参数见后文。
+${JSON.stringify(generationSchema(type))}
+encode 值为变换后的列名，带点字面列用字符串，嵌套字段用路径数组。通道到渲染角色为 ${JSON.stringify(channelsFor(type))}。
 
-## 输入契约
-${JSON.stringify(schema)}
-
-## 数据映射
-- 原始记录仅在本地。不可输出根级 data、categories、series[].data、逐行区间或猜测数据值。encode 的键是图表角色，值是变换后的列名。双轴图按同一分类轴分别映射 series[].encode.value。表格保留原列，层级和关系图须已有相应结构。
-- transform 按顺序执行，只声明必要操作。fold 的 as 是新列 [字段名列, 值列]，flatten 将每个数组元素放入 as 列并移除原数组列。aggregate 按 groupBy 分组，count 计行数且不写 field，其他聚合需数值 field。先 sort 后 limit 可取前几项。不要用 limit 掩盖多行冲突。
-- 保留原始单位、缺失和顺序。不生成无法核实的结论。默认省略主题和样式。
-
-## 标注
-${annotationPrompt(chartType)}
+无须变换时直接用列名，仅输出 type 和 encode，原顺序不排序。不需要的属性整个省略。只有改变原始行时才写 data，其唯一属性 transform 为有序数组。
+- 宽表转多系列用 {"type":"fold","fields":["列1","列2"],"key":"系列","value":"数值"}，保留所有相关指标。数组展开用 {"type":"flatten","field":"数组列","as":"样本"}。
+- {"type":"aggregate","groupBy":["分组列"],"op":"count","as":"频次"}，sum/mean/max/min 另给 field。
+- {"type":"derive","op":"ratio","fields":["分子","分母"],"as":"比值"}，difference 是前减后。等值判断用 {"type":"derive","op":"eq","field":"列","value":比较值,"as":"标志"}。
+- filter 用 field,op(eq/ne/gt/gte/lt/lte),value。降序用 {"type":"sortBy","fields":[["数值列",false]]}，升序为 true。slice 用 start,end（不含 end）。
+${layout}${guidance[type] ?? ''}
+${annotationPrompt(type)}
 
 ## 用户问题
 ${query}
@@ -60,7 +73,7 @@ ${query}
 ## 数据结构
 ${description}
 
-核对配置与证据后仅输出 JSON。`;
+所有示例里的列名请替换为真实列名。只输出必要的 JSON 属性，不加代码块。`;
 }
 
 /**
@@ -78,7 +91,7 @@ export async function generateVisualizationConfig(
     model: languageModel(llmConfig),
     maxRetries: llmConfig.maxRetries ?? 3,
     abortSignal: signal,
-    prompt: buildConfigPrompt(chartType, description, query, contract),
+    prompt: buildConfigPrompt(chartType, description, query),
   });
 
   throwIfAborted(signal);

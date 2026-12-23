@@ -14,51 +14,39 @@ export const workloads = () =>
   });
 
 const chart = (type, encode, options) => ({ type, encode, ...options });
-const ranked = (field) => [{ type: 'sort', field, order: 'desc' }];
+const transform = (...steps) => ({ data: { transform: steps } });
+const ranked = (field) => transform({ type: 'sortBy', fields: [[field, false]] });
+const derive = (op, fields, as) => ({ type: 'derive', op, fields, as });
 const top = [{ type: 'topN', n: 1 }];
 const hours = (type) =>
-  chart(
-    type,
-    { category: 'team', value: 'sample' },
-    {
-      transform: [{ type: 'flatten', field: 'hours', as: 'sample' }],
-    }
-  );
+  chart(type, { x: 'team', y: 'sample' }, transform({ type: 'flatten', field: 'hours', as: 'sample' }));
 const table = { type: 'table' };
 // null denotes an intentional no-chart answer. A gap cannot be solved with this grammar.
 const plans = {
-  'latency-onset': chart('line', { time: 'date', value: 'p95_ms' }),
-  'region-comparison': chart(
-    'column',
-    { category: 'region', value: 'refund' },
-    { transform: ranked('refund'), annotations: top }
-  ),
-  'long-label-ranking': chart(
-    'bar',
-    { category: 'issue', value: 'count' },
-    { transform: ranked('count'), annotations: top }
-  ),
+  'latency-onset': chart('line', { x: 'date', y: 'p95_ms' }),
+  'region-comparison': chart('column', { x: 'region', y: 'refund' }, { ...ranked('refund'), annotations: top }),
+  'long-label-ranking': chart('bar', { x: 'issue', y: 'count' }, { ...ranked('count'), annotations: top }),
   'stacked-traffic': chart(
     'area',
-    { time: 'week', group: 'channel', value: 'requests' },
+    { x: 'week', color: 'channel', y: 'requests' },
     {
-      stack: true,
-      transform: [{ type: 'fold', fields: ['app', 'web', 'phone'], as: ['channel', 'requests'] }],
+      ...transform({ type: 'fold', fields: ['app', 'web', 'phone'], key: 'channel', value: 'requests' }),
+      transform: [{ type: 'stackY' }],
     }
   ),
   'different-units': chart(
     'dual-axes',
-    { category: 'week' },
+    { x: 'week' },
     {
       series: [
-        chart('column', { value: 'visits' }, { axisYTitle: '访客数（人次）' }),
-        chart('line', { value: 'aov_yuan' }, { axisYTitle: '支付客单价（元）' }),
+        chart('column', { y: 'visits' }, { axisYTitle: '访客数（人次）' }),
+        chart('line', { y: 'aov_yuan' }, { axisYTitle: '支付客单价（元）' }),
       ],
     }
   ),
   'bubble-size': chart(
     'scatter',
-    { x: 'conversion', y: 'repeat', group: 'channel', size: 'users' },
+    { x: 'conversion', y: 'repeat', color: 'channel', size: 'users' },
     {
       annotations: [{ type: 'quadrant', encode: { x: 'conversion_floor', y: 'repeat_floor' }, highlight: 'topRight' }],
     }
@@ -66,36 +54,37 @@ const plans = {
   'raw-distribution': chart('histogram', { value: 'ms' }),
   'outlier-vs-typical': hours('boxplot'),
   'bimodal-team': hours('violin'),
-  'missing-matrix': chart('heatmap', { row: 'city', column: 'channel', value: 'error' }, { annotations: top }),
-  'clean-composition': chart('pie', { category: 'category', value: 'value' }),
-  'nested-budget': chart('bar', { category: 'project', group: 'unit', value: 'budget' }, { group: true }),
+  'missing-matrix': chart('heatmap', { y: 'city', x: 'channel', color: 'error' }, { annotations: top }),
+  'clean-composition': chart('pie', { color: 'category', y: 'value' }),
+  'nested-budget': chart('bar', { x: 'project', color: 'unit', y: 'budget' }, { transform: [{ type: 'dodgeX' }] }),
   'weighted-destinations': chart('sankey', { source: 'source', target: 'target', value: 'calls' }),
   'revenue-bridge': chart(
     'waterfall',
-    { category: 'factor', value: 'value' },
-    {
-      transform: [{ type: 'filter', field: 'role', op: 'ne', value: 'total' }],
-    }
+    { x: 'factor', y: 'value', isTotal: 'closing' },
+    // The closing balance is stated in the question. No private row labels enter the fixture.
+    transform({ type: 'derive', op: 'eq', field: 'value', value: 1130, as: 'closing' })
   ),
-  'conversion-loss': chart('funnel', { category: 'step', value: 'users' }),
-  'pipeline-order': 'gap',
-  'shared-owners': 'gap',
+  'conversion-loss': chart('funnel', { x: 'step', y: 'users' }),
+  'pipeline-order': chart('flow-diagram', { source: 'source', target: 'target', name: 'condition' }),
+  'shared-owners': chart('network-graph', { source: 'service', target: 'table' }),
   'directory-tree': { type: 'indented-tree' },
   'topic-branches': { type: 'mindmap' },
   'reporting-tree': { type: 'organization-chart' },
   'hypothesis-tree': { type: 'fishbone-diagram' },
   'same-scale-profiles': chart(
     'radar',
-    { name: 'metric', group: 'vendor', value: 'score' },
-    {
-      transform: [{ type: 'fold', fields: ['speed', 'quality', 'support', 'price'], as: ['metric', 'score'] }],
-    }
+    { x: 'metric', color: 'vendor', y: 'score' },
+    transform({ type: 'fold', fields: ['speed', 'quality', 'support', 'price'], key: 'metric', value: 'score' })
   ),
-  'single-progress': 'gap',
+  'single-progress': chart('liquid', { percent: 'rate' }, transform(derive('ratio', ['done', 'target'], 'rate'))),
   'frequent-survey-terms': chart('word-cloud', { text: 'term', value: 'count' }),
   overlap: chart('venn', { sets: 'sets', value: 'users' }),
-  'auditable-records': { ...table, transform: ranked('amount') },
-  'management-brief': 'gap',
+  'auditable-records': {
+    ...table,
+    ...ranked('amount'),
+    annotations: [{ type: 'topN', n: 1, data: { field: 'amount' } }],
+  },
+  'management-brief': chart('summary', { title: 'metric', fields: ['change_pct', 'before_pct', 'now_pct', 'next'] }),
   'changing-bounds': chart(
     'line',
     { time: 'time', value: 'value' },
@@ -114,7 +103,7 @@ const plans = {
     'column',
     { category: 'category', value: 'share' },
     {
-      transform: ranked('share'),
+      ...ranked('share'),
       annotations: [{ type: 'pareto', threshold: 0.8 }],
     }
   ),
@@ -137,7 +126,7 @@ const plans = {
     }
   ),
   'unsupported-relationship': null,
-  'spatial-neighbors': table,
+  'spatial-neighbors': { ...table, ...transform(derive('ratio', ['complaints', 'homes'], 'rate')) },
   'resource-overlap': table,
   'estimate-uncertainty': chart(
     'line',
@@ -146,15 +135,16 @@ const plans = {
       annotations: [{ type: 'range', encode: { lower: 'low95_pp', upper: 'high95_pp' } }],
     }
   ),
-  'ohlc-session': table,
+  'ohlc-session': {
+    ...table,
+    ...transform(derive('difference', ['high', 'low'], 'amplitude'), derive('difference', ['close', 'open'], 'change')),
+  },
   'dense-observations': chart(
     'scatter',
     { x: 'x', y: 'y', size: 'frequency' },
-    {
-      transform: [{ type: 'aggregate', groupBy: ['x', 'y'], op: 'count', as: 'frequency' }],
-    }
+    transform({ type: 'aggregate', groupBy: ['x', 'y'], op: 'count', as: 'frequency' })
   ),
-  'cohort-retention': table,
+  'cohort-retention': { ...table, ...transform(derive('ratio', ['active', 'initial'], 'retention')) },
 };
 
 export async function offlineFixtures(cases, benchmark) {
@@ -164,7 +154,7 @@ export async function offlineFixtures(cases, benchmark) {
         id,
         {
           old: { type: 'line', data: data.map(({ date, sales }) => ({ time: date, value: sales })) },
-          latest: chart('line', { time: 'date', value: 'sales' }),
+          latest: chart('line', { x: 'date', y: 'sales' }),
         },
       ])
     );

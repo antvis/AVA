@@ -405,7 +405,7 @@ export class AVA extends EventEmitter {
     if (!hasData(data)) return null;
 
     throwIfAborted(signal);
-    const description = describeData(data);
+    const description = describeData(data, query);
     const chartType = await adviseChartType(query, description, this.llmConfig, signal);
     throwIfAborted(signal);
     if (!chartType) return null;

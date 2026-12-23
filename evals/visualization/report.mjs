@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { evaluateVisualization } from './evaluate.mjs';
+import { evaluateCase } from './evaluate.mjs';
 
-const [run, destination, old, latest, uploadFile] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [run, destination, old, latest, uploadFile] = args.filter((arg) => arg !== '--rescore');
 assert(
   run && destination && old && latest,
-  'Usage: node report.mjs RUN NEW_DIR_OR_MDX OLD_COMMIT LATEST_COMMIT [UPLOAD_JSON]'
+  'Usage: node report.mjs [--rescore] RUN NEW_DIR_OR_MDX OLD_COMMIT LATEST_COMMIT [UPLOAD_JSON]'
 );
 const versions = { old, latest };
 for (const ref of Object.values(versions)) assert.match(ref, /^[a-f0-9]{7,40}$/);
@@ -22,6 +23,21 @@ const unsupported = JSON.parse(await readFile(new URL('./unsupported-types.json'
 assert.equal(batch.inputHash, createHash('sha256').update(JSON.stringify(cases)).digest('hex'));
 assert.equal(cases.length, batch.count);
 assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
+// A changed rubric can be applied to a historical pair only if the exact inputs still match.
+// Keep the original inputHash for checking every archived response.
+if (args.includes('--rescore')) {
+  const current = JSON.parse(await readFile(new URL('./cases.json', import.meta.url), 'utf8'));
+  for (const item of cases) {
+    const match = current.find(({ id }) => id === item.id);
+    assert(match, 'Unknown case ' + item.id);
+    assert.deepEqual([item.question, item.data], [match.question, match.data], 'Changed input for ' + item.id);
+    item.expected = match.expected;
+  }
+  batch.rescored = true;
+}
+batch.rubricHash = createHash('sha256')
+  .update(JSON.stringify(cases.map(({ id, expected }) => [id, expected])))
+  .digest('hex');
 const notes = await load('reviews.json').catch((error) => {
   if (error.code === 'ENOENT') return {};
   throw error;
@@ -67,7 +83,7 @@ async function score(version, item) {
   if (record.status === 'html-generated') assert.equal(typeof render?.mounted, 'boolean', 'Missing render verdict');
   const attempt = record.attempts.at(-1);
   assert.equal(Boolean(attempt.error), record.status === 'error');
-  const { checks, selectorMatch } = evaluateVisualization(record, item.expected, render?.text);
+  const { checks, selectorMatch } = evaluateCase(record, item, render?.text);
   const error = attempt.error ?? null;
   const auto = !error && Object.values(checks).every(Boolean);
   const preview = render?.mounted ? previewFor(path, version + '-' + item.id + '.png') : null;

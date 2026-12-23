@@ -2,148 +2,103 @@
 import { z } from 'zod';
 
 import annotationSupport from './visualization-annotations.json';
+import { annotationSchema, tableAnnotation } from './visualization-annotations';
+import { fieldEncoding as field, fieldRef, transform } from './visualization-transform';
 import { vizInputSchema } from './visualize';
 
 import type { ChartType } from '../types';
 
-const field = z.string().min(1);
-const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-const transform = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('fold'), fields: z.array(field).min(1), as: z.tuple([field, field]) }),
-  z.strictObject({ type: z.literal('flatten'), field, as: field }),
-  z
-    .strictObject({
-      type: z.literal('aggregate'),
-      groupBy: z.array(field),
-      op: z.enum(['count', 'sum', 'mean', 'min', 'max']),
-      field: field.optional(),
-      as: field,
-    })
-    .superRefine((step, ctx) => {
-      if ((step.op === 'count') !== (step.field === undefined)) {
-        ctx.addIssue({ code: 'custom', path: ['field'], message: 'Omit field for row count only' });
+export type { Transform } from './visualization-transform';
+export type { Annotation, TableAnnotation } from './visualization-annotations';
+
+const position = { x: 'category', y: 'value', color: 'group' };
+const temporal = { x: 'time', y: 'value', color: 'group' };
+const tree = { name: 'name', description: 'description', children: 'children' };
+const edge = { source: 'source', target: 'target', name: 'name' };
+
+// G2 channels are mark-specific. Specialized GPT-Vis structures retain their own field names.
+const channels: Record<ChartType, Record<string, string>> = {
+  line: temporal,
+  area: temporal,
+  column: position,
+  bar: position,
+  boxplot: position,
+  violin: position,
+  funnel: position,
+  radar: { ...position, x: 'name' },
+  scatter: { x: 'x', y: 'y', size: 'size', color: 'group' },
+  pie: { color: 'category', y: 'value' },
+  histogram: { x: 'value' },
+  heatmap: { x: 'column', y: 'row', color: 'value', label: 'label' },
+  waterfall: { x: 'category', y: 'value', isTotal: 'isTotal', isIntermediateTotal: 'isIntermediateTotal' },
+  'dual-axes': { x: 'category' },
+  liquid: { y: 'percent' },
+  'word-cloud': { text: 'text', size: 'value' },
+  venn: { sets: 'sets', value: 'value', label: 'label' },
+  sankey: { source: 'source', target: 'target', value: 'value' },
+  treemap: { name: 'name', value: 'value', children: 'children' },
+  'indented-tree': tree,
+  'organization-chart': tree,
+  'fishbone-diagram': tree,
+  mindmap: tree,
+  'flow-diagram': edge,
+  'network-graph': edge,
+  summary: { text: 'text' },
+  table: {},
+};
+
+export function channelsFor(type: ChartType) {
+  return channels[type];
+}
+
+const names = z
+  .array(z.string().min(1))
+  .min(1)
+  .refine((keys) => new Set(keys).size === keys.length);
+const optional = new Set(['group', 'size', 'label', 'isTotal', 'isIntermediateTotal', 'description', 'children']);
+function mapping(aliases: Record<string, string>, reference: z.ZodType = field) {
+  const shape: Record<string, z.ZodType> = {};
+  for (const [channel, role] of Object.entries(aliases)) {
+    shape[channel] = optional.has(role) || (aliases === edge && role === 'name') ? reference.optional() : reference;
+  }
+  return z.strictObject(shape);
+}
+
+// Accept legacy native role names alongside G2 channels. Two bindings for one role are ambiguous.
+function encoding(aliases: Record<string, string>) {
+  const keys = new Map<string, string>();
+  for (const [channel, role] of Object.entries(aliases)) {
+    keys.set(channel, channel);
+    keys.set(role, channel);
+    if (role === 'group') keys.set('series', channel);
+  }
+  return z
+    .preprocess((raw, ctx) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+      const entries = new Map();
+      for (const [key, value] of Object.entries(raw)) {
+        const channel = keys.get(key) ?? key;
+        if (entries.has(channel)) ctx.addIssue({ code: 'custom', path: [key], message: 'Duplicate channel' });
+        entries.set(channel, value);
       }
-    }),
-  z.strictObject({
-    type: z.literal('filter'),
-    field,
-    op: z.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte']),
-    value: scalar,
-  }),
-  z.strictObject({ type: z.literal('sort'), field, order: z.enum(['asc', 'desc']) }),
-  z.strictObject({ type: z.literal('limit'), count: z.number().int().positive() }),
-]);
-
-export type Transform = z.infer<typeof transform>;
-
-// Intersect the GPT-Vis 1.6.0 registry with the shapes AVA can bind. Filtering
-// the discriminator itself keeps the model's JSON Schema as strict as the parser.
-function annotationTypes(chart: ChartType) {
-  const supported: string[] = annotationSupport[chart];
-  return <T extends string>(...names: T[]) => z.enum(names.filter((name) => supported.includes(name)));
+      return Object.fromEntries(entries);
+    }, mapping(aliases))
+    .transform(
+      (input) =>
+        Object.fromEntries(Object.entries(input).map(([key, value]) => [aliases[key], value])) as Record<
+          string,
+          z.infer<typeof field>
+        >
+    );
 }
 
-const fields = z
-  .record(field, scalar)
-  .refine((s) => Object.keys(s).length > 0)
-  .meta({ minProperties: 1 });
-const tableSelector = z
-  .strictObject({ row: fields.optional(), column: field.optional() })
-  .refine((s) => s.row !== undefined || s.column !== undefined, 'Select a table row, column or both')
-  .meta({ minProperties: 1 });
-const tableRows = z.union([fields, z.array(fields).min(1)]);
-const mapping = z.strictObject({ field, row: tableRows.optional(), column: field.optional() });
-const label = z.string().optional();
-const calculation = { data: mapping, label };
-const tableType = annotationTypes('table');
-const tableAnnotation = z.discriminatedUnion('type', [
-  z.strictObject({
-    type: tableType('highlight'),
-    data: z.union([tableSelector, z.array(tableSelector).min(1)]),
-    label,
-  }),
-  z.strictObject({ type: tableType('topN', 'bottomN'), n: z.number().int().positive(), ...calculation }),
-  z.strictObject({
-    type: tableType('thresholdHighlight'),
-    threshold: z.number(),
-    direction: z.enum(['above', 'below']).optional(),
-    inclusive: z.boolean().optional(),
-    ...calculation,
-  }),
-  z.strictObject({
-    type: tableType('rangeInside', 'rangeOutside'),
-    range: z.tuple([z.number(), z.number()]).refine(([low, high]) => low <= high, 'Expected ordered bounds'),
-    ...calculation,
-  }),
-  z.strictObject({ type: tableType('outlier'), factor: z.number().positive().optional(), ...calculation }),
-  z.strictObject({ type: tableType('contribution'), data: mapping.extend({ row: tableRows }), label }),
-]);
-export type TableAnnotation = z.infer<typeof tableAnnotation>;
-
-function annotationSchema(chart: ChartType, selector: z.ZodType<Record<string, unknown>>) {
-  if (!annotationSupport[chart].length) return z.strictObject({ type: z.never() });
-  const kind = annotationTypes(chart);
-  const selection = z.union([selector, z.array(selector).min(1)]);
-  const seriesName = z.strictObject({ group: z.string() });
-  const variants = [
-    z.strictObject({
-      type: kind('highlight', 'point', 'event', 'contribution'),
-      data: selection,
-      label: z.string().optional(),
-      axis: z.enum(['x', 'y']).optional(),
-      dropTo: z.array(z.enum(['x', 'y'])).optional(),
-    }),
-    z.strictObject({ type: kind('text'), data: selector, label: z.string().regex(/\S/) }),
-    z.strictObject({ type: kind('group'), data: z.union([seriesName, z.array(seriesName).min(1)]), label }),
-    z.strictObject({ type: kind('topN', 'bottomN'), n: z.number().int().positive() }),
-    z.strictObject({ type: kind('outlier'), factor: z.number().positive().optional() }),
-    z.strictObject({
-      type: kind('thresholdX'),
-      threshold: z.union([z.number(), field]),
-      label: z.string().optional(),
-    }),
-    z.strictObject({
-      type: kind('thresholdY', 'thresholdHighlight'),
-      threshold: z.number(),
-      label: z.string().optional(),
-    }),
-    z.strictObject({
-      type: kind('pareto'),
-      threshold: z.number().min(0).max(1),
-      label: z.string().optional(),
-    }),
-    z.strictObject({ type: kind('target'), target: z.number() }),
-    z.strictObject({ type: kind('crossing'), threshold: z.number() }),
-    z
-      .strictObject({
-        type: kind('quadrant'),
-        encode: z.strictObject({ x: field, y: field }).optional(),
-        data: z.strictObject({ x: z.number(), y: z.number() }).optional(),
-        highlight: z.enum(['topRight', 'topLeft', 'bottomRight', 'bottomLeft']).optional(),
-      })
-      .refine((a) => !!a.encode !== !!a.data, {
-        path: ['encode'],
-        message: 'Use either encode or data for quadrant dividers',
-      }),
-    // Only the line binder builds time-indexed bounds from columns.
-    chart === 'line' &&
-      z.strictObject({
-        type: kind('range', 'rangeInside', 'rangeOutside'),
-        encode: z.strictObject({ lower: field, upper: field }),
-      }),
-  ];
-  const [first, ...rest] = variants.filter((variant) => variant !== false).filter((v) => v.shape.type.options.length);
-  return z.discriminatedUnion('type', [first, ...rest]);
-}
-
-export type Annotation = z.infer<ReturnType<typeof annotationSchema>>;
 const series = z.strictObject({
   type: z.enum(['column', 'line']),
   axisYTitle: z.string().optional(),
-  encode: z.strictObject({ value: field }),
+  encode: encoding({ y: 'value' }),
 });
 
-export function declarationSchema(type: ChartType) {
+function presentation(type: ChartType) {
   const native = vizInputSchema.options.find((option) => option.shape.chartType.value === type)!.shape.config;
   const shape = native instanceof z.ZodObject ? native.shape : native.options[1].shape;
   const options: Record<string, z.ZodType> = {};
@@ -154,51 +109,74 @@ export function declarationSchema(type: ChartType) {
       options.label = z.union([z.boolean(), z.strictObject({ format: z.string() })]).optional();
     else options[name] = schema;
   }
+  return options;
+}
 
-  const steps = z.array(transform).optional();
+const data = z.strictObject({ transform: z.array(transform) }).optional();
+const stack = z.strictObject({ type: z.literal('stackY') });
+const dodge = z.strictObject({ type: z.literal('dodgeX') });
+const summaryFields = z.strictObject({ title: field, fields: names });
+const tableColumns = z.strictObject({ columns: names });
+
+function nativeInput(type: ChartType) {
+  return channels[type] === tree || channels[type] === edge || type === 'treemap';
+}
+
+export function declarationSchema(type: ChartType) {
+  const options = presentation(type);
   if (type === 'table') {
     return z.strictObject({
       ...options,
       type: z.literal(type),
-      transform: steps,
+      data,
+      transform: z.array(transform).optional(),
+      encode: tableColumns.optional(),
       annotations: z.array(tableAnnotation).optional(),
     });
   }
 
-  // Selectors contain actual role values. Only tables can select a nested record in data.row.
-  let values: Record<string, z.ZodType> = {};
-  if (type === 'dual-axes') values = { category: z.string() };
-  else if (type === 'liquid') values = { percent: z.number().min(0).max(1) };
-  else if (type === 'histogram') values = { value: z.number() };
-  else if (type === 'summary') values = { text: field };
-  else if (
-    'data' in shape &&
-    shape.data instanceof z.ZodArray &&
-    shape.data.element instanceof z.ZodObject &&
-    type !== 'treemap'
-  ) {
-    values = shape.data.element.shape;
-  }
-  const roles = Object.fromEntries(
-    Object.entries(values).map(([key, schema]) => [key, schema instanceof z.ZodOptional ? field.optional() : field])
-  );
-  if (type === 'waterfall') roles.value = field;
-
-  let selector: z.ZodType<Record<string, unknown>> = z
-    .strictObject(values)
-    .partial()
-    .refine((s) => Object.keys(s).length > 0);
-  if (type === 'network-graph' || type === 'flow-diagram') {
-    selector = z.union([z.strictObject({ name: field }), z.strictObject({ source: field, target: field })]);
-  }
+  const aliases = channels[type];
+  const encode = encoding(aliases);
+  const steps = z.discriminatedUnion('type', [...transform.options, stack, dodge]);
   return z.strictObject({
     ...options,
     type: z.literal(type),
-    transform: steps,
-    encode: Object.keys(roles).length ? z.strictObject(roles) : z.never().optional(),
+    data,
+    transform: z.array(steps).optional(),
+    encode: type === 'summary' ? z.union([encode, summaryFields]) : nativeInput(type) ? encode.optional() : encode,
     series: type === 'dual-axes' ? z.array(series).min(1) : z.never().optional(),
-    annotations: z.array(annotationSchema(type, selector)).optional(),
+    annotations: z.array(annotationSchema(type)).optional(),
   });
 }
 
 export type Declaration = z.infer<ReturnType<typeof declarationSchema>>;
+
+// Keep prompts small and teach one spelling per channel. The parser also accepts legacy plans.
+export function generationSchema(type: ChartType) {
+  const aliases = channels[type];
+  const encode = mapping(aliases, fieldRef);
+  const annotations: string[] = annotationSupport[type];
+  const layout = type === 'area' ? [stack] : type === 'column' || type === 'bar' ? [stack, dodge] : [];
+  const options = presentation(type);
+  delete options.group;
+  delete options.stack;
+  const properties = {
+    ...options,
+    type: z.literal(type),
+    data: z.strictObject({ transform: z.array(z.looseObject({ type: z.string() })) }).optional(),
+    ...(layout.length && { transform: z.array(z.union(layout)).length(1).optional() }),
+    ...(annotations.length && { annotations: z.array(z.looseObject({ type: z.enum(annotations) })).optional() }),
+    encode:
+      type === 'table'
+        ? tableColumns.optional()
+        : type === 'summary'
+        ? z.union([encode, summaryFields])
+        : nativeInput(type)
+        ? encode.optional()
+        : encode,
+    ...(type === 'dual-axes' && {
+      series: z.array(series.extend({ encode: mapping({ y: 'value' }, fieldRef) })).min(1),
+    }),
+  };
+  return z.toJSONSchema(z.strictObject(properties), { io: 'input' });
+}

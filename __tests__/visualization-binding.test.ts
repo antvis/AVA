@@ -330,7 +330,7 @@ describe('ordered transforms and validation', () => {
         encode: { category: 'city' },
         series: [{ type: 'line', encode: { value: 'sales' }, data: [100] }],
       },
-      /series.*data/s,
+      /series[\s\S]*data/,
     ],
     [
       {
@@ -338,26 +338,26 @@ describe('ordered transforms and validation', () => {
         encode: { time: 'city', value: 'sales' },
         annotations: [{ type: 'range', range: [['A', 1, 2]] }],
       },
-      /annotations.*range/s,
+      /annotations[\s\S]*range/,
     ],
-    [{ ...column, annotations: [{ type: 'topN', n: 1, data: [{ value: 1 }] }] }, /annotations.*data/s],
-    [{ ...column, annotations: [{ type: 'highlight', data: [{ city: 'A', sales: 1 }] }] }, /annotations.*data/s],
-    [{ ...column, annotations: [{ type: 'highlight', data: { category: ['A'] } }] }, /annotations.*data/s],
+    [{ ...column, annotations: [{ type: 'topN', n: 1, data: [{ value: 1 }] }] }, /annotations[\s\S]*data/],
+    [{ ...column, annotations: [{ type: 'highlight', data: [{ city: 'A', sales: 1 }] }] }, /annotations[\s\S]*data/],
+    [{ ...column, annotations: [{ type: 'highlight', data: { category: ['A'] } }] }, /annotations[\s\S]*data/],
     [{ ...column, transform: [{ type: 'filter', field: 'city', op: 'eq', value: 'unmatched' }] }, /transform\[0\]/],
     [
       { ...column, transform: [{ type: 'fold', fields: ['sales', 'missing'], as: ['k', 'v'] }] },
       /transform\[0\].fields\[1\]/,
     ],
-    [{ ...column, transform: [{ type: 'aggregate', op: 'sum', groupBy: [], as: 'v' }] }, /transform.*field/s],
+    [{ ...column, transform: [{ type: 'aggregate', op: 'sum', groupBy: [], as: 'v' }] }, /transform[\s\S]*field/],
     [
       { type: 'dual-axes', encode: { category: 'city' }, series: [{ type: 'line', encode: { value: 'city' } }] },
       /series\[0\].encode.value/,
     ],
-    [{ ...column, transform: [{ type: 'script' }] }, /transform.*0.*type/s],
+    [{ ...column, transform: [{ type: 'script' }] }, /transform[\s\S]*0[\s\S]*type/],
     [{ ...column, transform: [{ type: 'sort', field: 'absent', order: 'asc' }] }, /transform\[0\].field/],
     [{ ...column, transform: [{ type: 'flatten', field: 'sales', as: 'n' }] }, /transform\[0\].field/],
     [{ ...column, transform: [{ type: 'filter', field: 'sales', op: 'gt', value: '0' }] }, /transform\[0\].value/],
-    [{ ...column, transform: [{ type: 'limit', count: -1 }] }, /transform.*0.*count/s],
+    [{ ...column, transform: [{ type: 'limit', count: -1 }] }, /transform[\s\S]*0[\s\S]*count/],
     [{ ...column, encode: { category: 'city', value: 'absent' } }, /encode.value/],
     [{ ...column, encode: { category: 'city', value: 'city' } }, /encode.value/],
     [{ ...column, encode: { category: 'constructor', value: 'sales' } }, /encode.category/],
@@ -455,7 +455,7 @@ describe('chart-specific selectors and exact targets', () => {
   it('checks native role types and preserves both table and heatmap selector lists', async () => {
     for (const data of [{ row: 9 }, { column: null }, { value: '9' }]) {
       await expect(recommend(item.data, { ...heatmap, annotations: [{ type: 'highlight', data }] })).rejects.toThrow(
-        /annotations.*data/s
+        /annotations[\s\S]*data/
       );
     }
     for (const [chart, data] of [
@@ -483,8 +483,8 @@ describe('chart-specific selectors and exact targets', () => {
     expect(score(wholeColumn, [{ ...cell, value: 9 }]).checks.selector).toBe(false);
     expect(score({ type: 'highlight', data: cell }).checks.selector).toBe(true);
     expect(score({ type: 'highlight', data: { ...cell, value: 8 } })).toMatchObject({
-      checks: { selector: false },
-      selectorMatch: 'empty',
+      checks: { selector: false, verified: false },
+      selectorMatch: 'unverified',
       targets: [],
     });
     expect(score({ type: 'topN', n: 2 })).toMatchObject({
@@ -512,7 +512,7 @@ describe('mapped annotation fields and required parameters', () => {
   const score = (annotations: object[], data: object[] = points, chartType = 'line') =>
     evaluateVisualization({ chartType, config: { data, annotations } }, release.expected);
 
-  it('checks heatmap keys on painted cells while preserving unmatched selectors and missing cells', async () => {
+  it('rejects unknown coordinates but preserves actual missing cells in heatmap selectors', async () => {
     const item = cases.find((c) => c.id === 'missing-matrix')!;
     const encode = { row: 'city', column: 'channel', value: 'error' };
     const rank = { type: 'topN', n: 1 };
@@ -543,16 +543,22 @@ describe('mapped annotation fields and required parameters', () => {
       selectorMatch: 'exact',
       checks: { verified: true },
     });
-    for (const row of ['未知', '广州']) {
-      const target = { ...cell, row };
-      const spec = await recommend(data, chart(target));
-      expect(evaluateVisualization(spec, item.expected)).toMatchObject({
-        targets: [{ ...cell, value: 9 }],
-        unverified: [],
-        checks: { verified: true, targets: true },
-        unpainted: row === '广州' ? [{ ...target, value: null }] : [],
-      });
-    }
+    const unknown = chart({ ...cell, row: '未知' });
+    await expect(recommend(data, unknown)).rejects.toThrow('annotations[1].data');
+    expect(
+      evaluateVisualization(
+        { chartType: 'heatmap', config: { data: cells, annotations: unknown.annotations } },
+        item.expected
+      ).checks.verified
+    ).toBe(false);
+    const target = { ...cell, row: '广州' };
+    const spec = await recommend(data, chart(target));
+    expect(evaluateVisualization(spec, item.expected)).toMatchObject({
+      targets: [{ ...cell, value: 9 }],
+      unverified: [],
+      checks: { verified: true, targets: true },
+      unpainted: [{ ...target, value: null }],
+    });
   });
 
   it('checks every group name after mapping and slicing, including the series layout on bars', async () => {
@@ -566,10 +572,14 @@ describe('mapped annotation fields and required parameters', () => {
     expect(score(annotations, [points[0], ...data], 'line').checks.verified).toBe(false);
     const both = [event, { ...group, data: [group.data, { group: 'B' }] }];
     const plan = { ...line, encode, annotations: both };
-    await expect(recommend(input, { ...plan, transform: [{ type: 'limit', count: 1 }] })).rejects.toThrow(
+    const transform = [{ type: 'limit', count: 1 }];
+    // The original event no longer exists. Keep a valid event to isolate the missing group.
+    await expect(recommend(input, { ...plan, transform })).rejects.toThrow('annotations[0].data');
+    const sliced = [{ ...event, data: { time: points[0].time } }, both[1]];
+    await expect(recommend(input, { ...plan, annotations: sliced, transform })).rejects.toThrow(
       'annotations[1].data[1].group'
     );
-    expect(score(both, data.slice(0, 1)).unverified).toEqual([{ index: 1, type: 'group' }]);
+    expect(score(sliced, data.slice(0, 1)).unverified).toEqual([{ index: 1, type: 'group' }]);
     const valid = await recommend(input, plan);
     expect(evaluateVisualization(valid, release.expected)).toMatchObject({
       targets: [data[2], data[0], data[1], data[3], data[4]],
@@ -596,7 +606,7 @@ describe('mapped annotation fields and required parameters', () => {
     { type: 'text', data: time, label: '' },
   ])('rejects incomplete or conflicting %j even after valid event evidence', async (mark) => {
     const annotations = [event, mark];
-    await expect(recommend(release.data, { ...line, annotations })).rejects.toThrow(/annotations/s);
+    await expect(recommend(release.data, { ...line, annotations })).rejects.toThrow(/annotations/);
     expect(score(annotations)).toMatchObject({
       unverified: [{ index: 1, type: mark.type }],
       selectorMatch: 'unverified',
@@ -982,10 +992,16 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
     const sparse = [{ id: 1 }, { id: 2, cost: 10 }, { id: 3, cost: null }];
     const original = structuredClone(sparse);
     const cell = { row: { id: 2 }, column: 'cost' };
-    await expect(table([highlight(cell)], sparse)).rejects.toThrow('annotations[0].data.column');
-    await expect(table([highlight([{ row: { id: 1 } }, { row: { cost: 10 } }])], sparse)).rejects.toThrow(
-      'annotations[0].data[1].row.cost'
-    );
+    const targets = [highlight(cell), highlight([{ row: { id: 1 } }, { row: { cost: 10 } }])];
+    expect((await table(targets, sparse))?.config).toStrictEqual({
+      type: 'table',
+      data: original,
+      annotations: targets,
+    });
+    // Slicing out the only records with a cost removes that column from the display.
+    const first = [{ type: 'limit', count: 1 }];
+    await expect(table([targets[0]], sparse, first)).rejects.toThrow('annotations[0].data.column');
+    await expect(table([targets[1]], sparse, first)).rejects.toThrow('annotations[0].data[1].row.cost');
     const sorted = [{ type: 'sort', field: 'id', order: 'desc' }];
     expect((await table([highlight(cell)], sparse, sorted))?.config).toStrictEqual({
       type: 'table',
@@ -1018,8 +1034,8 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
       expect((await table(annotations))?.config).toMatchObject({ annotations });
     }
     expect(vi.mocked(generateText).mock.calls.at(-1)![0].prompt).toMatch(/data\.field/);
-    await expect(table([highlight({})])).rejects.toThrow(/annotations.*data/s);
-    await expect(table([highlight({ row: {}, column: 'amount' })])).rejects.toThrow(/annotations.*data/s);
+    await expect(table([highlight({})])).rejects.toThrow(/annotations[\s\S]*data/);
+    await expect(table([highlight({ row: {}, column: 'amount' })])).rejects.toThrow(/annotations[\s\S]*data/);
   });
 
   it('checks numeric table mappings and their optional candidate rows and target column', async () => {
@@ -1044,13 +1060,10 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
     const sparse = [{ id: 1, amount: null }, { id: 2 }, { id: 3, amount: 0 }];
     const plan = [{ type: 'topN', n: 1, data: { field: 'amount' } }];
     expect((await table(plan, sparse))?.config).toStrictEqual({ type: 'table', annotations: plan, data: sparse });
-    await expect(table(plan, [{ id: 1 }, { id: 2, amount: 0 }])).rejects.toThrow('annotations[0].data.field');
-    await expect(
-      table(plan, [
-        { id: 1, amount: 1 },
-        { id: 2, amount: 2, hidden: true },
-      ])
-    ).rejects.toThrow(/annotations\[0\].data.*hidden/);
+    const late = [{ id: 1 }, { id: 2, amount: 0, extra: true }];
+    expect((await table(plan, late))?.config).toStrictEqual({ type: 'table', annotations: plan, data: late });
+    await expect(table(plan, late, [{ type: 'limit', count: 1 }])).rejects.toThrow('annotations[0].data.field');
+    await expect(table(plan, [{ id: 1 }, { id: 2, amount: '0' }])).rejects.toThrow('annotations[0].data.field');
   });
 
   it('rejects incomplete or unsupported table declarations without tightening native replay', async () => {
@@ -1064,7 +1077,7 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
       { type: 'thresholdY', threshold: 1 },
       { type: 'rangeInside', data: { field: 'amount' }, range: [2, 1] },
     ])
-      await expect(table([annotation])).rejects.toThrow(/annotations/s);
+      await expect(table([annotation])).rejects.toThrow(/annotations/);
     const config = {
       type: 'table' as const,
       data: orders,
@@ -1092,19 +1105,15 @@ describe('computed table highlights on sparse rows', () => {
     [{ type: 'thresholdHighlight', threshold: 1, direction: 'below', inclusive: true }, 1, 10],
     [{ type: 'rangeInside', range: [2, 10] }, 10, 1],
     [{ type: 'rangeOutside', range: [1, 2] }, 10, 1],
-  ] as const)('checks only the returned row for %j with the hidden key fixed', async (mark, a, b) => {
+  ] as const)('checks %j with the extra field on either selected or unselected rows', async (mark, a, b) => {
     const annotations = [compute(mark)];
-    const good = sparse(a, b);
-    const bad = sparse(b, a);
-    const spec = await recommend(good, { type: 'table', annotations });
-    expect(spec?.config).toMatchObject({ data: good });
-    expect(score(good, annotations)).toMatchObject({ targets: [good[0]], checks: { verified: true } });
-    await expect(recommend(bad, { type: 'table', annotations })).rejects.toThrow('annotations[0].data.row.extra');
-    expect(score(bad, annotations)).toMatchObject({
-      unverified: [{ index: 0, type: mark.type }],
-      checks: { verified: false },
-      selectorMatch: 'unverified',
-    });
+    for (const [index, rows] of [sparse(a, b), sparse(b, a)].entries()) {
+      const spec = await recommend(rows, { type: 'table', annotations });
+      expect(spec?.config).toMatchObject({ data: rows });
+      expect(score(rows, annotations)).toMatchObject({ targets: [rows[index]], checks: { verified: true } });
+    }
+    const projected = { type: 'table', encode: { columns: ['id', 'extra'] }, annotations };
+    await expect(recommend(sparse(a, b), projected)).rejects.toThrow('annotations[0].data.field');
   });
 
   it.each([rank, bottom])(
@@ -1126,17 +1135,13 @@ describe('computed table highlights on sparse rows', () => {
       }
       // Overlapping selectors must not consume both ranking slots with the same row.
       const both = [compute({ ...mark, n: 2 }, [{ id: 1 }, { amount: 10 }])];
-      await expect(recommend(rows, { type: 'table', annotations: both })).rejects.toThrow(
-        'annotations[0].data.row.extra'
-      );
-      expect(score(rows, both).checks.verified).toBe(false);
-      // Exclude the header row. The first eligible row now has the hidden key.
+      expect((await recommend(rows, { type: 'table', annotations: both }))?.config).toMatchObject({ data: rows });
+      expect(score(rows, both)).toMatchObject({ targets: rows, checks: { verified: true } });
+      // Exclude the first row. A tie still resolves in displayed order, including the later key.
       const tie = [...rows, { id: 3, amount: 10 }];
       const reversed = [compute(mark, [{ id: 3 }, { id: 2 }])];
-      await expect(recommend(tie, { type: 'table', annotations: reversed })).rejects.toThrow(
-        'annotations[0].data.row.extra'
-      );
-      expect(score(tie, reversed).unverified).toEqual([{ index: 0, type: mark.type }]);
+      expect((await recommend(tie, { type: 'table', annotations: reversed }))?.config).toMatchObject({ data: tie });
+      expect(score(tie, reversed)).toMatchObject({ targets: [rows[1]], checks: { verified: true } });
     }
   );
 
@@ -1164,33 +1169,45 @@ describe('computed table highlights on sparse rows', () => {
     expect((await recommend(data, { type: 'table', annotations }))?.config).toMatchObject({ data });
     expect(score(data, annotations)).toMatchObject({ targets: [], unverified: [], checks: { verified: true } });
     const positive = sparse(10, 0);
-    await expect(recommend(positive, { type: 'table', annotations })).rejects.toThrow('annotations[0].data.row.extra');
-    expect(score(positive, annotations).unverified).toEqual([{ index: 0, type: 'contribution' }]);
+    const contribution = [annotations[0]];
+    expect((await recommend(positive, { type: 'table', annotations: contribution }))?.config).toMatchObject({
+      data: positive,
+    });
+    expect(score(positive, contribution)).toMatchObject({ targets: [positive[1]], checks: { verified: true } });
+    await expect(recommend(sparse(-1, 1), { type: 'table', annotations: contribution })).rejects.toThrow(
+      'annotations[0].data.field'
+    );
   });
 
-  it('only checks returned table outliers against the header', async () => {
+  it('selects outliers even when a column appears only after the first record', async () => {
     const annotations = [compute({ type: 'outlier' })];
     const tail = [
       { id: 3, amount: 1 },
       { id: 4, amount: 1 },
     ];
-    const good = [...sparse(100, 1), ...tail];
-    const bad = [...sparse(1, 100), ...tail];
-    expect((await recommend(good, { type: 'table', annotations }))?.config).toMatchObject({ data: good });
-    expect(score(good, annotations)).toMatchObject({ targets: [good[0]], checks: { verified: true } });
-    await expect(recommend(bad, { type: 'table', annotations })).rejects.toThrow('annotations[0].data.row.extra');
-    expect(score(bad, annotations).unverified).toEqual([{ index: 0, type: 'outlier' }]);
+    for (const [index, rows] of [sparse(100, 1), sparse(1, 100)].entries()) {
+      const data = [...rows, ...tail];
+      expect((await recommend(data, { type: 'table', annotations }))?.config).toMatchObject({ data });
+      expect(score(data, annotations)).toMatchObject({ targets: [data[index]], checks: { verified: true } });
+    }
   });
 
-  it('does not let an explicit A45 highlight mask an unrenderable computed row in case 26', async () => {
+  it('deduplicates explicit and computed A45 hits without hiding a missing computed field', async () => {
     const item = cases.find((c) => c.id === 'auditable-records')!;
     const [a, b, c] = sample(item.id);
     const data = [b, { ...a, extra: true }, c];
     const explicit = { type: 'highlight', data: { row: { order: 'A45' }, column: 'amount' } };
     const annotations = [explicit, compute(rank)];
-    await expect(recommend(data, { type: 'table', annotations })).rejects.toThrow('annotations[1].data.row.extra');
-    const result = evaluateVisualization({ chartType: 'table', config: { data, annotations } }, item.expected);
+    const selected = await recommend(data, { type: 'table', annotations });
+    const result = evaluateVisualization(selected, item.expected);
     expect(result).toMatchObject({
+      targets: [data[1]],
+      unverified: [],
+      checks: { verified: true, targets: true },
+    });
+    const invalid = [explicit, { ...rank, data: { field: 'missing' } }];
+    await expect(recommend(data, { type: 'table', annotations: invalid })).rejects.toThrow('annotations[1].data.field');
+    expect(score(data, invalid)).toMatchObject({
       selectorMatch: 'unverified',
       unverified: [{ index: 1, type: 'topN' }],
       checks: { verified: false, targets: false },

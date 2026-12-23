@@ -1,12 +1,21 @@
-import type { Transform } from '../contracts/visualization-declaration';
+import type { FieldRef, Transform } from '../contracts/visualization-transform';
 
 export type Row = Record<string, unknown>;
 
-export function read(row: Row, field: string, path: string): unknown {
-  const value = Object.prototype.hasOwnProperty.call(row, field) ? row[field] : undefined;
-  if (value === undefined) {
-    throw new Error(`${path}: missing field ${JSON.stringify(field)}`);
-  }
+// ES2017 lowers object spread to Object.assign, which invokes the __proto__ setter.
+// Create own data properties for both source keys and generated aliases.
+function extendRow(row: Row, ...fields: [string, unknown][]): Row {
+  return Object.fromEntries([...Object.entries(row), ...fields]);
+}
+
+function ownValue(row: unknown, key: string) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return undefined;
+  return Object.prototype.hasOwnProperty.call(row, key) ? (row as Row)[key] : undefined;
+}
+
+export function read(row: Row, field: FieldRef, path: string): unknown {
+  const value = typeof field === 'string' ? ownValue(row, field) : field.reduce<unknown>(ownValue, row);
+  if (value === undefined) throw new Error(`${path}: missing field ${JSON.stringify(field)}`);
   return value;
 }
 
@@ -42,10 +51,9 @@ function aggregate(rows: Row[], step: Extract<Transform, { type: 'aggregate' }>,
       else group.value = numeric(group.value + value, path);
     }
   }
-  return [...groups.values()].map(({ keys, count, value }) => ({
-    ...keys,
-    [as]: op === 'mean' ? value / count : value,
-  }));
+  return [...groups.values()].map(({ keys, count, value }) =>
+    extendRow(keys, [as, op === 'mean' ? value / count : value])
+  );
 }
 
 // A model may chain expansions. Check the whole next step before copying rows, even if a limit follows.
@@ -68,10 +76,14 @@ function estimatedBytes(value: unknown): number {
   return bytes;
 }
 
+function foldAliases(step: Extract<Transform, { type: 'fold' }>): [string, string] {
+  return step.as ?? [step.key ?? 'key', step.value ?? 'value'];
+}
+
 type Expansion = Extract<Transform, { type: 'fold' | 'flatten' }>;
 
 function checkExpansion(rows: Row[], step: Expansion, copies: (index: number) => number, path: string) {
-  const aliases = step.type === 'fold' ? step.as : [step.as];
+  const aliases = step.type === 'fold' ? foldAliases(step) : [step.as];
   const source = step.type === 'flatten' ? step.field : undefined;
   const added = step.type === 'fold' ? 2 : 0;
   const folded = new Set(step.type === 'fold' ? step.fields : []);
@@ -81,7 +93,7 @@ function checkExpansion(rows: Row[], step: Expansion, copies: (index: number) =>
   for (const [index, row] of rows.entries()) {
     for (const [i, name] of aliases.entries()) {
       if (name !== source && Object.prototype.hasOwnProperty.call(row, name)) {
-        const alias = step.type === 'fold' ? `as[${i}]` : 'as';
+        const alias = step.type === 'flatten' ? 'as' : step.as ? `as[${i}]` : ['key', 'value'][i];
         throw new Error(`${path}.${alias}: cannot overwrite retained field ${JSON.stringify(name)}`);
       }
     }
@@ -108,19 +120,65 @@ function checkExpansion(rows: Row[], step: Expansion, copies: (index: number) =>
   }
 }
 
+function sortRows(rows: Row[], step: Extract<Transform, { type: 'sort' | 'sortBy' }>, path: string) {
+  const keys =
+    step.type === 'sort'
+      ? [{ field: step.field, ascending: step.order === 'asc', path: path + '.field' }]
+      : step.fields.map((entry, i) => {
+          const [field, ascending = true] = typeof entry === 'string' ? [entry] : entry;
+          return { field, ascending, path: `${path}.fields[${i}]` };
+        });
+  // Validate every key, even if an earlier key has no ties or only one row is present.
+  for (const { field, path: location } of keys) {
+    let kind: string | undefined;
+    for (const row of rows) {
+      const value = read(row, field, location);
+      kind ??= typeof value;
+      if (typeof value !== kind || (typeof value !== 'string' && !Number.isFinite(value))) {
+        throw new Error(`${location}: expected comparable numbers or strings`);
+      }
+    }
+  }
+  return rows.slice().sort((a, b) => {
+    for (const { field, ascending, path: location } of keys) {
+      const left = read(a, field, location) as number | string;
+      const right = read(b, field, location) as number | string;
+      if (left === right) continue;
+      const order = ascending ? 1 : -1;
+      return left < right ? -order : order;
+    }
+    return 0;
+  });
+}
+
+function derive(row: Row, step: Extract<Transform, { type: 'derive' }>, path: string) {
+  if (Object.prototype.hasOwnProperty.call(row, step.as)) {
+    throw new Error(`${path}.as: cannot overwrite retained field ${JSON.stringify(step.as)}`);
+  }
+  if (step.op === 'eq') {
+    const value = scalar(read(row, step.field, path + '.field'), path + '.field');
+    if (value !== null && step.value !== null && typeof value !== typeof step.value) {
+      throw new Error(`${path}.value: incompatible comparison type`);
+    }
+    return extendRow(row, [step.as, value === step.value]);
+  }
+  const [left, right] = step.fields.map((field, i) => {
+    const key = `${path}.fields[${i}]`;
+    return numeric(read(row, field, key), key);
+  });
+  if (step.op === 'ratio' && right === 0) throw new Error(`${path}.fields[1]: division by zero`);
+  return extendRow(row, [step.as, numeric(step.op === 'ratio' ? left / right : left - right, path)]);
+}
+
 function apply(rows: Row[], step: Transform, path: string): Row[] {
   const key = path + '.field';
   switch (step.type) {
     case 'fold': {
-      const [name, value] = step.as;
-      if (name === value) throw new Error(`${path}.as: expected different names`);
+      const [name, value] = foldAliases(step);
+      if (name === value) throw new Error(`${path}.${step.as ? 'as' : 'value'}: expected different names`);
       checkExpansion(rows, step, () => step.fields.length, path);
       return rows.flatMap((row) =>
-        step.fields.map((field, i) => ({
-          ...row,
-          [name]: field,
-          [value]: read(row, field, `${path}.fields[${i}]`),
-        }))
+        step.fields.map((field, i) => extendRow(row, [name, field], [value, read(row, field, `${path}.fields[${i}]`)]))
       );
     }
     case 'flatten': {
@@ -131,9 +189,8 @@ function apply(rows: Row[], step: Transform, path: string): Row[] {
       });
       checkExpansion(rows, step, (index) => arrays[index].length, path);
       return rows.flatMap((row, index) => {
-        const rest = { ...row };
-        delete rest[step.field];
-        return arrays[index].map((value) => ({ ...rest, [step.as]: value }));
+        const rest = Object.entries(row).filter(([name]) => name !== step.field);
+        return arrays[index].map((value) => Object.fromEntries([...rest, [step.as, value]]));
       });
     }
     case 'aggregate':
@@ -155,28 +212,21 @@ function apply(rows: Row[], step: Transform, path: string): Row[] {
         if (step.op === 'lt') return left < right;
         return left <= right;
       });
-    case 'sort': {
-      let kind: string | undefined;
-      const values = rows.map((row) => {
-        const value = read(row, step.field, key);
-        kind ??= typeof value;
-        if (typeof value !== kind || (typeof value !== 'string' && !Number.isFinite(value))) {
-          throw new Error(`${key}: expected comparable numbers or strings`);
-        }
-        return { row, value: value as number | string };
-      });
-      const order = step.order === 'asc' ? 1 : -1;
-      values.sort((a, b) => (a.value === b.value ? 0 : a.value < b.value ? -order : order));
-      return values.map(({ row }) => row);
-    }
+    case 'sort':
+    case 'sortBy':
+      return sortRows(rows, step, path);
+    case 'slice':
+      return rows.slice(step.start, step.end);
+    case 'derive':
+      return rows.map((row) => derive(row, step, path));
     case 'limit':
       return rows.slice(0, step.count);
   }
 }
 
-export function transformRows(rows: Row[], steps: Transform[] = []): Row[] {
+export function transformRows(rows: Row[], steps: Transform[] = [], prefix = 'transform'): Row[] {
   return steps.reduce((current, step, index) => {
-    const path = `transform[${index}]`;
+    const path = `${prefix}[${index}]`;
     const result = apply(current, step, path);
     if (!result.length) throw new Error(`${path}: no observations left to render`);
     return result;

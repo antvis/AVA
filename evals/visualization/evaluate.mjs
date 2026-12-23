@@ -1,6 +1,8 @@
 /** Check chart types, annotations and evidence selectors against the evaluation criteria. */
 import { createRequire } from 'node:module';
 
+import { checkFidelity } from './fidelity.mjs';
+
 const annotationSupport = createRequire(import.meta.url)('../../src/contracts/visualization-annotations.json');
 
 // Normalize typography only for evaluation. GPT-Vis still needs a verbatim, unique selection.
@@ -69,8 +71,28 @@ function visibleTableRow(row, columns) {
   return keys.length > 0 && keys.every((key) => columns.includes(key));
 }
 
+// AVA projects the union of visible fields for a sparse table in HTML.
+function tableColumns(rows) {
+  return [...new Set(rows.flatMap((row) => Object.keys(row)))];
+}
+
+// Chromium innerText separates cells with tabs. Headings and annotation text may surround the table.
+function tableVisible(rows, text) {
+  const cell = (v) =>
+    String(v ?? '')
+      .trim()
+      .replace(/\s+/g, ' ');
+  const columns = tableColumns(rows);
+  const header = columns.map(cell).join('\t');
+  const lines = text.split(/\r?\n/);
+  return lines.some(
+    (line, i) =>
+      line === header && rows.every((row, j) => lines[i + j + 1] === columns.map((k) => cell(row[k])).join('\t'))
+  );
+}
+
 function tableHighlights(rows, data) {
-  const columns = Object.keys(rows[0] ?? {});
+  const columns = tableColumns(rows);
   const selection = selectors(data);
   if (!selection.length) return;
   const selected = new Set();
@@ -180,7 +202,7 @@ function resolveTargets(annotation, rows, chartType, config) {
   const table = chartType === 'table';
   if (type === 'highlight') {
     if (table) return tableHighlights(rows, data);
-    const hits = selectRows(rows, data);
+    const hits = selectRows(rows, data, chartType !== 'summary');
     if (!hits) return;
     const painted = chartType === 'heatmap' ? rows.filter((row) => Number.isFinite(row.value)) : rows;
     if (painted.length) {
@@ -222,13 +244,22 @@ function resolveTargets(annotation, rows, chartType, config) {
   if (type === 'point' || type === 'event') return selectRows(rows, data);
   if (type === 'pareto') {
     if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) return;
+    // Reaching the cutoff is insufficient. The renderer needs the entire ranked distribution.
+    if (config.group || config.stack || config.annotations.filter((a) => a.type === 'pareto').length !== 1) return;
+    const tolerance = 1e-12;
+    const categories = new Set();
     let total = 0;
-    for (const [index, row] of rows.entries()) {
-      if (!Number.isFinite(row.value)) return;
-      total += row.value;
-      if (total >= threshold) return rows.slice(0, index + 1);
+    let cutoff;
+    for (const [i, { category, group, value }] of rows.entries()) {
+      if (group !== undefined || typeof category !== 'string' || categories.has(category)) return;
+      categories.add(category);
+      if (!Number.isFinite(value) || value < 0 || value > 1 || (i && value > rows[i - 1].value)) return;
+      total += value;
+      if (total >= threshold || (threshold < 1 && total > 0 && threshold - total <= tolerance)) cutoff ??= i;
     }
-    return [];
+    if (Math.abs(total - 1) > tolerance) return;
+    // The renderer rounds the final positive cumulative share to one.
+    return rows.slice(0, (cutoff ?? rows.findLastIndex((row) => row.value > 0)) + 1);
   }
   if (type === 'quadrant') {
     if (
@@ -251,7 +282,7 @@ function resolveTargets(annotation, rows, chartType, config) {
   const field = table ? data?.field : chartType === 'scatter' ? 'y' : 'value';
   const scope = table ? data?.row : data;
   if (table) {
-    const columns = Object.keys(rows[0] ?? {});
+    const columns = tableColumns(rows);
     if (!columns.includes(field) || (data.column !== undefined && !columns.includes(data.column))) return;
   }
   const candidates = scope === undefined ? rows : selectRows(rows, scope, true);
@@ -356,13 +387,8 @@ export function evaluateVisualization({ chartType, config }, expected, visibleTe
     : [];
   const unverified = [];
   const unpainted = new Set();
-  const columns = chartType === 'table' ? Object.keys(rows[0] ?? {}) : null;
   const all = annotations.map((annotation, index) => {
     let targets = resolveTargets(annotation, rows, chartType, config);
-    // An explicit highlight supplies its own selector. A computed one passes every key of each hit.
-    if (columns && annotation.type !== 'highlight' && targets?.some((row) => !visibleTableRow(row, columns))) {
-      targets = undefined;
-    }
     if (!targets) unverified.push({ index, type: annotation.type });
     if (targets && chartType === 'heatmap') {
       for (const cell of targets) if (!Number.isFinite(cell.value)) unpainted.add(cell);
@@ -405,4 +431,15 @@ export function evaluateVisualization({ chartType, config }, expected, visibleTe
       selector: ['not-required', 'exact', 'normalized', 'clause', 'equivalent'].includes(selectorMatch),
     },
   };
+}
+
+// Full cases retain the source observations for independent checks after model generation.
+export function evaluateCase(result, item, visibleText) {
+  const evaluation = evaluateVisualization(result, item.expected, visibleText);
+  const fidelity = checkFidelity(result, item, visibleText);
+  if (fidelity !== undefined) evaluation.checks.fidelity = fidelity;
+  if (result.chartType === 'table' && typeof visibleText === 'string') {
+    evaluation.checks.tableVisible = tableVisible(result.config.data, visibleText);
+  }
+  return evaluation;
 }

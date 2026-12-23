@@ -113,9 +113,50 @@ describe('chart recommendation', () => {
     const contract = JSON.parse(prompt.split('\n').find((line) => line.startsWith('{'))!);
     expect(contract.properties.theme.enum).toContain('default');
     expect(contract.required).toContain('encode');
-    expect(contract.properties).not.toHaveProperty('data');
-    expect(contract.properties.encode.required).toEqual(expect.arrayContaining(['category', 'value']));
+    expect(Object.keys(contract.properties.data.properties)).toEqual(['transform']);
+    expect(contract.properties.data.additionalProperties).toBe(false);
+    expect(contract.properties.encode.required).toEqual(expect.arrayContaining(['x', 'y']));
+    expect(contract.properties.encode.properties).toHaveProperty('color');
+    expect(prompt).toContain('stackY');
+    expect(prompt).toContain('dodgeX');
     expect(prompt).not.toContain('colorTextSecondary');
+  });
+
+  it('distinguishes paths, dotted keys, absent fields and nulls in both prompts', async () => {
+    reply('column');
+    reply(JSON.stringify({ type: 'column', encode: { x: 'item', y: ['cost', 'value'] } }));
+    const rows = [
+      { item: '出差', cost: { value: 12 }, 'cost.value': 19, note: null },
+      { item: '秘密费用', cost: { value: 8 }, 'cost.value': 29 },
+    ];
+    const spec = await ava.recommend({ query: '核对出差费', data: rows });
+    expect(spec?.config).toMatchObject({
+      data: [
+        { category: '出差', value: 12 },
+        { category: '秘密费用', value: 8 },
+      ],
+    });
+    for (const [call] of vi.mocked(generateText).mock.calls) {
+      expect(call.prompt).toContain('- cost.value (number)');
+      expect(call.prompt).toContain('- ["cost.value"] (number)');
+      expect(call.prompt).toContain('1 null, 1 missing');
+      expect(call.prompt).toContain('exact query terms ["出差"]');
+      expect(call.prompt).not.toContain('秘密费用');
+    }
+  });
+
+  it('keeps original order for an explicit empty data transform and rejects supplied rows', async () => {
+    const plan = { type: 'line', encode: { x: 'city', y: 'revenue' } };
+    for (const data of [{ transform: [] }, { value: result.data, transform: [] }, result.data]) {
+      reply('line');
+      reply(JSON.stringify({ ...plan, data }));
+      if ('transform' in data && !('value' in data)) {
+        expect((await ava.recommend(result))?.config).toEqual({
+          type: 'line',
+          data: [{ time: 'Hangzhou', value: 100 }],
+        });
+      } else await expect(ava.recommend(result)).rejects.toThrow(/data/);
+    }
   });
 
   it.each(['none', 'invalid-chart', '建议使用柱形图'])('skips config generation for %s', async (chartType) => {
@@ -190,6 +231,30 @@ describe('chart recommendation', () => {
     expect(await ava.viz(visualization!)).toBe(visualization!.html);
     expect(await ava.viz({ ...visualization!, html: 'stale HTML' })).toBe(visualization!.html);
     expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds late table columns only to the renderer copy and preserves null and zero', async () => {
+    const rows = [{ id: 'A' }, { id: 'B', cost: 300 }, { id: 'C', cost: null }, { id: 'D', cost: 0 }];
+    const html = await ava.viz({ chartType: 'table', config: { type: 'table', data: rows } });
+    const render = vi.fn();
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)![1];
+    runInNewContext(
+      script,
+      {
+        GPTVis: {
+          GPTVis: class {
+            render = render;
+          },
+        },
+      },
+      { timeout: 1000 }
+    );
+    const [config] = render.mock.calls[0];
+    expect(Object.keys(config.data[0])).toEqual(['id', 'cost']);
+    expect(config.data[0].cost).toBeUndefined();
+    expect(config.data.slice(1)).toEqual(rows.slice(1));
+    expect(Object.keys(rows[0])).toEqual(['id']);
+    expect(JSON.parse(JSON.stringify(config.data))).toStrictEqual(rows);
   });
 
   it('renders a supplied specification deterministically without calling the model', async () => {

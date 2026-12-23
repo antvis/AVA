@@ -8,7 +8,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 import { offlineFixtures, summarize, workloads } from './benchmark.mjs';
-import { evaluateVisualization } from './evaluate.mjs';
+import { evaluateCase } from './evaluate.mjs';
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -117,6 +117,7 @@ async function measure({ id, data, question, version }) {
     const signal = AbortSignal.timeout(180_000);
     let result;
     let error;
+    let issues;
     try {
       result = await context.run({ calls, fixture }, () =>
         versions[version].visualize({ query: question, data }, signal)
@@ -131,6 +132,8 @@ async function measure({ id, data, question, version }) {
           error = 'content';
       }
     } catch (e) {
+      // Preserve failure locations only. Never store model content or exception messages.
+      if (e.name === 'ZodError') issues = e.issues.slice(0, 5).map(({ code, path }) => ({ code, path }));
       const status = calls.at(-1)?.status;
       error = signal.aborted
         ? 'timeout'
@@ -146,6 +149,7 @@ async function measure({ id, data, question, version }) {
     attempts.push({
       calls,
       error,
+      issues,
       startedAt: new Date(start).toISOString(),
       durationMs: Math.round(performance.now() - clock),
     });
@@ -174,7 +178,10 @@ async function measure({ id, data, question, version }) {
       evaluation:
         benchmark || error
           ? undefined
-          : evaluateVisualization(result ?? { chartType: null }, selected.find((item) => item.id === id).expected),
+          : evaluateCase(
+              result ?? { chartType: null },
+              selected.find((item) => item.id === id)
+            ),
       finishedAt: new Date().toISOString(),
     });
     console.log(version, id, error ?? result?.chartType ?? 'none', attempts.at(-1).durationMs);
