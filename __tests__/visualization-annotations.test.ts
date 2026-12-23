@@ -358,3 +358,23 @@ describe('heatmap dimensions', () => {
     }
   });
 });
+
+describe('optional cell labels', () => {
+  it.each(['heatmap', 'venn'] as const)(
+    'projects finite numbers as text in %s without rewriting the measure',
+    (type) => {
+      const dimensions = type === 'heatmap' ? { x: 'a', y: 'b' } : { sets: 'a' };
+      const encode = { ...dimensions, value: 'amount', label: 'note' };
+      const rows = [0, 1.5, null, 'zero'].map((note, i) => ({ a: String(i), b: 'Y', amount: i, note }));
+      const config = bind(type, rows, { encode });
+      expect(config).toMatchObject({
+        data: [{ value: 0, label: '0' }, { value: 1, label: '1.5' }, { value: 2 }, { value: 3, label: 'zero' }],
+      });
+      expect((config as { data: object[] }).data[2]).not.toHaveProperty('label');
+      expect(rows.map((r) => r.note)).toEqual([0, 1.5, null, 'zero']);
+      for (const note of [[], {}, false, Infinity]) {
+        expect(() => bind(type, [{ ...rows[0], note }], { encode })).toThrow();
+      }
+    }
+  );
+});

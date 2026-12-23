@@ -115,6 +115,13 @@ describe('chart recommendation', () => {
     expect(contract.required).toContain('encode');
     expect(Object.keys(contract.properties.data.properties)).toEqual(['transform']);
     expect(contract.properties.data.additionalProperties).toBe(false);
+    const operations = contract.properties.data.properties.transform.items.properties.type.enum;
+    expect(operations).toEqual(
+      expect.arrayContaining(['derive', 'fold', 'sortBy', 'aggregate', 'flatten', 'slice', 'filter', 'overlap'])
+    );
+    expect(new Set(operations).size).toBe(operations.length);
+    expect(operations).not.toContain('stackY');
+    expect(operations).not.toContain('dodgeX');
     expect(contract.properties.encode.required).toEqual(expect.arrayContaining(['x', 'y']));
     expect(contract.properties.encode.properties).toHaveProperty('color');
     expect(prompt).toContain('stackY');
@@ -272,5 +279,177 @@ describe('chart recommendation', () => {
       title
     );
     expect(generateText).not.toHaveBeenCalled();
+  });
+});
+describe('shape-aware declaration prompts', () => {
+  function generationPrompt() {
+    return String(vi.mocked(generateText).mock.calls.at(-1)![0].prompt);
+  }
+
+  it('keeps repeated raw observations and omits unrelated multi-field operations', async () => {
+    reply('histogram');
+    reply(JSON.stringify({ type: 'histogram', encode: { x: 'HH:mm' } }));
+    const spec = await ava.recommend({
+      query: 'Distribution of raw intervals',
+      data: [{ 'HH:mm': 17 }, { 'HH:mm': 17 }],
+    });
+    expect(spec?.config).toEqual({ type: 'histogram', data: [17, 17] });
+    expect(generationPrompt()).not.toMatch(/"op":"(ratio|dateDiff)"|"type":"(fold|flatten|overlap)"/);
+  });
+
+  it('supports composing relative time and rate without manufacturing missing combinations', async () => {
+    const data = [
+      { vintage: '2025-11', reading: '2026-01', scrap: 3, made: 7 },
+      { vintage: '2025-12', reading: '2025-12', scrap: 0, made: 11 },
+    ];
+    reply('heatmap');
+    reply(
+      JSON.stringify({
+        type: 'heatmap',
+        data: {
+          transform: [
+            { type: 'derive', op: 'dateDiff', fields: ['reading', 'vintage'], as: 'age', unit: 'month' },
+            { type: 'derive', op: 'ratio', fields: ['scrap', 'made'], as: 'fraction' },
+          ],
+        },
+        encode: { x: 'age', y: 'vintage', color: 'fraction' },
+      })
+    );
+    const spec = await ava.recommend({ query: 'Scrap rate by production month and elapsed months', data });
+    expect(spec?.config).toEqual({
+      type: 'heatmap',
+      data: [
+        { row: '2025-11', column: '2', value: 3 / 7 },
+        { row: '2025-12', column: '0', value: 0 },
+      ],
+    });
+    expect(generationPrompt()).toContain('"op":"dateDiff"');
+    expect(generationPrompt()).toContain('"op":"ratio"');
+    expect(generationPrompt()).not.toMatch(/2025-11|2026-01|"type":"overlap"/);
+  });
+
+  it('only reorders or highlights categories when the declaration calls for it', async () => {
+    const data = [
+      { route: 'North', cost: 5 },
+      { route: 'South', cost: 8 },
+    ];
+    const axes = { type: 'bar', encode: { x: 'route', y: 'cost' } };
+    reply('bar');
+    reply(JSON.stringify(axes));
+    const original = await ava.recommend({ data, query: 'Compare route costs in input order' });
+    expect(original?.config).toEqual({
+      type: 'bar',
+      data: [
+        { category: 'North', value: 5 },
+        { category: 'South', value: 8 },
+      ],
+    });
+    reply('bar');
+    reply(
+      JSON.stringify({
+        ...axes,
+        data: { transform: [{ type: 'sortBy', fields: [['cost', false]] }] },
+        annotations: [{ type: 'topN', n: 1 }],
+      })
+    );
+    const ranked = await ava.recommend({ data, query: 'Rank routes by expense' });
+    expect(ranked?.config).toEqual({
+      type: 'bar',
+      data: [
+        { category: 'South', value: 8 },
+        { category: 'North', value: 5 },
+      ],
+      annotations: [{ type: 'topN', n: 1 }],
+    });
+    expect(generationPrompt()).toContain('"type":"sortBy"');
+    expect(generationPrompt()).toContain('"type":"topN"');
+    expect(generationPrompt()).not.toMatch(/North|South/);
+    expect(data[0].route).toBe('North');
+  });
+
+  it('distinguishes multiple records with bounds from a single computed progress value', async () => {
+    const data = [
+      { sku: 'private-name', lo: -0.6, hi: 0.2, fit: -0.2 },
+      { sku: 'private-other', lo: 0, hi: 0.6, fit: 0.4 },
+    ];
+    reply('table');
+    reply('{"type":"table"}');
+    expect((await ava.recommend({ query: 'Verify estimates and limits', data }))?.config).toEqual({
+      type: 'table',
+      data,
+    });
+    expect(generationPrompt()).not.toMatch(/private-name|private-other|"type":"overlap"/);
+    reply('liquid');
+    reply(
+      JSON.stringify({
+        type: 'liquid',
+        data: { transform: [{ type: 'derive', op: 'ratio', fields: ['loaded', 'capacity'], as: 'fill' }] },
+        encode: { y: 'fill' },
+      })
+    );
+    const tank = await ava.recommend({ query: 'How full is this tank?', data: [{ loaded: 9, capacity: 12 }] });
+    expect(tank?.config).toEqual({ type: 'liquid', percent: 0.75 });
+    expect(generationPrompt()).toContain('"op":"ratio"');
+    expect(generationPrompt()).not.toContain('"type":"sortBy"');
+  });
+});
+
+describe('data operation hints', () => {
+  it('allows an explicit subset before binning a single measure', async () => {
+    reply('histogram');
+    reply(
+      JSON.stringify({
+        type: 'histogram',
+        encode: { x: 'n' },
+        data: { transform: [{ type: 'filter', field: 'kind', op: 'eq', value: 'north' }] },
+      })
+    );
+    const chart = await ava.recommend({
+      query: 'Distribution for north only',
+      data: [
+        { kind: 'north', n: 3 },
+        { kind: 'south', n: 6 },
+      ],
+    });
+    expect(chart?.config).toEqual({ type: 'histogram', data: [3] });
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('filter(');
+  });
+
+  it('can use interval operations on flattened nested objects', async () => {
+    reply('table');
+    reply(
+      JSON.stringify({
+        type: 'table',
+        data: {
+          transform: [
+            { type: 'flatten', field: 'items', as: 'item' },
+            {
+              type: 'overlap',
+              groupBy: ['room'],
+              label: ['item', 'title'],
+              start: ['item', 'from'],
+              end: ['item', 'to'],
+            },
+          ],
+        },
+      })
+    );
+    const chart = await ava.recommend({
+      query: 'Find booking conflicts',
+      data: [
+        {
+          room: 'R',
+          items: [
+            { title: 'Alpha', from: '13:30', to: '14:20' },
+            { title: 'Beta', from: '13:45', to: '15:00' },
+          ],
+        },
+      ],
+    });
+    expect(chart?.config).toMatchObject({ data: [{ room: 'R', minutes: 35 }] });
+    const prompt = String(vi.mocked(generateText).mock.calls[1][0].prompt);
+    expect(prompt).toContain('"type":"overlap"');
+    expect(prompt).toContain('"op":"dateDiff"');
+    expect(prompt).not.toMatch(/Alpha|13:45/);
   });
 });

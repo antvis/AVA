@@ -40,6 +40,28 @@ class Shape {
     ancestors.delete(value);
   }
 
+  // Keep prompt decisions independent of column names and human-readable summary text.
+  private timeFormat() {
+    if (!this.distinct.size || this.distinct.size >= 100 || this.types.size !== 1 || !this.types.has('string')) return;
+    const values = [...this.distinct] as string[];
+    if (values.every((v) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))) return 'HH:mm';
+    if (values.every((v) => /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v))) return 'ISO date';
+    if (values.every((v) => /^(?:\d{4}-)?(?:0[1-9]|1[0-2])$/.test(v))) return 'month-compatible';
+    return undefined;
+  }
+
+  capabilities() {
+    const fields = [...this.fields.values()];
+    return {
+      arrays: fields.some((f) => f.arrays > 0),
+      nested: fields.some((f) => f.objects > 0),
+      numeric: fields.filter((f) => f.types.has('number')).length,
+      // High cardinality strings may be timestamps beyond the distinct-value sample.
+      temporal: fields.filter((f) => f.timeFormat() || (f.types.has('string') && f.distinct.size >= 100)).length,
+      multiple: this.objects > 1,
+    };
+  }
+
   // A pair of dimensions can be a grid, a hierarchy or repeated observations.
   // Bound the extra work and only assert a complete grid after inspecting every pair.
   describePairs(rows: Record<string, unknown>[], lines: string[]) {
@@ -73,12 +95,8 @@ class Shape {
       const mentions = [...field.distinct].filter((v) => typeof v === 'string' && v.length >= 2 && query.includes(v));
       if (mentions.length) facts.push('exact query terms ' + JSON.stringify(mentions));
       if (field.maxLength) facts.push(`max length ${field.maxLength}`);
-      if (n && n < 100 && field.types.size === 1 && field.types.has('string')) {
-        const values = [...field.distinct] as string[];
-        if (values.every((v) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))) facts.push('HH:mm');
-        if (values.every((v) => /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v))) facts.push('ISO date');
-        if (values.every((v) => /^(?:\d{4}-)?(?:0[1-9]|1[0-2])$/.test(v))) facts.push('month-compatible');
-      }
+      const format = field.timeFormat();
+      if (format) facts.push(format);
       const path =
         /[.[\]"\\\s]/.test(name) || !name ? prefix.slice(0, -1) + '[' + JSON.stringify(name) + ']' : prefix + name;
       lines.push(`- ${path} (${[...field.types].join(', ') || 'null'}) ${facts.join(', ')}`);
@@ -94,7 +112,7 @@ class Shape {
   }
 }
 
-export function describeData(rows: Record<string, unknown>[], query = ''): string {
+export function summarizeData(rows: Record<string, unknown>[], query = '') {
   const root = new Shape();
   const ancestors = new Set<object>();
   rows.forEach((row, index) => {
@@ -105,5 +123,11 @@ export function describeData(rows: Record<string, unknown>[], query = ''): strin
   const lines = ['# Data Model', `Rows: ${rows.length}`];
   root.describe(lines, query);
   root.describePairs(rows, lines);
-  return lines.join('\n');
+  return { description: lines.join('\n'), ...root.capabilities() };
+}
+
+export type DataSummary = ReturnType<typeof summarizeData>;
+
+export function describeData(rows: Record<string, unknown>[], query = '') {
+  return summarizeData(rows, query).description;
 }

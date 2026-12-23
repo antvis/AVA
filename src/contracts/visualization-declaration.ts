@@ -155,6 +155,16 @@ export function declarationSchema(type: ChartType) {
 
 export type Declaration = z.infer<ReturnType<typeof declarationSchema>>;
 
+// Advertise the same data operations as the interpreter. Nested alternatives
+// (e.g. derive) share a type but discriminate on a separate operation.
+const rowOperations = [
+  ...new Set(
+    transform.options.flatMap((step) =>
+      step instanceof z.ZodDiscriminatedUnion ? step.options.map((op) => op.shape.type.value) : [step.shape.type.value]
+    )
+  ),
+].filter((name) => name !== 'sort' && name !== 'limit');
+
 // Keep prompts small and teach one spelling per channel. The parser also accepts legacy plans.
 export function generationSchema(type: ChartType) {
   const aliases = channels[type];
@@ -167,7 +177,7 @@ export function generationSchema(type: ChartType) {
   const properties = {
     ...options,
     type: z.literal(type),
-    data: z.strictObject({ transform: z.array(z.looseObject({ type: z.string() })) }).optional(),
+    data: z.strictObject({ transform: z.array(z.looseObject({ type: z.enum(rowOperations) })) }).optional(),
     ...(layout.length && { transform: z.array(z.union(layout)).length(1).optional() }),
     ...(annotations.length && { annotations: z.array(z.looseObject({ type: z.enum(annotations) })).optional() }),
     encode:

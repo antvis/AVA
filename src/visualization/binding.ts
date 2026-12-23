@@ -131,6 +131,15 @@ function nativeConfig(data: Row[], declaration: Declaration) {
     points = project(rows, encode, ['children', 'description']);
   } else points = project(rows, encode, type === 'waterfall' ? ['isTotal', 'isIntermediateTotal', 'value'] : []);
 
+  // Display labels are optional text. Keep the metric numeric, including zero,
+  // and leave a null label blank rather than displaying the string "null".
+  if (type === 'heatmap' || type === 'venn') {
+    for (const point of points) {
+      if (point.label === null) delete point.label;
+      else if (typeof point.label === 'number') point.label = String(numeric(point.label, 'encode.label'));
+    }
+  }
+
   // GPT-Vis heatmap coordinates are categorical. Mixing numeric and string keys
   // would collapse distinct source coordinates such as 0 and "0".
   if (type === 'heatmap') {

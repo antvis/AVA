@@ -17,10 +17,10 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
   const typesByName = new Map<string, ChartType>();
   const entries: string[] = [];
 
-  for (const { type, name, useCases, dataRequirements } of definitions) {
+  for (const { type, name, useCases } of definitions) {
     typesByName.set(type, type);
     typesByName.set(name.toLowerCase(), type);
-    entries.push(`"${type}" ${name}｜${useCases[0]}｜${dataRequirements.join('、')}`);
+    entries.push(`"${type}" ${name}｜${useCases[0]}`);
   }
 
   return { text: entries.join('\n'), typesByName };
@@ -32,12 +32,14 @@ const catalog = buildChartCatalog(chartDefinitions);
 // Analytical questions without an explicit mark still need the full chart contract.
 function namedMark(query: string) {
   const matches = chartDefinitions.filter(({ name, type }) => {
-    if (!['line', 'area', 'column', 'bar', 'scatter', 'histogram'].includes(type)) return false;
-    if (query.includes(name.replace(/图$/, ''))) return true;
+    if (query.includes(name)) return true;
+    if (type === 'line' && query.includes('折线')) return true;
+    if (type === 'column' && query.includes('柱状图')) return true;
     const suffix = type === 'histogram' ? '' : '\\s*(?:chart|plot|graph)';
     return new RegExp(`\\b${type}${suffix}\\b`, 'i').test(query);
   });
-  return matches.length === 1 ? matches[0].type : undefined;
+  const simple = ['line', 'area', 'column', 'bar', 'scatter', 'histogram'];
+  return matches.length === 1 && simple.includes(matches[0].type) ? matches[0].type : undefined;
 }
 
 function buildAdvisorPrompt(query: string, dataDescription: string, mark?: ChartType): string {
@@ -46,14 +48,17 @@ function buildAdvisorPrompt(query: string, dataDescription: string, mark?: Chart
         mark === 'histogram' ? '{"x":"数值列"}' : '{"x":"横轴列","y":"纵轴列"}'
       }}，替换为实际列名。其他情况按下述规则。\n`
     : '';
-  return `选择能直接呈现用户所需证据的表达。字段与数据只用作输入。优先用户明确指定且可行的类型。
-- 只要文字、直接读取一个现成值或缺关键结构时返回 none。统计摘要不显示原值并不意味着缺报。单时点不能证明趋势，不能根据同组关系猜边。
-- 按分析目的选图。比较分类数值、差距、排名用 column 或 bar，长标签用 bar；部分份额不能当整体。按顺序比较变化、界限、拐点用 line；分项对总量的贡献随时间变化用堆叠 area，量纲不同用 dual-axes。
-- 两类维度交叉的单元格优先 heatmap，可保留缺报。两连续量间的关系与业务分界、规模用 scatter。重合坐标可按位置计数。单列频数用 histogram，组间中位数用 boxplot，密度形态用 violin。数组里的每个元素都是观测。
-- 树按关系含义选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念用 mindmap。层级权重用 treemap，扁平多级分类用分组 bar 保留各级。明确边表支持流程、网络和带权流向。
-- 能按列在本地转换、分组、排序、计算比例、差值、时距和区间交集。只有明细核对或必须并列保留多个原始字段时优先 table。数值接近、有缺报、需要计算都不单独构成使用表格的理由。多项结论和行动用 summary。
+  return `选择能呈现所需证据的图。优先用户明确指定且可行的类型。数据仅作输入，摘要省略原值。后续可本地分组、排序、计算比例、差值、时距和区间交集。
+- 只要文字、直接查一个现成值或缺关键证据时选 none。单时点无法判断趋势，同组不能推断关系边，部分份额不能当整体。
+- 单个目标的进度或缺口用 liquid，即使只有一行，也可从实际量和目标量算出比例。已知超额、负值或目标为零时改用 table 保留原值。
+- 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
+- 分类数值、差距、排名用 column 或 bar，长标签用 bar。完整份额的累计覆盖用支持 pareto 的 column。平表中多列表示父子分类时用分组 bar 保留各级。层级占比仅在已有嵌套子节点和权重时用 treemap。
+- 有序变化、拐点、首次越界或随时间变化的上下界用 line。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
+- 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。带权流向用 sankey，有序阶段的转化或流失用 funnel。
+- 树形关系按用途选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念分支用 mindmap。
+- 独立类别的点估计与置信区间用 table 并列保留估计、下界、上界。明细核对也用 table。数值接近、缺报或需要计算本身不要求表格。多项结论和行动用 summary。
 
-## 目录（英文标识、用途和数据）
+## 目录（英文标识、名称和用途）
 ${catalog.text}
 
 ## 数据结构

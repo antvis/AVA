@@ -9,7 +9,7 @@ import { buildDataModel } from './util/data-model';
 import {
   adviseChart,
   bindVisualization,
-  describeData,
+  summarizeData,
   generateVisualizationConfig,
   wrapConfigInHTML,
 } from './visualization';
@@ -350,9 +350,7 @@ export class AVA extends EventEmitter {
     let result: ExecutionResult;
     try {
       // Keep the two-argument call shape when no signal is supplied.
-      result = signal
-        ? await this.engine.execute(dsl, options, signal)
-        : await this.engine.execute(dsl, options);
+      result = signal ? await this.engine.execute(dsl, options, signal) : await this.engine.execute(dsl, options);
     } catch (error) {
       emit(this, new AnalysisEvent(AnalysisEventType.QUERY_END, { error: serializeError(error) }));
 
@@ -405,8 +403,8 @@ export class AVA extends EventEmitter {
     if (!hasData(data)) return null;
 
     throwIfAborted(signal);
-    const description = describeData(data, query);
-    const advice = await adviseChart(query, description, this.llmConfig, signal);
+    const summary = summarizeData(data, query);
+    const advice = await adviseChart(query, summary.description, this.llmConfig, signal);
     throwIfAborted(signal);
     if (!advice) return null;
     const { chartType, direct } = advice;
@@ -420,7 +418,7 @@ export class AVA extends EventEmitter {
       }
     }
 
-    const declaration = await generateVisualizationConfig(chartType, description, query, this.llmConfig, signal);
+    const declaration = await generateVisualizationConfig(chartType, summary, query, this.llmConfig, signal);
     throwIfAborted(signal);
     return bindVisualization(data, declaration);
   }

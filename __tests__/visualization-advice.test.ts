@@ -94,6 +94,23 @@ describe('single request for simple direct chart encodings', () => {
     }
   );
 
+  it.each([
+    ['按厂区比较建筑面积', 'area'],
+    ['折线图还是饼图合适？', 'line'],
+    ['bar chart or pie chart?', 'bar'],
+  ])('does not take the shortcut for ordinary words or competing chart types (%s)', async (query, type) => {
+    reply({ ...plan, type });
+    reply({ ...plan, type });
+    await sdk.recommend({ ...input, query });
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it('recognizes an explicit column chart synonym', async () => {
+    reply({ ...plan, type: 'column' });
+    expect((await sdk.recommend({ ...input, query: '按原序做成柱状图' }))?.chartType).toBe('column');
+    expect(generateText).toHaveBeenCalledOnce();
+  });
+
   it('does not bind a candidate returned after cancellation', async () => {
     const controller = new AbortController();
     vi.mocked(generateText).mockImplementationOnce(async () => {
@@ -139,5 +156,64 @@ describe('structural context for chart selection', () => {
     expect(prompt).toMatch(/"indented-tree".*目录/);
     expect(prompt).toMatch(/"heatmap".*交叉/);
     expect(prompt).toMatch(/"column".*分类/);
+  });
+
+  it('distinguishes one raw sample series from grouped observations and keeps repeated values', async () => {
+    const data = [2, 2, 5, 8].map((mass) => ({ mass }));
+    const histogram = { type: 'histogram', encode: { x: 'mass' } };
+    reply(histogram);
+    reply(histogram);
+    const chart = await sdk.recommend({ query: '重量是怎样分布的？', data });
+    expect(generateText).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/单组.*histogram.*多组.*boxplot.*violin/);
+    expect(chart?.config).toEqual({ type: 'histogram', data: [2, 2, 5, 8] });
+  });
+
+  it('keeps both category levels in flat rows without inventing child nodes', async () => {
+    const data = [
+      { hall: 'East', room: 'A', seats: 10 },
+      { hall: 'West', room: 'A', seats: 12 },
+      { hall: 'East', room: 'B', seats: 5 },
+    ];
+    reply('bar');
+    reply({ type: 'bar', encode: { x: 'room', color: 'hall', y: 'seats' }, transform: [{ type: 'dodgeX' }] });
+    const chart = await sdk.recommend({ query: '按场馆比较各个房间的座位数', data });
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/平表.*bar.*嵌套.*treemap/);
+    expect(chart?.config).toMatchObject({
+      group: true,
+      data: data.map(({ hall, room, seats }) => ({ category: room, group: hall, value: seats })),
+    });
+  });
+
+  it('supports a derived ratio on one row while allowing a lookup to skip generation', async () => {
+    const data = [{ occupied: 17, capacity: 20 }];
+    reply('none');
+    expect(await sdk.recommend({ query: '只告诉我已占用多少座位', data })).toBeNull();
+    expect(generateText).toHaveBeenCalledOnce();
+    reply('liquid');
+    reply({
+      type: 'liquid',
+      data: { transform: [{ type: 'derive', op: 'ratio', fields: ['occupied', 'capacity'], as: 'rate' }] },
+      encode: { y: 'rate' },
+    });
+    const chart = await sdk.recommend({ query: '显示场馆上座率', data });
+    const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
+    expect(prompt).toMatch(/现成值.*none/);
+    expect(prompt).toMatch(/进度.*liquid.*一行/);
+    expect(chart?.config).toEqual({ type: 'liquid', percent: 0.85 });
+  });
+
+  it('keeps independent estimates and their bounds together without implying a time series', async () => {
+    const data = [
+      { crop: 'rye', estimate: -1, lower: -3, upper: 0 },
+      { crop: 'rice', estimate: 1, lower: -2, upper: 3 },
+    ];
+    reply('table');
+    reply({ type: 'table' });
+    const chart = await sdk.recommend({ query: '逐项核对不同作物的估计值及置信区间', data });
+    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
+    expect(prompt).toMatch(/独立类别.*置信区间.*table/);
+    expect(prompt).toMatch(/时间.*上下界.*line/);
+    expect(chart?.config).toEqual({ type: 'table', data });
   });
 });
