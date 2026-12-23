@@ -1,0 +1,10 @@
+[
+  {
+    "dataset": "digits",
+    "batches_checked": 29,
+    "queries_checked": 1797,
+    "fixed_total": 3594,
+    "offline_total": 3594,
+    "violations": 0
+  }
+]
