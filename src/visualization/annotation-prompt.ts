@@ -70,7 +70,7 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
     rules.push(
       '逐行上下界用 ' +
         example({ type: 'rangeOutside', encode: { lower: '下界列', upper: '上界列' } }) +
-        '，仅展示改用 range，均不填 range 或 data。'
+        '，自动定位所有超出区间的观测，不重复加 point。仅展示区间改用 range，均不填 range 或 data。'
     );
   }
   if (has('thresholdY')) {
@@ -79,7 +79,7 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
       rules.push(
         '定位首次越界，保留观测值和原始单位，直接逐行比较两列用 ' +
           example({ type: 'point', select: { field: '观测列', op: 'gt', otherField: '界限列', pick: 'first' } }) +
-          '。越过上限用 gt、跌破下限用 lt，包含等号才用 gte/lte。界限恒定可同时画 thresholdY。'
+          '。两列有空值的行不参与比较。越过上限用 gt、跌破下限用 lt，包含等号才用 gte/lte。界限恒定可同时画 thresholdY。'
       );
   }
   if (has('pareto'))

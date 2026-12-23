@@ -111,13 +111,21 @@ function maxDeltaIndex(points: Row[], minRun: number, path: string) {
   return index;
 }
 
+// An explicit null is an unknown observation. A missing path or a malformed
+// value is still a declaration error, even if the other operand is null.
+function nullableMeasure(row: Row, field: FieldRef, path: string) {
+  const value = read(row, field, path);
+  return value === null ? null : numeric(value, path);
+}
+
 function selectRow(rows: Row[], select: Exclude<LocalSelect, { type: 'maxDelta' }>, path: string) {
   const matches: number[] = [];
   let seen = false;
   rows.forEach((row, i) => {
     if ('otherField' in select) {
-      const left = numeric(read(row, select.field, path + '.field'), path + '.field');
-      const right = numeric(read(row, select.otherField, path + '.otherField'), path + '.otherField');
+      const left = nullableMeasure(row, select.field, path + '.field');
+      const right = nullableMeasure(row, select.otherField, path + '.otherField');
+      if (left === null || right === null) return;
       const pass = { gt: left > right, gte: left >= right, lt: left < right, lte: left <= right };
       if (pass[select.op]) matches.push(i);
     } else if (Object.prototype.hasOwnProperty.call(row, select.field)) {
@@ -316,14 +324,11 @@ export function bindAnnotation(
   const { encode, ...options } = annotation;
   const bounds = new Map<unknown, [number, number] | null>();
   rows.forEach((row, i) => {
-    const lower = read(row, encode.lower, path + '.lower');
-    const upper = read(row, encode.upper, path + '.upper');
-    if (lower !== null) numeric(lower, path + '.lower');
-    if (upper !== null) numeric(upper, path + '.upper');
+    const lower = nullableMeasure(row, encode.lower, path + '.lower');
+    const upper = nullableMeasure(row, encode.upper, path + '.upper');
     const time = points[i].time;
     if (time === '') throw new Error(`${path}: expected a nonempty time`);
-    const pair: [number, number] | null =
-      typeof lower === 'number' && typeof upper === 'number' ? [lower, upper] : null;
+    const pair: [number, number] | null = lower === null || upper === null ? null : [lower, upper];
     if (pair && pair[0] > pair[1]) throw new Error(`${path}.upper: below lower bound`);
     const previous = bounds.get(time);
     if (previous !== undefined && (previous?.[0] !== pair?.[0] || previous?.[1] !== pair?.[1])) {

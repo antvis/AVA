@@ -64,7 +64,7 @@ function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartTyp
 - 只要文字、直接查一个现成值或缺关键证据时选 none。单时点无法判断趋势，同组不能推断关系边，部分份额不能当整体。
 - 单个目标的进度或缺口用 liquid，即使只有一行，也可从实际量和目标量算出比例。已知超额、负值或目标为零时改用 table 保留原值。
 - 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
-- 分类数值、差距、排名用 column 或 bar，长标签用 bar。单层、少量互斥部分构成整体，侧重份额用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
+- 分类比较、排名或突出指定项用 column 或 bar，长标签用 bar。只有查看单层完整构成的份额时才用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
 - 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
 - 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
 - 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}

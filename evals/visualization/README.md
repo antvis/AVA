@@ -231,7 +231,7 @@ node evals/visualization/compare.mjs --offline --benchmark "$WORK/size" "$OLD_EN
 ### 标注与稀疏表格
 
 - 单系列折线或面积图的 `point` 可用 `select: {type: "maxDelta", minRun: 2}` 定位绝对相邻差最大的候选点。含该点在内，至少 minRun 个观测均需保持在跳变前基准的同一侧。并列、短暂波动或尾部观测不足时省略标记。该规则依赖绘图顺序，不能作为统计异常检验。
-- `point` 还可用 `select: {field: "actual", op: "gt", otherField: "limit", pick: "first"}` 逐行比较两列。op 支持 gt、gte、lt、lte。pick 可为 first 或 last，未指定时匹配多条报错。阈值线 `thresholdY` 可用 `encode: {threshold: "limit"}` 指向全列一致的数值。
+- `point` 还可用 `select: {field: "actual", op: "gt", otherField: "limit", pick: "first"}` 逐行比较两列。op 支持 gt、gte、lt、lte。比较任一侧为显式 null 时跳过本行，原始观测仍保留。缺键、字符串或非有限数值会报错。pick 为 first 或 last 时取按当前顺序第一个或最后一个可确认的匹配，无法据此判断缺报期间的情况。未指定 pick 时匹配多条报错。阈值线 `thresholdY` 可用 `encode: {threshold: "limit"}` 指向全列一致的数值。
 - 多行简报使用 `encode.change: {from: "before", to: "after", unit: "%"}` 可在本地生成完整变化短语。百分号只在原值确为百分数时指定，不自动乘 100。`highlight` 的 `select` 可按列名和 present 或 eq 选择唯一记录，生成可见文本锚点。
 - 热力图的行或列维度可全部为有限数字，映射成分类标签。同一维度混用数字和字符串会报错，避免把 0 和 "0" 合并。数值通道保持原类型。
 - 绑定后复核点、事件、文字锚点、系列、非负贡献、摘要可见片段等约束。缺失或多义的单锚点报出 `annotations[i]` 路径。热力图的缺报格可定位但不着色。象限分界要求各行一致。折线图动态区间用 `encode.lower/upper`，空界限保留观测并跳过区间判定。
@@ -269,7 +269,7 @@ node evals/visualization/compare.mjs --benchmark "$WORK/perf" "$OLD_ENTRY" "$NEW
 
 #### 同题多轮对照
 
-[PR #1200 的结果和限制](https://github.com/antvis/AVA/pull/1200) 使用远端 `ai` 的 [0ac2e7441](https://github.com/antvis/AVA/commit/0ac2e744124edab0a6b0c2108bdcbd70794327bc) 和 [PR 实现 cb2dac193](https://github.com/antvis/AVA/commit/cb2dac19310d873b89954768c641bcf5a7d48862)。两版复用同一模型、题目、输入、判据与 GPT-Vis 1.6.0。复跑时在构建前固定两个提交，并确认基线是当前 PR 的目标分支。将每轮 `report.mjs` 生成的 `snapshot.json` 放回对应的原始结果目录，用于离线核验。三个输出目录均须为新目录。
+[PR #1200 的结果和限制](https://github.com/antvis/AVA/pull/1200) 使用远端 `ai` 的 [0ac2e7441](https://github.com/antvis/AVA/commit/0ac2e744124edab0a6b0c2108bdcbd70794327bc) 作为基线，PR 的实测提交见对应轮次的报告。两版复用同一模型、题目、输入、判据与 GPT-Vis 1.6.0。复跑时在构建前固定两个提交，并确认基线是当前 PR 的目标分支。将每轮 `report.mjs` 生成的 `snapshot.json` 放回对应的原始结果目录，用于离线核验。三个输出目录均须为新目录。
 
 ```bash
 # 真实调用，共 45 题 × 两版 × 三轮。每轮跑完再开始下一轮。

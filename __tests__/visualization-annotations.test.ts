@@ -277,6 +277,60 @@ describe('local annotation selection', () => {
     ).toThrow('annotations[0].select');
   });
 
+  it('compares only observed pairs and keeps gaps in the source series and range', () => {
+    const data = [
+      { phase: 'a', reading: 9, low: null, high: null },
+      { phase: 'b', reading: 0, low: -1, high: 0 },
+      { phase: 'c', reading: 2, low: -1, high: 0 },
+      { phase: 'd', reading: 3, low: -1, high: 1 },
+      { phase: 'e', reading: 7, low: 0, high: null },
+    ];
+    const above = { ...point, select: { ...select, field: 'reading', otherField: 'high' } };
+    const annotations = [
+      { type: 'rangeOutside', encode: { lower: 'low', upper: 'high' } },
+      above,
+      { ...above, select: { ...above.select, pick: 'last' } },
+      { ...above, select: { ...above.select, op: 'lt', otherField: 'low' } },
+    ];
+    const options = { encode: { x: 'phase', y: 'reading' }, annotations };
+    expect(bind('line', data, options)).toEqual({
+      type: 'line',
+      data: data.map(({ phase, reading }) => ({ time: phase, value: reading })),
+      annotations: [
+        {
+          type: 'rangeOutside',
+          range: [
+            ['b', -1, 0],
+            ['c', -1, 0],
+            ['d', -1, 1],
+          ],
+        },
+        { type: 'point', data: { time: 'c', value: 2 } },
+        { type: 'point', data: { time: 'd', value: 3 } },
+      ],
+    });
+    expect(bind('line', data.slice(0, 1), options).annotations).toEqual([]);
+  });
+
+  it('keeps null distinct from zero on either side of a nested comparison', () => {
+    const data = [
+      { day: 'x', actual: 1, limits: { left: null, right: -1 } },
+      { day: 'y', actual: 2, limits: { left: 0, right: 0 } },
+      { day: 'z', actual: 3, limits: { left: 1, right: null } },
+    ];
+    const comparison = { field: ['limits', 'left'], op: 'gte', otherField: ['limits', 'right'] };
+    const options = { encode, annotations: [{ type: 'point', select: comparison }] };
+    expect(bind('line', data, options).annotations).toEqual([{ type: 'point', data: { time: 'y', value: 2 } }]);
+    for (const limits of [
+      { left: null },
+      { left: null, right: '0' },
+      { left: Infinity, right: null },
+      { left: NaN, right: 1 },
+    ]) {
+      expect(() => bind('line', [{ day: 'x', actual: 1, limits }], options)).toThrow('annotations[0].select.');
+    }
+  });
+
   it('requires a finite constant threshold across all final rows and unambiguous declaration sources', () => {
     for (const ceiling of [3, null, '2', undefined]) {
       expect(() =>
