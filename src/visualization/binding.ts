@@ -34,7 +34,13 @@ function project(rows: Row[], mapping: Mapping, optional: string[] = []): Row[] 
 
 function graph(rows: Row[], mapping: Mapping) {
   const edges = project(rows, mapping, ['name']);
-  const nodes = new Set(edges.flatMap(({ source, target }) => [source, target]));
+  const nodes = new Set<unknown>();
+  for (const edge of edges) {
+    // SQL edge tables commonly use null for an unconditional transition.
+    if (edge.name === null) delete edge.name;
+    nodes.add(edge.source);
+    nodes.add(edge.target);
+  }
   return { nodes: [...nodes].map((name) => ({ name })), edges };
 }
 

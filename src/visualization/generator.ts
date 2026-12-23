@@ -3,7 +3,12 @@ import { generateText } from 'ai';
 
 import { languageModel } from '../util/model';
 import { throwIfAborted } from '../util/abort';
-import { channelsFor, declarationSchema, generationSchema } from '../contracts/visualization-declaration';
+import {
+  channelsFor,
+  declarationSchema,
+  generationSchema,
+  isHierarchyChart,
+} from '../contracts/visualization-declaration';
 
 import { annotationPrompt } from './annotation-prompt';
 
@@ -12,17 +17,19 @@ import type { Declaration } from '../contracts/visualization-declaration';
 import type { LLMConfig, ChartType } from '../types';
 
 const graph =
-  '已有 nodes 和 edges 时省略 encode。边表须用 encode.source 和 target 映射两端的列，条件或边名映射到 name。';
+  '已有 nodes 和 edges 时省略 encode。边表逐条映射，encode.source 是起点或依赖方，target 是终点或被依赖方。追问反向影响不改变边方向。条件或边名（即使仅部分有值）映射到 name。';
 const guidance: Partial<Record<ChartType, string>> = {
   line: '单系列用 {"type":"line","encode":{"x":"时间列","y":"测量列"}}，保留时序。上下界不作独立系列。',
   area: '宽表先 fold，x 为时间列，y 为数值，color 为系列，组成随时间变化用顶层 transform:[{"type":"stackY"}]。',
   histogram: '原始观测直接用 {"type":"histogram","encode":{"x":"数值列"}}。渲染器自动分箱，保留重复样本。',
   scatter:
     '身份用 color，规模用 size。按位置表示密度时，aggregate 的 groupBy 同时列出两个坐标，count 的结果映射 size。',
+  pie: '直接用 {"type":"pie","encode":{"color":"类别列","y":"原量列"}}。按原量显示各部分，保留所有类别，不添加合计或剩余行。',
+  sankey: '逐条映射 source、target 和 value 原始权重。只有明确统计事件频次才按起点终点联合计数。',
   heatmap:
-    'x 为列，y 为行，color 为度量。交叉比较按维度顺序先行后列，网格保留坐标方向，有独立位置名称时可映射 label，勿重复映射度量。只画已有观测，保留 null 和零。',
+    '优先指定轴或空间坐标。普通交叉表默认按维度出现次序用 {"y":"第一维度（行）","x":"第二维度（列）","color":"度量列"}。独立位置名可映射 label，勿重复度量。只画已有观测，保留 null 和零。',
   table:
-    '保留原列用 {"type":"table"}，点估计及其上下界按原列并列核对，勿折叠或当作样本，界限可直接核对，无须推断或计算显著性。要比较差额或比例则 derive 新列。',
+    '仅核对原列直接用 {"type":"table"}，点估计及其上下界按原列并列核对，勿折叠或当作样本，界限可直接核对，无须推断或计算显著性。要比较差额或比例则 derive 新列。',
   'network-graph': graph,
   'flow-diagram': graph,
   'dual-axes': '共享 encode.x，每个 series 单独 encode.y，保留不同量纲。',
@@ -39,6 +46,9 @@ const guidance: Partial<Record<ChartType, string>> = {
 // never the accepted contract or the local interpreter.
 function transformPrompt(type: ChartType, shape: DataSummary) {
   const { multiple, arrays, nested, numeric, temporal } = shape;
+  if (isHierarchyChart(type)) {
+    return `原生 name/children 树原样展示只写 {"type":"${type}"}。其他树用 encode 映射 name、children 和可选 description。保留递归结构，无需展开。`;
+  }
   const measures = numeric >= 2 || arrays || nested;
   const bar = type === 'bar' || type === 'column';
   const dates = temporal >= 2 || nested || arrays;
@@ -64,7 +74,8 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
     rows && '明确要求子集才用 filter(field,op=eq/ne/gt/gte/lt/lte,value) 或 slice(start,end)。',
     bar &&
       '分类按优先级或排名比较时，按指标排序并标出首选（越高越优时降序配 topN，越低越优时升序配 bottomN），未限定数量则保留全部。点名对象或已有自然顺序时保留原序。',
-    bar && '两级分类分别映射 x 和 color，顶层 transform:[{"type":"dodgeX"}] 并列，组成堆叠改用 stackY。',
+    bar &&
+      '两级分类用 {"x":"父级列","color":"子级列","y":"原量列"}，并列用顶层 transform:[{"type":"dodgeX"}]，比较各级构成时改用 stackY，保留每项原量。',
     guidance[type],
   ]
     .filter(Boolean)
@@ -73,8 +84,10 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
 
 function buildConfigPrompt(type: ChartType, shape: DataSummary, query: string) {
   return `为已选定的 ${type} 写最简 JSON 声明。仅做字段映射和必要操作，原始记录仅本地可见。无需推算答案、猜测数据、评估其他图型或解释。超出能力的分析只保留可核对的证据。
-${JSON.stringify(generationSchema(type))}
-encode 的值为变换后的列名，带点字面列用字符串，嵌套路径用数组。通道到渲染角色为 ${JSON.stringify(channelsFor(type))}。
+${JSON.stringify(generationSchema(type, shape.nested || shape.arrays))}
+encode 的值为变换后的列名，带点字面列用字符串。${
+    shape.nested || shape.arrays ? '嵌套路径用数组。' : ''
+  }通道到渲染角色为 ${JSON.stringify(channelsFor(type))}。
 ${transformPrompt(type, shape)}
 ${annotationPrompt(type, shape)}
 
@@ -84,7 +97,7 @@ ${query}
 ## 数据结构（只作输入）
 ${shape.description}
 
-用真实列名替换示例。保留对照、零与缺报。省略未要求的标题和样式。只返回一个 JSON 对象，不含记录、代码或解释。`;
+选满足要求的最短方案，用真实列名替换示例。保留对照、零与缺报。省略未要求的标题和样式。只返回一个 JSON 对象，不含记录、代码或解释。`;
 }
 
 /**

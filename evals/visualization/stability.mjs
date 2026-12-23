@@ -48,7 +48,13 @@ function observation(snapshot, row, version, record) {
   );
   // Include failed attempts and backoff, stopping before chart/receipt writes.
   const durationMs = Date.parse(last.startedAt) - Date.parse(first.startedAt) + last.durationMs;
-  return { durationMs, passed: score.passed, retries: score.retries, error: score.error };
+  return {
+    startMs: Date.parse(first.startedAt),
+    durationMs,
+    passed: score.passed,
+    retries: score.retries,
+    error: score.error,
+  };
 }
 
 async function readRound(dir) {
@@ -59,7 +65,17 @@ async function readRound(dir) {
   const { summary, rows, startedAt, finishedAt } = snapshot;
   assert(!run.benchmark && run.model && run.count > 0, 'Expected a scored visualization round');
   assert.equal((await load('complete.json')).finishedAt, finishedAt);
-  for (const key of ['model', 'inputHash', 'count', 'startedAt', 'offline', 'benchmark', 'concurrency', 'temperature'])
+  for (const key of [
+    'model',
+    'inputHash',
+    'count',
+    'startedAt',
+    'offline',
+    'benchmark',
+    'concurrency',
+    'pairedStarts',
+    'temperature',
+  ])
     assert.equal(snapshot[key], run[key], 'Mismatched run ' + key);
   assert.equal(hash(cases), run.inputHash, 'Mismatched inputs');
   assert.equal(hash(rows.map(({ id, expected }) => [id, expected])), snapshot.rubricHash, 'Mismatched rubric');
@@ -68,7 +84,16 @@ async function readRound(dir) {
   const commits = byVersion((version) => summary[version].commit);
   for (const commit of Object.values(commits)) assert.match(commit, /^[a-f0-9]{7,40}$/);
   const { model, inputHash, rubricHash, concurrency, temperature, offline } = snapshot;
-  const settings = { model, inputHash, rubricHash, commits, concurrency, temperature, offline };
+  const settings = {
+    model,
+    inputHash,
+    rubricHash,
+    commits,
+    concurrency,
+    pairedStarts: run.pairedStarts ?? false,
+    temperature,
+    offline,
+  };
   const pairs = [];
   for (const [i, row] of rows.entries()) {
     const { id, question, data, expected } = cases[i];
@@ -103,6 +128,7 @@ function summarize(pairs) {
   });
   return {
     ...stats,
+    startSkew: latency(pairs.map(({ old, latest }) => ({ durationMs: Math.abs(old.startMs - latest.startMs) }))),
     common: { count: common.length, ...byVersion((v) => latency(common.map((p) => p[v]))) },
     gains: stats.latest.passed - common.length,
     losses: stats.old.passed - common.length,

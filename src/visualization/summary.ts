@@ -50,6 +50,19 @@ class Shape {
     return undefined;
   }
 
+  // A candidate for native replay has exactly the renderer's tree roles at every level.
+  // The native schema still validates values before the shortcut can return a chart.
+  private treeNodes(): boolean {
+    if (this.objects !== this.count || this.fields.get('name')?.present !== this.objects) return false;
+    for (const [key, field] of this.fields) {
+      if (key === 'children') {
+        if (field.arrays !== field.count || !field.items?.treeNodes()) return false;
+      } else if (key !== 'name' && key !== 'description') return false;
+      else if (field.present !== field.count || field.types.size !== 1 || !field.types.has('string')) return false;
+    }
+    return true;
+  }
+
   capabilities() {
     const fields = [...this.fields.values()];
     return {
@@ -59,6 +72,7 @@ class Shape {
       // High cardinality strings may be timestamps beyond the distinct-value sample.
       temporal: fields.filter((f) => f.timeFormat() || (f.types.has('string') && f.distinct.size >= 100)).length,
       multiple: this.objects > 1,
+      nativeTree: this.objects === 1 && !!this.fields.get('children')?.items?.count && this.treeNodes(),
     };
   }
 

@@ -1,7 +1,67 @@
 /** Capture only allowlisted metadata. Never serialize a response, headers or an exception. */
+import { createRequire } from 'node:module';
+
+const registry = createRequire(import.meta.url)('../../src/contracts/visualization-annotations.json');
+const allowedTypes = new Set(['none', ...Object.keys(registry)]);
+const schemaKeys = new Set([
+  'config',
+  'type',
+  'data',
+  'transform',
+  'encode',
+  'annotations',
+  'range',
+  'threshold',
+  'select',
+  'series',
+]);
 const stages = ['advisor', 'declaration'];
 const millis = (ms) => Math.round(ms * 1000) / 1000;
 const count = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : undefined);
+
+// Start the two builds together when workers can be split evenly. Odd limits
+// (including the serial size benchmark) retain the original interleaved queue.
+export async function runComparisons(cases, concurrency, measure) {
+  const width = concurrency % 2 === 0 ? 2 : 1;
+  const queue = cases.flatMap(({ id, data, question }, i) =>
+    (i % 2 ? ['latest', 'old'] : ['old', 'latest']).map((version) => ({ id, data, question, version }))
+  );
+  await Promise.all(
+    Array.from({ length: concurrency / width }, async () => {
+      while (queue.length) await Promise.all(queue.splice(0, width).map(measure));
+    })
+  );
+}
+
+function advisedType(content) {
+  const raw = content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+  let type;
+  try {
+    type = raw.startsWith('{') ? JSON.parse(raw).type : raw.replace(/^["']|["']$/g, '').toLowerCase();
+  } catch {
+    return undefined;
+  }
+  return allowedTypes.has(type) ? type : undefined;
+}
+
+// Diagnostics only. Never infer field names or persist the thrown message.
+export function issueLocations(issues) {
+  return issues.slice(0, 5).map(({ code, path }) => ({
+    code,
+    path: path.map((key) => (Number.isSafeInteger(key) || schemaKeys.has(key) ? key : '*')),
+  }));
+}
+
+export function failureStage(error, calls) {
+  const last = calls.at(-1);
+  if (last?.error || last?.limit) return last.stage;
+  if (error?.name === 'SyntaxError') return 'json';
+  if (error?.name === 'ZodError') return 'schema';
+  if (/^(?:data\.transform|transform)(?:\.|\[|:)/.test(error?.message)) return 'transform';
+  if (/^encode(?:\.|\[|:)/.test(error?.message)) return 'encode';
+  if (/^annotations(?:\.|\[|:)/.test(error?.message)) return 'annotations';
+  return 'unknown';
+}
 
 export async function measureRequest(calls, { offline, inputBytes, signal, model }, send) {
   // Both versions call the advisor first, then optionally the generator, with SDK retries disabled.
@@ -61,7 +121,10 @@ export async function measureRequest(calls, { offline, inputBytes, signal, model
       usage?.output_tokens_details?.reasoning_tokens ??
       usage?.reasoning_tokens
   );
-  if (typeof content === 'string') call.outputBytes = Buffer.byteLength(content);
+  if (typeof content === 'string') {
+    call.outputBytes = Buffer.byteLength(content);
+    if (call.stage === 'advisor' && response.ok) call.advisedType = advisedType(content);
+  }
   return response;
 }
 

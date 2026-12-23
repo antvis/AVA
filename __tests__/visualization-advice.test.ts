@@ -217,3 +217,127 @@ describe('structural context for chart selection', () => {
     expect(chart?.config).toEqual({ type: 'table', data });
   });
 });
+
+describe('native hierarchy replay', () => {
+  const tree = {
+    name: 'private-root',
+    children: [{ name: 'private-branch', children: [{ name: 'private-tip', description: 'unpublished' }] }],
+  };
+  const query = 'Show the existing hierarchy';
+
+  it.each(['mindmap', 'organization-chart', 'indented-tree', 'fishbone-diagram'])(
+    'binds an explicit native %s plan once',
+    async (type) => {
+      reply({ type });
+      const result = await sdk.recommend({ query, data: [tree] });
+      expect(result).toEqual({ chartType: type, config: { type, data: tree } });
+      expect(generateText).toHaveBeenCalledOnce();
+      const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
+      expect(prompt).toContain('原生树');
+      expect(prompt).not.toMatch(/private-|unpublished/);
+    }
+  );
+
+  it.each(['mindmap', { type: 'mindmap', direction: 'LR' }, { type: 'mindmap', data: [{ name: 'invented' }] }])(
+    'requires full generation for styles, extra properties and plain advice %#',
+    async (hint) => {
+      reply(hint);
+      reply({ type: 'mindmap', direction: 'RL' });
+      const spec = await sdk.recommend({ query: 'Open the branches towards the left', data: [tree] });
+      expect(generateText).toHaveBeenCalledTimes(2);
+      expect(spec?.config).toEqual({ type: 'mindmap', direction: 'RL', data: tree });
+      expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toMatch(/invented|private-|unpublished/);
+    }
+  );
+
+  it.each([
+    [tree, tree],
+    [{ name: 'alone' }],
+    [{ name: 'top', children: [{ name: 'kid', extra: 'private' }] }],
+    [{ name: 'a', children: [null] }],
+    [{ name: 'top', children: [{ title: 'new' }] }],
+  ])('keeps the normal contract for non-native trees %#', async (...data) => {
+    reply({ type: 'mindmap' });
+    reply({ type: 'invalid' });
+    await expect(sdk.recommend({ query, data })).rejects.toThrow();
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).not.toContain('原生树');
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back when a candidate fails the renderer contract', async () => {
+    reply({ type: 'mindmap' });
+    reply({ type: 'mindmap', encode: { name: 'description', children: 'children' } });
+    const data = [{ name: '', description: 'top', children: [{ name: '', description: 'leaf' }] }];
+    const result = await sdk.recommend({ query, data });
+    expect(generateText).toHaveBeenCalledTimes(2);
+    expect(result?.config).toMatchObject({ data: { name: 'top', children: [{ name: 'leaf' }] } });
+  });
+});
+
+describe('mapping evidence to roles', () => {
+  it.each(['flow-diagram', 'network-graph'])(
+    'preserves directed %s relationships, optional labels and their source rows',
+    async (type) => {
+      const data = [
+        { to: 'S2', from: 'S1', rule: null },
+        { to: 'S3', from: 'S2', rule: 'ready' },
+        { to: 'S4', from: 'S2' },
+      ];
+      const before = structuredClone(data);
+      reply(type);
+      reply({ type, encode: { source: 'from', target: 'to', name: 'rule' } });
+      const result = await sdk.recommend({ query: 'What leads to each destination?', data });
+      expect(result?.config).toEqual({
+        type,
+        data: {
+          nodes: ['S1', 'S2', 'S3', 'S4'].map((name) => ({ name })),
+          edges: [
+            { source: 'S1', target: 'S2' },
+            { source: 'S2', target: 'S3', name: 'ready' },
+            { source: 'S2', target: 'S4' },
+          ],
+        },
+      });
+      expect(data).toEqual(before);
+      expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/flow-diagram.*network-graph.*无数值权重/);
+      expect(vi.mocked(generateText).mock.calls[1][0].prompt).toMatch(/source.*依赖方.*target.*被依赖方/);
+    }
+  );
+
+  it('still rejects non-text labels and absent endpoints', async () => {
+    for (const bad of [
+      { from: 'Q', to: 'R', rule: 0 },
+      { from: null, to: 'R', rule: null },
+    ]) {
+      reply('flow-diagram');
+      reply({ type: 'flow-diagram', encode: { source: 'from', target: 'to', name: 'rule' } });
+      await expect(sdk.recommend({ query: 'Display the transitions', data: [bad] })).rejects.toThrow();
+    }
+  });
+
+  it('advertises literal keys for flat rows and paths for nested fields with the same spelling', async () => {
+    for (const nested of [false, true]) {
+      const field = nested ? ['mass', 'net'] : 'mass.net';
+      const data = [
+        { kind: 'A', ...(nested ? { mass: { net: 22 } } : { 'mass.net': 22 }) },
+        { kind: 'B', ...(nested ? { mass: { net: 12 } } : { 'mass.net': 12 }) },
+      ];
+      reply('pie');
+      reply({ type: 'pie', encode: { color: 'kind', y: field } });
+      const result = await sdk.recommend({ query: 'Show shares of total mass', data });
+      expect(result?.config).toEqual({
+        type: 'pie',
+        data: [
+          { category: 'A', value: 22 },
+          { category: 'B', value: 12 },
+        ],
+      });
+      const prompt = String(vi.mocked(generateText).mock.calls.at(-1)![0].prompt);
+      const schema = JSON.parse(prompt.split('\n').find((line) => line.startsWith('{'))!);
+      const role = schema.properties.encode.properties.y;
+      if (nested) expect(role.anyOf).toContainEqual(expect.objectContaining({ type: 'array' }));
+      else expect(role).toEqual({ type: 'string', minLength: 1 });
+      expect(prompt).toContain('原量');
+    }
+  });
+});

@@ -122,8 +122,12 @@ const summaryFields = z.strictObject({
 });
 const tableColumns = z.strictObject({ columns: names });
 
+export function isHierarchyChart(type: ChartType) {
+  return channels[type] === tree;
+}
+
 function nativeInput(type: ChartType) {
-  return channels[type] === tree || channels[type] === edge || type === 'treemap';
+  return isHierarchyChart(type) || channels[type] === edge || type === 'treemap';
 }
 
 export function declarationSchema(type: ChartType) {
@@ -166,9 +170,10 @@ const rowOperations = [
 ].filter((name) => name !== 'sort' && name !== 'limit');
 
 // Keep prompts small and teach one spelling per channel. The parser also accepts legacy plans.
-export function generationSchema(type: ChartType) {
+export function generationSchema(type: ChartType, nested = true) {
+  const reference = nested ? fieldRef : z.string().min(1);
   const aliases = channels[type];
-  const encode = mapping(aliases, fieldRef);
+  const encode = mapping(aliases, reference);
   const annotations: string[] = annotationSupport[type];
   const layout = type === 'area' ? [stack] : type === 'column' || type === 'bar' ? [stack, dodge] : [];
   const options = presentation(type);
@@ -189,7 +194,7 @@ export function generationSchema(type: ChartType) {
         ? encode.optional()
         : encode,
     ...(type === 'dual-axes' && {
-      series: z.array(series.extend({ encode: mapping({ y: 'value' }, fieldRef) })).min(1),
+      series: z.array(series.extend({ encode: mapping({ y: 'value' }, reference) })).min(1),
     }),
   };
   return z.toJSONSchema(z.strictObject(properties), { io: 'input' });

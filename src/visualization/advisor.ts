@@ -4,11 +4,12 @@
 
 import { generateText } from 'ai';
 
-import { declarationSchema } from '../contracts/visualization-declaration';
+import { declarationSchema, isHierarchyChart } from '../contracts/visualization-declaration';
 import { languageModel } from '../util/model';
 
 import { chartDefinitions } from './vis';
 
+import type { DataSummary } from './summary';
 import type { Declaration } from '../contracts/visualization-declaration';
 import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
 
@@ -42,19 +43,31 @@ function namedMark(query: string) {
   return matches.length === 1 && simple.includes(matches[0].type) ? matches[0].type : undefined;
 }
 
-function buildAdvisorPrompt(query: string, dataDescription: string, mark?: ChartType): string {
+function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartType): string {
+  const hierarchy =
+    summary.arrays || summary.nested
+      ? '已有嵌套子节点和权重的层级占比用 treemap。'
+      : '当前是平表，多级分类用 bar 的分类与系列保留各级。缺少嵌套子节点，不能用 treemap 表示多级。';
+  const flow =
+    summary.numeric || summary.arrays || summary.nested
+      ? '比较带权流向用 sankey。'
+      : '无数值权重，不能用行数虚构流量。仅明确统计事件频次时可用计数作权重。';
   const simple = mark
     ? `若只需按原顺序绘制 ${mark}，无须计算、排序、布局、标注或样式，直接返回 {"type":"${mark}","encode":${
         mark === 'histogram' ? '{"x":"数值列"}' : '{"x":"横轴列","y":"纵轴列"}'
-      }}，替换为实际列名。其他情况按下述规则。\n`
+      }}，替换为实际列名。\n`
+    : '';
+  const tree = summary.nativeTree
+    ? '输入已是原生树。仅需原样展示层级且没有其他配置要求时，直接返回 {"type":"所选树图英文标识"}。\n'
     : '';
   return `选择能呈现所需证据的图。优先用户明确指定且可行的类型。数据仅作输入，摘要省略原值。后续可本地分组、排序、计算比例、差值、时距和区间交集。
 - 只要文字、直接查一个现成值或缺关键证据时选 none。单时点无法判断趋势，同组不能推断关系边，部分份额不能当整体。
 - 单个目标的进度或缺口用 liquid，即使只有一行，也可从实际量和目标量算出比例。已知超额、负值或目标为零时改用 table 保留原值。
 - 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
-- 分类数值、差距、排名用 column 或 bar，长标签用 bar。完整份额的累计覆盖用支持 pareto 的 column。平表中多列表示父子分类时用分组 bar 保留各级。层级占比仅在已有嵌套子节点和权重时用 treemap。
-- 有序变化、拐点、首次越界或随时间变化的上下界用 line。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
-- 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。带权流向用 sankey，有序阶段的转化或流失用 funnel。
+- 分类数值、差距、排名用 column 或 bar，长标签用 bar。少量互斥部分构成同一整体，侧重份额用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
+- 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
+- 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
+- 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}
 - 树形关系按用途选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念分支用 mindmap。
 - 独立类别的点估计与置信区间用 table 并列保留估计、下界、上界。明细核对也用 table。数值接近、缺报或需要计算本身不要求表格。多项结论和行动用 summary。
 
@@ -62,20 +75,22 @@ function buildAdvisorPrompt(query: string, dataDescription: string, mark?: Chart
 ${catalog.text}
 
 ## 数据结构
-${dataDescription}
+${summary.description}
 
 ## 用户问题
 ${query}
 
 ## 输出
-${simple}只输出目录的一个英文标识或 none，由下一步生成配置。需要定位重点、比较阈值等也只输出标识。不要返回数据、代码块或解释。`;
+${simple}${tree}${
+    simple || tree ? '其余情况' : ''
+  }只输出目录的一个英文标识或 none，由下一步生成配置。需要定位重点、比较阈值等也只输出标识。不要返回数据、代码块或解释。`;
 }
 
 type Advice = { chartType: ChartType; direct?: Declaration };
 
 // A direct encoding is optional. Let the normal generator handle all other plans;
 // never forward extra keys, generated rows or unvalidated model output.
-function parseAdvice(text: string, mark?: ChartType): Advice | null {
+function parseAdvice(text: string, nativeTree: boolean, mark?: ChartType): Advice | null {
   const raw = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
   if (!raw.startsWith('{')) {
     const chartType = catalog.typesByName.get(raw.replace(/^["']|["']$/g, '').toLowerCase());
@@ -89,6 +104,9 @@ function parseAdvice(text: string, mark?: ChartType): Advice | null {
   }
   const chartType = catalog.typesByName.get(hint.type);
   if (!chartType) return null;
+  if (nativeTree && Object.keys(hint).length === 1 && isHierarchyChart(chartType)) {
+    return { chartType, direct: declarationSchema(chartType).parse({ type: chartType }) };
+  }
   const axes = chartType === 'histogram' ? ['x'] : ['x', 'y'];
   if (
     chartType === mark &&
@@ -106,12 +124,12 @@ function parseAdvice(text: string, mark?: ChartType): Advice | null {
 /** Return null for "none" and unrecognized model responses. */
 export async function adviseChart(
   query: string,
-  description: string,
+  summary: DataSummary,
   llmConfig: LLMConfig,
   signal?: AbortSignal
 ): Promise<Advice | null> {
   const mark = namedMark(query);
-  const prompt = buildAdvisorPrompt(query, description, mark);
+  const prompt = buildAdvisorPrompt(query, summary, mark);
 
   const { text } = await generateText({
     model: languageModel(llmConfig),
@@ -120,5 +138,5 @@ export async function adviseChart(
     prompt,
   });
 
-  return parseAdvice(text, mark);
+  return parseAdvice(text, summary.nativeTree, mark);
 }

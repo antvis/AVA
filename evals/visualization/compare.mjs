@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 import { offlineFixtures, summarize, workloads } from './benchmark.mjs';
 import { evaluateCase } from './evaluate.mjs';
-import { attemptTiming, measureRequest } from './timing.mjs';
+import { attemptTiming, failureStage, issueLocations, measureRequest, runComparisons } from './timing.mjs';
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -76,20 +76,21 @@ await write('run.json', {
   model,
   inputHash,
   concurrency,
+  pairedStarts: concurrency % 2 === 0,
   offline,
   benchmark,
   count: selected.length,
   temperature: benchmark ? 0 : undefined,
 });
-const queue = selected.flatMap(({ id, data, question }, i) =>
-  (i % 2 ? ['latest', 'old'] : ['old', 'latest']).map((version) => ({ id, data, question, version }))
+// Directory I/O should not determine which side of a pair starts first.
+await Promise.all(
+  selected.flatMap(({ id }) => Object.keys(versions).map((v) => mkdir(resolve(output, v, id), { recursive: true })))
 );
 
 async function measure({ id, data, question, version }) {
   const attempts = [];
   const path = version + '/' + id;
   const fixture = fixtures?.get(id)[version];
-  await mkdir(resolve(output, path), { recursive: true });
   for (let index = 0; index < 2; ++index) {
     const calls = [];
     const start = Date.now();
@@ -98,6 +99,7 @@ async function measure({ id, data, question, version }) {
     let result;
     let error;
     let issues;
+    let stage;
     try {
       result = await context.run({ calls, fixture, signal }, () =>
         versions[version].visualize({ query: question, data }, signal)
@@ -112,8 +114,9 @@ async function measure({ id, data, question, version }) {
           error = 'content';
       }
     } catch (e) {
+      stage = failureStage(e, calls);
       // Preserve failure locations only. Never store model content or exception messages.
-      if (e.name === 'ZodError') issues = e.issues.slice(0, 5).map(({ code, path }) => ({ code, path }));
+      if (e.name === 'ZodError') issues = issueLocations(e.issues);
       const status = calls.at(-1)?.status;
       error =
         signal.aborted || calls.at(-1)?.error === 'timeout'
@@ -130,6 +133,7 @@ async function measure({ id, data, question, version }) {
     attempts.push({
       calls,
       error,
+      failureStage: error ? stage ?? (error === 'content' ? 'content' : calls.at(-1)?.stage) : undefined,
       issues,
       startedAt: new Date(start).toISOString(),
       ...attemptTiming(calls, performance.now() - clock),
@@ -170,11 +174,7 @@ async function measure({ id, data, question, version }) {
     return;
   }
 }
-await Promise.all(
-  Array.from({ length: concurrency }, async () => {
-    while (queue.length) await measure(queue.shift());
-  })
-);
+await runComparisons(selected, concurrency, measure);
 if (benchmark) {
   const summary = summarize(timings);
   await write('performance.json', summary);

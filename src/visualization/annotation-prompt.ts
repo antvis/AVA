@@ -77,9 +77,9 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
     rules.push('固定界线用 thresholdY 的 threshold 数值或 encode.threshold 常量列。');
     if (numbers >= 2)
       rules.push(
-        '首次越界用 ' +
+        '定位首次越界，保留观测值和原始单位，直接逐行比较两列用 ' +
           example({ type: 'point', select: { field: '观测列', op: 'gt', otherField: '界限列', pick: 'first' } }) +
-          '，按题意选 gt/gte/lt/lte。'
+          '。越过上限用 gt、跌破下限用 lt，包含等号才用 gte/lte。界限恒定可同时画 thresholdY。'
       );
   }
   if (has('pareto'))

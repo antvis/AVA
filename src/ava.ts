@@ -404,7 +404,7 @@ export class AVA extends EventEmitter {
 
     throwIfAborted(signal);
     const summary = summarizeData(data, query);
-    const advice = await adviseChart(query, summary.description, this.llmConfig, signal);
+    const advice = await adviseChart(query, summary, this.llmConfig, signal);
     throwIfAborted(signal);
     if (!advice) return null;
     const { chartType, direct } = advice;
