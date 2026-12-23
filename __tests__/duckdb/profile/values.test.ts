@@ -22,6 +22,22 @@ describe('profile/value boundaries', () => {
   });
 
   it.each([
+    ['TIMESTAMP_S', 1000, 2000],
+    ['TIMESTAMP_MS', 1123, 2456],
+    ['TIMESTAMP_NS', 1123, 2456],
+  ] as const)('returns epoch milliseconds for %s ranges', async (type, min, max) => {
+    await connection.run(`CREATE TABLE events(ts ${type})`);
+    await connection.run(
+      "INSERT INTO events VALUES ('1970-01-01 00:00:02.456'), (NULL), ('1970-01-01 00:00:01.123499999')"
+    );
+
+    const schema = await getDuckDBSchema(connection, ['events']);
+    const profile = await profileTables(connection, schema, { metrics: [{ id: 'min' }, { id: 'max' }] });
+
+    expect(profile.models[0].columns[0].metrics).toEqual({ min, max });
+  });
+
+  it.each([
     {
       name: 'empty table',
       rows: '',
