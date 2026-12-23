@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { executionResult, maxResultBytes, maxRows } from '../../src/util/result';
+import { executionResult, inferQuerySchema, maxResultBytes, maxRows } from '../../src/util/result';
+
+describe('inferQuerySchema', () => {
+  it('keeps first-seen names and uses the first non-null value for each type', () => {
+    expect(inferQuerySchema([{}, { items: null, empty: null }, { id: 0, items: [] }, { id: 'later' }])).toEqual([
+      { name: 'items', type: 'array' },
+      { name: 'empty', type: undefined },
+      { name: 'id', type: 'number' },
+    ]);
+  });
+
+  it('does not infer object columns for scalar and array results', () => {
+    expect(inferQuerySchema([null, true, 2, 'text', [1, 2]])).toEqual([]);
+  });
+});
 
 describe('executionResult', () => {
   it('allows larger row limits up to the fixed one-million-row cap', () => {

@@ -34,12 +34,22 @@ function inferType(values: any[]): 'number' | 'string' | 'date' | 'boolean' | 'u
 
 /** Infer column types for an in-memory model. */
 export function extractDataSchema(data: any[]): Schema {
+  // Missing fields do not participate in type inference. Collect the values
+  // that are present, keeping each column in first-seen order.
+  const columns = new Map<string, unknown[]>();
+  for (const row of data ?? []) {
+    for (const [name, value] of Object.entries(row ?? {})) {
+      const values = columns.get(name);
+      if (values) values.push(value);
+      else columns.set(name, [value]);
+    }
+  }
   return {
     models: [
       {
         name: 'data',
         tableReference: { table: 'data' },
-        columns: Object.keys(data?.[0] ?? {}).map((name) => ({ name, type: inferType(data.map((row) => row[name])) })),
+        columns: Array.from(columns, ([name, values]) => ({ name, type: inferType(values) })),
       },
     ],
   };
