@@ -1,3 +1,5 @@
+import { isUnitSum } from './transform';
+
 /** Merge shapes by field, never by array index. Only structural statistics leave this module. */
 class Shape {
   private readonly types = new Set<string>();
@@ -10,6 +12,7 @@ class Shape {
   private present = 0;
   private nulls = 0;
   private maxLength = 0;
+  private fractionTotal: number | undefined = 0;
 
   add(value: unknown, ancestors: Set<object>) {
     this.count++;
@@ -17,6 +20,11 @@ class Shape {
     if (value == null) return;
     this.present++;
     this.types.add(Array.isArray(value) ? 'array' : typeof value);
+    // Count repetitions, including those beyond the distinct-value sample.
+    if (this.fractionTotal !== undefined) {
+      this.fractionTotal =
+        typeof value === 'number' && value >= 0 && value <= 1 ? this.fractionTotal + value : undefined;
+    }
     if (typeof value !== 'object') {
       if (this.distinct.size < 100) this.distinct.add(value);
       if (typeof value === 'string') this.maxLength = Math.max(this.maxLength, value.length);
@@ -114,6 +122,10 @@ class Shape {
       if (field.nulls) facts.push(`${field.nulls} null`);
       const missing = this.objects - field.present - field.nulls;
       if (missing) facts.push(`${missing} missing`);
+      // A unit sum is a numeric constraint, never proof that all categories were observed.
+      if (!prefix && this.objects > 1 && field.present === this.objects && field.fractionTotal !== undefined) {
+        facts.push(isUnitSum(field.fractionTotal) ? 'sum = 1' : 'sum ≠ 1');
+      }
       // Identify only literal terms already in the question, never arbitrary samples.
       const mentions = [...field.distinct].filter((v) => typeof v === 'string' && v.length >= 2 && query.includes(v));
       if (mentions.length) facts.push('exact query terms ' + JSON.stringify(mentions));

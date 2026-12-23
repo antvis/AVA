@@ -16,8 +16,7 @@ import type { DataSummary } from './summary';
 import type { Declaration } from '../contracts/visualization-declaration';
 import type { LLMConfig, ChartType } from '../types';
 
-const graph =
-  '已有 nodes 和 edges 时省略 encode。边表逐条映射，encode.source 是起点或依赖方，target 是终点或被依赖方。追问反向影响不改变边方向。条件或边名（即使仅部分有值）映射到 name。';
+const graph = '已有 nodes 和 edges 时省略 encode。边表逐条映射，部分有值的条件或边名也映射到 name。';
 const guidance: Partial<Record<ChartType, string>> = {
   line: '单系列用 {"type":"line","encode":{"x":"时间列","y":"测量列"}}，保留时序。上下界不作独立系列。',
   area: '宽表先 fold，x 为时间列，y 为数值，color 为系列，组成随时间变化用顶层 transform:[{"type":"stackY"}]。',
@@ -30,8 +29,10 @@ const guidance: Partial<Record<ChartType, string>> = {
     '优先指定轴或空间坐标。普通交叉表默认按维度出现次序用 {"y":"第一维度（行）","x":"第二维度（列）","color":"度量列"}。独立位置名可映射 label，勿重复度量。只画已有观测，保留 null 和零。',
   table:
     '逐项核对原值（含估计和上下界）只写 {"type":"table"} 即可显示全部列。无需变换或标注。只保留部分列用 encode.columns。明确比较差额或比例才用 derive 新列。',
-  'network-graph': graph,
-  'flow-diagram': graph,
+  'network-graph':
+    graph +
+    '按关系本身定向，遵循明确给出的箭头。A 使用或依赖 B（B 被 A 使用）时，encode.source 是依赖方 A，target 是被依赖方 B。查询 B 的影响范围看入边，只有明确要求反向绘图才交换端点。',
+  'flow-diagram': graph + '按步骤流转方向映射 encode.source 起点和 target 下一步，分支条件不改变方向。',
   'dual-axes': '共享 encode.x，每个 series 单独 encode.y，保留不同量纲。',
   summary:
     '现成简报用 text 映射文本列。多行用 encode.title 映射指标名称列，encode.fields 保留所有指标、数值及行动列，不能只保留稀疏列。前后值用 encode.change:{"from":"原值列","to":"现值列","unit":"%"}，仅原值为百分数时写 unit。',
@@ -54,14 +55,14 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
   const dates = temporal >= 2 || nested || arrays;
   const rows = multiple || arrays;
   const distribution = type === 'histogram' && !measures;
+  const regroup = rows && !distribution && type !== 'network-graph' && type !== 'flow-diagram';
   return [
     '需要变换才写 data.transform 数组，按顺序在本地执行，as 指定新列名。',
     arrays && '展开样本用 {"type":"flatten","field":"数组列","as":"样本"}。',
     measures && '同量纲宽表转系列用 {"type":"fold","fields":["列1","列2"],"key":"系列","value":"数值"}。',
     measures &&
       '比值用 {"type":"derive","op":"ratio","fields":["分子","分母"],"as":"比值"}，差值改用 difference（前减后）。',
-    rows &&
-      !distribution &&
+    regroup &&
       '分组用 {"type":"aggregate","groupBy":["分组列"],"op":"count","as":"频次"}，sum/mean/max/min 另给 field。',
     dates &&
       '相对月份或分钟用 {"type":"derive","op":"dateDiff","fields":["结束列","开始列"],"unit":"month","as":"间距"}，单位 month 或 minute，可再接其他 derive。',
@@ -70,7 +71,7 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
       dates &&
       '同组区间求交用 {"type":"overlap","groupBy":["分组列"],"label":"项目列","start":"开始列","end":"结束列"}，输出分组列、left、right、start、end、minutes。',
     type === 'waterfall' && '等值判断用 {"type":"derive","op":"eq","field":"列","value":"比较值","as":"标志"}。',
-    rows && !distribution && '排序用 {"type":"sortBy","fields":[["数值列",false]]}，false 降序，true 升序。',
+    regroup && '排序用 {"type":"sortBy","fields":[["数值列",false]]}，false 降序，true 升序。',
     rows && '明确要求子集才用 filter(field,op=eq/ne/gt/gte/lt/lte,value) 或 slice(start,end)。',
     bar &&
       '分类按优先级或排名比较时，按指标排序并标出首选（越高越优时降序配 topN，越低越优时升序配 bottomN），未限定数量则保留全部。点名对象或已有自然顺序时保留原序。',

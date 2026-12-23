@@ -123,6 +123,59 @@ describe('single request for simple direct chart encodings', () => {
 });
 
 describe('structural context for chart selection', () => {
+  it('checks the sum over observations without sending values or assuming a complete population', () => {
+    const describe = (values: number[]) => describeData(values.map((portion) => ({ portion })));
+    expect(describe([0.425, 0.425, 0.15, 0])).toContain('sum = 1');
+    expect(describe([0.425, 0.425, 0.15])).not.toMatch(/0\.425|0\.15|complete|population/);
+    expect(describe([0.425, 0.15])).toContain('sum ≠ 1');
+    expect(describe([0.425, 0.15])).not.toMatch(/0\.575|0\.425|0\.15/);
+    expect(describe(Array.from({ length: 200 }, () => 0.005))).toContain('sum = 1');
+    expect(describe([0.5, 0.5 + 1e-13])).toContain('sum = 1');
+    expect(describe([0.5, 0.5 + 1e-8])).toContain('sum ≠ 1');
+  });
+
+  it('makes no sum claim for sparse, mixed, nested or out-of-domain fields', () => {
+    for (const row of [{}, ...[null, undefined, '0.2', NaN, Infinity, -0.2, 2].map((portion) => ({ portion }))]) {
+      expect(describeData([{ portion: 0.8 }, row])).not.toContain('sum ');
+    }
+    expect(describeData([{ portion: 1 }])).not.toContain('sum ');
+    expect(describeData([{ parts: [{ portion: 0.6 }, { portion: 0.4 }] }])).not.toContain('sum ');
+  });
+
+  it('does not override a refusal or fabricate a reference when only relative comparisons are possible', async () => {
+    const data = [
+      { batch: 'private-x', yield: 38 },
+      { batch: 'private-y', yield: 52 },
+    ];
+    reply('none');
+    expect(await sdk.recommend({ query: 'Does every batch meet an unspecified quota?', data })).toBeNull();
+    expect(generateText).toHaveBeenCalledOnce();
+    reply('bar');
+    reply({ type: 'bar', encode: { x: 'batch', y: 'yield' }, annotations: [{ type: 'topN', n: 1 }] });
+    const chart = await sdk.recommend({ query: 'Which batch yielded more? No quota was set.', data });
+    expect(chart?.config).toEqual({
+      type: 'bar',
+      data: data.map((r) => ({ category: r.batch, value: r.yield })),
+      annotations: [{ type: 'topN', n: 1 }],
+    });
+    const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
+    expect(prompt).toMatch(/实测值.*省略参考线.*达标.*none/);
+    expect(prompt).not.toMatch(/private-|同组区间/);
+  });
+
+  it('offers interval evidence even when no field is numeric', async () => {
+    const data = [
+      { lane: 'private-y', opened: '05:20', closed: '06:10' },
+      { lane: 'private-y', opened: '05:50', closed: '06:40' },
+    ];
+    reply('table');
+    reply({ type: 'table' });
+    await sdk.recommend({ query: '核对每条跑道的开放时段', data });
+    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
+    expect(prompt).toMatch(/table.*同组区间.*交集/);
+    expect(prompt).not.toMatch(/private-|05:20|06:10/);
+  });
+
   it('distinguishes a complete grid, repeated coordinates and incomplete dimensions without sending values', () => {
     const grid = ['secret-a', 'secret-b'].flatMap((shelf) =>
       ['secret-x', 'secret-y'].map((bin, i) => ({ shelf, bin, stock: i ? null : 0 }))
@@ -333,9 +386,38 @@ describe('mapping evidence to roles', () => {
       });
       expect(data).toEqual(before);
       expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/flow-diagram.*network-graph.*无数值权重/);
-      expect(vi.mocked(generateText).mock.calls[1][0].prompt).toMatch(/source.*依赖方.*target.*被依赖方/);
+      const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
+      expect(prompt).not.toMatch(/"type":"(aggregate|sortBy)"/);
+      if (type === 'network-graph') expect(prompt).toMatch(/source.*依赖方.*target.*被依赖方.*入边/);
+      else {
+        expect(prompt).toMatch(/source.*起点.*target.*下一步/);
+        expect(prompt).not.toContain('依赖方');
+      }
     }
   );
+
+  it.each([false, true])('respects explicit endpoint roles regardless of key order (reverse=%s)', async (reverse) => {
+    const data = [
+      { lens: 'L1', camera: 'C1' },
+      { camera: 'C2', lens: 'L1' },
+      { camera: 'C1', lens: 'L1' },
+    ];
+    const encode = reverse ? { source: 'lens', target: 'camera' } : { source: 'camera', target: 'lens' };
+    reply('network-graph');
+    reply({ type: 'network-graph', encode });
+    const query = reverse
+      ? 'Draw the reverse links from lenses to cameras'
+      : 'Which lenses are used by multiple cameras?';
+    const chart = await sdk.recommend({ query, data });
+    expect(chart?.config).toMatchObject({
+      data: {
+        edges: data.map(({ camera, lens }) =>
+          reverse ? { source: lens, target: camera } : { source: camera, target: lens }
+        ),
+      },
+    });
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
 
   it('still rejects non-text labels and absent endpoints', async () => {
     for (const bad of [

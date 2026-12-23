@@ -26,6 +26,11 @@ export function numeric(value: unknown, path: string): number {
   return value;
 }
 
+// The structural hint and final Pareto validation must agree on rounding.
+export function isUnitSum(total: number) {
+  return Math.abs(total - 1) <= 1e-12;
+}
+
 function scalar(value: unknown, path: string) {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
   return numeric(value, path);

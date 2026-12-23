@@ -1,4 +1,4 @@
-import { numeric, read } from './transform';
+import { isUnitSum, numeric, read } from './transform';
 
 import type { Row } from './transform';
 import type { Annotation, LocalSelect, TableAnnotation } from '../contracts/visualization-annotations';
@@ -273,7 +273,7 @@ export function validateAnnotations(chart: Row, points: Row[]) {
       total += share;
       last = share;
     }
-    if (Math.abs(total - 1) > 1e-12) throw new Error(path + ': expected all Pareto shares summing to 1');
+    if (!isUnitSum(total)) throw new Error(path + ': expected all Pareto shares summing to 1');
   });
 }
 
