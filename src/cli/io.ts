@@ -30,6 +30,7 @@ export async function readJSON(value: string): Promise<unknown> {
   try {
     const text = await readText(value);
     const fromStream = value === '-' || value.startsWith('@');
+    // File and stdin JSON may start with a BOM; preserve inline input and any later U+FEFF.
     return JSON.parse(fromStream && text.startsWith('\uFEFF') ? text.slice(1) : text);
   } catch (error) {
     throw new Error(`Cannot read JSON: ${error instanceof Error ? error.message : String(error)}`);
