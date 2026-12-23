@@ -1,7 +1,7 @@
 import { isUnitSum, numeric, read } from './transform';
 
 import type { Row } from './transform';
-import type { Annotation, LocalSelect, TableAnnotation } from '../contracts/visualization-annotations';
+import type { Annotation, ConnectedSelect, LocalSelect, TableAnnotation } from '../contracts/visualization-annotations';
 import type { FieldRef } from '../contracts/visualization-transform';
 import type { ChartType } from '../types';
 
@@ -141,6 +141,54 @@ function selectRow(rows: Row[], select: Exclude<LocalSelect, { type: 'maxDelta' 
   } else if (!seen) throw new Error(path + '.field: field missing from all records');
   if (matches.length !== 1) throw new Error(path + ': expected exactly one matching row');
   return matches[0];
+}
+
+function connectedCells(points: Row[], select: ConnectedSelect, path: string) {
+  const cells = new Map<string, { column: string; row: string; x: number; y: number }>();
+  const occupied = new Set<string>();
+  for (const point of points) {
+    const x = Number(point.column);
+    const y = Number(point.row);
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || String(x) !== point.column || String(y) !== point.row) {
+      throw new Error(path + ': expected canonical integer grid coordinates');
+    }
+    const key = x + ',' + y;
+    if (occupied.has(key)) throw new Error(path + ': expected unique grid cells');
+    occupied.add(key);
+    if (point.value === null) continue;
+    const value = numeric(point.value, path);
+    const difference = select.direction === 'below' ? select.threshold - value : value - select.threshold;
+    if (difference > 0 || (select.inclusive && difference === 0)) {
+      cells.set(key, { column: String(x), row: String(y), x, y });
+    }
+  }
+  const offsets = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  if (select.neighbors === 8) offsets.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
+  const chosen: { column: string; row: string }[] = [];
+  for (const [key, start] of cells) {
+    cells.delete(key);
+    const component = [start];
+    for (let index = 0; index < component.length; index++) {
+      const cell = component[index];
+      for (const [dx, dy] of offsets) {
+        const neighbor = cell.x + dx + ',' + (cell.y + dy);
+        const next = cells.get(neighbor);
+        if (next) {
+          component.push(next);
+          cells.delete(neighbor);
+        }
+      }
+    }
+    if (component.length >= (select.minSize ?? 2)) {
+      for (const { column, row } of component) chosen.push({ column, row });
+    }
+  }
+  return chosen;
 }
 
 function xRole(type: ChartType) {
@@ -290,6 +338,10 @@ export function bindAnnotation(
   if ('select' in annotation && annotation.select) {
     const { select, ...mark } = annotation;
     const path = root + '.select';
+    if ('type' in select && select.type === 'connected') {
+      const data = connectedCells(points, select, path);
+      return data.length ? { ...mark, data } : null;
+    }
     let i: number;
     if ('type' in select) {
       validateSeries(points, chart.stack === true, path, select.type);

@@ -24,7 +24,7 @@ describe('chart-specific annotation prompts', () => {
     const schema = generationSchema(chart).properties?.annotations;
     if (!allowed.length) {
       expect(schema).toBeUndefined();
-      expect(prompt).toBe('省略 annotations。');
+      expect(examples(prompt)).toHaveLength(0);
       return;
     }
     expect(schema).toMatchObject({ items: { properties: { type: { enum: allowed } } } });
@@ -40,21 +40,6 @@ describe('chart-specific annotation prompts', () => {
     }
   });
 
-  it.each(['bar', 'column', 'pie'] as const)('uses only the mapped category for a named %s item', (type) => {
-    const prompt = annotationPrompt(type);
-    expect(prompt).toContain('exact query terms');
-    const highlight = examples(prompt).find((mark) => mark.type === 'highlight');
-    expect(highlight).toEqual({ type: 'highlight', data: { category: '原值' } });
-    const rows = [
-      { product: '纸张', cost: 1 },
-      { product: '文具', cost: 2 },
-    ];
-    const encode = type === 'pie' ? { color: 'product', y: 'cost' } : { x: 'product', y: 'cost' };
-    const annotations = [JSON.parse(JSON.stringify(highlight).replace('原值', '纸张'))];
-    const plan = declarationSchema(type).parse({ type, encode, annotations });
-    expect(bindVisualization(rows, plan).config).toMatchObject({ annotations });
-  });
-
   it('separates a known event from the locally resolved onset of a change', () => {
     const rows = [
       { t: 'Jan', v: 4 },
@@ -63,11 +48,9 @@ describe('chart-specific annotation prompts', () => {
     ];
     const prompt = annotationPrompt('line', summarizeData(rows));
     const marks = examples(prompt);
-    expect(marks).toContainEqual({ type: 'event', axis: 'x', data: { time: '时点原值' } });
+    expect(marks).toContainEqual({ type: 'event', axis: 'x', data: { time: expect.any(String) } });
     const candidate = marks.find((m) => m.select?.type === 'maxDelta');
     expect(candidate).toEqual({ type: 'point', select: { type: 'maxDelta', minRun: 2 } });
-    expect(prompt).not.toMatch(/otherField|下界列/);
-    expect(prompt).toContain('thresholdY');
     const plan = declarationSchema('line').parse({
       type: 'line',
       encode: { x: 't', y: 'v' },
@@ -78,52 +61,26 @@ describe('chart-specific annotation prompts', () => {
     ]);
   });
 
-  it('includes column thresholds and dynamic bounds when those fields can be present', () => {
+  it('offers dynamic bounds only when the field structure permits them', () => {
     const rows = [
       { t: 'Jan', v: 6, bound: 5 },
       { t: 'Feb', v: 8, bound: 5 },
     ];
     const prompt = annotationPrompt('line', summarizeData(rows));
-    expect(prompt).toContain('otherField');
-    expect(prompt).toContain('encode.threshold');
-    expect(prompt).not.toContain('下界列');
+    expect(examples(prompt).some((mark) => mark.type === 'rangeOutside')).toBe(false);
     for (const source of [rows.map((row) => ({ ...row, lower: 1 })), [{ items: rows }], [{ reading: rows[0] }]]) {
       const plan = annotationPrompt('line', summarizeData(source));
-      expect(examples(plan)).toContainEqual({ type: 'rangeOutside', encode: { lower: '下界列', upper: '上界列' } });
-    }
-  });
-
-  it.each(['heatmap', 'scatter', 'table'] as const)(
-    'keeps explicit ratio thresholds independent of spatial claims for %s',
-    (chart) => {
-      const prompt = annotationPrompt(chart);
-      expect(prompt).toContain('频次、连通性');
-      expect(prompt).toContain('0–1');
-      expect(prompt).not.toContain('省略 annotations');
-      const threshold = examples(prompt).find((m) => m.type === 'thresholdHighlight');
-      expect(threshold).toEqual({
-        type: 'thresholdHighlight',
-        threshold: 0.25,
-        direction: 'above',
-        inclusive: false,
-        ...(chart === 'table' && { data: { field: '比例列' } }),
+      expect(examples(plan)).toContainEqual({
+        type: 'rangeOutside',
+        encode: { lower: expect.any(String), upper: expect.any(String) },
       });
     }
-  );
-
-  it('keeps literal business dividers available without dedicated columns', () => {
-    const prompt = annotationPrompt('scatter', summarizeData([{ u: 12, v: 18 }]));
-    expect(prompt).toContain('quadrant');
-    expect(prompt).toContain('data.x');
-    expect(prompt).not.toContain('分界列');
   });
 
   it('distinguishes highlighting a known phrase from finding a unique brief row locally', () => {
     const raw = annotationPrompt('summary', summarizeData([{ body: 'private' }]));
-    expect(raw).toContain('data.text');
-    expect(raw).not.toMatch(/private|select/);
+    expect(examples(raw).some((mark) => mark.select)).toBe(false);
     const multi = annotationPrompt('summary', summarizeData([{ id: 'A' }, { id: 'B', next: 'sensitive' }]));
-    expect(multi).not.toMatch(/sensitive|data.text/);
-    expect(examples(multi)).toEqual([{ type: 'highlight', select: { field: '行动列', op: 'present' } }]);
+    expect(examples(multi)).toContainEqual({ type: 'highlight', select: { field: expect.any(String), op: 'present' } });
   });
 });

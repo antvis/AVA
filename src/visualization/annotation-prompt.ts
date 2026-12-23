@@ -26,9 +26,9 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
   if (type === 'summary') {
     if (multiple) {
       rules.push(
-        '突出行动用 ' +
+        '多项结论有明确行动时，突出对应行的可见变化或结论，用 ' +
           example({ type: 'highlight', select: { field: '行动列', op: 'present' } }) +
-          '，也可用 select 的 op:"eq" 和 value 指定原值。须用 title+fields 且唯一命中一行。'
+          '，也可用 op:"eq" 和 value 选中一行。须用 title+fields 且唯一命中一行。无明确重点或只要求原样展示时省略。'
       );
     }
     if (!flat || !multiple) rules.push('现成简报仅在已知唯一原文时用 highlight 的 data.text。');
@@ -48,6 +48,16 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
     rules.push('点名类别只用 ' + example({ type: 'highlight', data: { [x ?? color]: '原值' } }) + '。');
   } else if (type === 'heatmap') {
     rules.push('单格 highlight 的 data 用 {' + y + ':行原值,' + x + ':列原值}，坐标均为字符串。');
+    if (numbers >= 2) {
+      rules.push(
+        '单位整数网格的连片超限用 ' +
+          example({
+            type: 'highlight',
+            select: { type: 'connected', threshold: 0.25, direction: 'above', neighbors: 4 },
+          }) +
+          '，替换为实际阈值。4 为共边，8 含对角；默认至少两格，可设 minSize。保留全图，无需另加 thresholdHighlight。'
+      );
+    }
   }
   rules.push('锚点原值照抄对应列 exact query terms，勿增删字或补单位。未知原值禁写锚点。');
   if (type === 'heatmap' || type === 'scatter' || table) {
@@ -55,7 +65,12 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
   }
   if (has('topN') && type !== 'scatter') {
     const top = table ? example({ type: 'topN', n: 1, data: { field: '数值列' } }) : example({ type: 'topN', n: 1 });
-    rules.push('最大或优先排查最高项用 ' + top + '，最小用 bottomN。');
+    rules.push('全图最大项用 ' + top + '，最小用 bottomN。组内或指定时段的比较不能用全图排名。');
+  }
+  if (type === 'pie') {
+    rules.push(
+      '占比和构成优先保留全部原量。需要标出极值时只用 topN/bottomN。contribution 仅在有已知类别锚点时使用 data:{category:原值} 或其数组。'
+    );
   }
   if (x === 'time') {
     rules.push('已知事件用 ' + example({ type: 'event', axis: 'x', data: { [x]: '时点原值' } }) + '。');

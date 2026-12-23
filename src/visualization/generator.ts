@@ -23,7 +23,7 @@ const guidance: Partial<Record<ChartType, string>> = {
   histogram: '原始观测直接用 {"type":"histogram","encode":{"x":"数值列"}}。渲染器自动分箱，保留重复样本。',
   scatter:
     '身份用 color，规模用 size。按位置表示密度时，aggregate 的 groupBy 同时列出两个坐标，count 的结果映射 size。',
-  pie: '直接用 {"type":"pie","encode":{"color":"类别列","y":"原量列"}}。按原量显示各部分，保留所有类别，不添加合计或剩余行。',
+  pie: '直接用 {"type":"pie","encode":{"color":"类别列","y":"原量列"}}。保留原量和所有类别，渲染器计算占比。不要添加合计或剩余行。',
   sankey: '逐条映射 source、target 和 value 原始权重。只有明确统计事件频次才按起点终点联合计数。',
   heatmap:
     '优先指定轴或空间坐标。普通交叉表默认按维度出现次序用 {"y":"第一维度（行）","x":"第二维度（列）","color":"度量列"}。独立位置名可映射 label，勿重复度量。只画已有观测，保留 null 和零。',
@@ -35,10 +35,11 @@ const guidance: Partial<Record<ChartType, string>> = {
   'flow-diagram': graph + '按步骤流转方向映射 encode.source 起点和 target 下一步，分支条件不改变方向。',
   'dual-axes': '共享 encode.x，每个 series 单独 encode.y，保留不同量纲。',
   summary:
-    '现成简报用 text 映射文本列。多行用 encode.title 映射指标名称列，encode.fields 保留所有指标、数值及行动列，不能只保留稀疏列。前后值用 encode.change:{"from":"原值列","to":"现值列","unit":"%"}，仅原值为百分数时写 unit。',
+    '现成简报用 text 映射文本列。多行用 encode.title 映射指标名称列，encode.fields 保留所有指标、数值及行动列。前后值用 encode.change:{"from":"原值列","to":"现值列","unit":"%"}，仅原值为百分数时写 unit。',
   waterfall:
     '期初作为普通值。若已含期末余额，用 derive 的 eq 比较问题给出的期末金额，布尔结果映射 isTotal，禁止把期末再次累加。',
-  liquid: 'y 为 0 到 1 的完成比例。给出完成量和目标量时，先求两列的 ratio。',
+  liquid:
+    'y 为液位填充的完成比例（已完成量 / 目标量），即使询问缺口也保持完成比例。明确要求展示剩余比例时才使用剩余量 / 总量。',
   venn: '集合或交集成员列映射 sets，包含交集在内的计数映射 value，勿展开成员、重复求和或用成员数组充当 label。',
   radar: '多个同尺度指标分列时，先 fold 全部指标，x 为指标名称，y 为数值，color 为对象。',
 };
@@ -85,7 +86,7 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
 
 function buildConfigPrompt(type: ChartType, shape: DataSummary, query: string) {
   const nested = shape.nested || shape.arrays;
-  return `为已选定的 ${type} 写最简 JSON 声明。仅做字段映射和必要操作，原始记录仅本地可见。无需推算答案、猜测数据、评估其他图型或解释。超出能力的分析只保留可核对的证据。
+  return `为 ${type} 写最简 JSON 声明。先映射所需维度和度量，再添加必要的变换与标注。原始记录由本地执行，不推算原值。超出支持的分析保留可核对的证据。
 ${JSON.stringify(generationSchema(type, nested))}
 encode 的值为变换后的列名，带点字面列用字符串。${nested ? '嵌套路径用数组。' : ''}通道到渲染角色为 ${JSON.stringify(
     channelsFor(type)

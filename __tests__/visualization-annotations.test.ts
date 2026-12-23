@@ -43,6 +43,53 @@ describe('registered GPT-Vis annotations', () => {
 });
 
 describe('derived annotation inputs', () => {
+  it('selects connected cells locally without changing the grid or highlighting isolated cells', () => {
+    const rows = [
+      { i: 0, j: 0, risk: 0.8 },
+      { i: 1, j: 0, risk: 0.9 },
+      { i: 2, j: 1, risk: 0.9 }, // diagonal to the component
+      { i: 5, j: 3, risk: 0.9 }, // isolated
+      { i: 2, j: 0, risk: null },
+      { i: 1, j: 1, risk: 0.5 }, // exactly the threshold
+    ];
+    const encode = { x: 'i', y: 'j', color: 'risk' };
+    const selection = { type: 'connected', threshold: 0.5 };
+    const draw = (extra: object = {}, input = rows) =>
+      bind('heatmap', input, { encode, annotations: [{ type: 'highlight', select: { ...selection, ...extra } }] });
+    const original = draw();
+    expect(original).toMatchObject({
+      data: rows.map(({ i, j, risk }) => ({ column: String(i), row: String(j), value: risk })),
+      annotations: [
+        {
+          type: 'highlight',
+          data: [
+            { column: '0', row: '0' },
+            { column: '1', row: '0' },
+          ],
+        },
+      ],
+    });
+    expect(draw({ neighbors: 8 }).annotations).toEqual([
+      {
+        type: 'highlight',
+        data: [
+          { column: '0', row: '0' },
+          { column: '1', row: '0' },
+          { column: '2', row: '1' },
+        ],
+      },
+    ]);
+    expect(draw({ inclusive: true, minSize: 4 }).annotations?.[0]).toMatchObject({
+      type: 'highlight',
+      data: expect.arrayContaining([
+        { column: '1', row: '1' },
+        { column: '2', row: '1' },
+      ]),
+    });
+    expect(draw({ minSize: 5 }).annotations).toEqual([]);
+    expect(() => draw({}, [...rows, rows[0]])).toThrow('unique grid cells');
+    expect(() => draw({}, [{ ...rows[0], i: 0.5 }])).toThrow('integer grid coordinates');
+  });
   it('checks every share before finding the Pareto cutoff, even if the prefix already reaches it', () => {
     const rows = cases.find((c) => c.id === 'cumulative-share')!.data;
     const sort = { type: 'sort', field: 'share', order: 'desc' };

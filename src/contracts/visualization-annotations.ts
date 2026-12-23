@@ -96,7 +96,18 @@ const comparison = z.strictObject({
   pick: z.enum(['first', 'last']).optional(),
 });
 const maxDelta = z.strictObject({ type: z.literal('maxDelta'), minRun: z.number().int().min(2) });
+// Select connected components of qualifying cells on a unit integer lattice.
+// The selector only belongs to heatmap highlights and is resolved locally.
+const connected = z.strictObject({
+  type: z.literal('connected'),
+  threshold: z.number(),
+  direction: z.enum(['above', 'below']).optional(),
+  inclusive: z.boolean().optional(),
+  neighbors: z.union([z.literal(4), z.literal(8)]).optional(),
+  minSize: z.number().int().min(2).optional(),
+});
 export type LocalSelect = z.infer<typeof summarySelect | typeof comparison | typeof maxDelta>;
+export type ConnectedSelect = z.infer<typeof connected>;
 
 export function annotationSchema(chart: Exclude<ChartType, 'table'>) {
   if (!annotationSupport[chart].length) return z.strictObject({ type: z.never() });
@@ -124,7 +135,7 @@ export function annotationSchema(chart: Exclude<ChartType, 'table'>) {
         type: kind('highlight'),
         data: selection.optional(),
         label,
-        select: (chart === 'summary' ? summarySelect : z.never()).optional(),
+        select: (chart === 'summary' ? summarySelect : chart === 'heatmap' ? connected : z.never()).optional(),
       })
       .refine((a) => !!a.data !== !!a.select, { path: ['data'], message: 'Use either data or select for a highlight' }),
     z

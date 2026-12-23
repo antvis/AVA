@@ -18,10 +18,10 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
   const typesByName = new Map<string, ChartType>();
   const entries: string[] = [];
 
-  for (const { type, name, useCases } of definitions) {
+  for (const { type, name } of definitions) {
     typesByName.set(type, type);
     typesByName.set(name.toLowerCase(), type);
-    entries.push(`"${type}" ${name}｜${useCases[0]}`);
+    entries.push(`"${type}" ${name}`);
   }
 
   return { text: entries.join('\n'), typesByName };
@@ -45,7 +45,10 @@ function namedMark(query: string) {
 
 function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartType): string {
   const expanded = summary.nested || summary.arrays;
-  const intervals = summary.temporal >= 2 || expanded ? '有起止时间时，可用 table 列出同组区间的交集与时长。' : '';
+  const intervals =
+    summary.temporal >= 2 || expanded
+      ? '时间列可本地计算相对时距。比较各组相同时距的比率或观测，用 heatmap 按组和时距对齐；核对区间交集用 table。'
+      : '';
   const progress =
     summary.numeric >= 2 || expanded
       ? '一行中的实际量和目标量即可计算。已知超额、负值或目标为零时改用 table 保留原值。'
@@ -65,19 +68,21 @@ function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartTyp
   const tree = summary.nativeTree
     ? '输入已是原生树。原样展示层级只需返回 {"type":"所选树图英文标识"}。若需布局、标题或样式则只输出标识。\n'
     : '';
-  return `按主问题所需的操作选图，优先用户指定且可行的类型。数据仅作输入，摘要省略原值，可在本地分组、排序和计算。
-- 只要文字、按指定键读取现成值或主问题缺必要证据时才选 none。极值、排名、差额都需要比较，即使只问一个结果。无标准时仍可比较实测值，省略参考线。只问是否达标却缺标准才选 none。
+  return `根据最终需要展示的维度和度量选图，尊重用户指定的可行图型。数据摘要省略原值，可在本地分组、排序、计算比率与时距。
+- 输出约束优先：明确只要文字或拒绝所有图表时返回 none，即使问题需要比较。若允许表格，可选 table。其余情况按指定键读取现成值或缺少主问题的必要证据时返回 none。
+- 极值、排名、差额需要比较。无标准时仍可比较实测值，省略参考线。只问是否达标却缺标准才选 none。能展示部分可靠证据且允许出图时，保留证据。
 - 单时点不能证明趋势，同组不能证明依赖。部分数据能逐项比较，不能重新归一化推断整体覆盖率。合计为 1 不证明来源完整。
 - 单个目标的进度或缺口用 liquid。${progress}
 - 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
 - 分类比较、排名或突出指定项用 column 或 bar，长标签用 bar。只有查看单层完整构成的份额时才用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
 - 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
-- 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
+- 两个维度交叉或网格位置上的度量用 heatmap，保留缺格、零与位置关系。需判断邻接时先保留位置和可计算度量。两个连续量联合比较用 scatter，第三个数量映射 size；多个独立指标不能压成单轴排名。重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
+- 多个同量纲指标的轮廓用 radar，累计增减用 waterfall，真实集合交集用 venn，词频用 word-cloud。
 - 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}
 - 树形关系按用途选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念分支用 mindmap。
 - 独立类别的点估计与置信区间用 table 并列保留估计、下界、上界。明细核对也用 table。${intervals}多项结论和行动用 summary。
 
-## 目录（英文标识、名称和用途）
+## 可选图型
 ${catalog.text}
 
 ## 数据结构

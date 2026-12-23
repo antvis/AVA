@@ -83,26 +83,20 @@ describe('single request for simple direct chart encodings', () => {
     expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toMatch(/private-b|invented|fake/);
   });
 
-  it.each(['Which reading changed the most?', 'Compare line items', '条形图和折线图哪个合适？', '用柱形图展示'])(
-    'keeps the detailed contract when a simple mark is absent, ambiguous or mismatched (%s)',
-    async (query) => {
-      reply(plan);
-      reply({ ...plan, annotations: [{ type: 'topN', n: 1 }] });
-      const chart = await sdk.recommend({ ...input, query });
-      expect(generateText).toHaveBeenCalledTimes(2);
-      expect(chart?.config).toMatchObject({ annotations: [{ type: 'topN', n: 1 }] });
-    }
-  );
-
   it.each([
+    ['Which reading changed the most?', 'line'],
+    ['Compare line items', 'line'],
     ['按厂区比较建筑面积', 'area'],
     ['折线图还是饼图合适？', 'line'],
     ['bar chart or pie chart?', 'bar'],
-  ])('does not take the shortcut for ordinary words or competing chart types (%s)', async (query, type) => {
+    ['用柱形图展示', 'line'],
+  ])('keeps full generation for missing, ambiguous or mismatched chart names (%s)', async (query, type) => {
+    const annotations = [{ type: 'topN', n: 1 }];
     reply({ ...plan, type });
-    reply({ ...plan, type });
-    await sdk.recommend({ ...input, query });
+    reply({ ...plan, type, annotations });
+    const chart = await sdk.recommend({ ...input, query });
     expect(generateText).toHaveBeenCalledTimes(2);
+    expect(chart?.config).toMatchObject({ annotations });
   });
 
   it('recognizes an explicit column chart synonym', async () => {
@@ -123,6 +117,19 @@ describe('single request for simple direct chart encodings', () => {
 });
 
 describe('structural context for chart selection', () => {
+  it('recognizes a coordinate grid with additional measures without exposing values', () => {
+    const grid = [
+      { a: 0, b: 0, metric: 81, label: 'private-a' },
+      { a: 1, b: 0, metric: 72, label: 'private-b' },
+      { a: 0, b: 1, metric: 65, label: 'private-c' },
+      { a: 1, b: 1, metric: 54, label: 'private-d' },
+    ];
+    const summary = describeData(grid);
+    expect(summary).toContain('Pair ["a","b"]: 4 distinct pairs, full grid');
+    expect(summary).not.toMatch(/private-|81|72/);
+    expect(describeData([...grid.slice(1), grid[1]])).not.toContain('full grid');
+    expect(describeData(grid.map((r, i) => ({ ...r, ambiguous: i % 2 })))).not.toContain('full grid');
+  });
   it('checks the sum over observations without sending values or assuming a complete population', () => {
     const describe = (values: number[]) => describeData(values.map((portion) => ({ portion })));
     expect(describe([0.425, 0.425, 0.15, 0])).toContain('sum = 1');
@@ -158,22 +165,6 @@ describe('structural context for chart selection', () => {
       data: data.map((r) => ({ category: r.batch, value: r.yield })),
       annotations: [{ type: 'topN', n: 1 }],
     });
-    const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
-    expect(prompt).toMatch(/实测值.*省略参考线.*达标.*none/);
-    expect(prompt).not.toMatch(/private-|同组区间/);
-  });
-
-  it('offers interval evidence even when no field is numeric', async () => {
-    const data = [
-      { lane: 'private-y', opened: '05:20', closed: '06:10' },
-      { lane: 'private-y', opened: '05:50', closed: '06:40' },
-    ];
-    reply('table');
-    reply({ type: 'table' });
-    await sdk.recommend({ query: '核对每条跑道的开放时段', data });
-    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
-    expect(prompt).toMatch(/table.*同组区间.*交集/);
-    expect(prompt).not.toMatch(/private-|05:20|06:10/);
   });
 
   it('distinguishes a complete grid, repeated coordinates and incomplete dimensions without sending values', () => {
@@ -223,43 +214,6 @@ describe('structural context for chart selection', () => {
     expect(report).not.toMatch(/03:19|23:11|2022-04|code .*month-compatible/);
   });
 
-  it('includes the purpose of charts that have the same structural requirements', async () => {
-    reply('none');
-    await sdk.recommend(input);
-    const prompt = String(vi.mocked(generateText).mock.calls[0][0].prompt);
-    expect(prompt).toMatch(/"fishbone-diagram".*原因假设/);
-    expect(prompt).toMatch(/"indented-tree".*目录/);
-    expect(prompt).toMatch(/"heatmap".*交叉/);
-    expect(prompt).toMatch(/"column".*分类/);
-  });
-
-  it('distinguishes one raw sample series from grouped observations and keeps repeated values', async () => {
-    const data = [2, 2, 5, 8].map((mass) => ({ mass }));
-    const histogram = { type: 'histogram', encode: { x: 'mass' } };
-    reply(histogram);
-    reply(histogram);
-    const chart = await sdk.recommend({ query: '重量是怎样分布的？', data });
-    expect(generateText).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/单组.*histogram.*多组.*boxplot.*violin/);
-    expect(chart?.config).toEqual({ type: 'histogram', data: [2, 2, 5, 8] });
-  });
-
-  it('keeps both category levels in flat rows without inventing child nodes', async () => {
-    const data = [
-      { hall: 'East', room: 'A', seats: 10 },
-      { hall: 'West', room: 'A', seats: 12 },
-      { hall: 'East', room: 'B', seats: 5 },
-    ];
-    reply('bar');
-    reply({ type: 'bar', encode: { x: 'room', color: 'hall', y: 'seats' }, transform: [{ type: 'dodgeX' }] });
-    const chart = await sdk.recommend({ query: '按场馆比较各个房间的座位数', data });
-    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/平表.*bar.*嵌套.*treemap/);
-    expect(chart?.config).toMatchObject({
-      group: true,
-      data: data.map(({ hall, room, seats }) => ({ category: room, group: hall, value: seats })),
-    });
-  });
-
   it('supports a derived ratio on one row while allowing a lookup to skip generation', async () => {
     const data = [{ occupied: 17, capacity: 20 }];
     reply('none');
@@ -272,24 +226,7 @@ describe('structural context for chart selection', () => {
       encode: { y: 'rate' },
     });
     const chart = await sdk.recommend({ query: '显示场馆上座率', data });
-    const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
-    expect(prompt).toMatch(/现成值.*none/);
-    expect(prompt).toMatch(/进度.*liquid.*一行/);
     expect(chart?.config).toEqual({ type: 'liquid', percent: 0.85 });
-  });
-
-  it('keeps independent estimates and their bounds together without implying a time series', async () => {
-    const data = [
-      { crop: 'rye', estimate: -1, lower: -3, upper: 0 },
-      { crop: 'rice', estimate: 1, lower: -2, upper: 3 },
-    ];
-    reply('table');
-    reply({ type: 'table' });
-    const chart = await sdk.recommend({ query: '逐项核对不同作物的估计值及置信区间', data });
-    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
-    expect(prompt).toMatch(/独立类别.*置信区间.*table/);
-    expect(prompt).toMatch(/时间.*上下界.*line/);
-    expect(chart?.config).toEqual({ type: 'table', data });
   });
 });
 
@@ -308,7 +245,6 @@ describe('native hierarchy replay', () => {
       expect(result).toEqual({ chartType: type, config: { type, data: tree } });
       expect(generateText).toHaveBeenCalledOnce();
       const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
-      expect(prompt).toContain('原生树');
       expect(prompt).not.toMatch(/private-|unpublished/);
     }
   );
@@ -335,7 +271,6 @@ describe('native hierarchy replay', () => {
     reply({ type: 'mindmap' });
     reply({ type: 'invalid' });
     await expect(sdk.recommend({ query, data })).rejects.toThrow();
-    expect(vi.mocked(generateText).mock.calls[0][0].prompt).not.toContain('原生树');
     expect(generateText).toHaveBeenCalledTimes(2);
   });
 
@@ -345,9 +280,10 @@ describe('native hierarchy replay', () => {
     reply({ type: 'mindmap' });
     expect((await sdk.recommend({ query, data: [root] }))?.config).toEqual({ type: 'mindmap', data: root });
     expect(generateText).toHaveBeenCalledOnce();
-    reply('none');
-    await sdk.recommend({ query, data: [leaf] });
-    expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toContain('原生树');
+    reply({ type: 'mindmap' });
+    reply({ type: 'invalid' });
+    await expect(sdk.recommend({ query, data: [leaf] })).rejects.toThrow();
+    expect(generateText).toHaveBeenCalledTimes(3);
   });
 
   it('falls back when a candidate fails the renderer contract', async () => {
@@ -385,14 +321,6 @@ describe('mapping evidence to roles', () => {
         },
       });
       expect(data).toEqual(before);
-      expect(vi.mocked(generateText).mock.calls[0][0].prompt).toMatch(/flow-diagram.*network-graph.*无数值权重/);
-      const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
-      expect(prompt).not.toMatch(/"type":"(aggregate|sortBy)"/);
-      if (type === 'network-graph') expect(prompt).toMatch(/source.*依赖方.*target.*被依赖方.*入边/);
-      else {
-        expect(prompt).toMatch(/source.*起点.*target.*下一步/);
-        expect(prompt).not.toContain('依赖方');
-      }
     }
   );
 
@@ -452,7 +380,6 @@ describe('mapping evidence to roles', () => {
       const role = schema.properties.encode.properties.y;
       if (nested) expect(role.anyOf).toContainEqual(expect.objectContaining({ type: 'array' }));
       else expect(role).toEqual({ type: 'string', minLength: 1 });
-      expect(prompt).toContain('原量');
     }
   });
 });

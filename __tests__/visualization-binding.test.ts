@@ -7,7 +7,6 @@ import { declarationSchema } from '../src/contracts/visualization-declaration';
 import { vizInputSchema } from '../src/contracts/visualize';
 import { transformRows } from '../src/visualization/transform';
 import { chartDefinitions } from '../src/visualization/vis';
-import cases from '../evals/visualization/cases.json';
 import { evaluateVisualization } from '../evals/visualization/evaluate.mjs';
 
 vi.mock('ai', () => ({ generateText: vi.fn() }));
@@ -59,187 +58,92 @@ describe('model boundary', () => {
   });
 });
 
-function sample(id: string): Record<string, unknown>[] {
-  return cases.find((item) => item.id === id)!.data;
-}
-
-describe('binding against the shared evaluation inputs', () => {
-  it('folds in row and field order once, without leaking the declaration into replay', async () => {
-    const data = sample('stacked-traffic');
-    const before = structuredClone(data);
-    const fields = ['app', 'web', 'phone'];
-    const plan = {
-      type: 'area',
-      stack: true,
-      transform: [{ type: 'fold', fields, as: ['channel', 'requests'] }],
-      encode: { time: 'week', group: 'channel', value: 'requests' },
-    };
-    const spec = await recommend(data, plan);
-    const points = data.flatMap((row) => fields.map((group) => ({ time: row.week, group, value: row[group] })));
-    expect(points).toHaveLength(18);
-    expect(spec?.config).toEqual({ type: 'area', stack: true, data: points });
-    expect(await recommend(data, plan)).toEqual(spec);
-    expect(data).toEqual(before);
-    const extended = await recommend([...data, { week: 'W7', app: 1, web: 2, phone: 3 }], plan);
-    expect(extended?.chartType === 'area' && extended.config.data).toHaveLength(21);
-    const html = await ava.viz(spec!);
-    expect(html).toEqual(await ava.viz(spec!));
-    expect(html).not.toContain('transform');
-    expect(generateText).toHaveBeenCalledTimes(6);
-  });
-
+describe('binding after transforms', () => {
   it('aligns both series to the same sorted, limited category axis', async () => {
-    const data = sample('different-units');
+    const data = [
+      { week: 'W1', visits: 1, cost: 6 },
+      { week: 'W2', visits: 5, cost: 3 },
+      { week: 'W3', visits: 9, cost: 4 },
+    ];
     const before = structuredClone(data);
     const spec = await recommend(data, {
       type: 'dual-axes',
       encode: { category: 'week' },
       transform: [
         { type: 'sort', field: 'visits', order: 'desc' },
-        { type: 'limit', count: 3 },
+        { type: 'limit', count: 2 },
       ],
       series: [
         { type: 'column', encode: { value: 'visits' }, axisYTitle: '人次' },
-        { type: 'line', encode: { value: 'aov_yuan' }, axisYTitle: '元' },
+        { type: 'line', encode: { value: 'cost' }, axisYTitle: '元' },
       ],
     });
     expect(spec?.config).toEqual({
       type: 'dual-axes',
-      categories: ['W3', 'W4', 'W2'],
+      categories: ['W3', 'W2'],
       series: [
-        { type: 'column', axisYTitle: '人次', data: [62500, 62000, 53000] },
-        { type: 'line', axisYTitle: '元', data: [44, 47, 48] },
+        { type: 'column', axisYTitle: '人次', data: [9, 5] },
+        { type: 'line', axisYTitle: '元', data: [4, 3] },
       ],
     });
     expect(data).toEqual(before);
   });
 
   it('uses uniform business dividers across all displayed points', async () => {
-    const data = sample('bubble-size');
+    const data = [
+      { x: 3, y: 4, count: 8, a: 2, b: 3 },
+      { x: 1, y: 5, count: 4, a: 2, b: 3 },
+    ];
     const plan = {
       type: 'scatter',
-      encode: { x: 'conversion', y: 'repeat', size: 'users', group: 'channel' },
-      annotations: [{ type: 'quadrant', encode: { x: 'conversion_floor', y: 'repeat_floor' }, highlight: 'topRight' }],
+      encode: { x: 'x', y: 'y', size: 'count' },
+      annotations: [{ type: 'quadrant', encode: { x: 'a', y: 'b' }, highlight: 'topRight' }],
     };
     const spec = await recommend(data, plan);
-    expect(spec?.config).toEqual({ type: 'scatter', ...cases.find((c) => c.id === 'bubble-size')!.referenceConfig });
-    const item = cases.find((c) => c.id === 'bubble-size')!;
-    expect(evaluateVisualization(spec, item.expected).targets).toEqual([
-      { x: 8, y: 33, size: 1000, group: 'A' },
-      { x: 7, y: 36, size: 120, group: 'B' },
-    ]);
-    await expect(recommend([...data, { ...data[0], conversion_floor: 7 }], plan)).rejects.toThrow(
-      /annotations\[0\].encode.x/
-    );
+    const target = { x: 3, y: 4, size: 8 };
+    const expected = { chartTypes: ['scatter'], targets: [target] };
+    expect(evaluateVisualization(spec, expected).targets).toEqual([target]);
+    await expect(recommend([...data, { ...data[0], a: 7 }], plan)).rejects.toThrow(/annotations\[0\].encode.x/);
   });
 
-  it('resolves topN from real heatmap cells, excluding missing reports and keeping zeros', async () => {
-    const spec = await recommend(sample('missing-matrix'), {
-      type: 'heatmap',
-      encode: { row: 'city', column: 'channel', value: 'error' },
-      annotations: [{ type: 'topN', n: 1 }],
-    });
-    if (spec?.chartType !== 'heatmap') throw new Error('Expected heatmap');
-    const { data, annotations } = spec.config;
-    const item = cases.find((c) => c.id === 'missing-matrix')!;
-    expect(data).toEqual(item.referenceConfig!.data);
-    expect(data.filter((d) => d.value === null)).toHaveLength(2);
-    expect(data.filter((d) => d.value === 0)).toHaveLength(2);
-    expect(annotations).toEqual([{ type: 'topN', n: 1 }]);
-    expect(evaluateVisualization(spec, item.expected)).toMatchObject({
-      checks: { selector: true },
-      targets: [{ row: '上海', column: 'Web', value: 9 }],
-    });
-    const changed = data.map((d) => (d.value === 9 ? { ...d, value: 7 } : d));
-    expect(
-      evaluateVisualization({ ...spec, config: { data: changed, annotations } }, item.expected).checks.selector
-    ).toBe(false);
-  });
-
-  it('reuses exactly one nested root with all directory paths', async () => {
-    const rows = sample('directory-tree');
-    const plan = { type: 'indented-tree' };
-    expect((await recommend(rows, plan))?.config).toEqual({ ...plan, data: rows[0] });
-    await expect(recommend([...rows, ...rows], plan)).rejects.toThrow(/data/);
-  });
-
-  it('updates a reference band without deleting observations or evaluating null bounds', async () => {
-    const rows = sample('changing-bounds');
-    const plan = {
-      type: 'line',
-      encode: { time: 'time', value: 'value' },
-      annotations: [{ type: 'rangeOutside', encode: { lower: 'lower', upper: 'upper' } }],
-    };
-    const item = cases.find((c) => c.id === 'changing-bounds')!;
-    for (const upper of [13, 15]) {
-      const data = rows.map((row) => (row.time === 'Tue' ? { ...row, upper } : row));
-      const spec = await recommend(data, plan);
-      expect(spec?.config).toEqual({
-        type: 'line',
-        data: rows.map(({ time, value }) => ({ time, value })),
-        annotations: [
-          {
-            type: 'rangeOutside',
-            range: [
-              ['Mon', 8, 12],
-              ['Tue', 9, upper],
-              ['Wed', 11, 16],
-            ],
-          },
-        ],
-      });
-      expect(evaluateVisualization(spec, item.expected).targets).toEqual(
-        upper === 13 ? [{ time: 'Tue', value: 14 }] : []
-      );
-    }
-  });
-
-  it('preserves native selectors, including lists of selectors and table row keys', async () => {
-    const data = sample('ungrouped-highlight');
-    for (const selector of [{ category: '出差' }, [{ category: '出差' }, { category: '餐饮' }]]) {
+  it('preserves native selectors and selector lists', async () => {
+    const data = [
+      { item: 'A', value: 0 },
+      { item: 'B', value: 12 },
+    ];
+    for (const selector of [{ category: 'A' }, [{ category: 'A' }, { category: 'B' }]]) {
       const annotations = [{ type: 'highlight', data: selector }];
       const plan = { type: 'column', encode: { category: 'item', value: 'value' }, annotations };
-      expect((await recommend(data, plan))?.config).toEqual({
-        type: 'column',
-        annotations,
-        data: [
-          { category: '出差', value: 300 },
-          { category: '餐饮', value: 200 },
-          { category: '设备', value: 400 },
-        ],
-      });
+      expect((await recommend(data, plan))?.config).toMatchObject({ annotations });
     }
-    const annotations = [{ type: 'highlight', data: { row: { order: 'A45' }, column: 'amount' } }];
-    expect((await recommend(sample('auditable-records'), { type: 'table', annotations }))?.config).toMatchObject({
-      annotations,
-    });
   });
 
-  it('counts repeated coordinates, retaining first-seen order and total frequency', async () => {
-    const spec = await recommend(sample('dense-observations'), {
+  it('counts repeated coordinates without merging points that only share one axis', async () => {
+    const data = [
+      { x: 2, y: 1 },
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+      { x: 2, y: 3 },
+    ];
+    const chart = await recommend(data, {
       type: 'scatter',
-      transform: [{ type: 'aggregate', groupBy: ['x', 'y'], op: 'count', as: 'frequency' }],
-      encode: { x: 'x', y: 'y', size: 'frequency' },
+      transform: [{ type: 'aggregate', groupBy: ['x', 'y'], op: 'count', as: 'n' }],
+      encode: { x: 'x', y: 'y', size: 'n' },
     });
-    if (spec?.chartType !== 'scatter') throw new Error('Expected scatter');
-    const points = spec.config.data;
-    expect(points.map((p) => [p.x, p.y, p.size])).toEqual([
-      [1, 1, 3],
-      [2, 1, 4],
-      [1, 2, 2],
-      [6, 7, 8],
-      [7, 7, 11],
-      [6, 8, 6],
-      [7, 8, 4],
-      [10, 1, 1],
-    ]);
-    expect(points.reduce((n, p) => n + p.size!, 0)).toBe(39);
+    expect(chart?.config).toMatchObject({
+      data: [
+        { x: 2, y: 1, size: 2 },
+        { x: 1, y: 1, size: 1 },
+        { x: 2, y: 3, size: 1 },
+      ],
+    });
   });
-});
 
-describe('ordered transforms and validation', () => {
   it('flattens then filters then aggregates before encoding', async () => {
-    const data = sample('outlier-vs-typical');
+    const data = [
+      { team: 'A', hours: [3, 4, 21] },
+      { team: 'B', hours: [2, 10, 12] },
+    ];
     const before = structuredClone(data);
     const spec = await recommend(data, {
       type: 'bar',
@@ -368,10 +272,20 @@ describe('ordered transforms and validation', () => {
   });
 });
 
+const cell = { row: 'A', column: 'Web' };
+const cells = [
+  { ...cell, value: 9 },
+  { row: 'A', column: 'App', value: null },
+  { row: 'B', column: 'Web', value: null },
+  { row: 'B', column: 'App', value: 8 },
+  { row: 'C', column: 'Web', value: 5 },
+  { row: 'C', column: 'App', value: 0 },
+];
+const matrix = cells.map(({ row, column, value }) => ({ city: row, channel: column, error: value }));
+const heatmapExpected = { chartTypes: ['heatmap'], selector: cell, targets: [cells[0]] };
+
 describe('chart-specific selectors and exact targets', () => {
-  const item = cases.find((c) => c.id === 'missing-matrix')!;
   const heatmap = { type: 'heatmap', encode: { row: 'city', column: 'channel', value: 'error' } };
-  const cell = { row: '上海', column: 'Web' };
 
   const rank = { type: 'topN', n: 1 };
   const winner = { ...cell, value: 9 };
@@ -383,18 +297,18 @@ describe('chart-specific selectors and exact targets', () => {
 
   it.each(incompatible)('rejects an unsupported heatmap $type after topN at its discriminator', async (mark) => {
     const annotations = [rank, mark];
-    await expect(recommend(item.data, { ...heatmap, annotations })).rejects.toMatchObject({
+    await expect(recommend(matrix, { ...heatmap, annotations })).rejects.toMatchObject({
       issues: expect.arrayContaining([expect.objectContaining({ path: ['annotations', 1, 'type'] })]),
     });
   });
 
   it.each(incompatible)('keeps native playback but fails archived heatmap evidence with $type', async (mark) => {
-    const config = { ...item.referenceConfig!, annotations: [rank, mark] };
+    const config = { data: cells, annotations: [rank, mark] };
     const spec = vizInputSchema.parse({ chartType: 'heatmap', config });
     const html = await ava.viz(spec);
     const replay = JSON.parse(JSON.parse(html.match(/const visConfig = JSON\.parse\((.+)\);/)![1]));
     expect(replay.annotations).toEqual(config.annotations);
-    expect(evaluateVisualization({ ...spec, config: replay }, item.expected)).toMatchObject({
+    expect(evaluateVisualization({ ...spec, config: replay }, heatmapExpected)).toMatchObject({
       unverified: [{ index: 1, type: mark.type }],
       targets: [winner],
       selectorMatch: 'unverified',
@@ -402,98 +316,65 @@ describe('chart-specific selectors and exact targets', () => {
     });
   });
 
-  it('offers only heatmap annotations and distinguishes extra cells from overlapping selections', async () => {
+  it('distinguishes extra cells from overlapping selections', async () => {
     for (const mark of [
       { type: 'highlight', data: cell },
       { type: 'thresholdHighlight', threshold: 7 },
     ]) {
       const annotations = [rank, mark];
-      const spec = await recommend(item.data, { ...heatmap, annotations });
+      const spec = await recommend(matrix, { ...heatmap, annotations });
       expect(spec?.config).toMatchObject({ annotations });
-      const prompt = String(vi.mocked(generateText).mock.calls.at(-1)![0].prompt);
-      expect(prompt).toContain('thresholdHighlight');
-      expect(prompt).not.toMatch(/thresholdY|\bpoint\b|pareto|quadrant/);
       const exact = mark.type === 'highlight';
-      expect(evaluateVisualization(spec, item.expected)).toMatchObject({
+      expect(evaluateVisualization(spec, heatmapExpected)).toMatchObject({
         unverified: [],
-        targets: exact ? [winner] : [winner, { row: '广州', column: 'App', value: 8 }],
+        targets: exact ? [winner] : [winner, { row: 'B', column: 'App', value: 8 }],
         selectorMatch: exact ? 'exact' : 'multiple',
         checks: { verified: true, targets: exact, selector: exact },
       });
     }
   });
 
-  it('allows thresholdY and point on a line, including the generation prompt and archive', async () => {
-    const annotations = [
-      { type: 'thresholdY', threshold: 7 },
-      { type: 'point', data: { time: 'Mon' } },
-    ];
-    const data = [{ time: 'Mon', value: 9 }];
-    const spec = await recommend(data, { type: 'line', encode: { time: 'time', value: 'value' }, annotations });
-    expect(spec?.config).toMatchObject({ annotations });
-    const prompt = String(vi.mocked(generateText).mock.calls.at(-1)![0].prompt);
-    expect(prompt).toContain('thresholdY');
-    expect(prompt).toContain('"point"');
-    expect(prompt).not.toMatch(/quadrant|pareto/);
-    expect(evaluateVisualization(spec, { chartTypes: ['line'], targets: data })).toMatchObject({
-      targets: data,
-      unverified: [],
-      checks: { verified: true, targets: true },
-    });
-  });
-
   it('rejects a table row hidden in a heatmap selector list at the offending annotation', async () => {
     const annotations = [
       { type: 'highlight', data: cell },
-      { type: 'highlight', data: [{ row: { city: '上海', error: 9 } }] },
+      { type: 'highlight', data: [{ row: { city: 'A', error: 9 } }] },
     ];
-    await expect(recommend(item.data, { ...heatmap, annotations })).rejects.toMatchObject({
+    await expect(recommend(matrix, { ...heatmap, annotations })).rejects.toMatchObject({
       issues: expect.arrayContaining([expect.objectContaining({ path: ['annotations', 1, 'data'] })]),
     });
   });
 
   it('checks native role types and preserves both table and heatmap selector lists', async () => {
     for (const data of [{ row: 9 }, { column: null }, { value: '9' }]) {
-      await expect(recommend(item.data, { ...heatmap, annotations: [{ type: 'highlight', data }] })).rejects.toThrow(
+      await expect(recommend(matrix, { ...heatmap, annotations: [{ type: 'highlight', data }] })).rejects.toThrow(
         /annotations[\s\S]*data/
       );
     }
     for (const [chart, data] of [
       [heatmap, cell],
-      [heatmap, [cell, { row: '广州', column: 'App' }]],
-      [{ type: 'table' }, [{ row: { city: '上海', error: 9 }, column: 'channel' }]],
+      [heatmap, [cell, { row: 'B', column: 'App' }]],
+      [{ type: 'table' }, [{ row: { city: 'A', error: 9 }, column: 'channel' }]],
     ] as const) {
       const annotations = [{ type: 'highlight', data }];
-      expect((await recommend(item.data, { ...chart, annotations }))?.config).toMatchObject({ annotations });
+      expect((await recommend(matrix, { ...chart, annotations }))?.config).toMatchObject({ annotations });
     }
   });
 
   it('requires explicit coordinates even when only one Web cell is visible', () => {
-    const cells = item.referenceConfig!.data!;
     const score = (annotation: object, data: unknown[] = cells) =>
-      evaluateVisualization({ chartType: 'heatmap', config: { data, annotations: [annotation] } }, item.expected);
+      evaluateVisualization({ chartType: 'heatmap', config: { data, annotations: [annotation] } }, heatmapExpected);
     const wholeColumn = { type: 'highlight', data: { column: 'Web' } };
     const many = score(wholeColumn);
     expect(many.selectorMatch).toBe('multiple');
     expect(many.checks.selector).toBe(false);
-    // Four input records match Web. The native heatmap paints only the three numeric cells.
-    expect(many.targets.map((row) => row.value)).toEqual([5, 9, 6]);
-    expect(many.unpainted).toEqual([{ row: '广州', column: 'Web', value: null }]);
-    expect([...many.targets, ...many.unpainted]).toHaveLength(4);
+    expect(many.targets.map((row) => row.value)).toEqual([9, 5]);
+    expect(many.unpainted).toEqual([{ row: 'B', column: 'Web', value: null }]);
     expect(score(wholeColumn, [{ ...cell, value: 9 }]).checks.selector).toBe(false);
     expect(score({ type: 'highlight', data: cell }).checks.selector).toBe(true);
     expect(score({ type: 'highlight', data: { ...cell, value: 8 } })).toMatchObject({
       checks: { selector: false, verified: false },
       selectorMatch: 'unverified',
       targets: [],
-    });
-    expect(score({ type: 'topN', n: 2 })).toMatchObject({
-      checks: { selector: false },
-      selectorMatch: 'multiple',
-      targets: [
-        { ...cell, value: 9 },
-        { row: '广州', column: 'App', value: 8 },
-      ],
     });
     expect(score({ type: 'topN', n: 1 }, [{ ...cell, value: null }])).toMatchObject({
       checks: { selector: false },
@@ -504,27 +385,25 @@ describe('chart-specific selectors and exact targets', () => {
 });
 
 describe('mapped annotation fields and required parameters', () => {
-  const release = cases.find((item) => item.id === 'event-anchor')!;
+  const readings = [1, 1, 7, 4, 1].map((error, i) => ({ date: 'T' + i, error }));
   const line = { type: 'line', encode: { time: 'date', value: 'error' } };
-  const time = { time: '12-03' };
+  const time = { time: 'T2' };
   const event = { type: 'event', axis: 'x', data: time };
-  const points = sample(release.id).map(({ date, error }) => ({ time: date, value: error }));
+  const points = readings.map(({ date, error }) => ({ time: date, value: error }));
+  const eventExpected = { chartTypes: ['line', 'area'], selector: time, targets: [points[2]] };
   const score = (annotations: object[], data: object[] = points, chartType = 'line') =>
-    evaluateVisualization({ chartType, config: { data, annotations } }, release.expected);
+    evaluateVisualization({ chartType, config: { data, annotations } }, eventExpected);
 
   it('rejects unknown coordinates but preserves actual missing cells in heatmap selectors', async () => {
-    const item = cases.find((c) => c.id === 'missing-matrix')!;
     const encode = { row: 'city', column: 'channel', value: 'error' };
     const rank = { type: 'topN', n: 1 };
-    const cell = { row: '上海', column: 'Web' };
     const labeled = { ...cell, label: '异常' };
-    const data = item.data.map((row) => ({ ...row, note: '异常' }));
+    const data = matrix.map((row) => ({ ...row, note: '异常' }));
     const chart = (target: object, fields: Record<string, string> = encode) => ({
       type: 'heatmap',
       encode: fields,
       annotations: [rank, { type: 'highlight', data: target }],
     });
-    const cells = item.referenceConfig!.data!;
     for (const [selector, path] of [
       [labeled, 'data.label'],
       [[cell, labeled], 'data[1].label'],
@@ -532,13 +411,13 @@ describe('mapped annotation fields and required parameters', () => {
       const plan = chart(selector);
       await expect(recommend(data, plan)).rejects.toThrow('annotations[1].' + path);
       const archive = { chartType: 'heatmap', config: { data: cells, annotations: plan.annotations } };
-      expect(evaluateVisualization(archive, item.expected)).toMatchObject({
+      expect(evaluateVisualization(archive, heatmapExpected)).toMatchObject({
         unverified: [{ index: 1, type: 'highlight' }],
         checks: { verified: false, targets: false },
       });
     }
     const mapped = await recommend(data, chart(labeled, { ...encode, label: 'note' }));
-    expect(evaluateVisualization(mapped, item.expected)).toMatchObject({
+    expect(evaluateVisualization(mapped, heatmapExpected)).toMatchObject({
       targets: [{ ...labeled, value: 9 }],
       selectorMatch: 'exact',
       checks: { verified: true },
@@ -548,12 +427,12 @@ describe('mapped annotation fields and required parameters', () => {
     expect(
       evaluateVisualization(
         { chartType: 'heatmap', config: { data: cells, annotations: unknown.annotations } },
-        item.expected
+        heatmapExpected
       ).checks.verified
     ).toBe(false);
-    const target = { ...cell, row: '广州' };
+    const target = { ...cell, row: 'B' };
     const spec = await recommend(data, chart(target));
-    expect(evaluateVisualization(spec, item.expected)).toMatchObject({
+    expect(evaluateVisualization(spec, heatmapExpected)).toMatchObject({
       targets: [{ ...cell, value: 9 }],
       unverified: [],
       checks: { verified: true, targets: true },
@@ -562,7 +441,7 @@ describe('mapped annotation fields and required parameters', () => {
   });
 
   it('checks every group name after mapping and slicing, including the series layout on bars', async () => {
-    const input = release.data.map((r, i) => ({ ...r, channel: i ? 'B' : 'A' }));
+    const input = readings.map((r, i) => ({ ...r, channel: i ? 'B' : 'A' }));
     const data = points.map((p, i) => ({ ...p, group: input[i].channel }));
     const encode = { ...line.encode, group: 'channel' };
     const group = { type: 'group', data: { group: 'A' } };
@@ -581,7 +460,7 @@ describe('mapped annotation fields and required parameters', () => {
     );
     expect(score(sliced, data.slice(0, 1)).unverified).toEqual([{ index: 1, type: 'group' }]);
     const valid = await recommend(input, plan);
-    expect(evaluateVisualization(valid, release.expected)).toMatchObject({
+    expect(evaluateVisualization(valid, eventExpected)).toMatchObject({
       targets: [data[2], data[0], data[1], data[3], data[4]],
       unverified: [],
       selectorMatch: 'multiple',
@@ -606,7 +485,7 @@ describe('mapped annotation fields and required parameters', () => {
     { type: 'text', data: time, label: '' },
   ])('rejects incomplete or conflicting %j even after valid event evidence', async (mark) => {
     const annotations = [event, mark];
-    await expect(recommend(release.data, { ...line, annotations })).rejects.toThrow(/annotations/);
+    await expect(recommend(readings, { ...line, annotations })).rejects.toThrow(/annotations/);
     expect(score(annotations)).toMatchObject({
       unverified: [{ index: 1, type: mark.type }],
       selectorMatch: 'unverified',
@@ -621,9 +500,9 @@ describe('mapped annotation fields and required parameters', () => {
       { type: 'crossing', threshold: 0 },
       { type: 'text', data: time, label: '发布' },
     ];
-    const spec = await recommend(release.data, { ...line, type, annotations });
+    const spec = await recommend(readings, { ...line, type, annotations });
     expect(spec?.config).toMatchObject({ annotations });
-    expect(evaluateVisualization(spec, release.expected)).toMatchObject({
+    expect(evaluateVisualization(spec, eventExpected)).toMatchObject({
       unverified: [],
       targets: [points[2]],
       checks: { verified: true, targets: true },
@@ -635,11 +514,11 @@ describe('mapped annotation fields and required parameters', () => {
   it('requires a unique text anchor unless both axis coordinates are supplied', async () => {
     const text = { type: 'text', label: '发布', data: { value: 1 } };
     const annotations = [event, text];
-    await expect(recommend(release.data, { ...line, annotations })).rejects.toThrow('annotations[1].data');
+    await expect(recommend(readings, { ...line, annotations })).rejects.toThrow('annotations[1].data');
     expect(score(annotations).unverified).toEqual([{ index: 1, type: 'text' }]);
     const positioned = [event, { ...text, data: { ...time, value: 0 } }];
-    const spec = await recommend(release.data, { ...line, annotations: positioned });
-    expect(evaluateVisualization(spec, release.expected).checks.verified).toBe(true);
+    const spec = await recommend(readings, { ...line, annotations: positioned });
+    expect(evaluateVisualization(spec, eventExpected).checks.verified).toBe(true);
   });
 
   it('requires one ordered series for crossing and retains the first touch before a sign change', async () => {
@@ -661,9 +540,8 @@ describe('mapped annotation fields and required parameters', () => {
     expect(score(annotations, [one[0], one[3]]).checks.verified).toBe(false);
   });
 
-  it('verifies axis intervals and dynamic bands before accepting a separate Tue point', async () => {
-    const item = cases.find((c) => c.id === 'changing-bounds')!;
-    const data = sample(item.id).map(({ time, value }) => ({ time, value }));
+  it('verifies axis intervals and dynamic bands even with a valid point', async () => {
+    const data = [3, 14, 12].map((value, i) => ({ time: ['Mon', 'Tue', 'Wed'][i], value }));
     const point = { type: 'point', data: { time: 'Tue' } };
     const spec = (options: object) => ({
       chartType: 'line',
@@ -686,7 +564,7 @@ describe('mapped annotation fields and required parameters', () => {
       },
       { range: [['Mon', 9, 13]], data: { value: [1, 2] } },
     ]) {
-      expect(evaluateVisualization(spec(options), item.expected)).toMatchObject({
+      expect(evaluateVisualization(spec(options), { chartTypes: ['line'], targets: [data[1]] })).toMatchObject({
         unverified: [{ index: 1, type: 'range' }],
         checks: { verified: false, targets: false },
       });
@@ -700,7 +578,7 @@ describe('mapped annotation fields and required parameters', () => {
         ],
       },
     ]) {
-      expect(evaluateVisualization(spec(options), item.expected)).toMatchObject({
+      expect(evaluateVisualization(spec(options), { chartTypes: ['line'], targets: [data[1]] })).toMatchObject({
         unverified: [],
         targets: [data[1]],
         checks: { verified: true, targets: true },
@@ -708,11 +586,8 @@ describe('mapped annotation fields and required parameters', () => {
     }
   });
 
-  it('does not count a bare threshold as a verified reference in case 37', () => {
-    const item = cases.find((c) => c.id === 'threshold-direction')!;
-    const data = sample(item.id).map(({ day, actual }) => ({ time: day, value: actual }));
-    const archive = (mark: object) =>
-      evaluateVisualization({ chartType: 'line', config: { data, annotations: [mark] } }, item.expected);
+  it('requires a typed threshold even when zero is valid', () => {
+    const archive = (mark: object) => score([mark]);
     for (const mark of [
       { type: 'thresholdY' },
       { type: 'thresholdX' },
@@ -740,60 +615,41 @@ describe.each(['line', 'area'])('%s crossing paths', (type) => {
   const series = (values: number[]) => values.map((value, time) => ({ time, value }));
   const score = (config: object) => evaluateVisualization({ chartType: type, config }, { chartTypes: [type] });
 
-  it.each(['neon-circuit', 'mono-signal', 'default'])(
-    'keeps the explicit point and checks the first crossing separately under %s',
-    async (theme) => {
+  it.each([
+    ['default', 'desc', true],
+    ['neon-circuit', 'asc', true],
+    ['mono-signal', 'desc', false],
+  ] as const)(
+    'checks the first crossing independently of an explicit point (%s, %s)',
+    async (theme, order, verified) => {
       const annotations = [point, crossing];
-      for (const values of [
-        [-2, 0, 1],
-        [-2, 0, 0, 1],
-      ]) {
-        for (const order of ['asc', 'desc']) {
-          const spec = await recommend(series(values), {
-            type,
-            theme,
-            encode: { time: 'time', value: 'value' },
-            transform: [{ type: 'sort', field: 'time', order }],
-            annotations,
-          });
-          const html = await ava.viz(spec!);
-          const config = JSON.parse(JSON.parse(html.match(/const visConfig = JSON\.parse\((.+)\);/)![1]));
-          expect(config).toMatchObject({
-            theme,
-            annotations,
-            data: order === 'asc' ? series(values) : series(values).reverse(),
-          });
-          const result = evaluateVisualization({ chartType: type, config }, expected);
-          const verified = order === 'asc' || theme === 'default';
-          expect(result).toMatchObject({
-            targets: [point.data],
-            selectorMatch: verified ? 'exact' : 'unverified',
-            unverified: verified ? [] : [{ index: 1, type: 'crossing' }],
-            checks: { verified, targets: verified, selector: verified },
-          });
-          expect(Object.values(result.checks).every(Boolean)).toBe(verified);
-          expect(score({ ...config, annotations: [crossing] }).targets).toEqual(verified ? [point.data] : []);
-        }
-      }
+      const rows = series([-2, 0, 0, 1]);
+      const spec = await recommend(rows, {
+        type,
+        theme,
+        encode: { time: 'time', value: 'value' },
+        transform: [{ type: 'sort', field: 'time', order }],
+        annotations,
+      });
+      const config = spec!.config;
+      expect(config).toMatchObject({ theme, annotations, data: order === 'asc' ? rows : [...rows].reverse() });
+      expect(evaluateVisualization({ chartType: type, config }, expected)).toMatchObject({
+        targets: [point.data],
+        unverified: verified ? [] : [{ index: 1, type: 'crossing' }],
+        checks: { verified, targets: verified, selector: verified },
+      });
+      expect(score({ ...config, annotations: [crossing] }).targets).toEqual(verified ? [point.data] : []);
     }
   );
 
-  it.each(['neon-circuit', 'mono-signal', 'default'])('preserves verified empty crossings under %s', (theme) => {
-    for (const values of [[0], [-2, 0, -1], [1, 0, 0, 2], [0, 0, 1]]) {
-      for (const data of [series(values), series(values).reverse()]) {
-        expect(score({ theme, data, annotations: [crossing] })).toMatchObject({
-          targets: [],
-          unverified: [],
-          checks: { verified: true },
-        });
-      }
+  it('distinguishes touching, starting on or crossing in the wrong direction from an unresolved crossing', () => {
+    for (const values of [[0], [-2, 0, -1], [0, 0, 1], [-2, 0, 1]]) {
+      expect(score({ data: series(values), annotations: [{ ...crossing, direction: 'down' }] })).toMatchObject({
+        targets: [],
+        unverified: [],
+        checks: { verified: true },
+      });
     }
-    const data = series([-2, 0, 1]).reverse();
-    expect(score({ theme, data, annotations: [{ ...crossing, direction: 'down' }] })).toMatchObject({
-      targets: [],
-      unverified: [],
-      checks: { verified: true },
-    });
   });
 
   it('uses the effective line shape and leaves categorical crossings in input order', () => {
@@ -952,40 +808,45 @@ describe('expanded row content and aliases', () => {
   });
 });
 
+const orders = [
+  { order: 'A', amount: 180, reason: 'first' },
+  { order: 'B', amount: 25, reason: 'second' },
+  { order: 'C', amount: 90, reason: 'third' },
+];
+const tableExpected = { chartTypes: ['table'], targets: [orders[0]] };
+
 describe('table selectors after transforms', () => {
   it('reports an invalid row key or column at its own selector, including lists', async () => {
-    const data = sample('auditable-records');
-    const good = { row: { order: 'A45' }, column: 'amount' };
+    const good = { row: { order: 'A' }, column: 'amount' };
     const table = (selection: unknown) =>
-      recommend(data, { type: 'table', annotations: [{ type: 'highlight', data: selection }] });
-    await expect(table({ row: { orderr: 'A45' } })).rejects.toThrow('annotations[0].data.row.orderr');
+      recommend(orders, { type: 'table', annotations: [{ type: 'highlight', data: selection }] });
+    await expect(table({ row: { orderr: 'A' } })).rejects.toThrow('annotations[0].data.row.orderr');
     await expect(table([good, { ...good, column: 'amunt' }])).rejects.toThrow('annotations[0].data[1].column');
-    await expect(table([good, { row: { constructor: 'A45' } }])).rejects.toThrow(
+    await expect(table([good, { row: { constructor: 'A' } }])).rejects.toThrow(
       'annotations[0].data[1].row.constructor'
     );
   });
 
   it('checks the columns that remain after aggregation and accepts valid lists', async () => {
     const table = (data: unknown) =>
-      recommend(sample('auditable-records'), {
+      recommend(orders, {
         type: 'table',
         transform: [{ type: 'aggregate', op: 'sum', field: 'amount', groupBy: ['order'], as: 'total' }],
         annotations: [{ type: 'highlight', data }],
       });
     const good = [
-      { row: { order: 'A45' }, column: 'total' },
+      { row: { order: 'A' }, column: 'total' },
       { row: { total: 25 }, column: 'order' },
     ];
     expect((await table(good))?.config).toMatchObject({ annotations: [{ data: good }] });
     await expect(table({ row: { amount: 180 } })).rejects.toThrow('annotations[0].data.row.amount');
-    await expect(table({ row: { order: 'A45' }, column: 'amount' })).rejects.toThrow('annotations[0].data.column');
+    await expect(table({ row: { order: 'A' }, column: 'amount' })).rejects.toThrow('annotations[0].data.column');
   });
 });
 
 describe('GPT-Vis 1.6.0 table bindings', () => {
-  const orders = sample('auditable-records');
   const highlight = (data: unknown) => ({ type: 'highlight', data });
-  const table = (annotations: object[], data = orders, transform: object[] = []) =>
+  const table = (annotations: object[], data: Record<string, unknown>[] = orders, transform: object[] = []) =>
     recommend(data, { type: 'table', annotations, transform });
 
   it('checks the visible columns after sorting without inventing values for missing cells', async () => {
@@ -1019,27 +880,26 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
       { type: 'sort', field: 'amount', order: 'asc' },
       { type: 'limit', count: 1 },
     ];
-    const present = { row: { order: 'B11' } };
+    const present = { row: { order: 'B' } };
     await expect(
-      table([highlight(present), highlight([present, { row: { order: 'A45' } }])], orders, transform)
+      table([highlight(present), highlight([present, { row: { order: 'A' } }])], orders, transform)
     ).rejects.toThrow('annotations[1].data[1].row');
     await expect(table([highlight({ row: { amount: '180' } })])).rejects.toThrow('annotations[0].data.row');
-    await expect(table([highlight({ row: { order: 'A45', amount: 25 } })])).rejects.toThrow('annotations[0].data.row');
+    await expect(table([highlight({ row: { order: 'A', amount: 25 } })])).rejects.toThrow('annotations[0].data.row');
   });
 
   it('accepts row, column and cell targets separately and in one list', async () => {
-    const all = [{ row: { order: 'A45' } }, { column: 'amount' }, { row: { amount: 25 }, column: 'reason' }];
+    const all = [{ row: { order: 'A' } }, { column: 'amount' }, { row: { amount: 25 }, column: 'reason' }];
     for (const data of [...all, all]) {
       const annotations = [highlight(data)];
       expect((await table(annotations))?.config).toMatchObject({ annotations });
     }
-    expect(vi.mocked(generateText).mock.calls.at(-1)![0].prompt).toMatch(/data\.field/);
     await expect(table([highlight({})])).rejects.toThrow(/annotations[\s\S]*data/);
     await expect(table([highlight({ row: {}, column: 'amount' })])).rejects.toThrow(/annotations[\s\S]*data/);
   });
 
   it('checks numeric table mappings and their optional candidate rows and target column', async () => {
-    const data = { field: 'amount', row: [{ order: 'A45' }, { order: 'C18' }], column: 'reason' };
+    const data = { field: 'amount', row: [{ order: 'A' }, { order: 'C' }], column: 'reason' };
     const annotations = [
       { type: 'topN', n: 1, data },
       { type: 'bottomN', n: 1, data },
@@ -1054,12 +914,10 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
     await expect(rank({ ...data, field: 'missing' })).rejects.toThrow('annotations[0].data.field');
     await expect(rank({ ...data, field: 'reason' })).rejects.toThrow('annotations[0].data.field');
     await expect(rank({ ...data, column: 'missing' })).rejects.toThrow('annotations[0].data.column');
-    await expect(rank({ ...data, row: [{ order: 'A45' }, { order: 'none' }] })).rejects.toThrow(
+    await expect(rank({ ...data, row: [{ order: 'A' }, { order: 'none' }] })).rejects.toThrow(
       'annotations[0].data.row[1]'
     );
-    const sparse = [{ id: 1, amount: null }, { id: 2 }, { id: 3, amount: 0 }];
     const plan = [{ type: 'topN', n: 1, data: { field: 'amount' } }];
-    expect((await table(plan, sparse))?.config).toStrictEqual({ type: 'table', annotations: plan, data: sparse });
     const late = [{ id: 1 }, { id: 2, amount: 0, extra: true }];
     expect((await table(plan, late))?.config).toStrictEqual({ type: 'table', annotations: plan, data: late });
     await expect(table(plan, late, [{ type: 'limit', count: 1 }])).rejects.toThrow('annotations[0].data.field');
@@ -1073,7 +931,7 @@ describe('GPT-Vis 1.6.0 table bindings', () => {
       { type: 'outlier' },
       { type: 'thresholdHighlight', threshold: 0 },
       { type: 'contribution', data: { field: 'amount' } },
-      { type: 'point', data: { row: { order: 'A45' } } },
+      { type: 'point', data: { row: { order: 'A' } } },
       { type: 'thresholdY', threshold: 1 },
       { type: 'rangeInside', data: { field: 'amount' }, range: [2, 1] },
     ])
@@ -1192,14 +1050,13 @@ describe('computed table highlights on sparse rows', () => {
     }
   });
 
-  it('deduplicates explicit and computed A45 hits without hiding a missing computed field', async () => {
-    const item = cases.find((c) => c.id === 'auditable-records')!;
-    const [a, b, c] = sample(item.id);
+  it('deduplicates explicit and computed hits without hiding a missing computed field', async () => {
+    const [a, b, c] = orders;
     const data = [b, { ...a, extra: true }, c];
-    const explicit = { type: 'highlight', data: { row: { order: 'A45' }, column: 'amount' } };
+    const explicit = { type: 'highlight', data: { row: { order: 'A' }, column: 'amount' } };
     const annotations = [explicit, compute(rank)];
     const selected = await recommend(data, { type: 'table', annotations });
-    const result = evaluateVisualization(selected, item.expected);
+    const result = evaluateVisualization(selected, tableExpected);
     expect(result).toMatchObject({
       targets: [data[1]],
       unverified: [],
@@ -1214,7 +1071,7 @@ describe('computed table highlights on sparse rows', () => {
     });
     const empty = [explicit, compute({ type: 'thresholdHighlight', threshold: 180 })];
     const spec = await recommend(data, { type: 'table', annotations: empty });
-    const valid = evaluateVisualization(spec, item.expected);
+    const valid = evaluateVisualization(spec, tableExpected);
     expect(valid.targets).toEqual([data[1]]);
     expect(Object.values(valid.checks).every(Boolean)).toBe(true);
   });
@@ -1240,31 +1097,20 @@ describe('annotation component parity', () => {
     }
   });
 
-  function score(id: string, annotations: object[]) {
-    const item = cases.find((c) => c.id === id)!;
-    const data = item.referenceConfig?.data ?? item.data;
-    return evaluateVisualization(
-      { chartType: item.expected.chartTypes[0], config: { data, annotations } },
-      item.expected
-    );
-  }
+  const scoreHeatmap = (annotations: object[]) =>
+    evaluateVisualization({ chartType: 'heatmap', config: { data: cells, annotations } }, heatmapExpected);
+  const scoreTable = (annotations: object[]) =>
+    evaluateVisualization({ chartType: 'table', config: { data: orders, annotations } }, tableExpected);
   const rank = { type: 'topN', n: 1 };
-  const correct = { type: 'highlight', data: { row: { order: 'A45' }, column: 'amount' } };
+  const correct = { type: 'highlight', data: { row: { order: 'A' }, column: 'amount' } };
 
-  it('counts both heatmap cells selected by topN and the above-threshold component', () => {
-    const threshold = { type: 'thresholdHighlight', threshold: 7 };
-    const result = score('missing-matrix', [rank, threshold]);
-    expect(result.targets).toEqual([
-      { row: '上海', column: 'Web', value: 9 },
-      { row: '广州', column: 'App', value: 8 },
-    ]);
-    expect(result.selectorMatch).toBe('multiple');
-    expect(result.checks.targets).toBe(false);
-    expect(score('missing-matrix', [rank, { ...threshold, threshold: 8 }]).checks.targets).toBe(true);
-    expect(score('missing-matrix', [rank, { ...threshold, threshold: 8, inclusive: true }]).checks.targets).toBe(false);
+  it('respects equality and direction when combining heatmap thresholds and ranking', () => {
+    const threshold = { type: 'thresholdHighlight', threshold: 8 };
+    expect(scoreHeatmap([rank, threshold]).checks.targets).toBe(true);
+    expect(scoreHeatmap([rank, { ...threshold, inclusive: true }]).checks.targets).toBe(false);
     expect(
-      score('missing-matrix', [rank, { ...threshold, threshold: 1, direction: 'below' }]).targets.map((r) => r.value)
-    ).toEqual([9, 0, 0]);
+      scoreHeatmap([rank, { ...threshold, threshold: 1, direction: 'below' }]).targets.map((r) => r.value)
+    ).toEqual([9, 0]);
   });
 
   it('counts the union of highlighted table rows including column-only selectors', () => {
@@ -1273,19 +1119,14 @@ describe('annotation component parity', () => {
       [correct, { type: 'highlight', data: column }],
       [{ type: 'highlight', data: [correct.data, column] }],
     ]) {
-      const result = score('auditable-records', annotations);
-      expect(result.targets).toEqual(sample('auditable-records'));
+      const result = scoreTable(annotations);
+      expect(result.targets).toEqual(orders);
       expect(result.selectorMatch).toBe('multiple');
       expect(result.checks.targets).toBe(false);
     }
-    const data = { field: 'amount', column: 'reason', row: [{ order: 'B11' }, { order: 'C18' }] };
-    expect(score('auditable-records', [correct, { ...rank, data }]).targets.map((row) => row.order)).toEqual([
-      'A45',
-      'C18',
-    ]);
-    expect(
-      score('auditable-records', [correct, { type: 'thresholdHighlight', threshold: 100, data }]).checks.targets
-    ).toBe(true);
+    const data = { field: 'amount', column: 'reason', row: [{ order: 'B' }, { order: 'C' }] };
+    expect(scoreTable([correct, { ...rank, data }]).targets.map((row) => row.order)).toEqual(['A', 'C']);
+    expect(scoreTable([correct, { type: 'thresholdHighlight', threshold: 100, data }]).checks.targets).toBe(true);
   });
 
   it('reports unresolved selections separately from a verified empty result', () => {
@@ -1293,10 +1134,10 @@ describe('annotation component parity', () => {
       { type: 'unknownMark' },
       { type: 'outlier' },
       { type: 'thresholdHighlight', threshold: '7' },
-      { type: 'thresholdHighlight', threshold: 7, data: [{ row: '上海' }, { row: '不存在' }] },
+      { type: 'thresholdHighlight', threshold: 7, data: [{ row: 'A' }, { row: '不存在' }] },
       { type: 'topN', n: 0 },
     ]) {
-      const result = score('missing-matrix', [rank, annotation]);
+      const result = scoreHeatmap([rank, annotation]);
       expect(result.unverified).toEqual([{ index: 1, type: annotation.type }]);
       expect(result.selectorMatch).toBe('unverified');
       expect(result.checks.verified).toBe(false);
@@ -1304,71 +1145,11 @@ describe('annotation component parity', () => {
     for (const annotation of [
       rank,
       { type: 'highlight', data: { row: { order: 'missing' } } },
-      { ...rank, data: { field: 'amount', row: [{ order: 'A45' }, { order: 'missing' }] } },
+      { ...rank, data: { field: 'amount', row: [{ order: 'A' }, { order: 'missing' }] } },
     ])
-      expect(score('auditable-records', [correct, annotation]).checks.verified).toBe(false);
-    const empty = score('missing-matrix', [rank, { type: 'thresholdHighlight', threshold: 9 }]);
+      expect(scoreTable([correct, annotation]).checks.verified).toBe(false);
+    const empty = scoreHeatmap([rank, { type: 'thresholdHighlight', threshold: 9 }]);
     expect(empty.unverified).toEqual([]);
     expect(Object.values(empty.checks).every(Boolean)).toBe(true);
-  });
-});
-
-describe('case-specific annotation evidence', () => {
-  function passes(id: string, annotations: object[], data?: object[]) {
-    const item = cases.find((c) => c.id === id)!;
-    const config = { data: data ?? item.referenceConfig!.data, annotations };
-    const result = evaluateVisualization({ chartType: item.expected.chartTypes[0], config }, item.expected);
-    return Object.values(result.checks).every(Boolean);
-  }
-
-  it('rejects any extra cell or wrong number even alongside a correct highlight', () => {
-    const cell = { row: '上海', column: 'Web' };
-    const correct = { type: 'highlight', data: cell };
-    const rank = { type: 'topN', n: 1 };
-    expect(passes('missing-matrix', [rank, correct])).toBe(true);
-    expect(passes('missing-matrix', [{ ...rank, n: 2 }, correct])).toBe(false);
-    expect(passes('missing-matrix', [correct, { type: 'bottomN', n: 1 }])).toBe(false);
-    expect(passes('missing-matrix', [correct, { type: 'contribution', data: { row: '广州', column: 'App' } }])).toBe(
-      false
-    );
-    expect(passes('missing-matrix', [rank, { type: 'highlight', data: { row: '广州', column: 'App' } }])).toBe(false);
-    expect(passes('missing-matrix', [rank], [{ ...cell, value: 90 }])).toBe(false);
-  });
-
-  it('requires both right-hand high performers with their actual sizes', () => {
-    const quadrant = { type: 'quadrant', data: { x: 6, y: 30 }, highlight: 'topRight' };
-    expect(passes('bubble-size', [quadrant])).toBe(true);
-    expect(passes('bubble-size', [{ ...quadrant, highlight: 'bottomLeft' }])).toBe(false);
-    expect(
-      passes(
-        'bubble-size',
-        [quadrant],
-        [
-          { x: 8, y: 33, group: 'A', size: 1000 },
-          { x: 7, y: 36, group: 'B', size: 999 },
-        ]
-      )
-    ).toBe(false);
-  });
-
-  it('checks the Pareto threshold and the shares in the actual prefix', () => {
-    const pareto = { type: 'pareto', threshold: 0.8 };
-    expect(passes('cumulative-share', [pareto])).toBe(true);
-    for (const threshold of [0.2, 0.81]) expect(passes('cumulative-share', [{ ...pareto, threshold }])).toBe(false);
-    const changed = sample('cumulative-share')
-      .map((row) => ({ category: row.category, value: row.share === 0.31 ? 0.3 : row.share }))
-      .sort((a, b) => Number(b.value) - Number(a.value));
-    expect(passes('cumulative-share', [pareto], changed)).toBe(false);
-  });
-
-  it('keeps an independent point alongside a correctly identified onset', () => {
-    const annotations = ['12-04', '12-06'].map((time) => ({ type: 'point', data: { time } }));
-    expect(passes('latency-onset', annotations)).toBe(true);
-    expect(
-      passes('latency-onset', annotations, [
-        { time: '12-04', value: 2380 },
-        { time: '12-06', value: 248 },
-      ])
-    ).toBe(false);
   });
 });

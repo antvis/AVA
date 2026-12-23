@@ -92,6 +92,32 @@ class Shape {
     const complete = [...this.fields].filter(([, f]) => f.present === rows.length && f.types.size === 1);
     const labels = complete.filter(([, f]) => f.types.has('string'));
     const axes = labels.length === 2 ? labels : complete.filter(([, f]) => f.types.has('number'));
+    // Look for a complete coordinate grid even when other measure columns are present.
+    // Verify only an unambiguous pair of candidates and never infer spatial semantics.
+    if (axes.length !== 2) {
+      const dimensions = complete.filter(
+        ([, field]) =>
+          field.types.has('number') &&
+          field.distinct.size > 1 &&
+          field.distinct.size < 100 &&
+          rows.length % field.distinct.size === 0 &&
+          [...field.distinct].every(Number.isSafeInteger)
+      );
+      if (dimensions.length > 32) return;
+      const candidates = dimensions.flatMap((a, i) =>
+        dimensions
+          .slice(i + 1)
+          .filter((b) => a[1].distinct.size * b[1].distinct.size === rows.length)
+          .map((b) => [a, b])
+      );
+      if (candidates.length === 1) {
+        const [[x], [y]] = candidates[0];
+        const pairs = new Set(rows.map((row) => JSON.stringify([row[x], row[y]])));
+        if (pairs.size === rows.length)
+          lines.push(`Pair ${JSON.stringify([x, y])}: ${pairs.size} distinct pairs, full grid`);
+      }
+      return;
+    }
     if (axes.length !== 2 || axes.some(([, f]) => f.distinct.size >= 100 || f.distinct.size < 2)) return;
     const [[x, a], [y, b]] = axes;
     const pairs = new Map<unknown, Set<unknown>>();
