@@ -29,7 +29,7 @@ const guidance: Partial<Record<ChartType, string>> = {
   heatmap:
     '优先指定轴或空间坐标。普通交叉表默认按维度出现次序用 {"y":"第一维度（行）","x":"第二维度（列）","color":"度量列"}。独立位置名可映射 label，勿重复度量。只画已有观测，保留 null 和零。',
   table:
-    '仅核对原列直接用 {"type":"table"}，点估计及其上下界按原列并列核对，勿折叠或当作样本，界限可直接核对，无须推断或计算显著性。要比较差额或比例则 derive 新列。',
+    '逐项核对原值（含估计和上下界）只写 {"type":"table"} 即可显示全部列。无需变换或标注。只保留部分列用 encode.columns。明确比较差额或比例才用 derive 新列。',
   'network-graph': graph,
   'flow-diagram': graph,
   'dual-axes': '共享 encode.x，每个 series 单独 encode.y，保留不同量纲。',
@@ -83,11 +83,12 @@ function transformPrompt(type: ChartType, shape: DataSummary) {
 }
 
 function buildConfigPrompt(type: ChartType, shape: DataSummary, query: string) {
+  const nested = shape.nested || shape.arrays;
   return `为已选定的 ${type} 写最简 JSON 声明。仅做字段映射和必要操作，原始记录仅本地可见。无需推算答案、猜测数据、评估其他图型或解释。超出能力的分析只保留可核对的证据。
-${JSON.stringify(generationSchema(type, shape.nested || shape.arrays))}
-encode 的值为变换后的列名，带点字面列用字符串。${
-    shape.nested || shape.arrays ? '嵌套路径用数组。' : ''
-  }通道到渲染角色为 ${JSON.stringify(channelsFor(type))}。
+${JSON.stringify(generationSchema(type, nested))}
+encode 的值为变换后的列名，带点字面列用字符串。${nested ? '嵌套路径用数组。' : ''}通道到渲染角色为 ${JSON.stringify(
+    channelsFor(type)
+  )}。
 ${transformPrompt(type, shape)}
 ${annotationPrompt(type, shape)}
 

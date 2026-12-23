@@ -141,6 +141,28 @@ describe('structural context for chart selection', () => {
     ).toContain('2 distinct pairs');
   });
 
+  it('reports only observed label associations, independently of field order and repeat counts', () => {
+    const rows = [
+      { room: 'private-1', wing: 'private-A' },
+      { room: 'private-2', wing: 'private-A' },
+      { room: 'private-3', wing: 'private-B' },
+    ];
+    const fact = 'Observed one-to-many ["wing","room"]';
+    expect(describeData(rows)).toContain(fact);
+    expect(describeData([...rows, rows[1]].map(({ room, wing }) => ({ wing, room })))).toContain(fact);
+    expect(describeData(rows)).not.toContain('private-');
+    const ambiguous = [...rows, { room: 'private-2', wing: 'private-B' }];
+    for (const other of [
+      ambiguous,
+      rows.slice(1),
+      [...rows, { wing: 'private-C' }],
+      rows.map((_, i) => ({ a: i, b: i % 2 })),
+      Array.from({ length: 100 }, (_, i) => ({ a: String(i), b: String(i % 2) })),
+    ]) {
+      expect(describeData(other)).not.toContain('one-to-many');
+    }
+  });
+
   it('describes the shape of temporal columns without samples or assumed dates', () => {
     const report = describeData([{ starts: '03:19', ends: '23:11', bucket: '2022-04', code: '13' }]);
     expect(report).toMatch(/starts .*HH:mm/);
@@ -239,7 +261,7 @@ describe('native hierarchy replay', () => {
   );
 
   it.each(['mindmap', { type: 'mindmap', direction: 'LR' }, { type: 'mindmap', data: [{ name: 'invented' }] }])(
-    'requires full generation for styles, extra properties and plain advice %#',
+    'requires full generation for extra properties and plain advice %#',
     async (hint) => {
       reply(hint);
       reply({ type: 'mindmap', direction: 'RL' });
@@ -262,6 +284,17 @@ describe('native hierarchy replay', () => {
     await expect(sdk.recommend({ query, data })).rejects.toThrow();
     expect(vi.mocked(generateText).mock.calls[0][0].prompt).not.toContain('原生树');
     expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts empty leaf arrays but does not assume a single empty root requires a tree', async () => {
+    const leaf = { name: 'leaf', children: [] };
+    const root = { name: 'root', children: [leaf] };
+    reply({ type: 'mindmap' });
+    expect((await sdk.recommend({ query, data: [root] }))?.config).toEqual({ type: 'mindmap', data: root });
+    expect(generateText).toHaveBeenCalledOnce();
+    reply('none');
+    await sdk.recommend({ query, data: [leaf] });
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toContain('原生树');
   });
 
   it('falls back when a candidate fails the renderer contract', async () => {

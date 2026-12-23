@@ -14,7 +14,7 @@ let dirs: string[];
 
 async function round(
   index: number,
-  { model = 'example', commit = '2222222', question = 'same', renderer = '1.6.0' } = {}
+  { model = 'example', commit = '2222222', question = 'same', renderer = '1.6.0', pairedStarts = false } = {}
 ) {
   const dir = await mkdtemp(join(root, 'round-'));
   const save = (path: string, value: unknown) => writeFile(join(dir, path), JSON.stringify(value));
@@ -24,7 +24,16 @@ async function round(
   ];
   const time = (ms: number) => new Date(index * 10000 + ms).toISOString();
   const inputHash = hash(cases);
-  const run = { startedAt: time(0), model, inputHash, offline: false, benchmark: false, concurrency: 2, count: 2 };
+  const run = {
+    startedAt: time(0),
+    model,
+    inputHash,
+    offline: false,
+    benchmark: false,
+    concurrency: 2,
+    count: 2,
+    pairedStarts,
+  };
   const complete = { finishedAt: time(5000) };
   const rubricHash = hash(cases.map(({ id, expected }) => [id, expected]));
   const summary = { old: { commit: '1111111', renderer, passed: 0 }, latest: { commit, renderer, passed: 0 } };
@@ -36,9 +45,10 @@ async function round(
     const retry = version === 'latest' && index === 1 && id === 'b';
     const error = version === 'latest' && index === 2 && id === 'b' ? 'timeout' : null;
     const calls = [{ model, network: true }];
-    const offset = retry ? 3090 : 0;
+    const start = version === 'old' ? 0 : index * 7;
+    const offset = start + (retry ? 3090 : 0);
     const attempts = [{ startedAt: time(offset), durationMs, error, calls }];
-    if (retry) attempts.unshift({ startedAt: time(0), durationMs: 90, error: 'transient', calls });
+    if (retry) attempts.unshift({ startedAt: time(start), durationMs: 90, error: 'transient', calls });
     const finishedAt = time(offset + durationMs + 5);
     const chart =
       id === 'a' ? { chartType: 'line', config: { data: cases[0].data } } : { chartType: null, config: null };
@@ -56,7 +66,7 @@ async function round(
     });
     if (passed) summary[version].passed++;
     return {
-      startedAt: time(0),
+      startedAt: time(start),
       finishedAt,
       durationMs,
       retries: attempts.length - 1,
@@ -96,6 +106,8 @@ describe('paired visualization stability', () => {
     const output = join(root, 'report.json');
     execFileSync(process.execPath, ['evals/visualization/stability.mjs', output, ...dirs]);
     const { summary, rounds, cases } = JSON.parse(await readFile(output, 'utf8'));
+    expect(summary.startSkew).toEqual({ p50Ms: 7, p95Ms: 14 });
+    expect(rounds[1].startSkew).toEqual({ p50Ms: 7, p95Ms: 7 });
     expect(summary.old).toMatchObject({ count: 6, passed: 3, passRate: 0.5, p50Ms: 30, p95Ms: 60 });
     expect(summary.latest).toMatchObject({
       count: 6,
@@ -124,7 +136,12 @@ describe('paired visualization stability', () => {
   it('rejects duplicate rounds and incompatible models, versions or inputs', async () => {
     await expect(summarizeRounds([dirs[0], dirs[0]])).rejects.toThrow('Duplicate round');
     await expect(summarizeRounds([dirs[0], await round(1, { renderer: '2.0.0' })])).rejects.toThrow('Mixed renderer');
-    for (const override of [{ model: 'different' }, { commit: '3333333' }, { question: 'different' }]) {
+    for (const override of [
+      { model: 'different' },
+      { commit: '3333333' },
+      { question: 'different' },
+      { pairedStarts: true },
+    ]) {
       await expect(summarizeRounds([dirs[0], await round(1, override)])).rejects.toThrow('Round settings differ');
     }
   });

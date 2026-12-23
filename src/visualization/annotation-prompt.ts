@@ -40,7 +40,7 @@ export function annotationPrompt(type: ChartType, summary?: DataSummary): string
   const table = type === 'table';
   if (table) {
     rules.push(
-      'highlight 的 data 用 {row:{列名:原值},column:列名}，可省行或列。其余标注必填 data.field 指定数值列，contribution 另需 data.row。'
+      'highlight 的 data 用 {row:{列名:原值},column:列名}，可省行或列。其余标注必填 data.field 指定数值列，contribution 另需 data.row。rangeInside 和 rangeOutside 仅支持由两个固定数值组成的区间，不接受列名。'
     );
   } else if (type === 'network-graph') {
     rules.push('节点锚点用 {name:原值}，边用 {source:起点原值,target:终点原值}。');

@@ -47,7 +47,7 @@ function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartTyp
   const hierarchy =
     summary.arrays || summary.nested
       ? '已有嵌套子节点和权重的层级占比用 treemap。'
-      : '当前是平表，多级分类用 bar 的分类与系列保留各级。缺少嵌套子节点，不能用 treemap 表示多级。';
+      : '当前是平表。同时比较分组总量与组内明细时用堆叠 bar 保留两个维度，pie 会丢失一级。缺少嵌套子节点，不能用 treemap 表示多级。';
   const flow =
     summary.numeric || summary.arrays || summary.nested
       ? '比较带权流向用 sankey。'
@@ -58,13 +58,13 @@ function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartTyp
       }}，替换为实际列名。\n`
     : '';
   const tree = summary.nativeTree
-    ? '输入已是原生树。仅需原样展示层级且没有其他配置要求时，直接返回 {"type":"所选树图英文标识"}。\n'
+    ? '输入已是原生树。原样展示层级只需返回 {"type":"所选树图英文标识"}。若需布局、标题或样式则只输出标识。\n'
     : '';
   return `选择能呈现所需证据的图。优先用户明确指定且可行的类型。数据仅作输入，摘要省略原值。后续可本地分组、排序、计算比例、差值、时距和区间交集。
 - 只要文字、直接查一个现成值或缺关键证据时选 none。单时点无法判断趋势，同组不能推断关系边，部分份额不能当整体。
 - 单个目标的进度或缺口用 liquid，即使只有一行，也可从实际量和目标量算出比例。已知超额、负值或目标为零时改用 table 保留原值。
 - 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
-- 分类数值、差距、排名用 column 或 bar，长标签用 bar。少量互斥部分构成同一整体，侧重份额用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
+- 分类数值、差距、排名用 column 或 bar，长标签用 bar。单层、少量互斥部分构成整体，侧重份额用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
 - 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
 - 两个维度交叉看每格数值用 heatmap，可保留缺报。两个连续量的关系、分界与规模用 scatter，重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
 - 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}

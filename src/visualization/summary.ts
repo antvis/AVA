@@ -53,6 +53,7 @@ class Shape {
   // A candidate for native replay has exactly the renderer's tree roles at every level.
   // The native schema still validates values before the shortcut can return a chart.
   private treeNodes(): boolean {
+    if (!this.count) return true; // Empty children arrays on leaves are valid.
     if (this.objects !== this.count || this.fields.get('name')?.present !== this.objects) return false;
     for (const [key, field] of this.fields) {
       if (key === 'children') {
@@ -95,6 +96,14 @@ class Shape {
     }
     const grid = count === rows.length && count === a.distinct.size * b.distinct.size;
     lines.push(`Pair ${JSON.stringify([x, y])}: ${count} distinct pairs${grid ? ', full grid' : ''}`);
+    // Each label on the larger side occurs with exactly one label on the smaller
+    // side iff the number of distinct pairs equals the larger cardinality.
+    // Report only the observed association, not a semantic parent-child link.
+    const left = a.distinct.size;
+    const right = b.distinct.size;
+    if (labels.length === 2 && left !== right && count === Math.max(left, right)) {
+      lines.push('Observed one-to-many ' + JSON.stringify(left < right ? [x, y] : [y, x]));
+    }
   }
 
   describe(lines: string[], query: string, prefix = '') {
