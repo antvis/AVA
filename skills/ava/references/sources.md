@@ -225,6 +225,19 @@ Load a GitLab project's `issues` and `merge_requests` into DuckDB (read-only) vi
 
 Accepts `group/project` (including nested subgroups), numeric project IDs, or `gitlab.com` project URLs. Only `/-/issues` and `/-/merge_requests` page suffixes are stripped; `https://gitlab.com/acme/ops/issues` names the project `acme/ops/issues`. Complete URLs and `baseUrl` run the same raw-path checks as bare paths: `.`/`..` segments (including percent-encoded variants), backslashes, and ASCII control characters (tab/LF/CR and other C0 controls) are rejected before `new URL()` normalization and before any request. Public projects require no token. For a private `gitlab.com` project, set `options.token` or let the CLI attach `GITLAB_TOKEN` (`read_api` scope); the CLI only attaches that environment token to HTTPS `gitlab.com` targets. Self-hosted instances pass `baseUrl` (e.g. `https://gitlab.example.com`) and must set `options.token` explicitly — the environment token is never auto-attached to a self-hosted or plain HTTP target. `since` keeps all opened items and closed/merged items updated since that UTC timestamp, preserving millisecond precision; the API request starts at the whole second at or before `since - 1s`, and the final filter is precise. Pagination takes only a valid `page` from a `Link` next URL and keeps the first request's `scope`/`state`/`updated_after`/`per_page`; conflicting or repeated filters, a missing/invalid page, another project/resource, or a link carrying userinfo or credential-looking query keys stop the load before the next request. Link relation types may be quoted or unquoted (`rel="next"` / `rel=next`). Without a usable next link, a missing or empty `x-next-page` ends normally while a non-empty invalid marker fails the load. Errors show only the safe API path, never query strings or raw project/base URL input; raw network errors are redacted and wrapped in a `GitLabError` before any retry wait. `maxRecords` defaults to 10,000 (1–100,000); responses are capped at 16 MiB each and 64 MiB per load.
 
+## Hugging Face Hub
+
+Load a Hugging Face user or organization's `models` and `datasets` metadata into DuckDB (read-only) via the official Hub REST API (`/api/models` and `/api/datasets`):
+
+```json
+{
+  "type": "huggingface",
+  "options": { "author": "inclusionAI" }
+}
+```
+
+Accepts an author/org handle or an HTTPS `huggingface.co/<author>` / `huggingface.co/organizations/<author>` URL. Public repositories require no token. For gated/private repos or higher rate limits on `huggingface.co`, pass `options.token` or set `HF_TOKEN` / `HUGGINGFACE_HUB_TOKEN` (the CLI attaches ambient tokens only to trusted HTTPS `huggingface.co` targets). Custom HTTPS mirrors pass `baseUrl` and must supply `options.token` explicitly. Raw handles, profile URLs, and `baseUrl` reject `.`/`..`, backslashes, and ASCII control characters before URL normalization. Pagination parses RFC 8288 `Link` headers outside quotes/angle brackets, validates same origin/endpoint/filters and non-empty unique `cursor`, rejects credential-bearing links, and rebuilds URLs strictly from initial request parameters. Responses are capped at 16 MiB per page, 64 MiB per load, and `maxRecords` defaults to 5,000 (1–20,000).
+
 ## Figma
 
 Load one Figma Design or FigJam file with the DuckDB engine:
