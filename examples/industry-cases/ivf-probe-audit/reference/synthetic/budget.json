@@ -1,0 +1,10 @@
+[
+  {
+    "dataset": "synthetic",
+    "batches_checked": 40,
+    "queries_checked": 2560,
+    "fixed_total": 5120,
+    "offline_total": 5120,
+    "violations": 0
+  }
+]
