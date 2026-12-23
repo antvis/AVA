@@ -52,7 +52,21 @@ export const transform = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('slice'), start: z.number().int().optional(), end: z.number().int().optional() }),
   z.strictObject({ type: z.literal('sort'), field: fieldRef, order: z.enum(['asc', 'desc']) }),
   z.strictObject({ type: z.literal('limit'), count: z.number().int().positive() }),
+  z.strictObject({
+    type: z.literal('overlap'),
+    groupBy: z.array(field),
+    label: fieldRef,
+    start: fieldRef,
+    end: fieldRef,
+  }),
   z.discriminatedUnion('op', [
+    z.strictObject({
+      type: z.literal('derive'),
+      op: z.literal('dateDiff'),
+      fields: z.tuple([fieldRef, fieldRef]),
+      unit: z.enum(['month', 'minute']),
+      as: field,
+    }),
     z.strictObject({
       type: z.literal('derive'),
       op: z.enum(['ratio', 'difference']),

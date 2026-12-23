@@ -45,22 +45,45 @@ function checkColumns(rows: Row[], fields: string[]) {
   }
 }
 
-function brief(rows: Row[], title: FieldRef, fields: string[]) {
+type Brief = Extract<NonNullable<Declaration['encode']>, { fields: string[] }>;
+function brief(rows: Row[], { title, fields, change }: Brief) {
   checkColumns(rows, fields);
   function inline(value: unknown) {
     if (typeof value === 'string') return value.replace(/[\r\n]+/g, ' ');
     if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return String(value);
     throw new Error('encode.fields: expected scalar values');
   }
-  return rows
-    .map((row) => {
+  const highlights: string[] = [];
+  function valuesFor(field: FieldRef, path: string) {
+    const key = typeof field === 'string' ? field : field[0];
+    if (!rows.some((row) => Object.prototype.hasOwnProperty.call(row, key)))
+      throw new Error(path + ': field missing from all records');
+    return rows.map((row) => {
+      if (!Object.prototype.hasOwnProperty.call(row, key)) return undefined;
+      const value = read(row, field, path);
+      return value == null ? undefined : numeric(value, path);
+    });
+  }
+  const before = change && valuesFor(change.from, 'encode.change.from');
+  const after = change && valuesFor(change.to, 'encode.change.to');
+  const unit = change?.unit ?? '';
+  const text = rows
+    .map((row, i) => {
       const heading = inline(read(row, title, 'encode.title'));
       const values = fields
         .filter((key) => Object.prototype.hasOwnProperty.call(row, key))
         .map((key) => inline(key) + ' = ' + inline(row[key]));
-      return '## ' + heading + '\n\n' + values.join(' · ');
+      const phrase =
+        before?.[i] !== undefined && after?.[i] !== undefined
+          ? heading + ' ' + before[i] + unit + ' → ' + after[i] + unit
+          : undefined;
+      if (phrase) values.unshift(phrase);
+      const block = '## ' + heading + '\n\n' + values.join(' · ');
+      highlights.push(phrase ?? block);
+      return block;
     })
     .join('\n\n');
+  return { text, highlights };
 }
 
 /** Resolve a single source to a native configuration. The renderer never sees the plan. */
@@ -97,13 +120,25 @@ function nativeConfig(data: Row[], declaration: Declaration) {
   const { type } = options;
   const config: Row = { ...options };
   let points: Row[];
+  let briefHighlights: string[] | undefined;
   if (!encode) points = rows;
-  else if (type === 'network-graph' || type === 'flow-diagram') points = [graph(rows, encode)];
-  else if (type === 'summary' && 'fields' in encode)
-    points = [{ text: brief(rows, encode.title, encode.fields as string[]) }];
+  else if ('fields' in encode) {
+    const result = brief(rows, encode as Brief);
+    briefHighlights = result.highlights;
+    points = [{ text: result.text }];
+  } else if (type === 'network-graph' || type === 'flow-diagram') points = [graph(rows, encode)];
   else if (['indented-tree', 'organization-chart', 'fishbone-diagram', 'mindmap', 'treemap'].includes(type)) {
     points = project(rows, encode, ['children', 'description']);
   } else points = project(rows, encode, type === 'waterfall' ? ['isTotal', 'isIntermediateTotal', 'value'] : []);
+
+  // GPT-Vis heatmap coordinates are categorical. Mixing numeric and string keys
+  // would collapse distinct source coordinates such as 0 and "0".
+  if (type === 'heatmap') {
+    for (const axis of ['column', 'row']) {
+      if (points.every((point) => typeof point[axis] === 'string')) continue;
+      for (const point of points) point[axis] = String(numeric(point[axis], 'encode.' + axis));
+    }
+  }
 
   if (type === 'waterfall') {
     points.forEach((point, index) => {
@@ -127,7 +162,7 @@ function nativeConfig(data: Row[], declaration: Declaration) {
   }
   if (annotations) {
     config.annotations = annotations
-      .map((a, i) => bindAnnotation(a, i, { ...config, type }, rows, points))
+      .map((a, i) => bindAnnotation(a, i, { ...config, type }, rows, points, briefHighlights))
       .filter((a) => a !== null);
     validateAnnotations(config, points);
   }

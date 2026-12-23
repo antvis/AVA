@@ -1,3 +1,5 @@
+import { dateDiff, timePoint } from './time';
+
 import type { FieldRef, Transform } from '../contracts/visualization-transform';
 
 export type Row = Record<string, unknown>;
@@ -120,6 +122,81 @@ function checkExpansion(rows: Row[], step: Expansion, copies: (index: number) =>
   }
 }
 
+type Interval = { label: string | number; start: ReturnType<typeof timePoint>; end: ReturnType<typeof timePoint> };
+
+function overlap(rows: Row[], step: Extract<Transform, { type: 'overlap' }>, path: string) {
+  const names = new Set(['left', 'right', 'start', 'end', 'minutes']);
+  step.groupBy.forEach((field, i) => {
+    if (names.has(field)) throw new Error(`${path}.groupBy[${i}]: duplicate or reserved output field`);
+    names.add(field);
+  });
+  const groups = new Map<string, { keys: Row; intervals: Interval[] }>();
+  for (const row of rows) {
+    const keys = step.groupBy.map((field, i) => {
+      const key = `${path}.groupBy[${i}]`;
+      const value = scalar(read(row, field, key), key);
+      if (value === null) throw new Error(`${key}: expected a non-null grouping value`);
+      return value;
+    });
+    const id = JSON.stringify(keys);
+    const label = read(row, step.label, path + '.label');
+    if (typeof label !== 'number' && (typeof label !== 'string' || !label.trim())) {
+      throw new Error(`${path}.label: expected a nonempty string or number`);
+    }
+    if (typeof label === 'number') numeric(label, path + '.label');
+    const start = timePoint(read(row, step.start, path + '.start'), path + '.start');
+    const end = timePoint(read(row, step.end, path + '.end'), path + '.end');
+    if (start.basis !== end.basis) throw new Error(`${path}.end: incompatible time formats`);
+    if (end.ms < start.ms) throw new Error(`${path}.end: expected end at or after start`);
+    if (end.ms === start.ms) continue;
+    const group = groups.get(id);
+    if (group && group.intervals[0].start.basis !== start.basis) {
+      throw new Error(`${path}.start: incompatible time formats within group`);
+    }
+    const interval = { label, start, end };
+    if (group) group.intervals.push(interval);
+    else {
+      const fields = Object.fromEntries(step.groupBy.map((field, i) => [field, keys[i]]));
+      groups.set(id, { keys: fields, intervals: [interval] });
+    }
+  }
+
+  // Sorted starts let each scan visit only actual overlaps and expired intervals.
+  // Retire each expired interval once and bound dense output even before a later slice.
+  const result: Row[] = [];
+  let bytes = 2;
+  for (const { keys, intervals } of groups.values()) {
+    intervals.sort((a, b) => a.start.ms - b.start.ms);
+    const active = new Set<Interval>();
+    for (const next of intervals) {
+      for (const prior of active) {
+        if (prior.end.ms <= next.start.ms) {
+          active.delete(prior);
+          continue;
+        }
+        const count = result.length + 1;
+        if (count > maxExpandedRows || count * names.size > maxExpandedFields) {
+          throw new Error(`${path}: overlap exceeds row or field limit`);
+        }
+        const end = prior.end.ms < next.end.ms ? prior.end : next.end;
+        const record = extendRow(
+          keys,
+          ['left', prior.label],
+          ['right', next.label],
+          ['start', next.start.value],
+          ['end', end.value],
+          ['minutes', (end.ms - next.start.ms) / 60_000]
+        );
+        bytes += estimatedBytes(record) + 1;
+        if (bytes > maxExpandedBytes) throw new Error(`${path}: overlap exceeds ${maxExpandedBytes} estimated bytes`);
+        result.push(record);
+      }
+      active.add(next);
+    }
+  }
+  return result;
+}
+
 function sortRows(rows: Row[], step: Extract<Transform, { type: 'sort' | 'sortBy' }>, path: string) {
   const keys =
     step.type === 'sort'
@@ -162,6 +239,11 @@ function derive(row: Row, step: Extract<Transform, { type: 'derive' }>, path: st
     }
     return extendRow(row, [step.as, value === step.value]);
   }
+  if (step.op === 'dateDiff') {
+    const left = read(row, step.fields[0], path + '.fields[0]');
+    const right = read(row, step.fields[1], path + '.fields[1]');
+    return extendRow(row, [step.as, dateDiff(left, right, step.unit, path)]);
+  }
   const [left, right] = step.fields.map((field, i) => {
     const key = `${path}.fields[${i}]`;
     return numeric(read(row, field, key), key);
@@ -195,6 +277,8 @@ function apply(rows: Row[], step: Transform, path: string): Row[] {
     }
     case 'aggregate':
       return aggregate(rows, step, path);
+    case 'overlap':
+      return overlap(rows, step, path);
     case 'filter':
       return rows.filter((row) => {
         const left = scalar(read(row, step.field, key), key);

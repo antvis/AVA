@@ -14,11 +14,11 @@
 
 ## 两版复跑
 
-在仓库根目录使用 Node 22.13+。以下命令在临时目录构建两个 Git 提交的浏览器入口，复用当前已安装的依赖。比较依赖发生变化的版本时，分别按对应版本安装依赖。用 `OLD` 和 `LATEST` 固定版本，保留运行目录供离线复核。
+在仓库根目录使用 Node 22.13+。以下命令在临时目录构建两个 Git 提交的浏览器入口，复用当前已安装的依赖。比较依赖发生变化的版本时，分别按对应版本安装依赖。对照组取远端 `ai`，实验组取待评审的 PR 分支。用 `OLD` 和 `LATEST` 固定版本，保留运行目录供离线复核。
 
 ```bash
 set -e
-OLD=$(git rev-parse dfd681c)
+OLD=$(git rev-parse origin/ai)   # 先检查本地跟踪引用与 PR 的远端 base SHA 一致
 LATEST=$(git rev-parse HEAD)
 WORK=$(mktemp -d)
 echo "$WORK"
@@ -121,9 +121,11 @@ node evals/visualization/run.mjs --live /tmp/ava-vis-live latency-onset missing-
 
 ## 本地绑定对照
 
-两版使用同一份 `cases.json`。将 `OLD_ENTRY`、`NEW_ENTRY` 分别设为改动前后构建的 `esm/index.browser.mjs`，沿用上面的临时目录 `WORK`。Node 22.13+ 可运行以下命令。
+两版使用同一份 `cases.json`。沿用上面的临时目录与版本，分别指定 `ai` 和 PR 的构建入口。
 
 ```bash
+OLD_ENTRY="$WORK/$OLD/esm/index.browser.mjs"
+NEW_ENTRY="$WORK/$LATEST/esm/index.browser.mjs"
 node evals/visualization/compare.mjs --offline "$WORK/replay" "$OLD_ENTRY" "$NEW_ENTRY"
 node evals/visualization/compare.mjs --offline --benchmark "$WORK/size" "$OLD_ENTRY" "$NEW_ENTRY"
 ```
@@ -132,7 +134,9 @@ node evals/visualization/compare.mjs --offline --benchmark "$WORK/size" "$OLD_EN
 
 ### G2 语法与本地绑定
 
-`ava.visualize({ query, data })` 的两次模型调用使用同一份问题和结构摘要。摘要区分缺键、显式 null、数组和对象。对问题中已出现的词，可提示哪个字段包含这个精确词，帮助模型区分“出差”和“出差费”。不发送原始行或任意样本。
+`ava.visualize({ query, data })` 先根据问题和结构摘要选图。用户明确提到单一图型，并且模型只要求按原顺序直接绑定单系列字段时，line、area、column、bar、scatter、histogram 可以在第一次响应后完成。该路径只接受 type 和直接映射的 encode，仍执行声明和原生配置校验。如果字段缺失或类型不适用，就进入常规配置生成。需要分析、标注、变换或其他布局时，使用第二次请求按图表契约生成声明。没有指定图型的分析问题始终保留该步骤。未选图时直接结束。
+
+摘要区分缺键、显式 null、数组和对象。对于两列完整的低基数维度，会统计不同组合数并检查是否覆盖完整网格。联合统计最多检查 10,000 行，各维度须少于 100 个不同值。不据此推断因果或父子关系。对问题中已出现的词，可提示哪个字段包含这个精确词，帮助模型区分“出差”和“出差费”。不发送原始行或任意样本。
 
 以下是模型给 AVA 的声明。行由调用方提供。AVA 先执行 `data.transform`，再按 `encode` 绑定通道，处理图形布局，最后在变换后的记录上解析标注。示例中每周产生三个观测点。
 
@@ -179,6 +183,8 @@ node evals/visualization/compare.mjs --offline --benchmark "$WORK/size" "$OLD_EN
 | aggregate | 按 groupBy 首次出现顺序输出分组键及 as。count 计行，sum、mean、min、max 要求有限数值列 field |
 | filter | 使用 field、op、value。支持 eq、ne、gt、gte、lt、lte，不做类型转换 |
 | derive | ratio、difference 用 fields 的两列计算比率或差值，eq 比较 field 与 value，结果写入 as，拒绝除零 |
+| derive 的 dateDiff | fields 按结束、开始排列，as 为输出列。unit 为 month 时计算日历月差，支持同年的 MM 或带年份的年月和日期。minute 使用 HH:mm 或 ISO 日期时间，拒绝混用相对时刻和绝对时间 |
+| overlap | groupBy 为分组列数组，label、start、end 分别指定记录标识与起止时刻。每个正交集生成一条记录，含原分组、left、right、start、end 和 minutes。半开区间相接不计重叠，输出空集沿用无观测错误 |
 | sort、limit | 兼容旧写法，按 field 和 order 稳定排序，保留前 count 行 |
 | stackY、dodgeX | 顶层 transform 中每次只选一种布局。面积、柱形与条形可堆叠，柱形与条形可并列。须映射分组，不能再指定原生 stack 或 group |
 
@@ -186,6 +192,10 @@ node evals/visualization/compare.mjs --offline --benchmark "$WORK/size" "$OLD_EN
 
 ### 标注与稀疏表格
 
+- 单系列折线或面积图的 `point` 可用 `select: {type: "maxDelta", minRun: 2}` 定位绝对相邻差最大的候选点。含该点在内，至少 minRun 个观测均需保持在跳变前基准的同一侧。并列、短暂波动或尾部观测不足时省略标记。该规则依赖绘图顺序，不能作为统计异常检验。
+- `point` 还可用 `select: {field: "actual", op: "gt", otherField: "limit", pick: "first"}` 逐行比较两列。op 支持 gt、gte、lt、lte。pick 可为 first 或 last，未指定时匹配多条报错。阈值线 `thresholdY` 可用 `encode: {threshold: "limit"}` 指向全列一致的数值。
+- 多行简报使用 `encode.change: {from: "before", to: "after", unit: "%"}` 可在本地生成完整变化短语。百分号只在原值确为百分数时指定，不自动乘 100。`highlight` 的 `select` 可按列名和 present 或 eq 选择唯一记录，生成可见文本锚点。
+- 热力图的行或列维度可全部为有限数字，映射成分类标签。同一维度混用数字和字符串会报错，避免把 0 和 "0" 合并。数值通道保持原类型。
 - 绑定后复核点、事件、文字锚点、系列、非负贡献、摘要可见片段等约束。缺失或多义的单锚点报出 `annotations[i]` 路径。热力图的缺报格可定位但不着色。象限分界要求各行一致。折线图动态区间用 `encode.lower/upper`，空界限保留观测并跳过区间判定。
 - `pareto` 只接受一条标注、单系列、唯一类别、降序份额，合计须在 1 的 `1e-12` 误差内。第 30 题必须保留全部 8 类。前 5 类虽已覆盖 87.9%，只传这 5 类会在绑定时失败。评分器独立校验完整分布后才取前缀。
 - GPT-Vis 按首行建表头。AVA 在 HTML 解析后的显示副本上补全最终行集的列并集，缺键保持 undefined，原始数据和返回配置保留缺键、null、零的区别。表格 highlight 按 data.row 和 data.column 匹配，统计标注用 data.field。第 26 题接受显式高亮或 topN，均须恰好命中 A45 且保留三条完整记录。
@@ -206,31 +216,14 @@ node --experimental-strip-types evals/visualization/matrix.mjs --verify "$WORK/m
 
 ### 45 题与性能对照
 
-2026-12-23 对照 PR 修改前的 `15bbb91` 与本次修订，使用同题、同模型 GLM-5.1、同一套评分器与 GPT-Vis 1.6.0。题集 5 路并发，生成失败计入分母。两轮测试因磁盘空间不足中断，核对输入指纹和参数，原样保留已存的 9 条题集结果和 5 条性能结果，只补齐未落盘项。用量统计只涵盖成功归档的调用。
-
-| 45 题实测 | 修改前 | 修改后 |
-| --- | ---: | ---: |
-| 通过 | 26 | 30 |
-| 挂载成功 / 生成页面 | 32 / 33 | 38 / 38 |
-| 总 token | 207,930 | 163,598 |
-| 端到端中位耗时 | 25.60 秒 | 27.09 秒 |
-
-- 新通过第 14、15、16、17、23、38、42 题。包括从边表保留条件分支、保留全部 11 条依赖、计算完成比例和精确定位“出差”。
-- 第 2、10、21 题退步。区域比较与缺报矩阵选成了表格，假设树选了缩进树。沿用原题图表判据。
-- 另有第 1、6、12、27、28、36、37、40、41、43、44、45 题未通过。第 28、43 题的模型声明未通过校验。第 44 题频次正确，但有无法核实的附加标注。仅一次配对，未证明稳定的准确率提升。
-
-固定响应的两版评测以 `dfd681c` 为共同基线，使用同一判据重算。基线 42/45，原 PR 固定声明 34/45，本次修订固定声明 41/45，修订后 40 张页面全部挂载。第 1 题仍缺异常起点，第 27 题缺摘要高亮，第 41 题只展示排期，未计算冲突时长，第 45 题未对齐月龄。固定声明由人工编写，结果用于检查绑定与表达范围。
-
 ```bash
 node evals/visualization/compare.mjs --benchmark "$WORK/perf" "$OLD_ENTRY" "$NEW_ENTRY"
 ```
 
-真实模型以同一条折线问题测试三个规模，每版每档串行交错 3 次，温度为 0，不重试。每次核对全部日期、数值与顺序。18 次均成功，表格取各指标中位数。
+`--benchmark` 对同一个单系列折线请求按 100、1,000、10,000 行各跑 3 轮，每轮交换两版顺序。温度 0，进程内串行，每次限时 180 秒，不重试。逐条检查日期、数值和顺序。失败仍计入成功率，耗时及 token 中位数只统计成功样本。没有双方都完成的档位不能用来推算加速比。
 
-| 行数 | 总 token 修改前 / 后 | 模型输出 token 修改前 / 后 | 耗时秒数修改前 / 后 |
-| --- | ---: | ---: | ---: |
-| 100 | 3,648 / 2,718 | 507 / 682 | 8.97 / 8.99 |
-| 1,000 | 3,427 / 2,729 | 284 / 691 | 5.03 / 8.75 |
-| 10,000 | 3,493 / 2,740 | 350 / 702 | 5.86 / 8.97 |
+#### 如何读耗时
 
-此次修订减少了提示长度，模型报告的输出 token 却有所增加。端到端耗时包含模型、网络、校验、绑定与 HTML 生成。小样本下尚无加速证据。性能进程内串行执行，同期还有题集请求，服务负载可能影响结果。
+- `result.json` 的每次尝试记录实际请求数、网络请求合计耗时及剩余开销。前者从调用 fetch 到完整接收响应体，包含服务排队、模型处理和传输。headersMs 表示收到响应头的时间，非流式调用不能用它推断首 token 延迟。剩余开销还包括 SDK 和评测记录处理、校验、绑定、HTML 序列化，不含离线浏览器渲染。
+- 每次请求区分选图 advisor 和配置生成 declaration。记录输入、输出、缓存命中和推理 token，缓存与推理分别为输入和输出的子集。未上报的计数保留未知。汇总的 tokens 为已上报小计，totalTokens 对不完整用量返回 null，重试另计。输出正文长度以字节记录。请求头、提示全文、推理内容和原始响应均不落盘。
+- 真实模型本地报告同时生成 `timing.json`。matched 只包含两版均一次尝试挂载成功、请求计数和用量完整的配对。fewerTokensButSlower 给出其中总 token 减少但变慢的题目与各阶段中位数。分组均使用相同规则，独立中位数不能相加。总 token 不区分缓存、输入预填充和逐步生成成本，因此不足以直接推算耗时。

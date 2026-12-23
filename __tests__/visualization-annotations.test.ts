@@ -14,7 +14,9 @@ import type { ChartType } from '../src/types';
 const charts = Object.keys(support) as ChartType[];
 
 function bind(type: ChartType, rows: Record<string, unknown>[], options: object) {
-  return bindVisualization(rows, declarationSchema(type).parse({ type, ...options })).config;
+  const { config } = bindVisualization(rows, declarationSchema(type).parse({ type, ...options }));
+  if (typeof config === 'string') throw new Error('Expected an object for annotation binding');
+  return config;
 }
 
 describe('registered GPT-Vis annotations', () => {
@@ -167,5 +169,192 @@ describe('axis and selector validation on transformed rows', () => {
     expect(() => run(0, 'x')).toThrow('annotations[0].weight');
     expect(() => run(1, 'size')).toThrow('annotations[0].weight');
     expect(() => run(1, 'x')).not.toThrow();
+  });
+});
+
+describe('local annotation selection', () => {
+  const summaryRows = cases.find((c) => c.id === 'management-brief')!.data;
+  const brief = { title: 'metric', fields: ['change_pct', 'before_pct', 'now_pct', 'next'] };
+  const change = { from: 'before_pct', to: 'now_pct', unit: '%' };
+  const highlight = { type: 'highlight', select: { field: 'next', op: 'present' } };
+
+  it('binds a sparse summary row to the exact visible change, keeping all source facts and the action', () => {
+    const config = bind('summary', summaryRows, { encode: { ...brief, change }, annotations: [highlight] });
+    expect(config).toMatchObject({
+      text: '## 请求量\n\nchange_pct = 9\n\n## 平均时延\n\nchange_pct = -4\n\n## 超时率\n\n超时率 1% → 3% · before_pct = 1 · now_pct = 3 · next = 排查长请求',
+      annotations: [{ type: 'highlight', data: { text: '超时率 1% → 3%' } }],
+    });
+    expect(JSON.stringify(config)).not.toContain('"select"');
+  });
+
+  it('binds a full visible row by exact value when no change phrase is available', () => {
+    expect(
+      bind('summary', summaryRows, {
+        encode: { ...brief, change },
+        annotations: [{ type: 'highlight', select: { field: 'change_pct', op: 'eq', value: -4 } }],
+      })
+    ).toMatchObject({
+      annotations: [{ type: 'highlight', data: { text: '平均时延\nchange_pct = -4' } }],
+    });
+  });
+
+  it.each([0, false])('keeps %s present while ignoring absent, blank and null values', (next) => {
+    const rows = [{ id: 'a' }, { id: 'b', next: null }, { id: 'c', next: '  ' }, { id: 'd', next, start: 0, end: -1 }];
+    expect(
+      bind('summary', rows, {
+        encode: { title: 'id', fields: ['next'], change: { from: 'start', to: 'end' } },
+        annotations: [highlight],
+      })
+    ).toMatchObject({
+      annotations: [{ type: 'highlight', data: { text: 'd 0 → -1' } }],
+    });
+  });
+
+  it('rejects unknown, missing or ambiguous summary targets and invalid change fields', () => {
+    const run = (rows: Record<string, unknown>[]) =>
+      bind('summary', rows, { encode: { title: 'id', fields: ['v'] }, annotations: [highlight] });
+    expect(() => run([{ id: 'a', v: 1 }])).toThrow('annotations[0].select.field');
+    expect(() => run([{ id: 'a', v: 1, next: null }])).toThrow('annotations[0].select');
+    expect(() =>
+      run([
+        { id: 'a', v: 1, next: 1 },
+        { id: 'b', v: 2, next: 2 },
+      ])
+    ).toThrow('annotations[0].select');
+    expect(() =>
+      run([
+        { id: 'a', v: 1, next: 1 },
+        { id: 'a', v: 1 },
+      ])
+    ).toThrow('annotations[0].data.text');
+    expect(() => bind('summary', [{ next: 'a' }], { encode: { text: 'next' }, annotations: [highlight] })).toThrow(
+      'encode.title'
+    );
+    expect(() => bind('summary', summaryRows, { encode: { ...brief, change: { ...change, to: 'missing' } } })).toThrow(
+      'encode.change.to'
+    );
+    expect(() => bind('summary', summaryRows, { encode: { ...brief, change: { ...change, from: 'next' } } })).toThrow(
+      'encode.change.from'
+    );
+    expect(() => bind('summary', summaryRows, { encode: { ...brief, change: { ...change, unit: '$' } } })).toThrow();
+  });
+
+  const limits = cases.find((c) => c.id === 'threshold-direction')!.data;
+  const encode = { x: 'day', y: 'actual' };
+  const threshold = { type: 'thresholdY', encode: { threshold: 'ceiling' } };
+  const select = { field: 'actual', op: 'gt', otherField: 'ceiling', pick: 'first' };
+  const point = { type: 'point', select };
+  it('binds the actual threshold and the first strictly exceeding mark, skipping equality', () => {
+    const config = bind('line', limits, { encode, annotations: [threshold, point] });
+    expect(config.annotations).toEqual([
+      { type: 'thresholdY', threshold: 2 },
+      { type: 'point', data: { time: 'Wed', value: 3.1 } },
+    ]);
+    expect(
+      bind('column', limits, { encode, annotations: [{ type: 'point', select: { ...select, op: 'gte' } }] })
+    ).toMatchObject({ annotations: [{ type: 'point', data: { category: 'Tue', value: 2 } }] });
+  });
+
+  it('uses the final transformed row order and never fabricates a missing match', () => {
+    const rows = [
+      { day: 'b', actual: 1, ceiling: 0 },
+      { day: 'a', actual: 3, ceiling: 0 },
+    ];
+    const data = { transform: [{ type: 'sort', field: 'day', order: 'asc' }] };
+    const annotations = [
+      threshold,
+      point,
+      { type: 'point', select: { ...select, pick: 'last' } },
+      { type: 'point', select: { ...select, op: 'lt' } },
+    ];
+    expect(bind('line', rows, { encode, data, annotations }).annotations).toEqual([
+      { type: 'thresholdY', threshold: 0 },
+      { type: 'point', data: { time: 'a', value: 3 } },
+      { type: 'point', data: { time: 'b', value: 1 } },
+    ]);
+    expect(() =>
+      bind('line', rows, { encode, annotations: [{ type: 'point', select: { ...select, pick: undefined } }] })
+    ).toThrow('annotations[0].select');
+  });
+
+  it('requires a finite constant threshold across all final rows and unambiguous declaration sources', () => {
+    for (const ceiling of [3, null, '2', undefined]) {
+      expect(() =>
+        bind('line', [...limits, { day: 'Fri', actual: 2, ceiling }], { encode, annotations: [threshold] })
+      ).toThrow('annotations[0].encode.threshold');
+    }
+    for (const annotation of [
+      { ...threshold, threshold: 0 },
+      { ...point, data: { time: 'Wed' } },
+      { type: 'thresholdY' },
+      { type: 'point' },
+      { type: 'highlight', select: highlight.select },
+    ]) {
+      expect(() => bind('line', limits, { encode, annotations: [annotation] })).toThrow();
+    }
+    expect(() =>
+      bind('summary', summaryRows, { encode: brief, annotations: [{ ...highlight, data: { text: '超时率' } }] })
+    ).toThrow();
+  });
+
+  const delta = { type: 'point', select: { type: 'maxDelta', minRun: 2 } };
+  it('anchors the largest sustained adjacent change candidate at the step, not the later peak', () => {
+    const rows = cases.find((c) => c.id === 'latency-onset')!.data;
+    expect(bind('line', rows, { encode: { x: 'date', y: 'p95_ms' }, annotations: [delta] }).annotations).toEqual([
+      { type: 'point', data: { time: '12-04', value: 238 } },
+    ]);
+    expect(
+      bind(
+        'area',
+        [
+          { day: 0, actual: 10 },
+          { day: 1, actual: 2 },
+          { day: 2, actual: 1 },
+        ],
+        { encode, annotations: [delta] }
+      ).annotations
+    ).toEqual([{ type: 'point', data: { time: 1, value: 2 } }]);
+  });
+
+  it('does not resolve ties, flat data, transient jumps or steps with too few observations', () => {
+    for (const values of [[1], [1, 1, 1], [0, 5, 6, 11, 12], [1, 9, 1, 2], [1, 2, 9]]) {
+      const rows = values.map((actual, day) => ({ actual, day }));
+      expect(bind('line', rows, { encode, annotations: [delta] }).annotations).toEqual([]);
+    }
+    const rows = [
+      { day: 1, actual: 0, key: 'a' },
+      { day: 3, actual: 5, key: 'b' },
+      { day: 2, actual: 4, key: 'a' },
+    ];
+    expect(() => bind('line', rows, { encode, annotations: [delta] })).toThrow('monotone');
+    expect(() => bind('line', rows, { encode: { ...encode, color: 'key' }, annotations: [delta] })).toThrow(
+      'single unstacked series'
+    );
+    expect(() => bind('column', limits, { encode, annotations: [delta] })).toThrow();
+  });
+});
+
+describe('heatmap dimensions', () => {
+  it('maps each finite numeric axis to categorical labels while retaining zero and missing values', () => {
+    const rows = [
+      { x: 0, y: 3, v: null },
+      { x: 1, y: 4.5, v: 0 },
+    ];
+    const encode = { x: 'x', y: 'y', color: 'v' };
+    const annotations = [{ type: 'highlight', data: { row: '4.5', column: '1' } }];
+    expect(bind('heatmap', rows, { encode, annotations })).toMatchObject({
+      data: [
+        { column: '0', row: '3', value: null },
+        { column: '1', row: '4.5', value: 0 },
+      ],
+      annotations,
+    });
+    expect(rows[0]).toEqual({ x: 0, y: 3, v: null });
+    for (const [key, axis] of [
+      ['x', 'column'],
+      ['y', 'row'],
+    ]) {
+      expect(() => bind('heatmap', [rows[0], { ...rows[1], [key]: '0' }], { encode })).toThrow('encode.' + axis);
+    }
   });
 });

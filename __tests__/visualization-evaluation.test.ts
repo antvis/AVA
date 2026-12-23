@@ -29,7 +29,7 @@ describe('visualization evaluation against the source data', () => {
     for (const { id, referenceConfig, expected } of cases) {
       const plan = fixtures.get(id)!.latest;
       const result = plan ? bind(id) : { chartType: null };
-      expect(score(id, result).fidelity, id).toBeTypeOf('boolean');
+      expect(passed(id, result), id).toBe(true);
       if (referenceConfig)
         expect(passed(id, { chartType: expected.chartTypes[0], config: referenceConfig }), id).toBe(true);
     }

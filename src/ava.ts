@@ -7,7 +7,7 @@ import { schemaOutputSchema, profileOutputSchema, semanticOutputSchema, vizInput
 import { getEngineClass } from './engines';
 import { buildDataModel } from './util/data-model';
 import {
-  adviseChartType,
+  adviseChart,
   bindVisualization,
   describeData,
   generateVisualizationConfig,
@@ -406,9 +406,19 @@ export class AVA extends EventEmitter {
 
     throwIfAborted(signal);
     const description = describeData(data, query);
-    const chartType = await adviseChartType(query, description, this.llmConfig, signal);
+    const advice = await adviseChart(query, description, this.llmConfig, signal);
     throwIfAborted(signal);
-    if (!chartType) return null;
+    if (!advice) return null;
+    const { chartType, direct } = advice;
+    if (direct) {
+      try {
+        return bindVisualization(data, direct);
+      } catch (error) {
+        // A structurally valid hint may name a missing field or map an incompatible value.
+        if (!(error instanceof Error && (error.name === 'ZodError' || error.message.startsWith('encode.'))))
+          throw error;
+      }
+    }
 
     const declaration = await generateVisualizationConfig(chartType, description, query, this.llmConfig, signal);
     throwIfAborted(signal);

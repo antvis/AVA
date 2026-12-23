@@ -1,6 +1,7 @@
 /** Run two AVA builds against identical inputs and archive each attempt for offline scoring. */
 import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { log } from 'node:console';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -9,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 import { offlineFixtures, summarize, workloads } from './benchmark.mjs';
 import { evaluateCase } from './evaluate.mjs';
+import { attemptTiming, measureRequest } from './timing.mjs';
 
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
@@ -44,46 +46,24 @@ for (const [key, entry] of Object.entries({ old: oldEntry, latest: latestEntry }
 
 // Correlate SDK calls with concurrent attempts. Never persist headers, prompts or raw responses.
 const context = new AsyncLocalStorage();
-const request = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
+const request = global.fetch;
+global.fetch = async (input, init) => {
   const url = new URL(input.url ?? input);
   assert.equal(url.origin, new URL(baseURL).origin);
-  const { calls, fixture } = context.getStore();
+  const { calls, fixture, signal } = context.getStore();
   const params = JSON.parse(init.body);
   const inputBytes = Buffer.byteLength(JSON.stringify(params.messages));
-  let response;
-  if (offline) {
-    const content = calls.length ? JSON.stringify(fixture) : fixture?.type ?? 'none';
-    response = Response.json({
-      model,
-      choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
-    });
-  } else {
-    if (benchmark) params.temperature = 0;
-    response = await request(input, { ...init, body: JSON.stringify(params), redirect: 'error' });
-  }
-  const body = await response
-    .clone()
-    .json()
-    .catch(() => null);
-  const choice = body?.choices?.[0];
-  const limit =
-    choice?.finish_reason === 'length'
-      ? 'output-limit'
-      : /context_length|context window|maximum context/i.test([body?.error?.code, body?.error?.message].join(' '))
-      ? 'context-limit'
-      : undefined;
-  calls.push({
-    status: response.status,
-    model: body?.model,
-    tokens: body?.usage?.total_tokens,
-    limit,
-    inputTokens: body?.usage?.prompt_tokens,
-    outputTokens: body?.usage?.completion_tokens,
-    inputBytes,
-    outputBytes: Buffer.byteLength(choice?.message?.content ?? ''),
-  });
-  return response;
+  if (benchmark) params.temperature = 0;
+  const body = offline ? undefined : JSON.stringify(params);
+  const content = offline && (calls.length ? JSON.stringify(fixture) : fixture?.type ?? 'none');
+  return measureRequest(calls, { offline, inputBytes, signal, model }, () =>
+    offline
+      ? Response.json({
+          model,
+          choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
+        })
+      : request(input, { ...init, body, redirect: 'error' })
+  );
 };
 
 await mkdir(output);
@@ -119,7 +99,7 @@ async function measure({ id, data, question, version }) {
     let error;
     let issues;
     try {
-      result = await context.run({ calls, fixture }, () =>
+      result = await context.run({ calls, fixture, signal }, () =>
         versions[version].visualize({ query: question, data }, signal)
       );
       if (benchmark) {
@@ -135,15 +115,16 @@ async function measure({ id, data, question, version }) {
       // Preserve failure locations only. Never store model content or exception messages.
       if (e.name === 'ZodError') issues = e.issues.slice(0, 5).map(({ code, path }) => ({ code, path }));
       const status = calls.at(-1)?.status;
-      error = signal.aborted
-        ? 'timeout'
-        : status === 429 || status >= 500
-        ? 'transient'
-        : status >= 400
-        ? 'provider'
-        : e.name === 'ZodError'
-        ? 'schema'
-        : 'generation';
+      error =
+        signal.aborted || calls.at(-1)?.error === 'timeout'
+          ? 'timeout'
+          : status === 429 || status >= 500
+          ? 'transient'
+          : status >= 400
+          ? 'provider'
+          : e.name === 'ZodError'
+          ? 'schema'
+          : 'generation';
     }
     error = calls.find((c) => c.limit)?.limit ?? error;
     attempts.push({
@@ -151,10 +132,10 @@ async function measure({ id, data, question, version }) {
       error,
       issues,
       startedAt: new Date(start).toISOString(),
-      durationMs: Math.round(performance.now() - clock),
+      ...attemptTiming(calls, performance.now() - clock),
     });
     assert(
-      calls.every((c) => c.status !== 200 || c.model === model),
+      calls.every((c) => c.status !== 200 || c.error || c.model === model),
       'Unexpected response model'
     );
     if (!benchmark && !index && ['timeout', 'transient'].includes(error)) {
@@ -184,7 +165,7 @@ async function measure({ id, data, question, version }) {
             ),
       finishedAt: new Date().toISOString(),
     });
-    console.log(version, id, error ?? result?.chartType ?? 'none', attempts.at(-1).durationMs);
+    log(version, id, error ?? result?.chartType ?? 'none', attempts.at(-1).durationMs);
     if (!benchmark && error === 'provider') throw new Error('Check provider configuration');
     return;
   }

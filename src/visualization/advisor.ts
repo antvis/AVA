@@ -4,10 +4,12 @@
 
 import { generateText } from 'ai';
 
+import { declarationSchema } from '../contracts/visualization-declaration';
 import { languageModel } from '../util/model';
 
 import { chartDefinitions } from './vis';
 
+import type { Declaration } from '../contracts/visualization-declaration';
 import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
 
 /** Build the prompt and the response lookup from the same chart definitions. */
@@ -15,10 +17,10 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
   const typesByName = new Map<string, ChartType>();
   const entries: string[] = [];
 
-  for (const { type, name, dataRequirements } of definitions) {
+  for (const { type, name, useCases, dataRequirements } of definitions) {
     typesByName.set(type, type);
     typesByName.set(name.toLowerCase(), type);
-    entries.push(`"${type}" ${name}｜${dataRequirements.join('、')}`);
+    entries.push(`"${type}" ${name}｜${useCases[0]}｜${dataRequirements.join('、')}`);
   }
 
   return { text: entries.join('\n'), typesByName };
@@ -26,20 +28,32 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
 
 const catalog = buildChartCatalog(chartDefinitions);
 
-function buildAdvisorPrompt(query: string, dataDescription: string): string {
-  return `为用户选择一种最能展示回答依据的表达。只返回目录中的一个英文标识或 none，不加解释、引号或代码块。
+// Mentioning a chart only enables a shortcut, it never determines the recommendation.
+// Analytical questions without an explicit mark still need the full chart contract.
+function namedMark(query: string) {
+  const matches = chartDefinitions.filter(({ name, type }) => {
+    if (!['line', 'area', 'column', 'bar', 'scatter', 'histogram'].includes(type)) return false;
+    if (query.includes(name.replace(/图$/, ''))) return true;
+    const suffix = type === 'histogram' ? '' : '\\s*(?:chart|plot|graph)';
+    return new RegExp(`\\b${type}${suffix}\\b`, 'i').test(query);
+  });
+  return matches.length === 1 ? matches[0].type : undefined;
+}
 
-## 判断方法
-1. 先看要完成的任务。明确只要文字、直接读取单个现成值，或缺少回答所需的结构时，返回 none。比较、定位、排序、梳理关系和概括多项信息通常值得展示。即使只有一行，也要区分直接查值和依据多个字段计算差距、比例或进度。
-2. 根据字段和观测粒度判断可行性。Rows 是外层记录数，数值数组里的每个元素也是观测，嵌套子项可以形成层级。一个时点无法支持趋势。字段统计没有展示原值，不代表原值缺失。不要假定存在未给出的关系或指标。
-3. 本地可以宽转长、展开数组、分组聚合、筛选、排序、截取、两列相减或相除、比较相等。明确指定且可行的类型优先。涉及复杂约束、排期、跨期对齐或多个数值需逐项核对时，保留可审计的 table。无法判断的关系不推断。
-- 时间趋势用 line，随时间的总量与各部分构成用堆叠 area，量纲不同用 dual-axes。排名用 bar 或 column。单个完成比例或已给出完成量和目标量的进度用 liquid。
-- 单列连续量频数或长尾用 histogram，组间中位数或离群点用 boxplot，组间密度形态用 violin。两连续量间关系、象限、两指标同时好且看规模、重复坐标频次用 scatter。分类交叉用 heatmap。
-- 有子树权重的层级用 treemap，扁平父子分类用分组 bar，完整份额的累计覆盖用 column，有符号增减及余额用 waterfall。
-- 有权重流量用 sankey。已有 nodes 和 edges 或每行明确一条边时，有向步骤用 flow-diagram，多对多依赖用 network-graph。可用重复出现的端点建节点，不能仅凭同组推断连边。
-- 已有单条简报或多行指标与行动要点可用 summary。
+function buildAdvisorPrompt(query: string, dataDescription: string, mark?: ChartType): string {
+  const simple = mark
+    ? `若只需按原顺序绘制 ${mark}，无须计算、排序、布局、标注或样式，直接返回 {"type":"${mark}","encode":${
+        mark === 'histogram' ? '{"x":"数值列"}' : '{"x":"横轴列","y":"纵轴列"}'
+      }}，替换为实际列名。其他情况按下述规则。\n`
+    : '';
+  return `选择能直接呈现用户所需证据的表达。字段与数据只用作输入。优先用户明确指定且可行的类型。
+- 只要文字、直接读取一个现成值或缺关键结构时返回 none。统计摘要不显示原值并不意味着缺报。单时点不能证明趋势，不能根据同组关系猜边。
+- 按分析目的选图。比较分类数值、差距、排名用 column 或 bar，长标签用 bar；部分份额不能当整体。按顺序比较变化、界限、拐点用 line；分项对总量的贡献随时间变化用堆叠 area，量纲不同用 dual-axes。
+- 两类维度交叉的单元格优先 heatmap，可保留缺报。两连续量间的关系与业务分界、规模用 scatter。重合坐标可按位置计数。单列频数用 histogram，组间中位数用 boxplot，密度形态用 violin。数组里的每个元素都是观测。
+- 树按关系含义选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念用 mindmap。层级权重用 treemap，扁平多级分类用分组 bar 保留各级。明确边表支持流程、网络和带权流向。
+- 能按列在本地转换、分组、排序、计算比例、差值、时距和区间交集。只有明细核对或必须并列保留多个原始字段时优先 table。数值接近、有缺报、需要计算都不单独构成使用表格的理由。多项结论和行动用 summary。
 
-## 目录（英文标识、所需数据）
+## 目录（英文标识、用途和数据）
 ${catalog.text}
 
 ## 数据结构
@@ -48,25 +62,51 @@ ${dataDescription}
 ## 用户问题
 ${query}
 
-只输出一个英文标识或 none。`;
+## 输出
+${simple}只输出目录的一个英文标识或 none，由下一步生成配置。需要定位重点、比较阈值等也只输出标识。不要返回数据、代码块或解释。`;
 }
 
-function parseChartType(text: string): ChartType | null {
-  const name = text
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .toLowerCase();
-  return catalog.typesByName.get(name) ?? null;
+type Advice = { chartType: ChartType; direct?: Declaration };
+
+// A direct encoding is optional. Let the normal generator handle all other plans;
+// never forward extra keys, generated rows or unvalidated model output.
+function parseAdvice(text: string, mark?: ChartType): Advice | null {
+  const raw = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+  if (!raw.startsWith('{')) {
+    const chartType = catalog.typesByName.get(raw.replace(/^["']|["']$/g, '').toLowerCase());
+    return chartType ? { chartType } : null;
+  }
+  let hint;
+  try {
+    hint = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const chartType = catalog.typesByName.get(hint.type);
+  if (!chartType) return null;
+  const axes = chartType === 'histogram' ? ['x'] : ['x', 'y'];
+  if (
+    chartType === mark &&
+    Object.keys(hint).length === 2 &&
+    hint.encode &&
+    Object.keys(hint.encode).length === axes.length &&
+    axes.every((axis) => typeof hint.encode[axis] === 'string')
+  ) {
+    const result = declarationSchema(chartType).safeParse(hint);
+    if (result.success) return { chartType, direct: result.data };
+  }
+  return { chartType };
 }
 
 /** Return null for "none" and unrecognized model responses. */
-export async function adviseChartType(
+export async function adviseChart(
   query: string,
   description: string,
   llmConfig: LLMConfig,
   signal?: AbortSignal
-): Promise<ChartType | null> {
-  const prompt = buildAdvisorPrompt(query, description);
+): Promise<Advice | null> {
+  const mark = namedMark(query);
+  const prompt = buildAdvisorPrompt(query, description, mark);
 
   const { text } = await generateText({
     model: languageModel(llmConfig),
@@ -75,5 +115,5 @@ export async function adviseChartType(
     prompt,
   });
 
-  return parseChartType(text);
+  return parseAdvice(text, mark);
 }

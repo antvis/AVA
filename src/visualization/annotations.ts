@@ -1,7 +1,7 @@
 import { numeric, read } from './transform';
 
 import type { Row } from './transform';
-import type { Annotation, TableAnnotation } from '../contracts/visualization-annotations';
+import type { Annotation, LocalSelect, TableAnnotation } from '../contracts/visualization-annotations';
 import type { FieldRef } from '../contracts/visualization-transform';
 import type { ChartType } from '../types';
 
@@ -69,24 +69,70 @@ function annotationRows(type: ChartType, points: Row[]): Row[] {
   return points;
 }
 
-function validateCrossing(points: Row[], stacked: boolean, path: string) {
+function validateSeries(points: Row[], stacked: boolean, path: string, rule: string) {
   const first = points[0];
   if (first.group !== undefined && (stacked || points.some((p) => p.group !== first.group))) {
-    throw new Error(`${path}: crossing requires a single unstacked series`);
+    throw new Error(`${path}: ${rule} requires a single unstacked series`);
   }
   const times = new Set<unknown>();
   let direction = 0;
   for (const [index, { time }] of points.entries()) {
     if (time === '' || typeof time !== typeof first.time || times.has(time)) {
-      throw new Error(`${path}: crossing requires distinct times of one type`);
+      throw new Error(`${path}: ${rule} requires distinct times of one type`);
     }
     times.add(time);
     const previous = points[index - 1]?.time;
     if (typeof previous !== 'number' || typeof time !== 'number') continue;
     const step = Math.sign(time - previous);
-    if (direction && direction !== step) throw new Error(`${path}: crossing requires monotone numeric times`);
+    if (direction && direction !== step) throw new Error(`${path}: ${rule} requires monotone numeric times`);
     direction = step;
   }
+}
+
+// Largest absolute step in plotted order, with a minimum number of observations
+// on the new side of its baseline. Ties and transient spikes have no unique anchor.
+function maxDeltaIndex(points: Row[], minRun: number, path: string) {
+  const values = points.map((point) => numeric(point.value, path));
+  let largest = 0;
+  let index = -1;
+  for (let i = 1; i < values.length; i++) {
+    const step = numeric(Math.abs(values[i] - values[i - 1]), path);
+    if (step > largest) {
+      index = i;
+      largest = step;
+    } else if (step === largest) index = -1;
+  }
+  if (index < 0 || index + minRun > values.length) return -1;
+  const baseline = values[index - 1];
+  const direction = Math.sign(values[index] - baseline);
+  for (let i = index + 1; i < index + minRun; i++) {
+    if (Math.sign(values[i] - baseline) !== direction) return -1;
+  }
+  return index;
+}
+
+function selectRow(rows: Row[], select: Exclude<LocalSelect, { type: 'maxDelta' }>, path: string) {
+  const matches: number[] = [];
+  let seen = false;
+  rows.forEach((row, i) => {
+    if ('otherField' in select) {
+      const left = numeric(read(row, select.field, path + '.field'), path + '.field');
+      const right = numeric(read(row, select.otherField, path + '.otherField'), path + '.otherField');
+      const pass = { gt: left > right, gte: left >= right, lt: left < right, lte: left <= right };
+      if (pass[select.op]) matches.push(i);
+    } else if (Object.prototype.hasOwnProperty.call(row, select.field)) {
+      seen = true;
+      const value = row[select.field];
+      const present = value != null && (typeof value !== 'string' || value.trim() !== '');
+      if (select.op === 'present' ? present : value === select.value) matches.push(i);
+    }
+  });
+  if ('otherField' in select) {
+    if (!matches.length) return -1;
+    if (select.pick) return select.pick === 'first' ? matches[0] : matches[matches.length - 1];
+  } else if (!seen) throw new Error(path + '.field: field missing from all records');
+  if (matches.length !== 1) throw new Error(path + ': expected exactly one matching row');
+  return matches[0];
 }
 
 function xRole(type: ChartType) {
@@ -228,17 +274,36 @@ export function bindAnnotation(
   index: number,
   chart: Row & { type: ChartType },
   rows: Row[],
-  points: Row[]
+  points: Row[],
+  briefHighlights?: string[]
 ) {
   const { type } = chart;
   const root = `annotations[${index}]`;
+  if ('select' in annotation && annotation.select) {
+    const { select, ...mark } = annotation;
+    const path = root + '.select';
+    let i: number;
+    if ('type' in select) {
+      validateSeries(points, chart.stack === true, path, select.type);
+      i = maxDeltaIndex(points, select.minRun, path);
+    } else i = selectRow(rows, select, path);
+    if (i < 0) return null;
+    if (type === 'summary' && !briefHighlights) throw new Error(path + ': expected encode.title and encode.fields');
+    const data = briefHighlights ? { text: summaryText(briefHighlights[i]) } : points[i];
+    annotation = { ...mark, data };
+  }
   validateAxes(annotation, type, points, root);
   validateSelectors(annotation, type, points, root);
   if (annotation.type === 'contribution') {
     validateMetric(points, type === 'scatter' ? 'y' : 'value', root + '.data', true);
   }
-  if (annotation.type === 'crossing') validateCrossing(points, chart.stack === true, `annotations[${index}].type`);
+  if (annotation.type === 'crossing') validateSeries(points, chart.stack === true, root + '.type', annotation.type);
   const path = `annotations[${index}].encode`;
+  if (annotation.type === 'thresholdY') {
+    if (!annotation.encode) return annotation;
+    const { encode, ...options } = annotation;
+    return { ...options, threshold: divider(rows, encode.threshold, path + '.threshold') };
+  }
   if (annotation.type === 'quadrant') {
     if (type !== 'scatter') throw new Error(`${path}: quadrant requires scatter`);
     if (!annotation.encode) return annotation;

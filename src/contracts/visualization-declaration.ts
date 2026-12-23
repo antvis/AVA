@@ -115,7 +115,11 @@ function presentation(type: ChartType) {
 const data = z.strictObject({ transform: z.array(transform) }).optional();
 const stack = z.strictObject({ type: z.literal('stackY') });
 const dodge = z.strictObject({ type: z.literal('dodgeX') });
-const summaryFields = z.strictObject({ title: field, fields: names });
+const summaryFields = z.strictObject({
+  title: field,
+  fields: names,
+  change: z.strictObject({ from: field, to: field, unit: z.literal('%').optional() }).optional(),
+});
 const tableColumns = z.strictObject({ columns: names });
 
 function nativeInput(type: ChartType) {

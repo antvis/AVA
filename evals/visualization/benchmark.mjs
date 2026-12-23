@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+import { summarizeTiming } from './timing.mjs';
+
 const sizes = [100, 1000, 10000];
 const question = '用单条折线按原顺序展示每一天的销售额，保留全部观测，不加标题、标注或其他选项。';
 export const workloads = () =>
@@ -23,7 +25,13 @@ const hours = (type) =>
 const table = { type: 'table' };
 // null denotes an intentional no-chart answer. A gap cannot be solved with this grammar.
 const plans = {
-  'latency-onset': chart('line', { x: 'date', y: 'p95_ms' }),
+  'latency-onset': chart(
+    'line',
+    { x: 'date', y: 'p95_ms' },
+    {
+      annotations: [{ type: 'point', select: { type: 'maxDelta', minRun: 2 } }],
+    }
+  ),
   'region-comparison': chart('column', { x: 'region', y: 'refund' }, { ...ranked('refund'), annotations: top }),
   'long-label-ranking': chart('bar', { x: 'issue', y: 'count' }, { ...ranked('count'), annotations: top }),
   'stacked-traffic': chart(
@@ -84,7 +92,15 @@ const plans = {
     ...ranked('amount'),
     annotations: [{ type: 'topN', n: 1, data: { field: 'amount' } }],
   },
-  'management-brief': chart('summary', { title: 'metric', fields: ['change_pct', 'before_pct', 'now_pct', 'next'] }),
+  'management-brief': chart(
+    'summary',
+    {
+      title: 'metric',
+      fields: ['change_pct', 'before_pct', 'now_pct', 'next'],
+      change: { from: 'before_pct', to: 'now_pct', unit: '%' },
+    },
+    { annotations: [{ type: 'highlight', select: { field: 'next', op: 'present' } }] }
+  ),
   'changing-bounds': chart(
     'line',
     { time: 'time', value: 'value' },
@@ -116,7 +132,12 @@ const plans = {
   'threshold-direction': chart(
     'line',
     { time: 'day', value: 'actual' },
-    { annotations: [{ type: 'thresholdY', threshold: 2 }] }
+    {
+      annotations: [
+        { type: 'thresholdY', encode: { threshold: 'ceiling' } },
+        { type: 'point', select: { field: 'actual', op: 'gt', otherField: 'ceiling', pick: 'first' } },
+      ],
+    }
   ),
   'ungrouped-highlight': chart(
     'column',
@@ -127,7 +148,10 @@ const plans = {
   ),
   'unsupported-relationship': null,
   'spatial-neighbors': { ...table, ...transform(derive('ratio', ['complaints', 'homes'], 'rate')) },
-  'resource-overlap': table,
+  'resource-overlap': {
+    ...table,
+    ...transform({ type: 'overlap', groupBy: ['machine'], label: 'task', start: 'start', end: 'end' }),
+  },
   'estimate-uncertainty': chart(
     'line',
     { time: 'variant', value: 'lift_pp' },
@@ -144,7 +168,13 @@ const plans = {
     { x: 'x', y: 'y', size: 'frequency' },
     transform({ type: 'aggregate', groupBy: ['x', 'y'], op: 'count', as: 'frequency' })
   ),
-  'cohort-retention': { ...table, ...transform(derive('ratio', ['active', 'initial'], 'retention')) },
+  'cohort-retention': {
+    ...table,
+    ...transform(
+      { ...derive('dateDiff', ['month', 'joined'], 'age'), unit: 'month' },
+      derive('ratio', ['active', 'initial'], 'retention')
+    ),
+  },
 };
 
 export async function offlineFixtures(cases, benchmark) {
@@ -175,13 +205,6 @@ export async function offlineFixtures(cases, benchmark) {
   );
 }
 
-function median(numbers) {
-  if (!numbers.length || !numbers.every(Number.isFinite)) return null;
-  const sorted = numbers.toSorted((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
-}
-
 export function summarize(attempts) {
   const rows = [];
   for (const size of sizes) {
@@ -189,17 +212,11 @@ export function summarize(attempts) {
       const runs = attempts.filter((a) => a.version === version && a.size === size);
       assert.equal(runs.length, 3);
       const passed = runs.filter((a) => !a.error);
-      const sum = (key) => passed.map((a) => a.calls.reduce((n, c) => n + c[key], 0));
       rows.push({
         version,
         size,
         failures: runs.filter((a) => a.error).map((a) => a.error),
-        medianMs: median(passed.map((a) => a.durationMs)),
-        inputTokens: median(sum('inputTokens')),
-        outputTokens: median(sum('outputTokens')),
-        totalTokens: median(sum('tokens')),
-        inputBytes: median(sum('inputBytes')),
-        outputBytes: median(sum('outputBytes')),
+        ...summarizeTiming(passed),
       });
     }
   }

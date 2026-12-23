@@ -84,6 +84,20 @@ const axis = z.enum(['x', 'y']);
 const ratio = z.number().min(0).max(1);
 const band = z.strictObject({ lower: fieldEncoding, upper: fieldEncoding });
 
+// Local selectors resolve against the transformed rows. Only native data reaches GPT-Vis.
+const summarySelect = z.discriminatedUnion('op', [
+  z.strictObject({ field, op: z.literal('present') }),
+  z.strictObject({ field, op: z.literal('eq'), value: scalar }),
+]);
+const comparison = z.strictObject({
+  field: fieldEncoding,
+  op: z.enum(['gt', 'gte', 'lt', 'lte']),
+  otherField: fieldEncoding,
+  pick: z.enum(['first', 'last']).optional(),
+});
+const maxDelta = z.strictObject({ type: z.literal('maxDelta'), minRun: z.number().int().min(2) });
+export type LocalSelect = z.infer<typeof summarySelect | typeof comparison | typeof maxDelta>;
+
 export function annotationSchema(chart: Exclude<ChartType, 'table'>) {
   if (!annotationSupport[chart].length) return z.strictObject({ type: z.never() });
   const kind = annotationTypes(chart);
@@ -97,9 +111,31 @@ export function annotationSchema(chart: Exclude<ChartType, 'table'>) {
     .strictObject({ [x]: xInterval.optional(), [y]: numericRange.optional() })
     .refine((s) => Object.keys(s).length > 0, 'Provide a range on at least one axis')
     .meta({ minProperties: 1 });
+  const pointSelect =
+    chart === 'network-graph'
+      ? z.never()
+      : chart === 'line' || chart === 'area'
+      ? z.union([comparison, maxDelta])
+      : comparison;
   const variants = [
-    z.strictObject({ type: kind('highlight', 'contribution'), data: selection, label }),
-    z.strictObject({ type: kind('point'), data: selection, label, dropTo: z.array(axis).optional() }),
+    z.strictObject({ type: kind('contribution'), data: selection, label }),
+    z
+      .strictObject({
+        type: kind('highlight'),
+        data: selection.optional(),
+        label,
+        select: (chart === 'summary' ? summarySelect : z.never()).optional(),
+      })
+      .refine((a) => !!a.data !== !!a.select, { path: ['data'], message: 'Use either data or select for a highlight' }),
+    z
+      .strictObject({
+        type: kind('point'),
+        data: selection.optional(),
+        label,
+        dropTo: z.array(axis).optional(),
+        select: pointSelect.optional(),
+      })
+      .refine((a) => !!a.data !== !!a.select, { path: ['data'], message: 'Use either data or select for a point' }),
     z.strictObject({ type: kind('event'), data: selection, label, axis: axis.optional() }),
     z.strictObject({ type: kind('text'), data: selector, label: z.string().regex(/\S/) }),
     z.strictObject({ type: kind('path'), data: z.array(selector).min(2), label }),
@@ -112,7 +148,17 @@ export function annotationSchema(chart: Exclude<ChartType, 'table'>) {
     z.strictObject({ type: kind('quantile'), axis: axis.optional(), p: ratio, label }),
     z.strictObject({ type: kind('centroid'), weight: z.enum(['x', 'y', 'size']).optional(), label }),
     z.strictObject({ type: kind('thresholdX'), threshold: z.union([z.number(), field]), label }),
-    z.strictObject({ type: kind('thresholdY'), threshold: z.number(), label }),
+    z
+      .strictObject({
+        type: kind('thresholdY'),
+        threshold: z.number().optional(),
+        label,
+        encode: z.strictObject({ threshold: fieldEncoding }).optional(),
+      })
+      .refine((a) => (a.threshold !== undefined) !== !!a.encode, {
+        path: ['threshold'],
+        message: 'Use either threshold or encode for a threshold line',
+      }),
     z.strictObject({
       type: kind('thresholdHighlight'),
       threshold: z.number(),

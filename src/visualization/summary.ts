@@ -40,6 +40,27 @@ class Shape {
     ancestors.delete(value);
   }
 
+  // A pair of dimensions can be a grid, a hierarchy or repeated observations.
+  // Bound the extra work and only assert a complete grid after inspecting every pair.
+  describePairs(rows: Record<string, unknown>[], lines: string[]) {
+    if (rows.length < 2 || rows.length > 10000) return;
+    const complete = [...this.fields].filter(([, f]) => f.present === rows.length && f.types.size === 1);
+    const labels = complete.filter(([, f]) => f.types.has('string'));
+    const axes = labels.length === 2 ? labels : complete.filter(([, f]) => f.types.has('number'));
+    if (axes.length !== 2 || axes.some(([, f]) => f.distinct.size >= 100 || f.distinct.size < 2)) return;
+    const [[x, a], [y, b]] = axes;
+    const pairs = new Map<unknown, Set<unknown>>();
+    let count = 0;
+    for (const row of rows) {
+      const ys = pairs.get(row[x]) ?? new Set();
+      if (!ys.has(row[y])) count++;
+      ys.add(row[y]);
+      pairs.set(row[x], ys);
+    }
+    const grid = count === rows.length && count === a.distinct.size * b.distinct.size;
+    lines.push(`Pair ${JSON.stringify([x, y])}: ${count} distinct pairs${grid ? ', full grid' : ''}`);
+  }
+
   describe(lines: string[], query: string, prefix = '') {
     for (const [name, field] of this.fields) {
       const facts: string[] = [];
@@ -52,6 +73,12 @@ class Shape {
       const mentions = [...field.distinct].filter((v) => typeof v === 'string' && v.length >= 2 && query.includes(v));
       if (mentions.length) facts.push('exact query terms ' + JSON.stringify(mentions));
       if (field.maxLength) facts.push(`max length ${field.maxLength}`);
+      if (n && n < 100 && field.types.size === 1 && field.types.has('string')) {
+        const values = [...field.distinct] as string[];
+        if (values.every((v) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))) facts.push('HH:mm');
+        if (values.every((v) => /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(v))) facts.push('ISO date');
+        if (values.every((v) => /^(?:\d{4}-)?(?:0[1-9]|1[0-2])$/.test(v))) facts.push('month-compatible');
+      }
       const path =
         /[.[\]"\\\s]/.test(name) || !name ? prefix.slice(0, -1) + '[' + JSON.stringify(name) + ']' : prefix + name;
       lines.push(`- ${path} (${[...field.types].join(', ') || 'null'}) ${facts.join(', ')}`);
@@ -77,5 +104,6 @@ export function describeData(rows: Record<string, unknown>[], query = ''): strin
   });
   const lines = ['# Data Model', `Rows: ${rows.length}`];
   root.describe(lines, query);
+  root.describePairs(rows, lines);
   return lines.join('\n');
 }

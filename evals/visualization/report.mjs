@@ -1,10 +1,12 @@
 /** Score a paired run for local inspection or publish it as the guide's named MDX export. */
 import assert from 'node:assert/strict';
+import { log } from 'node:console';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { evaluateCase } from './evaluate.mjs';
+import { compareMounted, sumMetric, tokenCoverage } from './timing.mjs';
 
 const args = process.argv.slice(2);
 const [run, destination, old, latest, uploadFile] = args.filter((arg) => arg !== '--rescore');
@@ -48,6 +50,7 @@ for (const id of Object.keys(notes))
     'Unknown review ID'
   );
 const images = [];
+const attempts = { old: new Map(), latest: new Map() };
 
 // Keep the upload receipt private. Only the public image URLs belong in the site snapshot.
 async function readPreviewUrls(file) {
@@ -82,12 +85,14 @@ async function score(version, item) {
   assert.equal(Boolean(record.chartType), record.status === 'html-generated');
   if (record.status === 'html-generated') assert.equal(typeof render?.mounted, 'boolean', 'Missing render verdict');
   const attempt = record.attempts.at(-1);
+  if (render?.mounted && record.attempts.length === 1) attempts[version].set(item.id, attempt);
   assert.equal(Boolean(attempt.error), record.status === 'error');
   const { checks, selectorMatch } = evaluateCase(record, item, render?.text);
   const error = attempt.error ?? null;
   const auto = !error && Object.values(checks).every(Boolean);
   const preview = render?.mounted ? previewFor(path, version + '-' + item.id + '.png') : null;
-  const tokens = (a) => a.calls.reduce((sum, c) => sum + (c.tokens ?? 0), 0);
+  const usage = tokenCoverage([attempt]);
+  const retries = tokenCoverage(record.attempts.slice(0, -1));
   return {
     chartType: record.chartType,
     config: record.config,
@@ -100,10 +105,14 @@ async function score(version, item) {
     mounted: render?.mounted ?? null,
     renderer: render?.version ?? null,
     renderErrors: render?.errors ?? [],
-    tokens: tokens(attempt),
+    tokens: usage.subtotal,
+    missingTokenAttempts: usage.missing,
+    totalTokens: usage.total,
     durationMs: attempt.durationMs,
     retries: record.attempts.length - 1,
-    retryTokens: record.attempts.slice(0, -1).reduce((n, a) => n + tokens(a), 0),
+    retryTokens: retries.subtotal,
+    missingRetryTokenAttempts: retries.missing,
+    totalRetryTokens: retries.total,
     startedAt: record.attempts[0].startedAt,
     finishedAt: record.finishedAt,
   };
@@ -142,8 +151,12 @@ for (const key of Object.keys(versions)) {
     mounted: sum('mounted'),
     types: new Set(results.map((a) => a.chartType).filter(Boolean)).size,
     tokens: sum('tokens'),
+    missingTokenAttempts: sum('missingTokenAttempts'),
+    totalTokens: sumMetric(results, 'totalTokens'),
     retries: sum('retries'),
     retryTokens: sum('retryTokens'),
+    missingRetryTokenAttempts: sum('missingRetryTokenAttempts'),
+    totalRetryTokens: sumMetric(results, 'totalRetryTokens'),
     medianMs: (durations[mid] + durations[Math.floor((durations.length - 1) / 2)]) / 2,
   };
 }
@@ -157,6 +170,10 @@ const json =
 
 if (destination.endsWith('.mdx')) {
   assert(previewUrls, 'Publishing to MDX requires an image upload receipt');
+  assert(
+    Object.values(summary).every((s) => s.totalTokens != null && s.totalRetryTokens != null),
+    'Cannot publish incomplete token usage as totals. Generate a local snapshot to inspect missing attempts.'
+  );
   const source = await readFile(destination, 'utf8');
   const block = /^export const visualizationReport = \{\r?\n[\s\S]*?^\};/gm;
   assert.equal(source.match(block)?.length, 1, 'Expected one visualizationReport export');
@@ -166,5 +183,9 @@ if (destination.endsWith('.mdx')) {
   await mkdir(destination);
   for (const [src, name] of images) await copyFile(src, join(destination, name));
   await writeFile(join(destination, 'snapshot.json'), json + '\n');
+  if (!batch.offline) {
+    const pairs = rows.map(({ id }) => ({ id, old: attempts.old.get(id), latest: attempts.latest.get(id) }));
+    await writeFile(join(destination, 'timing.json'), JSON.stringify(compareMounted(pairs), null, 2) + '\n');
+  }
 }
-console.log(summary);
+log(summary);
