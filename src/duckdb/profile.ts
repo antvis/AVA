@@ -39,7 +39,14 @@ function aggregate(fn: string, { column, field }: ExpressionContext): string {
 
 function range(fn: string, context: ExpressionContext): string {
   const expression = aggregate(fn, context);
-  return context.field?.logicalType === 'date' ? `epoch_ms(${expression})` : expression;
+  if (context.field?.logicalType !== 'date') return expression;
+
+  // Round directly to milliseconds before converting to the TIMESTAMP overload of epoch_ms.
+  // Going through microseconds first can round a nanosecond timestamp twice.
+  if (/^TIMESTAMP_(S|MS|NS)$/i.test(context.field.type)) {
+    return `epoch_ms((${expression})::TIMESTAMP_MS::TIMESTAMP)`;
+  }
+  return `epoch_ms(${expression})`;
 }
 
 export const BUILTIN_METRICS: DuckDBMetric[] = [
