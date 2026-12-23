@@ -69,6 +69,7 @@ export type {
   DingTalkSourceOptions,
   GitLabSourceOptions,
   ThingSpeakSourceOptions,
+  HuggingFaceSourceOptions,
   LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,

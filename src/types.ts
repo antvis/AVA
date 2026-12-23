@@ -126,6 +126,7 @@ export type FigmaSourceOptions = DataSourceOptions<'figma'>;
 export type DingTalkSourceOptions = DataSourceOptions<'dingtalk-aitable'>;
 export type GitLabSourceOptions = DataSourceOptions<'gitlab'>;
 export type ThingSpeakSourceOptions = DataSourceOptions<'thingspeak'>;
+export type HuggingFaceSourceOptions = DataSourceOptions<'huggingface'>;
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */
 export type LangfuseSourceOptions = DataSourceOptions<'langfuse'>;
 

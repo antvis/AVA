@@ -24,6 +24,7 @@ import { loadFigma } from './figma';
 import { loadDingTalk } from './dingtalk-aitable';
 import { loadGitLab } from './gitlab';
 import { loadThingSpeak } from './thingspeak';
+import { loadHuggingFace } from './huggingface';
 import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
@@ -98,6 +99,8 @@ export async function loadSource(
       return loadGitLab(config.options);
     case 'thingspeak':
       return loadThingSpeak(config.options);
+    case 'huggingface':
+      return loadHuggingFace(config.options);
     case 'langfuse':
       return loadLangfuse(config.options);
   }

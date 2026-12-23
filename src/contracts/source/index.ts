@@ -25,6 +25,7 @@ import { figmaSourceSchema } from './figma';
 import { dingTalkSourceSchema } from './dingtalk-aitable';
 import { gitlabSourceSchema } from './gitlab';
 import { thingSpeakSourceSchema } from './thingspeak';
+import { huggingfaceSourceSchema } from './huggingface';
 import { langfuseSourceSchema } from './langfuse';
 import { starrocksSourceSchema } from './starrocks';
 
@@ -67,6 +68,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   dingTalkSourceSchema.extend(sourceFields),
   gitlabSourceSchema.extend(sourceFields),
   thingSpeakSourceSchema.extend(sourceFields),
+  huggingfaceSourceSchema.extend(sourceFields),
   langfuseSourceSchema.extend(sourceFields),
   starrocksSourceSchema.extend(sourceFields),
 ]);

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
+import { isHuggingFaceAuthorUrl, isTrustedHuggingFaceTarget } from '../../duckdb/loaders/huggingface/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
@@ -53,6 +54,9 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
   } else if (isGitLabProjectUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a GitLab project link.');
     input = { type: 'gitlab', options: { project: dataset } };
+  } else if (isHuggingFaceAuthorUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a Hugging Face link.');
+    input = { type: 'huggingface', options: { author: dataset } };
   } else if (isFigmaFileUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
     input = { type: 'figma', options: { file: dataset } };
@@ -69,6 +73,11 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
           'Only GitLab project links are supported: https://gitlab.com/<group>/<project>, or its /-/issues or /-/merge_requests page.'
         );
       }
+      if (/^https?:\/\/(www\.)?huggingface\.co(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only HTTPS Hugging Face user or organization links are supported: https://huggingface.co/<author> or https://huggingface.co/organizations/<org>.'
+        );
+      }
       if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
         throw new Error(
           'Only Figma Design or FigJam file links are supported: https://www.figma.com/design|file|proto|board/<key>/<name>.'
@@ -81,6 +90,8 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
         ? { type, options: { repository: dataset } }
         : type === 'gitlab'
         ? { type, options: { project: dataset } }
+        : type === 'huggingface'
+        ? { type, options: { author: dataset } }
         : type === 'figma'
         ? { type, options: { file: dataset } }
         : { type, options: { path: dataset } };
@@ -140,6 +151,17 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     if (token) config.options.token = token;
   }
 
+  // The ambient HF_TOKEN / HUGGINGFACE_HUB_TOKEN is only attached to trusted
+  // HTTPS huggingface.co targets. Custom mirrors must opt in with an explicit token.
+  if (
+    config.type === 'huggingface' &&
+    config.options.token === undefined &&
+    isTrustedHuggingFaceTarget(config.options.author, config.options.baseUrl)
+  ) {
+    const token = process.env.HF_TOKEN?.trim() || process.env.HUGGINGFACE_HUB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   if (config.type === 'figma' && config.options.token === undefined) {
     const token = process.env.FIGMA_TOKEN?.trim();
     if (token) config.options.token = token;
@@ -164,6 +186,7 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
     if (sources.some(({ type }) => type === 'figma')) throw new Error('Figma sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'gitlab')) throw new Error('GitLab sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'thingspeak')) throw new Error('ThingSpeak sources require the duckdb engine.');
+    if (sources.some(({ type }) => type === 'huggingface')) throw new Error('Hugging Face sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
     if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
@@ -197,7 +220,7 @@ Arguments:
 
 Options:
   -t, --type <type>  Set the type for all file paths, file URLs, or repository names.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, figma.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, huggingface, gitlab, figma.
                     With github, dataset is owner/name.
                     Cannot be used with @file, stdin configs, Feishu or GitHub repository URLs.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
@@ -244,6 +267,7 @@ Environment:
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
   GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
+  HF_TOKEN           Hugging Face token for HTTPS huggingface.co targets; HUGGINGFACE_HUB_TOKEN is read next.
   FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
@@ -274,6 +298,7 @@ Examples:
   ava source @examples/thingspeak/source.json
   ava source https://github.com/antvis/AVA
   ava source https://gitlab.com/gitlab-org/cli
+  ava source https://huggingface.co/inclusionAI
   ava source "https://www.figma.com/design/<key>/<name>"
 
 SQL Server:

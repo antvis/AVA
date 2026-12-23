@@ -360,4 +360,24 @@ describe('API input and output contracts', () => {
       sourceInputSchema.parse({ type: 'gitlab', options: { project: 'gitlab-org/cli', extraField: true } })
     ).toThrow(z.ZodError);
   });
+
+  it('validates huggingface source contract options strictly', () => {
+    const valid = {
+      type: 'huggingface',
+      options: {
+        author: 'inclusionAI',
+        baseUrl: 'https://hf-mirror.com',
+        maxRecords: 1000,
+        timeoutMs: 30000,
+      },
+    };
+    expect(sourceInputSchema.parse(valid)).toEqual(valid);
+    expect(() => sourceInputSchema.parse({ type: 'huggingface', options: { author: '  ' } })).toThrow(z.ZodError);
+    expect(() =>
+      sourceInputSchema.parse({ type: 'huggingface', options: { author: 'inclusionAI', extraField: true } })
+    ).toThrow(z.ZodError);
+    expect(() =>
+      sourceInputSchema.parse({ type: 'huggingface', options: { author: 'inclusionAI', maxRecords: 20001 } })
+    ).toThrow(z.ZodError);
+  });
 });
