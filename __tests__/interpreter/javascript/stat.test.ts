@@ -29,6 +29,16 @@ describe('interpreter/javascript/stat', () => {
     expect(stat.distinct(data, 'region')).toEqual(['east', 'west']);
   });
 
+  it('computes extrema beyond the JavaScript function argument limit', () => {
+    const rows = Array.from({ length: 250_000 }, (_, value) => ({ value: value + 1 }));
+    expect(stat.max(rows, 'value')).toBe(250_000);
+    expect(stat.min(rows, 'value')).toBe(1);
+    expect(stat.max([{ value: '-3' }, { value: -5 }], 'value')).toBe(-3);
+    expect(stat.min([{ value: 3 }, {}], 'value')).toBe(0);
+    expect(stat.max([], 'value')).toBe(0);
+    expect(stat.min([], 'value')).toBe(0);
+  });
+
   it('sortBy sorts rows', () => {
     const sorted = stat.sortBy(data, 'revenue', 'desc');
     expect(sorted[0].revenue).toBe(300);
