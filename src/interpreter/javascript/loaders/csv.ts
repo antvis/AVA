@@ -9,6 +9,7 @@ import type { CSVSourceOptions } from '../../../types';
 
 export async function loadCSV(options: CSVSourceOptions): Promise<any[]> {
   return parse(options.csv, {
+    bom: true,
     columns: true,
     skip_empty_lines: true,
     cast: true,
