@@ -19,6 +19,15 @@ describe('interpreter/javascript/stat', () => {
     expect(grouped.west).toHaveLength(1);
   });
 
+  it('groups labels that are also object method names', () => {
+    const rows = [{ name: 'toString' }, { name: 'constructor' }, { name: 'toString' }];
+    const grouped = stat.groupBy(rows, 'name');
+
+    expect(grouped.toString).toEqual([rows[0], rows[2]]);
+    expect(grouped.constructor).toEqual([rows[1]]);
+    expect(Object.getPrototypeOf(grouped)).toBe(Object.prototype);
+  });
+
   it('computes aggregations', () => {
     expect(stat.sum(data, 'revenue')).toBe(600);
     expect(stat.avg(data, 'revenue')).toBe(200);

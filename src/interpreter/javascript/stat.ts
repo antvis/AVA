@@ -19,12 +19,15 @@ const calculateVariance = (arr, key) => {
 };
 
 const stat = {
-  groupBy: (arr, key) =>
-    arr.reduce((acc, item) => {
+  groupBy: (arr, key) => {
+    const groups = new Map();
+    arr.forEach((item) => {
       const group = String(item?.[key]);
-      (acc[group] ??= []).push(item);
-      return acc;
-    }, {}),
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(item);
+    });
+    return Object.fromEntries(groups);
+  },
 
   sum: (arr, key) => arr.reduce((sum, item) => sum + (Number(item?.[key]) || 0), 0),
 
