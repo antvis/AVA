@@ -5,6 +5,8 @@ export default defineConfig({
     include: ['__tests__/**/*.test.ts'],
     globals: true,
     environment: 'node',
+    // Bundle GPT-Vis's extensionless ESM registry imports for the support matrix.
+    server: { deps: { inline: ['@antv/gpt-vis'] } },
     setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',

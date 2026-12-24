@@ -33,6 +33,16 @@ export function wrapConfigInHTML(config: ChartConfig): string {
 
       const visConfig = JSON.parse(${serialized});
 
+      // GPT-Vis 1.6 derives headers from row zero. Extend only the display copy
+      // so absent fields remain distinct from explicit null and zero.
+      if (visConfig.type === 'table') {
+        const [first, ...rest] = visConfig.data;
+        for (const row of rest) {
+          for (const key of Object.keys(row)) {
+            if (!Object.hasOwn(first, key)) Object.defineProperty(first, key, { enumerable: true, value: undefined });
+          }
+        }
+      }
       gptVis.render(visConfig);
     </script>
   </body>
