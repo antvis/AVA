@@ -1,0 +1,26 @@
+{
+  "node": "v24.17.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "os": "win32 10.0.26300",
+  "repeats": 6,
+  "latency": [
+    {
+      "strategy": "fixed",
+      "n": 10782,
+      "p50_us": 30.2,
+      "p95_us": 46.1
+    },
+    {
+      "strategy": "adaptive",
+      "n": 10782,
+      "p50_us": 31.4,
+      "p95_us": 55.4
+    },
+    {
+      "strategy": "offline",
+      "n": 10782,
+      "p50_us": 30.8,
+      "p95_us": 55.1
+    }
+  ]
+}

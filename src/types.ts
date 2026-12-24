@@ -145,6 +145,7 @@ export type DingTalkSourceOptions = Extract<SourceConfigInput, { type: 'dingtalk
 export type TencentDocsSourceOptions = Extract<SourceConfigInput, { type: 'tencent-smartsheet' }>['options'];
 export type GitHubSourceOptions = Extract<SourceConfigInput, { type: 'github' }>['options'];
 export type GitLabSourceOptions = Extract<SourceConfigInput, { type: 'gitlab' }>['options'];
+export type HuggingFaceSourceOptions = Extract<SourceConfigInput, { type: 'huggingface' }>['options'];
 export type NotionSourceOptions = Extract<SourceConfigInput, { type: 'notion' }>['options'];
 export type FigmaSourceOptions = Extract<SourceConfigInput, { type: 'figma' }>['options'];
 /** Requires token-denominated usageDetails.total values for all generations in the selected window. */

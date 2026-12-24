@@ -78,6 +78,7 @@ export type {
   TencentDocsSourceOptions,
   GitHubSourceOptions,
   GitLabSourceOptions,
+  HuggingFaceSourceOptions,
   NotionSourceOptions,
   FigmaSourceOptions,
   LangfuseSourceOptions,

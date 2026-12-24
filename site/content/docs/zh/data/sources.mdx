@@ -806,3 +806,33 @@ await ava.source({
 
 1. **Issue 积压与月度关闭趋势**：按 `state` 与 `date_trunc('month', created_at)` / `closed_at` 统计积压量与关闭节奏。
 2. **Merge Request 合并耗时与评审负载**：筛选 `is_merged = true`，计算 `epoch(merged_at - created_at) / 3600.0` 平均/分位合并耗时及 `comments` 评审密度。
+
+## Hugging Face Hub
+
+通过官方 [Hugging Face Hub API](https://huggingface.co/docs/hub/api)（`GET /api/models` 与 `GET /api/datasets`）只读拉取指定作者或组织的模型与数据集元数据快照，并在 DuckDB 中执行分析。该数据源需在 Node.js SDK 或 CLI 中配合 DuckDB 引擎使用。
+
+```typescript
+await ava.source({
+  type: 'huggingface',
+  options: { author: 'inclusionAI' },
+});
+```
+
+`huggingface.co` 上的公开仓库无需令牌。如需访问私有/受限仓库或提升限额，可传入 `token` 或设置 `HF_TOKEN` / `HUGGINGFACE_HUB_TOKEN`（CLI 仅对受信任的 HTTPS `huggingface.co` 目标自动附带环境变量令牌）。自定义 HTTPS 镜像可通过 `baseUrl`（如 `https://hf-mirror.com`）指定，且需显式传入 `token`。请求仅使用只读 GET 并设置 `redirect: 'manual'`；分页按 RFC 8288 在引号与尖括号外解析 `Link` 头，仅提取唯一非空且未重复的 `cursor`，校验同源/同路径/筛选参数一致并拒绝携带凭据的链接。
+
+### 连接参数
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `author` | `string` | 必填。用户/组织名（如 `inclusionAI`）或 HTTPS `https://huggingface.co/<author>` / `/organizations/<author>` 链接。 |
+| `baseUrl` | `string` | 可选的 HTTPS Hub 或镜像地址，默认 `https://huggingface.co`。自定义地址不会自动附带环境令牌。 |
+| `token` | `string` | 可选的访问令牌（`Authorization: Bearer`）。省略时，CLI 仅对受信任 HTTPS `huggingface.co` 目标读取 `HF_TOKEN` / `HUGGINGFACE_HUB_TOKEN`。 |
+| `maxRecords` | `number` | 模型和数据集去重后的总数上限。默认 5,000（1–20,000）。 |
+| `timeoutMs` | `number` | 整体读取超时（含重试）。默认 60,000 毫秒（1,000–300,000）。 |
+
+### 数据表
+
+| 表名 | 列 |
+| --- | --- |
+| `models` | `id`、`author`、`pipeline_tag`、`library_name`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`tags`、`sha`、`created_at`、`last_modified` |
+| `datasets` | `id`、`author`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`size_category`、`tags`、`sha`、`created_at`、`last_modified` |

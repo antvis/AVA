@@ -22,6 +22,7 @@ import { dingTalkSourceSchema } from './dingtalk-aitable';
 import { tencentDocsSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
 import { gitlabSourceSchema } from './gitlab';
+import { huggingfaceSourceSchema } from './huggingface';
 import { notionSourceSchema } from './notion';
 import { figmaSourceSchema } from './figma';
 import { langfuseSourceSchema } from './langfuse';
@@ -51,6 +52,7 @@ export const sourceSchemas = {
   'tencent-smartsheet': tencentDocsSourceSchema,
   github: githubSourceSchema,
   gitlab: gitlabSourceSchema,
+  huggingface: huggingfaceSourceSchema,
   notion: notionSourceSchema,
   figma: figmaSourceSchema,
   langfuse: langfuseSourceSchema,
@@ -81,6 +83,7 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas['tencent-smartsheet'],
   sourceSchemas.github,
   sourceSchemas.gitlab,
+  sourceSchemas.huggingface,
   sourceSchemas.notion,
   sourceSchemas.figma,
   sourceSchemas.langfuse,
