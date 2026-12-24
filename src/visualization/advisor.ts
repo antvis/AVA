@@ -1,153 +1,62 @@
-/**
- * Recommend a chart type from the query and the structure of the data.
- */
-
+/** Recommend one concrete visual design in natural language, independent of the renderer. */
 import { generateText } from 'ai';
 
-import { declarationSchema, isHierarchyChart } from '../contracts/visualization-declaration';
+import { visualizationPlanSchema } from '../contracts/visualization-plan';
 import { languageModel } from '../util/model';
+import { throwIfAborted } from '../util/abort';
 
-import { chartDefinitions } from './vis';
+import chartNames from './chart-names.json';
+import { readVisualizationResponse } from './response';
 
 import type { DataSummary } from './summary';
-import type { Declaration } from '../contracts/visualization-declaration';
-import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
+import type { VisualizationPlan } from '../contracts/visualization-plan';
+import type { LLMConfig } from '../types';
 
-/** Build the prompt and the response lookup from the same chart definitions. */
-function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
-  const typesByName = new Map<string, ChartType>();
-  const entries: string[] = [];
-
-  for (const { type, name } of definitions) {
-    typesByName.set(type, type);
-    typesByName.set(name.toLowerCase(), type);
-    entries.push(`"${type}" ${name}`);
-  }
-
-  return { text: entries.join('\n'), typesByName };
-}
-
-const catalog = buildChartCatalog(chartDefinitions);
-
-// Mentioning a chart only enables a shortcut, it never determines the recommendation.
-// Analytical questions without an explicit mark still need the full chart contract.
-function namedMark(query: string) {
-  const matches = chartDefinitions.filter(({ name, type }) => {
-    if (query.includes(name)) return true;
-    if (type === 'line' && query.includes('折线')) return true;
-    if (type === 'column' && query.includes('柱状图')) return true;
-    const suffix = type === 'histogram' ? '' : '\\s*(?:chart|plot|graph)';
-    return new RegExp(`\\b${type}${suffix}\\b`, 'i').test(query);
-  });
-  const simple = ['line', 'area', 'column', 'bar', 'scatter', 'histogram'];
-  return matches.length === 1 && simple.includes(matches[0].type) ? matches[0].type : undefined;
-}
-
-function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartType): string {
+function buildAdvisorPrompt(query: string, summary: DataSummary) {
   const expanded = summary.nested || summary.arrays;
   const intervals =
     summary.temporal >= 2 || expanded
-      ? '时间列可本地计算相对时距。比较各组相同时距的比率或观测，用 heatmap 按组和时距对齐；核对区间交集用 table。'
+      ? '同组时间区间求交用表格。按相对时距对齐时，热力图以起始期为行、距起始期的月数为列。'
       : '';
-  const progress =
-    summary.numeric >= 2 || expanded
-      ? '一行中的实际量和目标量即可计算。已知超额、负值或目标为零时改用 table 保留原值。'
-      : '须有有效的完成比例。';
   const hierarchy = expanded
-    ? '已有嵌套子节点和权重的层级占比用 treemap。'
-    : '当前是平表。同时比较分组总量与组内明细时用堆叠 bar 保留两个维度，pie 会丢失一级。缺少嵌套子节点，不能用 treemap 表示多级。';
-  const flow =
-    summary.numeric || expanded
-      ? '比较带权流向用 sankey。'
-      : '无数值权重，不能用行数虚构流量。仅明确统计事件频次时可用计数作权重。';
-  const simple = mark
-    ? `若只需按原顺序绘制 ${mark}，无须计算、排序、布局、标注或样式，直接返回 {"type":"${mark}","encode":${
-        mark === 'histogram' ? '{"x":"数值列"}' : '{"x":"横轴列","y":"纵轴列"}'
-      }}，替换为实际列名。\n`
-    : '';
-  const tree = summary.nativeTree
-    ? '输入已是原生树。原样展示层级只需返回 {"type":"所选树图英文标识"}。若需布局、标题或样式则只输出标识。\n'
-    : '';
-  return `根据最终需要展示的维度和度量选图，尊重用户指定的可行图型。数据摘要省略原值，可在本地分组、排序、计算比率与时距。
-- 输出约束优先：明确只要文字或拒绝所有图表时返回 none，即使问题需要比较。若允许表格，可选 table。其余情况按指定键读取现成值或缺少主问题的必要证据时返回 none。
-- 极值、排名、差额需要比较。无标准时仍可比较实测值，省略参考线。只问是否达标却缺标准才选 none。能展示部分可靠证据且允许出图时，保留证据。
-- 单时点不能证明趋势，同组不能证明依赖。部分数据能逐项比较，不能重新归一化推断整体覆盖率。合计为 1 不证明来源完整。
-- 单个目标的进度或缺口用 liquid。${progress}
-- 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
-- 分类比较、排名或突出指定项用 column 或 bar，长标签用 bar。只有查看单层完整构成的份额时才用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
-- 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
-- 两个维度交叉或网格位置上的度量用 heatmap，保留缺格、零与位置关系。需判断邻接时先保留位置和可计算度量。两个连续量联合比较用 scatter，第三个数量映射 size；多个独立指标不能压成单轴排名。重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
-- 多个同量纲指标的轮廓用 radar，累计增减用 waterfall，真实集合交集用 venn，词频用 word-cloud。
-- 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}
-- 树形关系按用途选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念分支用 mindmap。
-- 独立类别的点估计与置信区间用 table 并列保留估计、下界、上界。明细核对也用 table。${intervals}多项结论和行动用 summary。
+    ? '已有嵌套子节点和权重时，层级占比用矩阵树图。'
+    : '平表同时比较分组总量及组内明细时用条形图按父级分类、子级堆叠，保留两级。';
 
-## 可选图型
-${catalog.text}
+  return `你是可视化设计师。根据用户目标和数据结构，给出一份可以直接交给制图者的自然语言方案。
+优先满足明确的输出限制。仅需文字、按名称查一个已有值、没有足够证据时只返回 none。用户允许表格时可用表格。极值、排名和首次越界需要比较。没有标准仍可比较实测值，但不能判断是否达标。
+选最能保留必要维度的图形。chart 只用以下固定图名，分组、堆叠、排序等要求写在说明中。
+${Object.values(chartNames).join('、')}
+- 折线图表示有序变化、持续偏离或上下界。各部分随时间变化用堆叠面积图，量纲不同用双轴图。
+- 分类比较用柱形图或条形图，长标签用条形图。完整构成份额可用饼图，累计覆盖用降序柱形图。部分来源不可重新归一化，合计为 1 不能证明完整。${hierarchy}
+- 两个连续量用散点图，大小可表示第三个量，重合点的密度按坐标联合计数。二维交叉或空间网格用热力图，保留位置、零和缺报。${intervals}
+- 单组原始观测分布用直方图，已有频数按类别比较。多组样本用箱线图看中位数和异常，或小提琴图看分布形态。数组样本逐项保留。
+- 单项进度或缺口用水波图呈现完成比例。已知超额、负值或分母为零时用表格。转化阶段用漏斗图，增减用瀑布图，区分期末余额与增量。同尺度多指标轮廓用雷达图。
+- 词频用词云图，真实集合及交集用韦恩图。步骤和分支用流程图，多对多依赖用网络图，保留依赖方向。带权流向用桑基图。同组不能证明有依赖。
+- 树形关系按用途选择，原因假设用鱼骨图，目录用缩进树图，汇报用组织架构图，概念用思维导图。
+- 明细核对及独立类别的估计值与置信区间用表格。多项结论和行动的简报用文本摘要。
 
-## 数据结构
+只输出 {"chart":"固定图名","description":"一段简短的制图说明"} 或 none。说明要让制图者仅凭方案和字段结构就能作图。用字段原名写清维度和度量分别如何展示，说明必要的计算、顺序、分组和重点标注。保留用户给出的对象原文、单位、方向、阈值和限制。未要求截取时保留对照。不要添加装饰、编造结果或返回代码、配置及记录。
+
+## 数据结构（仅作输入）
 ${summary.description}
 
 ## 用户问题
-${query}
-
-## 输出
-${simple}${tree}${
-    simple || tree ? '其余情况' : ''
-  }只输出目录的一个英文标识或 none，由下一步生成配置。需要定位重点、比较阈值等也只输出标识。不要返回数据、代码块或解释。`;
+${query}`;
 }
 
-type Advice = { chartType: ChartType; direct?: Declaration };
-
-// A direct encoding is optional. Let the normal generator handle all other plans;
-// never forward extra keys, generated rows or unvalidated model output.
-function parseAdvice(text: string, nativeTree: boolean, mark?: ChartType): Advice | null {
-  const raw = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
-  if (!raw.startsWith('{')) {
-    const chartType = catalog.typesByName.get(raw.replace(/^["']|["']$/g, '').toLowerCase());
-    return chartType ? { chartType } : null;
-  }
-  let hint;
-  try {
-    hint = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  const chartType = catalog.typesByName.get(hint.type);
-  if (!chartType) return null;
-  if (nativeTree && Object.keys(hint).length === 1 && isHierarchyChart(chartType)) {
-    return { chartType, direct: declarationSchema(chartType).parse({ type: chartType }) };
-  }
-  const axes = chartType === 'histogram' ? ['x'] : ['x', 'y'];
-  if (
-    chartType === mark &&
-    Object.keys(hint).length === 2 &&
-    hint.encode &&
-    Object.keys(hint.encode).length === axes.length &&
-    axes.every((axis) => typeof hint.encode[axis] === 'string')
-  ) {
-    const result = declarationSchema(chartType).safeParse(hint);
-    if (result.success) return { chartType, direct: result.data };
-  }
-  return { chartType };
-}
-
-/** Return null for "none" and unrecognized model responses. */
 export async function adviseChart(
   query: string,
   summary: DataSummary,
-  llmConfig: LLMConfig,
+  llm: LLMConfig,
   signal?: AbortSignal
-): Promise<Advice | null> {
-  const mark = namedMark(query);
-  const prompt = buildAdvisorPrompt(query, summary, mark);
-
+): Promise<VisualizationPlan | null> {
   const { text } = await generateText({
-    model: languageModel(llmConfig),
-    maxRetries: llmConfig.maxRetries ?? 3,
+    model: languageModel(llm),
+    maxRetries: llm.maxRetries ?? 3,
     abortSignal: signal,
-    prompt,
+    prompt: buildAdvisorPrompt(query, summary),
   });
-
-  return parseAdvice(text, summary.nativeTree, mark);
+  throwIfAborted(signal);
+  const proposal = readVisualizationResponse(text);
+  return proposal === 'none' ? null : visualizationPlanSchema.parse(proposal);
 }

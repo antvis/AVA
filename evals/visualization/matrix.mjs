@@ -22,6 +22,7 @@ async function json(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
 const support = await json(new URL('../../src/contracts/visualization-annotations.json', import.meta.url));
+const chartNames = await json(new URL('../../src/visualization/chart-names.json', import.meta.url));
 const fixtures = encodeFixtures(charts);
 const matrix = [];
 for (const [type, fixture] of Object.entries(fixtures)) {
@@ -73,18 +74,18 @@ assert.equal(new Set(matrix.map(({ group, id }) => group + '/' + id)).size, matr
 async function generate(ava, dir, { plan, rows }) {
   const before = structuredClone(rows);
   let calls = 0;
-  // Replace only the transport. Both the advisor and the declaration generator
-  // go through the browser SDK and validate the fixed responses normally.
+  // Replay a natural-language plan, then the corresponding machine-readable declaration.
+  const advice = { chart: chartNames[plan.type], description: '保留原始数据的维度、度量及缺失值，按要求标注重点。' };
   globalThis.fetch = async (request) => {
     assert.equal(new URL(request.url ?? request).hostname, 'replay.invalid');
-    const content = calls++ === 0 ? plan.type : JSON.stringify(plan);
+    const content = JSON.stringify(calls++ === 0 ? advice : plan);
     return Response.json({
       model: 'offline',
       choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
     });
   };
   const { html, chartType, config } = await ava.visualize({ query: 'Visualize data', data: rows });
-  assert.equal(calls, 2, 'Expected an advisor and a declaration response');
+  assert.equal(calls, 2, 'Expected a plan and a GPT-Vis declaration');
   assert.equal(chartType, plan.type);
   assert.equal(await ava.viz({ chartType, config }), html);
   assert.equal(calls, 2, 'Replay must not call the model');

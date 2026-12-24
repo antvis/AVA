@@ -19,7 +19,8 @@ const ava = new AVA({ llm: { model: 'test' } });
 beforeEach(() => vi.resetAllMocks());
 
 function recommend(data: Record<string, unknown>[], declaration: { type: string; [key: string]: unknown }) {
-  for (const text of [declaration.type, JSON.stringify(declaration)]) {
+  const plan = { chart: declaration.type, description: '比较各组的观测值，保留未报告项。' };
+  for (const text of [JSON.stringify(plan), JSON.stringify(declaration)]) {
     vi.mocked(generateText).mockResolvedValueOnce({ text } as never);
   }
   return ava.recommend({ query: 'compare', data });
@@ -32,7 +33,7 @@ const rows = [
 ];
 
 describe('model boundary', () => {
-  it('shares one structural summary of all rows without sending values to either request', async () => {
+  it('describes all rows without sending values to either request', async () => {
     const spec = await recommend(rows, column);
     expect(generateText).toHaveBeenCalledTimes(2);
     for (const [request] of vi.mocked(generateText).mock.calls) {
@@ -48,7 +49,7 @@ describe('model boundary', () => {
 
   it('rejects a different chart type even if the roles coincide', async () => {
     vi.mocked(generateText)
-      .mockResolvedValueOnce({ text: 'bar' } as never)
+      .mockResolvedValueOnce({ text: JSON.stringify({ chart: 'bar', description: '按城市比较销售额。' }) } as never)
       .mockResolvedValueOnce({ text: JSON.stringify(column) } as never);
     await expect(ava.recommend({ query: 'compare', data: rows })).rejects.toThrow(/type/);
   });

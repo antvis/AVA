@@ -3,7 +3,6 @@
  */
 
 export { adviseChart } from './advisor';
-export { generateVisualizationConfig } from './generator';
+export { GPTVisAgent } from './gpt-vis-agent';
 export { wrapConfigInHTML } from './html';
 export { describeData, summarizeData } from './summary';
-export { bindVisualization } from './binding';

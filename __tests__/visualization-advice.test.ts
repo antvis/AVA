@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateText } from 'ai';
 
 import { AVA } from '../src/ava';
-import { describeData } from '../src/visualization/summary';
+import { adviseChart } from '../src/visualization/advisor';
+import { GPTVisAgent } from '../src/visualization/gpt-vis-agent';
+import { describeData, summarizeData } from '../src/visualization/summary';
 
 vi.mock('ai', () => ({ generateText: vi.fn() }));
 vi.mock('../src/util/model', async (original) => ({
@@ -18,7 +20,9 @@ const input = {
   ],
   query: '绘制单系列折线图',
 };
-const plan = { type: 'line', encode: { x: 'phase', y: 'volume' } };
+const summary = summarizeData(input.data, input.query);
+const plan = { chart: '折线图', description: '按原始顺序展示各阶段 phase 的数量 volume。' };
+const declaration = { type: 'line', encode: { x: 'phase', y: 'volume' } };
 function reply(value: unknown) {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   vi.mocked(generateText).mockResolvedValueOnce({ text } as never);
@@ -26,92 +30,72 @@ function reply(value: unknown) {
 
 beforeEach(() => vi.resetAllMocks());
 
-describe('single request for simple direct chart encodings', () => {
-  it.each(['bar', 'column', 'line', 'area'])(
-    'uses the same native binding for %s and preserves order',
-    async (type) => {
-      reply({ ...plan, type });
-      const chart = await sdk.visualize({ ...input, query: `Use a ${type} chart in source order` });
-      expect(generateText).toHaveBeenCalledOnce();
-      const x = type === 'line' || type === 'area' ? 'time' : 'category';
-      expect(chart?.config).toEqual({
-        type,
-        data: input.data.map(({ phase, volume }) => ({ [x]: phase, value: volume })),
-      });
-      expect(await sdk.viz(chart!)).toBe(chart!.html);
-      expect(vi.mocked(generateText).mock.calls[0][0].prompt).not.toContain('private-b');
-    }
-  );
-
-  it('accepts a direct histogram and a fully numeric scatter', async () => {
-    const data = [
-      { wind: 8, gust: 12 },
-      { wind: 8, gust: 14 },
-    ];
-    reply({ type: 'histogram', encode: { x: 'wind' } });
-    expect((await sdk.recommend({ query: '绘制直方图', data }))?.config).toMatchObject({ data: [8, 8] });
-    reply({ type: 'scatter', encode: { x: 'wind', y: 'gust' } });
-    expect((await sdk.recommend({ query: 'Make a scatterplot', data }))?.config).toMatchObject({
-      data: [
-        { x: 8, y: 12 },
-        { x: 8, y: 14 },
-      ],
-    });
-    expect(generateText).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    { ...plan, encode: { x: 'phase', y: 'invented' } },
-    { ...plan, encode: { x: 'phase', y: 'phase' } },
-    { ...plan, data: [{ time: 'fake', value: 1000 }] },
-    { ...plan, annotations: [{ type: 'mean' }] },
-    { ...plan, data: { transform: [{ type: 'slice', end: 1 }] } },
-    { ...plan, encode: { x: 'phase', y: { type: 'constant', value: 23 } } },
-    { ...plan, encode: { x: 'phase', y: 'volume', color: 'other' } },
-  ])('falls back to the chart contract for an unsuitable hint %#', async (hint) => {
-    reply(hint);
+describe('visualization plans and GPT-Vis generation', () => {
+  it('returns a natural-language plan without generating a spec', async () => {
     reply(plan);
-    const chart = await sdk.recommend(input);
-    expect(generateText).toHaveBeenCalledTimes(2);
-    expect(chart?.config).toEqual({
-      type: 'line',
-      data: [
-        { time: 'private-b', value: 0 },
-        { time: 'private-a', value: 19 },
-      ],
-    });
-    expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toMatch(/private-b|invented|fake/);
+    expect(await adviseChart(input.query, summary, { model: 'test' })).toEqual(plan);
+    expect(generateText).toHaveBeenCalledOnce();
+    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
+    expect(prompt).toContain(input.query);
+    expect(prompt).toContain('volume');
+    expect(prompt).not.toMatch(/GPT-Vis|encode|transform|annotations|private-/i);
   });
 
-  it.each([
-    ['Which reading changed the most?', 'line'],
-    ['Compare line items', 'line'],
-    ['按厂区比较建筑面积', 'area'],
-    ['折线图还是饼图合适？', 'line'],
-    ['bar chart or pie chart?', 'bar'],
-    ['用柱形图展示', 'line'],
-  ])('keeps full generation for missing, ambiguous or mismatched chart names (%s)', async (query, type) => {
-    const annotations = [{ type: 'topN', n: 1 }];
-    reply({ ...plan, type });
-    reply({ ...plan, type, annotations });
-    const chart = await sdk.recommend({ ...input, query });
-    expect(generateText).toHaveBeenCalledTimes(2);
-    expect(chart?.config).toMatchObject({ annotations });
-  });
-
-  it('recognizes an explicit column chart synonym', async () => {
-    reply({ ...plan, type: 'column' });
-    expect((await sdk.recommend({ ...input, query: '按原序做成柱状图' }))?.chartType).toBe('column');
+  it('leaves support for a proposed chart to the selected renderer', async () => {
+    const proposal = { chart: '弦图', description: '按来源和去向展示双向流量。' };
+    reply(proposal);
+    expect(await adviseChart(input.query, summary, { model: 'test' })).toEqual(proposal);
+    const agent = new GPTVisAgent({ model: 'test' });
+    await expect(agent.generate({ plan: proposal, summary, data: input.data })).rejects.toThrow(/Unsupported chart/);
     expect(generateText).toHaveBeenCalledOnce();
   });
 
-  it('does not bind a candidate returned after cancellation', async () => {
-    const controller = new AbortController();
-    vi.mocked(generateText).mockImplementationOnce(async () => {
-      controller.abort(new Error('cancelled'));
-      return { text: JSON.stringify(plan) } as never;
+  it('generates a spec independently from a plan and the local data', async () => {
+    const agent = new GPTVisAgent({ model: 'test' });
+    reply(declaration);
+    const spec = await agent.generate({ plan, summary, data: input.data });
+    expect(generateText).toHaveBeenCalledOnce();
+    const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
+    expect(prompt).toContain(plan.description);
+    expect(prompt).toContain('phase (string)');
+    expect(prompt).not.toContain('private-');
+    expect(spec).toEqual({
+      chartType: 'line',
+      config: { type: 'line', data: input.data.map(({ phase, volume }) => ({ time: phase, value: volume })) },
     });
-    await expect(sdk.recommend(input, controller.signal)).rejects.toThrow('cancelled');
+  });
+
+  it('keeps planning separate even for an explicitly named simple chart', async () => {
+    reply(plan);
+    reply(declaration);
+    const chart = await sdk.visualize(input);
+    expect(generateText).toHaveBeenCalledTimes(2);
+    const prompt = vi.mocked(generateText).mock.calls[1][0].prompt;
+    expect(prompt).toContain(plan.description);
+    expect(prompt).not.toContain(input.query);
+    expect(chart?.chartType).toBe('line');
+    expect(await sdk.viz(chart!)).toBe(chart!.html);
+  });
+
+  it.each(['line', '{"chart":', { ...plan, description: '  ' }, { ...plan, encode: declaration.encode }])(
+    'rejects malformed plans before declaration generation (%#)',
+    async (invalid) => {
+      reply(invalid);
+      await expect(sdk.recommend(input)).rejects.toThrow();
+      expect(generateText).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('keeps malformed model output out of parser errors', async () => {
+    reply('private content outside JSON');
+    await expect(sdk.visualize(input)).rejects.toThrow(new SyntaxError('Expected a JSON visualization response'));
+  });
+
+  it('does not request a spec for an empty input or an explicit none', async () => {
+    expect(await sdk.recommend({ ...input, data: [] })).toBeNull();
+    expect(generateText).not.toHaveBeenCalled();
+    reply('none');
+    expect(await sdk.recommend(input)).toBeNull();
     expect(generateText).toHaveBeenCalledOnce();
   });
 });
@@ -157,7 +141,7 @@ describe('structural context for chart selection', () => {
     reply('none');
     expect(await sdk.recommend({ query: 'Does every batch meet an unspecified quota?', data })).toBeNull();
     expect(generateText).toHaveBeenCalledOnce();
-    reply('bar');
+    reply({ chart: 'bar', description: '比较各批次的产量，标出产量最高的批次。' });
     reply({ type: 'bar', encode: { x: 'batch', y: 'yield' }, annotations: [{ type: 'topN', n: 1 }] });
     const chart = await sdk.recommend({ query: 'Which batch yielded more? No quota was set.', data });
     expect(chart?.config).toEqual({
@@ -219,7 +203,7 @@ describe('structural context for chart selection', () => {
     reply('none');
     expect(await sdk.recommend({ query: '只告诉我已占用多少座位', data })).toBeNull();
     expect(generateText).toHaveBeenCalledOnce();
-    reply('liquid');
+    reply({ chart: 'liquid', description: '用已占座位数除以容量展示上座率。' });
     reply({
       type: 'liquid',
       data: { transform: [{ type: 'derive', op: 'ratio', fields: ['occupied', 'capacity'], as: 'rate' }] },
@@ -231,68 +215,19 @@ describe('structural context for chart selection', () => {
 });
 
 describe('native hierarchy replay', () => {
-  const tree = {
-    name: 'private-root',
-    children: [{ name: 'private-branch', children: [{ name: 'private-tip', description: 'unpublished' }] }],
-  };
-  const query = 'Show the existing hierarchy';
-
-  it.each(['mindmap', 'organization-chart', 'indented-tree', 'fishbone-diagram'])(
-    'binds an explicit native %s plan once',
-    async (type) => {
-      reply({ type });
-      const result = await sdk.recommend({ query, data: [tree] });
-      expect(result).toEqual({ chartType: type, config: { type, data: tree } });
-      expect(generateText).toHaveBeenCalledOnce();
-      const prompt = vi.mocked(generateText).mock.calls[0][0].prompt;
-      expect(prompt).not.toMatch(/private-|unpublished/);
-    }
-  );
-
-  it.each(['mindmap', { type: 'mindmap', direction: 'LR' }, { type: 'mindmap', data: [{ name: 'invented' }] }])(
-    'requires full generation for extra properties and plain advice %#',
-    async (hint) => {
-      reply(hint);
-      reply({ type: 'mindmap', direction: 'RL' });
-      const spec = await sdk.recommend({ query: 'Open the branches towards the left', data: [tree] });
-      expect(generateText).toHaveBeenCalledTimes(2);
-      expect(spec?.config).toEqual({ type: 'mindmap', direction: 'RL', data: tree });
-      expect(vi.mocked(generateText).mock.calls[1][0].prompt).not.toMatch(/invented|private-|unpublished/);
-    }
-  );
-
-  it.each([
-    [tree, tree],
-    [{ name: 'alone' }],
-    [{ name: 'top', children: [{ name: 'kid', extra: 'private' }] }],
-    [{ name: 'a', children: [null] }],
-    [{ name: 'top', children: [{ title: 'new' }] }],
-  ])('keeps the normal contract for non-native trees %#', async (...data) => {
+  it('passes a native tree through planning and generation without revealing its contents', async () => {
+    const tree = {
+      name: 'private-root',
+      children: [{ name: 'private-branch', children: [{ name: 'private-tip', description: 'unpublished' }] }],
+    };
+    reply({ chart: 'mindmap', description: '原样展示现有的父子层级。' });
     reply({ type: 'mindmap' });
-    reply({ type: 'invalid' });
-    await expect(sdk.recommend({ query, data })).rejects.toThrow();
+    const result = await sdk.recommend({ query: 'Show the existing hierarchy', data: [tree] });
+    expect(result).toEqual({ chartType: 'mindmap', config: { type: 'mindmap', data: tree } });
     expect(generateText).toHaveBeenCalledTimes(2);
-  });
-
-  it('accepts empty leaf arrays but does not assume a single empty root requires a tree', async () => {
-    const leaf = { name: 'leaf', children: [] };
-    const root = { name: 'root', children: [leaf] };
-    reply({ type: 'mindmap' });
-    expect((await sdk.recommend({ query, data: [root] }))?.config).toEqual({ type: 'mindmap', data: root });
-    expect(generateText).toHaveBeenCalledOnce();
-    reply({ type: 'mindmap' });
-    reply({ type: 'invalid' });
-    await expect(sdk.recommend({ query, data: [leaf] })).rejects.toThrow();
-    expect(generateText).toHaveBeenCalledTimes(3);
-  });
-
-  it('falls back when a candidate fails the renderer contract', async () => {
-    reply({ type: 'mindmap' });
-    reply({ type: 'mindmap', encode: { name: 'description', children: 'children' } });
-    const data = [{ name: '', description: 'top', children: [{ name: '', description: 'leaf' }] }];
-    const result = await sdk.recommend({ query, data });
-    expect(generateText).toHaveBeenCalledTimes(2);
-    expect(result?.config).toMatchObject({ data: { name: 'top', children: [{ name: 'leaf' }] } });
+    for (const [call] of vi.mocked(generateText).mock.calls) {
+      expect(call.prompt).not.toMatch(/private-|unpublished/);
+    }
   });
 });
 
@@ -306,7 +241,7 @@ describe('mapping evidence to roles', () => {
         { to: 'S4', from: 'S2' },
       ];
       const before = structuredClone(data);
-      reply(type);
+      reply({ chart: type, description: '从起点连到终点，保留已知的条件标签。' });
       reply({ type, encode: { source: 'from', target: 'to', name: 'rule' } });
       const result = await sdk.recommend({ query: 'What leads to each destination?', data });
       expect(result?.config).toEqual({
@@ -331,7 +266,7 @@ describe('mapping evidence to roles', () => {
       { camera: 'C1', lens: 'L1' },
     ];
     const encode = reverse ? { source: 'lens', target: 'camera' } : { source: 'camera', target: 'lens' };
-    reply('network-graph');
+    reply({ chart: 'network-graph', description: reverse ? '从镜头连到相机。' : '从相机连到镜头。' });
     reply({ type: 'network-graph', encode });
     const query = reverse
       ? 'Draw the reverse links from lenses to cameras'
@@ -352,7 +287,7 @@ describe('mapping evidence to roles', () => {
       { from: 'Q', to: 'R', rule: 0 },
       { from: null, to: 'R', rule: null },
     ]) {
-      reply('flow-diagram');
+      reply({ chart: 'flow-diagram', description: '按条件展示每条流程的起点和终点。' });
       reply({ type: 'flow-diagram', encode: { source: 'from', target: 'to', name: 'rule' } });
       await expect(sdk.recommend({ query: 'Display the transitions', data: [bad] })).rejects.toThrow();
     }
@@ -365,7 +300,7 @@ describe('mapping evidence to roles', () => {
         { kind: 'A', ...(nested ? { mass: { net: 22 } } : { 'mass.net': 22 }) },
         { kind: 'B', ...(nested ? { mass: { net: 12 } } : { 'mass.net': 12 }) },
       ];
-      reply('pie');
+      reply({ chart: 'pie', description: '展示各类别的净重占比。' });
       reply({ type: 'pie', encode: { color: 'kind', y: field } });
       const result = await sdk.recommend({ query: 'Show shares of total mass', data });
       expect(result?.config).toEqual({

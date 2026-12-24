@@ -43,6 +43,8 @@ describe('diagnostic metadata', () => {
   it.each([
     ['"line"', 'line'],
     ['none', 'none'],
+    ['{"chart":"热力图","description":"PRIVATE"}', 'heatmap'],
+    ['{"chart":"PRIVATE","description":"PRIVATE"}', undefined],
     ['```json\n{"type":"treemap","encode":{"x":"PRIVATE"}}\n```', 'treemap'],
     ['{"type":"PRIVATE"}', undefined],
     ['{"type":"line",', undefined],
