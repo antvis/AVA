@@ -26,6 +26,7 @@ import { huggingfaceSourceSchema } from './huggingface';
 import { notionSourceSchema } from './notion';
 import { figmaSourceSchema } from './figma';
 import { langfuseSourceSchema } from './langfuse';
+import { sentrySourceSchema } from './sentry';
 import { thingSpeakSourceSchema } from './thingspeak';
 
 /** Engines reuse these shapes and narrow only the options they can execute. */
@@ -55,6 +56,7 @@ export const sourceSchemas = {
   notion: notionSourceSchema,
   figma: figmaSourceSchema,
   langfuse: langfuseSourceSchema,
+  sentry: sentrySourceSchema,
   thingspeak: thingSpeakSourceSchema,
 };
 
@@ -85,5 +87,6 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas.notion,
   sourceSchemas.figma,
   sourceSchemas.langfuse,
+  sourceSchemas.sentry,
   sourceSchemas.thingspeak,
 ]);
