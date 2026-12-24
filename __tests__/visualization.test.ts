@@ -19,7 +19,6 @@ const result = {
   data: [{ city: 'Hangzhou', revenue: 100 }],
 };
 const config = { type: 'column' as const, data: [{ category: 'Hangzhou', value: 100 }] };
-const columnPlan = JSON.stringify({ chart: 'column', description: '按城市比较收入。' });
 const json = JSON.stringify({ type: 'column', encode: { category: 'city', value: 'revenue' } });
 const ava = new AVA({ llm: { model: 'test' } });
 
@@ -31,7 +30,7 @@ function reply(text: string) {
 
 describe('chart recommendation', () => {
   it('generates a chart specification without rendering HTML', async () => {
-    reply(columnPlan);
+    reply('column');
     reply(`\`\`\`json\n${json}\n\`\`\``);
     expect(await ava['recommend'](result)).toEqual({ chartType: 'column', config });
     expect(generateText).toHaveBeenCalledTimes(2);
@@ -59,14 +58,15 @@ describe('chart recommendation', () => {
     ['network-graph', { data: { nodes: [{ name: 'A' }, { name: 'B' }], edges: [{ source: 'A', target: 'B' }] } }],
     ['organization-chart', { data: { name: 'Product', children: [{ name: 'Design' }] } }],
   ])('recommends and renders a native %s specification', async (chartType, config) => {
-    reply(JSON.stringify({ chart: chartType, description: '保留原有的维度、层级和关联。' }));
+    reply(chartType);
     const encode = chartType === 'heatmap' ? { row: 'row', column: 'column', value: 'value' } : undefined;
     reply(JSON.stringify({ type: chartType, encode }));
     const data = Array.isArray(config.data) ? config.data : [config.data];
     const chart = await ava.visualize({ ...result, data });
     expect(chart).toMatchObject({ chartType, config: { ...config, type: chartType } });
     expect(chart?.html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
-    expect(generateText).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain(`"${chartType}"`);
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"required"');
   });
 
   it('skips empty data without calling the model', async () => {
@@ -85,7 +85,7 @@ describe('chart recommendation', () => {
   });
 
   it('recognizes exact display names from the chart catalog', async () => {
-    reply(JSON.stringify({ chart: '柱形图', description: '按城市比较收入。' }));
+    reply('柱形图');
     reply(json);
     expect(await ava.recommend(result)).toEqual({ chartType: 'column', config });
   });
@@ -106,7 +106,7 @@ describe('chart recommendation', () => {
   });
 
   it('retains built-in themes and required fields in the compact generation contract', async () => {
-    reply(columnPlan);
+    reply('column');
     reply(json);
     await ava.recommend(result);
     const prompt = String(vi.mocked(generateText).mock.calls[1][0].prompt);
@@ -130,7 +130,7 @@ describe('chart recommendation', () => {
   });
 
   it('distinguishes paths, dotted keys, absent fields and nulls in both prompts', async () => {
-    reply(JSON.stringify({ chart: 'column', description: '按项目比较费用，核对出差的金额。' }));
+    reply('column');
     reply(JSON.stringify({ type: 'column', encode: { x: 'item', y: ['cost', 'value'] } }));
     const rows = [
       { item: '出差', cost: { value: 12 }, 'cost.value': 19, note: null },
@@ -155,7 +155,7 @@ describe('chart recommendation', () => {
   it('keeps original order for an explicit empty data transform and rejects supplied rows', async () => {
     const plan = { type: 'line', encode: { x: 'city', y: 'revenue' } };
     for (const data of [{ transform: [] }, { value: result.data, transform: [] }, result.data]) {
-      reply(JSON.stringify({ chart: 'line', description: '按原始顺序展示各城市的收入。' }));
+      reply('line');
       reply(JSON.stringify({ ...plan, data }));
       if ('transform' in data && !('value' in data)) {
         expect((await ava.recommend(result))?.config).toEqual({
@@ -166,8 +166,8 @@ describe('chart recommendation', () => {
     }
   });
 
-  it('skips config generation for an explicit none', async () => {
-    reply('none');
+  it.each(['none', 'invalid-chart', '建议使用柱形图'])('skips config generation for %s', async (chartType) => {
+    reply(chartType);
     expect(await ava['recommend'](result)).toBeNull();
     expect(generateText).toHaveBeenCalledOnce();
   });
@@ -179,10 +179,10 @@ describe('chart recommendation', () => {
       const reason = new Error('stop');
       const onEnd = vi.fn();
       ava.on('visualizeend', onEnd);
-      if (stage === 'generator') reply(columnPlan);
+      if (stage === 'generator') reply('column');
       vi.mocked(generateText).mockImplementationOnce(async () => {
         controller.abort(reason);
-        return { text: stage === 'advisor' ? columnPlan : json } as never;
+        return { text: stage === 'advisor' ? 'column' : json } as never;
       });
       await expect(ava.visualize(result, controller.signal)).rejects.toBe(reason);
       ava.off('visualizeend', onEnd);
@@ -203,13 +203,14 @@ describe('chart recommendation', () => {
   it('generates and renders a requested GPT-Vis summary through visualize', async () => {
     const query = 'Create a visual summary of revenue by city';
     const summary = '# Revenue\nHangzhou earned [100](metric_value, origin=100).';
-    reply(JSON.stringify({ chart: 'summary', description: '直接展示现有的收入简报。' }));
+    reply('summary');
     reply(JSON.stringify({ type: 'summary', encode: { text: 'report' } }));
 
     const visualization = await ava.visualize({ ...result, query, data: [{ report: summary }] });
 
     expect(visualization).toMatchObject({ chartType: 'summary', config: { type: 'summary', text: summary } });
-    expect(generateText).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain('"summary"');
+    expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"type":"string"');
     expect(
       runInNewContext(`(${visualization!.html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 })
     ).toEqual({ type: 'summary', text: summary });
@@ -219,7 +220,7 @@ describe('chart recommendation', () => {
     const onEvent = vi.fn();
     ava.on('visualizestart', onEvent);
     ava.on('visualizeend', onEvent);
-    reply(columnPlan);
+    reply('column');
     reply(json);
     const visualization = await ava.visualize(result);
     ava.off('visualizestart', onEvent);
@@ -286,7 +287,7 @@ describe('shape-aware declaration prompts', () => {
   }
 
   it('keeps repeated raw observations and omits unrelated multi-field operations', async () => {
-    reply(JSON.stringify({ chart: 'histogram', description: '展示每条原始观测的时长分布。' }));
+    reply('histogram');
     reply(JSON.stringify({ type: 'histogram', encode: { x: 'HH:mm' } }));
     const spec = await ava.recommend({
       query: 'Distribution of raw intervals',
@@ -301,7 +302,7 @@ describe('shape-aware declaration prompts', () => {
       { vintage: '2025-11', reading: '2026-01', scrap: 3, made: 7 },
       { vintage: '2025-12', reading: '2025-12', scrap: 0, made: 11 },
     ];
-    reply(JSON.stringify({ chart: 'heatmap', description: '按生产月份和经过月数展示报废率。' }));
+    reply('heatmap');
     reply(
       JSON.stringify({
         type: 'heatmap',
@@ -333,7 +334,7 @@ describe('shape-aware declaration prompts', () => {
       { route: 'South', cost: 8 },
     ];
     const axes = { type: 'bar', encode: { x: 'route', y: 'cost' } };
-    reply(JSON.stringify({ chart: 'bar', description: '按原顺序比较各路线的费用。' }));
+    reply('bar');
     reply(JSON.stringify(axes));
     const original = await ava.recommend({ data, query: 'Compare route costs in input order' });
     expect(original?.config).toEqual({
@@ -343,7 +344,7 @@ describe('shape-aware declaration prompts', () => {
         { category: 'South', value: 8 },
       ],
     });
-    reply(JSON.stringify({ chart: 'bar', description: '按费用降序排列路线，突出最贵的路线。' }));
+    reply('bar');
     reply(
       JSON.stringify({
         ...axes,
@@ -371,14 +372,14 @@ describe('shape-aware declaration prompts', () => {
       { sku: 'private-name', lo: -0.6, hi: 0.2, fit: -0.2 },
       { sku: 'private-other', lo: 0, hi: 0.6, fit: 0.4 },
     ];
-    reply(JSON.stringify({ chart: 'table', description: '逐条展示估计值和区间边界。' }));
+    reply('table');
     reply('{"type":"table"}');
     expect((await ava.recommend({ query: 'Verify estimates and limits', data }))?.config).toEqual({
       type: 'table',
       data,
     });
     expect(generationPrompt()).not.toMatch(/private-name|private-other|"type":"overlap"/);
-    reply(JSON.stringify({ chart: 'liquid', description: '用当前装载量和总容量计算装载比例。' }));
+    reply('liquid');
     reply(
       JSON.stringify({
         type: 'liquid',
@@ -395,7 +396,7 @@ describe('shape-aware declaration prompts', () => {
 
 describe('data operation hints', () => {
   it('allows an explicit subset before binning a single measure', async () => {
-    reply(JSON.stringify({ chart: 'histogram', description: '只展示 north 的数值分布。' }));
+    reply('histogram');
     reply(
       JSON.stringify({
         type: 'histogram',
@@ -415,7 +416,7 @@ describe('data operation hints', () => {
   });
 
   it('can use interval operations on flattened nested objects', async () => {
-    reply(JSON.stringify({ chart: 'table', description: '按房间列出重叠的预订及重叠分钟数。' }));
+    reply('table');
     reply(
       JSON.stringify({
         type: 'table',

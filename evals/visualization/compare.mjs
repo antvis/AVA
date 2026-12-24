@@ -50,12 +50,12 @@ const request = global.fetch;
 global.fetch = async (input, init) => {
   const url = new URL(input.url ?? input);
   assert.equal(url.origin, new URL(baseURL).origin);
-  const { calls, fixture, advice, signal } = context.getStore();
+  const { calls, fixture, signal } = context.getStore();
   const params = JSON.parse(init.body);
   const inputBytes = Buffer.byteLength(JSON.stringify(params.messages));
   if (benchmark) params.temperature = 0;
   const body = offline ? undefined : JSON.stringify(params);
-  const content = offline && (calls.length ? JSON.stringify(fixture) : advice);
+  const content = offline && (calls.length ? JSON.stringify(fixture) : fixture?.type ?? 'none');
   return measureRequest(calls, { offline, inputBytes, signal, model }, () =>
     offline
       ? Response.json({
@@ -91,11 +91,6 @@ async function measure({ id, data, question, version }) {
   const attempts = [];
   const path = version + '/' + id;
   const fixture = fixtures?.get(id)[version];
-  // The ai baseline expects a bare chart ID. The PR consumes a natural-language plan.
-  const advice =
-    fixture?.type && version === 'latest'
-      ? JSON.stringify({ chart: fixture.type, description: '按原始字段展示所需指标和分组，保留缺失值。' })
-      : fixture?.type ?? 'none';
   for (let index = 0; index < 2; ++index) {
     const calls = [];
     const start = Date.now();
@@ -106,7 +101,7 @@ async function measure({ id, data, question, version }) {
     let issues;
     let stage;
     try {
-      result = await context.run({ calls, fixture, advice, signal }, () =>
+      result = await context.run({ calls, fixture, signal }, () =>
         versions[version].visualize({ query: question, data }, signal)
       );
       if (benchmark) {

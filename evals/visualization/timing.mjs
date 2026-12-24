@@ -1,12 +1,8 @@
 /** Capture only allowlisted metadata. Never serialize a response, headers or an exception. */
 import { createRequire } from 'node:module';
 
-const chartNames = createRequire(import.meta.url)('../../src/visualization/chart-names.json');
-const allowedTypes = new Map([['none', 'none']]);
-for (const [type, name] of Object.entries(chartNames)) {
-  allowedTypes.set(type, type);
-  allowedTypes.set(name, type);
-}
+const registry = createRequire(import.meta.url)('../../src/contracts/visualization-annotations.json');
+const allowedTypes = new Set(['none', ...Object.keys(registry)]);
 const schemaKeys = new Set([
   'config',
   'type',
@@ -41,14 +37,11 @@ function advisedType(content) {
   const raw = content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
   let type;
   try {
-    if (raw.startsWith('{')) {
-      const plan = JSON.parse(raw);
-      type = plan.chart ?? plan.type;
-    } else type = raw.replace(/^["']|["']$/g, '');
+    type = raw.startsWith('{') ? JSON.parse(raw).type : raw.replace(/^["']|["']$/g, '').toLowerCase();
   } catch {
     return undefined;
   }
-  return typeof type === 'string' ? allowedTypes.get(type.trim().toLowerCase()) : undefined;
+  return allowedTypes.has(type) ? type : undefined;
 }
 
 // Diagnostics only. Never infer field names or persist the thrown message.

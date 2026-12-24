@@ -6,7 +6,13 @@ import EventEmitter from '@antv/event-emitter';
 import { schemaOutputSchema, profileOutputSchema, semanticOutputSchema, vizInputSchema } from './contracts';
 import { getEngineClass } from './engines';
 import { buildDataModel } from './util/data-model';
-import { adviseChart, GPTVisAgent, summarizeData, wrapConfigInHTML } from './visualization';
+import {
+  adviseChart,
+  bindVisualization,
+  summarizeData,
+  generateVisualizationConfig,
+  wrapConfigInHTML,
+} from './visualization';
 import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
@@ -398,9 +404,23 @@ export class AVA extends EventEmitter {
 
     throwIfAborted(signal);
     const summary = summarizeData(data, query);
-    const plan = await adviseChart(query, summary, this.llmConfig, signal);
-    if (!plan) return null;
-    return new GPTVisAgent(this.llmConfig).generate({ plan, summary, data }, signal);
+    const advice = await adviseChart(query, summary, this.llmConfig, signal);
+    throwIfAborted(signal);
+    if (!advice) return null;
+    const { chartType, direct } = advice;
+    if (direct) {
+      try {
+        return bindVisualization(data, direct);
+      } catch (error) {
+        // A structurally valid hint may name a missing field or map an incompatible value.
+        if (!(error instanceof Error && (error.name === 'ZodError' || error.message.startsWith('encode.'))))
+          throw error;
+      }
+    }
+
+    const declaration = await generateVisualizationConfig(chartType, summary, query, this.llmConfig, signal);
+    throwIfAborted(signal);
+    return bindVisualization(data, declaration);
   }
 
   /**
