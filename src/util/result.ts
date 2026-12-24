@@ -84,10 +84,14 @@ export function executionResult<T>(
  * Infer column metadata from result rows.
  */
 export function inferQuerySchema(rows: unknown[]): QueryColumn[] {
-  const row = rows[0];
-  if (!row || typeof row !== 'object' || Array.isArray(row)) return [];
-  return Object.entries(row).map(([name, value]) => ({
-    name,
-    type: value === null ? undefined : Array.isArray(value) ? 'array' : typeof value,
-  }));
+  const types = new Map<string, QueryColumn['type']>();
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    for (const [name, value] of Object.entries(row)) {
+      if (types.get(name) === undefined) {
+        types.set(name, value == null ? undefined : Array.isArray(value) ? 'array' : typeof value);
+      }
+    }
+  }
+  return Array.from(types, ([name, type]) => ({ name, type }));
 }

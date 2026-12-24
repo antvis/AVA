@@ -41,6 +41,28 @@ describe('interpreter/javascript/engine', () => {
     expect(result.truncated).toBe(true);
   });
 
+  it('discovers columns introduced after the first row in both source and query results', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    const data = [
+      { name: 'A', score: null },
+      { score: 0, active: false },
+      { name: 'C', score: 4 },
+    ];
+    await engine.load({ type: 'json', options: { data } });
+    const columns = [
+      { name: 'name', type: 'string' },
+      { name: 'score', type: 'number' },
+      { name: 'active', type: 'boolean' },
+    ];
+    const schema = await engine.schema();
+    expect(schema.models[0].columns).toEqual(columns);
+    const profile = await engine.profile(schema, { metrics: ['null_count'] });
+    expect(profile.models[0].columns[2].metrics).toEqual({ null_count: 2 });
+    const result = await engine.execute('const result = data;');
+    expect(result.schema).toEqual(columns);
+    expect(result.data).toEqual(data);
+  });
+
   it('isolates source data from query mutations, errors, and returned results', async () => {
     engine = new JavaScriptEngine(getLLMConfig());
     const data = [{ value: 2, nested: { tags: ['original'] } }];
