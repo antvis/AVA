@@ -1,3 +1,4 @@
+import { serviceDocs } from './sources';
 import { localeHref, type Locale } from './i18n';
 import zh from '../messages/zh.json';
 
@@ -38,30 +39,7 @@ export const docs = [
     group: 'Connect to data',
     description: 'Configure database connections and choose an engine to query your tables.',
   },
-  {
-    slug: 'data/online-services/feishu-bitable',
-    title: 'Lark Base',
-    group: 'Connect to data',
-    description: 'Create an app, grant document access, and load data from Lark Base with an illustrated guide.',
-  },
-  {
-    slug: 'data/online-services/tencent-smartsheet',
-    title: 'Tencent Docs SmartSheet',
-    group: 'Connect to data',
-    description: 'Connect a Tencent Docs SmartSheet to AVA.',
-  },
-  {
-    slug: 'data/online-services/github',
-    title: 'GitHub',
-    group: 'Connect to data',
-    description: 'Connect a GitHub repository to AVA.',
-  },
-  {
-    slug: 'data/online-services/langfuse',
-    title: 'Langfuse Cloud',
-    group: 'Connect to data',
-    description: 'Analyze token usage and error rates by model in a Langfuse Cloud project.',
-  },
+  ...serviceDocs,
   {
     slug: 'data/schema',
     title: 'Inspect your data',

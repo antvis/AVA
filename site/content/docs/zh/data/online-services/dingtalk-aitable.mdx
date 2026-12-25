@@ -1,0 +1,17 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 用订单表里的应收和实收算出每笔未收款，按地区汇总，再列出欠款最多的五笔订单。
+
+## 连接数据
+
+在[钉钉开放平台](https://open-dev.dingtalk.com/)为企业内部应用开通 `Notable.Base.Read.All`，发布后把短期应用令牌设为 `DINGTALK_ACCESS_TOKEN`。填写表格 ID、子表 ID 和有权查看子表的成员 Union ID。
+
+将以下内容保存为 `dingtalk-aitable.json`，运行 `ava source @dingtalk-aitable.json`。
+
+```json
+{"type": "dingtalk-aitable", "options": {"baseId": "BASE_ID", "sheetId": "SHEET_ID", "operatorId": "UNION_ID"}}
+```
+
+## 怎么看结果
+
+一次读取一张子表。先核对金额单位和订单号，再计算差额。如果同一订单分多次回款，先按订单汇总实收，避免重复计算应收。

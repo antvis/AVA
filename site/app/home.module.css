@@ -445,6 +445,18 @@
 .sourceWindow {
   position: relative;
 }
+.sourceGroup {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  align-items: center;
+  border-bottom: 1px solid #dce6eb;
+}
+.sourceGroup h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #294b5b;
+}
 .sourceGrid {
   display: flex;
   flex-wrap: wrap;
@@ -454,16 +466,14 @@
 .sourceGrid > a {
   display: flex;
   position: relative;
-  flex: 0 0 20%;
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  min-height: 104px;
-  padding: 20px 12px;
-  border-bottom: 1px solid #dce6eb;
+  min-height: 94px;
+  padding: 14px 4px;
+  flex-direction: column;
   background: transparent;
   transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
 }
@@ -477,14 +487,6 @@
   object-fit: contain;
   width: 29px;
   height: 29px;
-}
-.sourceGrid small {
-  flex-basis: 100%;
-  margin-top: -5px;
-  font-size: 10px;
-  color: #8a9da7;
-  text-align: center;
-  line-height: 1.2;
 }
 .sourceGrid > a:hover {
   background: #f2f9fc;
@@ -882,20 +884,18 @@
   .sourcePanel {
     padding: 8px 0 0;
   }
-  .sourceGrid {
-    gap: 12px 10px;
+  .sourceGroup {
+    display: block;
+    padding: 20px 0 8px;
+    text-align: center;
   }
-  .sourceGrid > a:nth-child(n) {
-    flex-basis: calc((100% - 20px) / 3);
-    flex-direction: column;
-    flex-wrap: nowrap;
+  .sourceGrid {
+    gap: 4px 10px;
+  }
+  .sourceGrid > a {
+    flex: 0 0 calc((100% - 20px) / 3);
     min-height: 96px;
     border-radius: 10px;
-  }
-  .sourceGrid small {
-    flex-basis: auto;
-    width: 100%;
-    margin-top: 0;
   }
   .benchmarks > section {
     padding: 64px 0;

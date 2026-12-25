@@ -1,0 +1,17 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> Group overdue, unfinished tasks by owner. List tasks without a due date separately.
+
+## Connect your data
+
+Share the task database with a Notion integration that has read access. Set `NOTION_TOKEN` and replace `DATABASE_ID` with the database ID. A page sharing link won’t work here.
+
+Save this as `notion.json` and run `ava source @notion.json`.
+
+```json
+{"type": "notion", "options": {"databaseId": "DATABASE_ID"}}
+```
+
+## Reading the result
+
+Each row represents one page. AVA reads properties such as dates, status and owners. Page content stays out of the analysis. A task can have several owners, so count distinct page IDs for the overall total.

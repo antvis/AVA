@@ -12,34 +12,8 @@ import AnalysisStrategies from './landing/AnalysisStrategies';
 import { getSkillStrategies } from '../lib/analysis-skill';
 import Ecosystem from './landing/Ecosystem';
 import TrustedAnalytics from './landing/TrustedAnalytics';
+import { sourceGroups } from '../lib/sources';
 import styles from '../app/home.module.css';
-
-const SOURCES = [
-  ['CSV', 'csv.svg', '/documentation/data/files/#csv'],
-  ['JSON', 'json.svg', '/documentation/data/files/#json'],
-  ['Excel', 'excel.svg', '/documentation/data/files/#excel'],
-  ['Parquet', 'parquet.svg', '/documentation/data/files/#parquet'],
-  ['Text', 'text.svg', '/documentation/data/files/#text'],
-  ['SQLite', 'sqlite.svg', '/documentation/data/databases/#sqlite'],
-  ['MySQL', 'mysql.svg', '/documentation/data/databases/#mysql'],
-  ['seekdb', 'seekdb.png', '/documentation/data/databases/#seekdb'],
-  ['PostgreSQL', 'postgresql.svg', '/documentation/data/databases/#postgresql'],
-  ['MongoDB', 'mongodb.svg', '/documentation/data/databases/#mongodb'],
-  ['SQL Server', 'sqlserver.svg', '/documentation/data/databases/#sql-server'],
-  ['Supabase', 'supabase.svg', '/documentation/data/databases/#supabase'],
-  ['ClickHouse', 'clickhouse.svg', '/documentation/data/databases/#clickhouse'],
-  ['Snowflake', 'snowflake.svg', '/documentation/data/databases/#snowflake'],
-  ['StarRocks', 'starrocks.svg', '/documentation/data/databases/#starrocks'],
-  ['Feishu Bitable', 'feishu-bitable.svg', '/documentation/data/online-services/feishu-bitable/', 'feishu'],
-  [
-    'Tencent Docs Smartsheet',
-    'tencent-docs.png',
-    '/documentation/data/online-services/tencent-smartsheet/',
-    'tencentSmartsheet',
-  ],
-  ['GitHub', 'github.svg', '/documentation/data/online-services/github/'],
-  ['Langfuse Cloud', 'langfuse.svg', '/documentation/data/online-services/langfuse/'],
-] as const;
 
 function Arrow() {
   return (
@@ -115,24 +89,28 @@ export default function Home({ locale }: { locale: Locale }) {
               <br />
               {t('joinAcrossSources')}
             </h2>
-            <Link href="/documentation/data/sources/#connect-multiple-sources" className={styles.textLink}>
+            <Link href="/documentation/data/sources/" className={styles.textLink}>
               {t('connectMultipleSources')}
               <Arrow />
             </Link>
           </div>
           <div className={styles.sourcePanel}>
             <div className={styles.sourceWindow}>
-              <div className={styles.sourceGrid}>
-                {SOURCES.map(([label, logo, href, translation]) => (
-                  <Link key={label} href={href}>
-                    <span className={styles.sourceIcon}>
-                      <img src={`/logos/${logo}`} alt="" width="32" height="32" loading="lazy" />
-                    </span>
-                    <span>{translation ? t(translation) : label}</span>
-                    {['CSV', 'JSON'].includes(label) && <small>{t('sourceDetail')}</small>}
-                  </Link>
-                ))}
-              </div>
+              {sourceGroups(locale).map(({ id, title, sources }) => (
+                <section className={styles.sourceGroup} key={id}>
+                  <h3>{title}</h3>
+                  <div className={styles.sourceGrid}>
+                    {sources.map(({ name, logo, href }) => (
+                      <Link key={name} href={href}>
+                        <span className={styles.sourceIcon}>
+                          <img src={logo} alt="" width="32" height="32" loading="lazy" />
+                        </span>
+                        <span>{name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              ))}
               <div className={styles.sourceHub} aria-hidden="true">
                 <span />
                 <div>
