@@ -1,0 +1,67 @@
+name: weekly-report
+
+on:
+  schedule:
+    - cron: '30 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Repository to report on, in owner/name format'
+        required: false
+        default: 'antvis/AVA'
+        type: string
+      week_start:
+        description: 'Optional UTC window start date (YYYY-MM-DD); defaults to the previous full Monday-Sunday week'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build AVA
+        run: npm run build
+
+      - name: Generate weekly report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPOSITORY: ${{ inputs.repository || 'antvis/AVA' }}
+          INPUT_WEEK_START: ${{ inputs.week_start }}
+        run: |
+          args=(--repository "$INPUT_REPOSITORY")
+          if [ -n "$INPUT_WEEK_START" ]; then
+            args+=(--week-start "$INPUT_WEEK_START")
+          fi
+          node examples/weekly-report/scripts/generate.mjs "${args[@]}"
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-report-${{ github.run_number }}
+          path: examples/weekly-report/reports
+          if-no-files-found: error
+
+      - name: Commit updated report
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add examples/weekly-report/reports
+          if git diff --cached --quiet; then
+            echo 'No report changes to commit.'
+          else
+            git commit -m 'chore: update weekly report'
+            git push
+          fi
