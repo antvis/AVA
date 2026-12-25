@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>antvis/AVA · 变更速递 2026-11-30</title>
+<style>:root {
+  --ink: #183434;
+  --muted: #61716c;
+  --paper: #f7f5ed;
+  --orange: #df5835;
+  --line: #d8ddd2;
+  --green: #2b6553;
+  --blue: #7094ae;
+  --soft: #eaece3;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  color: var(--orange);
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 5px;
+}
+a,
+button,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+p {
+  overflow-wrap: anywhere;
+}
+.wrap {
+  max-width: 1184px;
+  margin: auto;
+  padding: 0 44px;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.masthead {
+  background: var(--ink);
+  color: #f5f3e8;
+}
+.masthead-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 108px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: 4px;
+  line-height: 1.3;
+}
+.brand-mark {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 59px;
+  letter-spacing: -8px;
+  border-right: 1px solid #668078;
+  padding-right: 27px;
+  line-height: 1;
+}
+.brand-mark span {
+  color: #ff855d;
+}
+.masthead-meta {
+  text-align: right;
+  color: #abbcb2;
+  line-height: 2;
+}
+.masthead-meta a {
+  color: #f5f3e8;
+}
+.edition {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 23px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 34px;
+  align-items: center;
+  padding: 52px 0 48px;
+}
+h1 {
+  font-family: Georgia, 'Songti SC', 'STSong', serif;
+  font-size: clamp(34px, 4.2vw, 53px);
+  letter-spacing: -1px;
+  line-height: 1.28;
+  font-weight: 800;
+  white-space: normal;
+}
+.intro {
+  max-width: 580px;
+  color: var(--muted);
+  margin-top: 22px;
+  font-size: 14px;
+  line-height: 1.95;
+}
+.hero-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 28px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.button {
+  background: #c44a28;
+  color: white;
+  padding: 11px 18px;
+  display: inline-flex;
+  gap: 24px;
+}
+.button:hover {
+  background: var(--ink);
+  color: white;
+}
+.hero-art {
+  height: 240px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+.orbit {
+  position: absolute;
+  border: 1px solid #cdd4c7;
+  border-radius: 50%;
+  width: 224px;
+  height: 224px;
+}
+.orbit-one {
+  transform: rotate(-25deg) scaleX(1.35) scaleY(0.52);
+}
+.orbit-two {
+  transform: rotate(35deg) scaleX(0.9) scaleY(1.15);
+}
+.art-core {
+  font-family: Georgia, serif;
+  font-size: 118px;
+  line-height: 1;
+  color: var(--ink);
+  position: relative;
+  text-align: center;
+}
+.art-core span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  margin-top: 10px;
+}
+.art-dot {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  background: var(--orange);
+  border-radius: 50%;
+}
+.dot-one {
+  top: 55px;
+  left: 18%;
+}
+.dot-two {
+  bottom: 34px;
+  right: 25%;
+  background: var(--ink);
+  width: 9px;
+  height: 9px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-block: 1px solid var(--ink);
+  padding: 23px 0;
+  margin-bottom: 38px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 14px;
+  align-items: baseline;
+  padding: 0 28px;
+  border-right: 1px solid var(--line);
+}
+.metric:first-child {
+  padding-left: 0;
+}
+.metric:last-child {
+  border: 0;
+}
+.metric strong {
+  font: 52px Georgia, serif;
+  letter-spacing: -2px;
+}
+.metric > span:last-child {
+  font-size: 12px;
+}
+.metric.feat strong {
+  color: var(--orange);
+}
+.metric.fix strong {
+  color: var(--green);
+}
+.pulse-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 28px;
+  margin-bottom: 64px;
+}
+.panel {
+  border: 1px solid var(--line);
+  padding: 25px 28px;
+}
+.section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+h2 {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  line-height: 1.4;
+}
+.pulse h2 {
+  font-size: 19px;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 19px;
+  height: 168px;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+}
+.day > strong {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+.bar-track {
+  height: 100px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: repeating-linear-gradient(to top, transparent 0, transparent 32px, #e5e7df 33px, transparent 34px);
+}
+.bar {
+  display: flex;
+  flex-direction: column;
+  width: 70%;
+  max-width: 33px;
+}
+.segment {
+  display: block;
+  min-height: 0;
+}
+.feat {
+  --swatch: var(--orange);
+}
+.fix {
+  --swatch: var(--green);
+}
+.other {
+  --swatch: #a4b3ab;
+}
+.segment,
+.legend i {
+  background: var(--swatch);
+}
+.day-name {
+  font-size: 11px;
+  margin-top: 4px;
+}
+.day-date {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.legend {
+  display: flex;
+  gap: 19px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+}
+.timezone {
+  margin-left: auto;
+}
+.release-panel {
+  background: var(--ink);
+  color: #f7f5ed;
+  padding: 26px 28px;
+  position: relative;
+  overflow: hidden;
+}
+.release-panel:after {
+  content: '↗';
+  position: absolute;
+  right: 12px;
+  top: 46px;
+  font: 120px Georgia, serif;
+  color: #ffffff08;
+  pointer-events: none;
+}
+.release-panel h2 {
+  font-size: 20px;
+}
+.release-tag {
+  font: 38px Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.release-tag span {
+  font-family: system-ui;
+  font-size: 24px;
+  color: #e8ad89;
+}
+.release-date {
+  color: #a9bfb2;
+  font-size: 9px;
+  margin: 8px 0 18px;
+  letter-spacing: 0.6px;
+}
+.no-release {
+  font: 26px Georgia, serif;
+  margin: 30px 0;
+}
+.changes {
+  margin-bottom: 60px;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+  margin-bottom: 4px;
+}
+.filters button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 13px;
+  font-size: 11px;
+  border-radius: 2px;
+}
+.filters button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.filters button span {
+  font: 10px var(--mono);
+  opacity: 0.65;
+  margin-left: 7px;
+}
+.stories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 35px;
+}
+.story {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.story-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.story-top .mono {
+  font-size: 9px;
+  color: var(--muted);
+}
+.tag {
+  display: inline-block;
+  background: #e7ece2;
+  color: var(--green);
+  font-size: 10px;
+  padding: 2px 8px;
+  letter-spacing: 0.3px;
+}
+.tag.feat {
+  background: #f3e1d5;
+  color: #a94124;
+}
+.tag.other {
+  background: #e5e9e2;
+  color: #5a6b60;
+}
+h3 {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.55;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+.arrow {
+  font-family: system-ui;
+  font-size: 17px;
+  color: var(--orange);
+  white-space: nowrap;
+}
+.story-copy {
+  font-size: 13px;
+  line-height: 1.95;
+  margin-top: 14px;
+  color: #4f625b;
+}
+.action {
+  background: #eceee5;
+  padding: 14px 17px;
+  margin-top: 18px;
+  border-left: 2px solid #7e9882;
+  font-size: 12px;
+}
+.action > span {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.action p {
+  margin-top: 5px;
+  line-height: 1.9;
+  color: #52665b;
+}
+.action a {
+  display: inline-block;
+  font-size: 10px;
+  border-bottom: 1px solid #a6b7a8;
+  margin-top: 10px;
+}
+.breaking {
+  padding: 12px;
+  color: #9b3d22;
+  border: 1px solid #dfbda9;
+  font-size: 12px;
+  margin-top: 18px;
+}
+details {
+  margin-top: 17px;
+  font-size: 12px;
+  color: var(--muted);
+}
+summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+summary:after {
+  content: '＋';
+  color: var(--orange);
+}
+details[open] > summary:after {
+  content: '−';
+}
+details p {
+  margin-top: 12px;
+  line-height: 1.9;
+}
+details > a {
+  margin-top: 8px;
+  display: inline-block;
+  text-decoration: underline;
+}
+.meta {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.radar {
+  border-top: 2px solid var(--ink);
+  padding-top: 30px;
+}
+.discussion {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 90px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 25px 0;
+}
+.rank {
+  font-size: 24px;
+  color: #9eac9e;
+}
+.discussion-tag {
+  font-size: 9px;
+  margin-bottom: 9px;
+  background: #e5e9e2;
+}
+.discussion h3 {
+  font-size: 19px;
+}
+.discussion p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.discussion .follow-up {
+  color: var(--ink);
+  font-size: 12px;
+}
+.discussion-count {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+.discussion-count strong {
+  font: 43px Georgia, serif;
+  color: var(--orange);
+}
+.discussion-count span {
+  font-size: 10px;
+}
+.discussion-count small {
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.discussion blockquote {
+  margin: 16px 0;
+  padding-left: 15px;
+  border-left: 2px solid #b5c3b2;
+  line-height: 1.9;
+}
+.discussion cite {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  margin-top: 8px;
+}
+.methodology {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin: 0 0 28px;
+}
+.methodology summary {
+  font-size: 11px;
+}
+.methodology summary:after {
+  display: none;
+}
+.method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  font-size: 11px;
+}
+.methodology > a {
+  font-size: 11px;
+}
+footer {
+  border-top: 2px solid var(--ink);
+  padding: 26px 0 35px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 22px;
+  align-items: center;
+  font-size: 10px;
+}
+.footer-brand {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+footer nav {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+footer button {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font-size: 10px;
+  padding: 0;
+}
+.empty {
+  padding: 45px 25px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+.empty h3 {
+  margin-top: 12px;
+  font-size: 20px;
+}
+.empty p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+[hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 760px) {
+  .wrap {
+    padding: 0 24px;
+  }
+  .masthead-inner {
+    height: 90px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 15px;
+    letter-spacing: 2px;
+  }
+  .brand-mark {
+    font-size: 48px;
+    padding-right: 22px;
+  }
+  .masthead-meta {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 35px 0;
+    gap: 0;
+  }
+  .hero-art {
+    display: none;
+  }
+  h1 {
+    font-size: 40px;
+  }
+  .intro {
+    font-size: 13px;
+    max-width: 90%;
+  }
+  .hero-links {
+    gap: 18px;
+    font-size: 10px;
+  }
+  .metrics {
+    margin-bottom: 26px;
+    padding: 20px 0;
+  }
+  .metric {
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .metric strong {
+    font-size: 43px;
+    line-height: 1.1;
+  }
+  .metric > span:last-child {
+    font-size: 11px;
+  }
+  .pulse-grid {
+    grid-template-columns: 1fr;
+    margin-bottom: 45px;
+    gap: 18px;
+  }
+  .release-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 30px;
+    align-items: center;
+    padding: 22px 25px;
+  }
+  .release-panel > h2 {
+    grid-column: 1;
+  }
+  .release-tag {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    font-size: 34px;
+  }
+  .release-date {
+    grid-column: 2;
+    margin: 0;
+    font-size: 8px;
+  }
+  .section-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .stories {
+    column-gap: 26px;
+  }
+  h2 {
+    font-size: 23px;
+  }
+  h3 {
+    font-size: 17px;
+  }
+  .story-copy {
+    font-size: 12px;
+  }
+  .story-top .mono {
+    font-size: 8px;
+  }
+  .tag {
+    font-size: 9px;
+  }
+  .story-top {
+    gap: 5px;
+  }
+  .action {
+    padding: 12px;
+  }
+  .discussion {
+    grid-template-columns: 30px minmax(0, 1fr) 65px;
+    gap: 12px;
+  }
+  .discussion h3 {
+    font-size: 16px;
+  }
+  .rank {
+    font-size: 21px;
+  }
+  .discussion-count strong {
+    font-size: 35px;
+  }
+  .method-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@media (max-width: 500px) {
+  .wrap {
+    padding: 0 20px;
+  }
+  .masthead-meta {
+    display: none;
+  }
+  .edition {
+    flex-direction: column;
+    gap: 7px;
+    padding: 16px 0;
+    font-size: 10px;
+  }
+  .edition > .mono {
+    font-size: 10px;
+  }
+  h1 {
+    font-size: 34px;
+    letter-spacing: -0.7px;
+  }
+  .hero {
+    padding: 30px 0;
+  }
+  .intro {
+    max-width: 100%;
+    margin-top: 17px;
+  }
+  .hero-links {
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 23px;
+  }
+  .button {
+    padding: 10px 14px;
+  }
+  .metric {
+    padding: 0 10px;
+  }
+  .metric strong {
+    font-size: 37px;
+  }
+  .metric > span:last-child {
+    font-size: 10px;
+  }
+  .panel {
+    padding: 22px 19px;
+  }
+  .pulse-grid {
+    gap: 15px;
+  }
+  .chart {
+    gap: 13px;
+  }
+  .legend {
+    gap: 13px;
+    font-size: 9px;
+  }
+  .release-panel {
+    padding: 21px;
+  }
+  .release-tag {
+    font-size: 30px;
+  }
+  .release-date {
+    font-size: 7px;
+  }
+  .stories {
+    grid-template-columns: 1fr;
+  }
+  .section-heading {
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .pulse .section-heading {
+    flex-direction: row;
+    align-items: end;
+  }
+  .filters {
+    gap: 3px;
+  }
+  .filters button {
+    font-size: 10px;
+    padding: 7px 8px;
+  }
+  .filters button span {
+    margin-left: 4px;
+  }
+  .story {
+    padding: 24px 0;
+  }
+  .story-top .mono {
+    font-size: 9px;
+  }
+  h3 {
+    font-size: 19px;
+  }
+  .story-copy {
+    font-size: 13px;
+  }
+  .discussion {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .discussion-count {
+    grid-column: 2;
+    flex-direction: row;
+    gap: 9px;
+    align-items: baseline;
+    text-align: left;
+  }
+  .discussion-count strong {
+    font-size: 24px;
+  }
+  .discussion-count small {
+    margin: 0 0 0 7px;
+  }
+  .rank {
+    font-size: 18px;
+  }
+  footer nav {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .hero-links > a:last-child {
+    font-weight: 400;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: white;
+    font-size: 10px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .wrap {
+    max-width: none;
+    padding: 0;
+  }
+  .masthead-inner {
+    height: 70px;
+  }
+  .hero {
+    padding: 24px 0;
+    grid-template-columns: 1fr 220px;
+  }
+  .hero-art {
+    height: 175px;
+    display: flex;
+  }
+  .art-core {
+    font-size: 85px;
+  }
+  .orbit {
+    width: 160px;
+    height: 160px;
+  }
+  h1 {
+    font-size: 34px;
+  }
+  .hero-links,
+  .filters,
+  footer nav,
+  [data-has-changes='true'] #empty-filter {
+    display: none !important;
+  }
+  .metrics {
+    margin-bottom: 20px;
+    padding: 15px 0;
+  }
+  .pulse-grid {
+    margin-bottom: 28px;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+  }
+  .panel,
+  .release-panel {
+    padding: 18px;
+  }
+  .stories {
+    grid-template-columns: 1fr 1fr;
+  }
+  .story[hidden] {
+    display: block !important;
+  }
+  .story,
+  .discussion,
+  .pulse-grid {
+    break-inside: avoid;
+  }
+  .story-copy {
+    font-size: 10px;
+  }
+  .action {
+    font-size: 10px;
+  }
+  .changes {
+    margin-bottom: 25px;
+  }
+  .discussion p {
+    font-size: 10px;
+  }
+  .section-heading {
+    margin-bottom: 15px;
+  }
+  .methodology {
+    display: none;
+  }
+  footer {
+    padding: 15px 0;
+  }
+  a {
+    text-decoration: none;
+  }
+  .edition {
+    padding: 12px 0;
+  }
+}
+</style></head><body data-has-changes="true">
+<header class="masthead"><div class="wrap masthead-inner"><a href="#top" class="brand"><span class="brand-mark" aria-hidden="true">a<span>v</span>a</span><span>每周速递</span></a><span class="masthead-meta mono"><a href="https://github.com/antvis/AVA">antvis/AVA ↗</a></span></div></header>
+<main id="top" class="wrap">
+<div class="edition"><span>antvis/AVA</span><span class="mono">2026.11.30 — 2026.12.06</span></div>
+<section class="hero"><div><h1>语义模型换新，<br>分析能力扩容。</h1><p class="intro">本周新增统一的语义模型和 30 个分析方法模板。下方整理了旧语义定义的迁移步骤，以及 Trino 连接器的最新讨论。</p><div class="hero-links"><a class="button" href="#changes">阅读本周变更 <span>↓</span></a><a href="#radar">看看社区在讨论什么 ↗</a></div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-core">05<span>本周合并</span></div><span class="art-dot dot-one"></span><span class="art-dot dot-two"></span></div></section>
+<section class="metrics" aria-label="本周数据概览"><div class="metric all"><strong>05</strong><span>合并 PR</span></div><div class="metric feat"><strong>02</strong><span>新增功能</span></div><div class="metric fix"><strong>00</strong><span>问题修复</span></div><div class="metric release"><strong>01</strong><span>发布记录</span></div></section>
+<section class="pulse-grid"><div class="pulse panel"><div class="section-heading"><div><h2>一周合并节奏</h2></div></div><div class="chart" role="img" aria-label="每日合并 PR：2026-11-30 2个，2026-12-01 0个，2026-12-02 1个，2026-12-03 0个，2026-12-04 2个，2026-12-05 0个，2026-12-06 0个"><div class="day" aria-label="2026-11-30 合并 2 个 PR">
+    <strong>2</strong><div class="bar-track"><div class="bar" style="height:100%">
+      <span class="segment other" style="flex:1" title="其他变更 1"></span><span class="segment feat" style="flex:1" title="新能力 1"></span>
+    </div></div><span class="day-name">一</span><span class="mono day-date">11.30</span></div><div class="day" aria-label="2026-12-01 合并 0 个 PR">
+    <strong>0</strong><div class="bar-track"><div class="bar" style="height:0%">
+      
+    </div></div><span class="day-name">二</span><span class="mono day-date">12.01</span></div><div class="day" aria-label="2026-12-02 合并 1 个 PR">
+    <strong>1</strong><div class="bar-track"><div class="bar" style="height:50%">
+      <span class="segment other" style="flex:1" title="其他变更 1"></span>
+    </div></div><span class="day-name">三</span><span class="mono day-date">12.02</span></div><div class="day" aria-label="2026-12-03 合并 0 个 PR">
+    <strong>0</strong><div class="bar-track"><div class="bar" style="height:0%">
+      
+    </div></div><span class="day-name">四</span><span class="mono day-date">12.03</span></div><div class="day" aria-label="2026-12-04 合并 2 个 PR">
+    <strong>2</strong><div class="bar-track"><div class="bar" style="height:100%">
+      <span class="segment other" style="flex:1" title="其他变更 1"></span><span class="segment feat" style="flex:1" title="新能力 1"></span>
+    </div></div><span class="day-name">五</span><span class="mono day-date">12.04</span></div><div class="day" aria-label="2026-12-05 合并 0 个 PR">
+    <strong>0</strong><div class="bar-track"><div class="bar" style="height:0%">
+      
+    </div></div><span class="day-name">六</span><span class="mono day-date">12.05</span></div><div class="day" aria-label="2026-12-06 合并 0 个 PR">
+    <strong>0</strong><div class="bar-track"><div class="bar" style="height:0%">
+      
+    </div></div><span class="day-name">日</span><span class="mono day-date">12.06</span></div></div><div class="legend"><span><i class="feat"></i>新增功能</span><span><i class="fix"></i>问题修复</span><span><i class="other"></i>其他变更</span><span class="timezone">北京时间</span></div></div>
+<aside class="release-panel"><h2>版本发布台</h2><a class="release-tag" href="https://github.com/antvis/AVA/releases/tag/v4.0.6">v4.0.6 <span>↗</span></a><p class="release-date mono">2026-12-02 · 正式版</p></aside></section>
+<section id="changes" class="changes"><div class="section-heading"><div><h2>本周变更</h2></div></div>
+<div class="filters" role="group" aria-label="筛选变更类型"><button type="button" data-filter="all" aria-pressed="true">全部 <span>5</span></button><button type="button" data-filter="feat" aria-pressed="false">新增功能 <span>2</span></button><button type="button" data-filter="fix" aria-pressed="false">问题修复 <span>0</span></button><button type="button" data-filter="other" aria-pressed="false">其他变更 <span>3</span></button></div><p id="filter-status" class="sr-only" aria-live="polite">显示全部 5 项变更</p>
+<div class="stories"><article class="story" data-kind="feat">
+      <div class="story-top"><span class="tag feat">新能力</span><span class="mono">PR #1135</span></div>
+      <h3><a href="https://github.com/antvis/AVA/pull/1135">业务语义统一，旧定义需要迁移 <span class="arrow" aria-hidden="true">↗</span></a></h3>
+      <p class="story-copy">业务语义统一为 { models: [...] }，SDK 和 CLI 共用 Semantic 契约。使用旧语义文件或 Model、Cube 类型的项目，需要迁移到新结构。</p>
+      <div class="action"><span>建议</span><p>将旧顶层 description 移至 models[].description，补上数据集与 source；将 cubes 指标迁至数据集或模型的 metrics，并更新旧类型导入。迁移细节见原 PR 的升级影响一节。</p><a href="https://github.com/antvis/AVA/pull/1135">查看原帖 ↗</a></div>
+      
+      <details><summary>原帖与变更信息</summary><p>本次改动 AVA 将业务语义统一为 Semantic 模型，用数据集、字段、关系和指标描述业务口径。分析、查询翻译和问题推荐通过 DataModel.semantic 使用这些定义，物理结构和剖析统计分别来自 schema 和 profile。SDK 和 CLI 在保存前校验定义结构、重名和键与关系中的引用。本次同步更新零售示例、测试和中英文文档。 Apache Ossie 的进展 Apache Ossie 是一套用于交换业务指标、维度和关系定义的开放规范。2025 年 9 月 23 日，Snowflake 联合 Salesforce、dbt Labs 等伙伴以 Open Semantic Interchange（OSI）的名义公开发起倡议。项目于 2026 年 6 月 22 日进入 Apache 孵化器，随后以 Apache Ossie 的名称继续推进。AVA 参考的核心规范 0.3.0.dev0 仍是未发布的开发稿。发起公告 · Apache 孵化记录 · 核心规范版本记录 已有几家数据平台在各自的语义层接入： - Snowflake 的 Semantic Views 已公开预览 Ossie YAML 导入和导出，原生导入目前支持 0.1.1。导入文档 · 导出文档 - Databricks 的 Unity Catalog Metric Views 可通过 Ossie 社区维护的转换器双向转换。Apache Ossie 生态页 - Microsoft Fabric IQ 的 Semantic Views 仍在预览，采用基于 Ossie 的 YAML 格式，支持其中部分结构，发布指标时使用 DAX。Microsoft Fabric 文档 AVA 的接入范围 这次接入先用于内测。AVA 参考 Ossie 的核心结构，自行维护 Semantic 类型和校验，SDK 与 CLI 统一使用 { models: [...] }。查询仍由现有引擎执行。当前如需使用独立 Ossie 文件，可以将模型内容提取出来，按 AVA 的输入结构包装。后续 Ossie 版本演进或需要接入厂商格…</p>
+        <p class="meta">合并 2026-11-30T11:08:00Z · yvonneyx</p><a href="https://github.com/antvis/AVA/pull/1135">打开完整 PR 与文件变更 ↗</a></details>
+    </article><article class="story" data-kind="feat">
+      <div class="story-top"><span class="tag feat">新能力</span><span class="mono">PR #1145</span></div>
+      <h3><a href="https://github.com/antvis/AVA/pull/1145">6 个分析策略，30 个方法模板 <span class="arrow" aria-hidden="true">↗</span></a></h3>
+      <p class="story-copy">AVA Skill 新增 6 个分析策略和 30 个方法，涵盖变化归因、异常诊断、机会发现等场景，并提供 DuckDB SQL 与图表模板。</p>
+      <div class="action"><span>建议</span><p>按业务问题选择模板，替换所需的数据字段，再用自己的数据检查结果。</p><a href="https://github.com/antvis/AVA/pull/1145">查看原帖 ↗</a></div>
+      
+      <details><summary>原帖与变更信息</summary><p>- 1146 AVA Skill 新增 6 个分析策略和 30 个可复用方法。 分析策略 - 主动洞察筛查值得关注的变化、持续趋势和群体差异。 - 变化归因从整体变动出发，按维度下钻，并拆解指标的变化来源。 - 异常诊断用历史基线识别异常，判断持续性、影响范围和影响量。 - 机会发现结合规模、基准差距、效率和漏斗损失，估算改善机会。 - 群体发现找出表现不同的子群体，检查差异大小和跨期稳定性。 - 驱动因素检查变量关联、非线性和分层结果，提出待验证的解释。 分析方法 30 个方法的图表模板默认继承 GPT-Vis 1.4.1 的主题，涨跌、参照线和分组高亮等颜色取自默认色板及主题样式。 下方截图使用合成数据生成，展示各方法在本地 DuckDB 2.0.0 上的执行示例。截图对应各方法链接指向的验证版本。 M01 显著变化分析 M02 持续趋势分析 M03 趋势分化分析 M04 变化点分析 M05 变动贡献分析 M06 多维贡献分析 M07 递归下钻分析 M08 指标因素拆解 M09 结构效应分析 M10 新增流失存量分解 M11 帕累托分析 M12 集中度分析 M13 长尾价值分析 M14 特殊分布分析 M15 动态基线异常检测 M16 持续异常分析 M17 多维异常定位 M18 异常影响量分析 M19 四象限机会分析 M20 基准差距分析 M21 投入产出效率分析 M22 漏斗瓶颈分析 M23 特殊子群体发现 M24 群体提升度分析（Lift） M25 群体稳定性分析 M26 多变量相关分析 M27 非线性关联分析 M28 分层关联分析 M29 辛普森悖论检查 M30 机会影响量估算</p>
+        <p class="meta">合并 2026-12-04T10:26:46Z · yvonneyx</p><a href="https://github.com/antvis/AVA/pull/1145">打开完整 PR 与文件变更 ↗</a></details>
+    </article><article class="story" data-kind="other">
+      <div class="story-top"><span class="tag other">其他变更</span><span class="mono">PR #1136</span></div>
+      <h3><a href="https://github.com/antvis/AVA/pull/1136">add OSI semantic layer blog <span class="arrow" aria-hidden="true">↗</span></a></h3>
+      <p class="story-copy">新增中英文博客，中文标题为《看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层》。文章用青焙咖啡的订单和退款案例解释支付时间归属、订单粒度和退款范围，并给出可保存到 AVA 的 Apache Ossie 模型及可复算的 DuckDB 查询。</p>
+      
+      
+      <details><summary>原帖与变更信息</summary><p>新增中英文博客，中文标题为《看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层》。文章用青焙咖啡的订单和退款案例解释支付时间归属、订单粒度和退款范围，并给出可保存到 AVA 的 Apache Ossie 模型及可复算的 DuckDB 查询。</p>
+        <p class="meta">合并 2026-11-30T12:41:10Z · yvonneyx</p><a href="https://github.com/antvis/AVA/pull/1136">打开完整 PR 与文件变更 ↗</a></details>
+    </article><article class="story" data-kind="other">
+      <div class="story-top"><span class="tag other">其他变更</span><span class="mono">PR #1138</span></div>
+      <h3><a href="https://github.com/antvis/AVA/pull/1138">bump version to 4.0.6 <span class="arrow" aria-hidden="true">↗</span></a></h3>
+      <p class="story-copy">Summary Bump @antv/ava from 4.0.5 to 4.0.6 in package.json. Verification Confirmed that Node reads @antv/ava@4.0.6 from the committed manifest and that git diff --check passes. The full test suite has not been …</p>
+      
+      
+      <details><summary>原帖与变更信息</summary><p>Summary Bump @antv/ava from 4.0.5 to 4.0.6 in package.json. Verification Confirmed that Node reads @antv/ava@4.0.6 from the committed manifest and that git diff --check passes. The full test suite has not been run.</p>
+        <p class="meta">合并 2026-12-02T01:11:52Z · yvonneyx</p><a href="https://github.com/antvis/AVA/pull/1138">打开完整 PR 与文件变更 ↗</a></details>
+    </article><article class="story" data-kind="other">
+      <div class="story-top"><span class="tag other">其他变更</span><span class="mono">PR #1147</span></div>
+      <h3><a href="https://github.com/antvis/AVA/pull/1147">add an analysis methods reference and framework article <span class="arrow" aria-hidden="true">↗</span></a></h3>
+      <p class="story-copy">https://nyqwpspr2.app.weavefox.cn/ https://antvis-ava-preview-pr-1147.surge.sh/zh/documentation/analysis/methods/ Summary - Add a bilingual analysis methods reference organized by business question and topic, w…</p>
+      
+      
+      <details><summary>原帖与变更信息</summary><p>https://nyqwpspr2.app.weavefox.cn/ https://antvis-ava-preview-pr-1147.surge.sh/zh/documentation/analysis/methods/ Summary - Add a bilingual analysis methods reference organized by business question and topic, with 13 strategies and 80 methods. - Use the 30 original charts from 1145 in rounded, borderless 4:3 slots. Keep placeholders for upcoming methods. - Add a bilingual article on the data analysis framework, with a shared cover and a link from the reference. Validation - Ran pnpm build --webpack with Node.js 22. - Verified both locales, original chart loading, grid and image ratios on desktop and mobile, the article cover, and local preview routes.</p>
+        <p class="meta">合并 2026-12-04T10:24:09Z · yvonneyx</p><a href="https://github.com/antvis/AVA/pull/1147">打开完整 PR 与文件变更 ↗</a></details>
+    </article></div><div id="empty-filter" class="empty" hidden><h3>本周没有这类合并变更</h3><p>查看其他分类，或继续阅读社区讨论。</p></div></section>
+<section id="radar" class="radar"><div class="section-heading"><div><h2>社区讨论</h2></div></div>
+<article class="discussion"><span class="rank mono">01</span><div><span class="tag discussion-tag">讨论中</span><h3><a href="https://github.com/antvis/AVA/issues/1144">Trino / Presto 连接器提议 ↗</a></h3><p>社区提议增加 Trino / Presto 连接器。维护者已回应，并邀请提议者提交实现 PR。</p><p class="follow-up">下一步：关注后续实现 PR，了解认证方式与支持的查询能力。</p><details><summary>查看讨论原文</summary><p><a href="https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363">编辑查看原帖 ↗</a></p><blockquote>Thanks for the proposal, @liaoxinpei-1! 🙌🙌🙌 A Trino connector would be a welcome addition to AVA. It would let teams explore their Trino data directly in AVA. Would you be interested in contributing a PR to add the connector?<cite><a href="https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363">yvonneyx · 2026-12-04 ↗</a></cite></blockquote></details></div><div class="discussion-count"><strong>1</strong><span>本周评论</span><small>1 位参与者</small></div></article>
+</section>
+<details class="methodology"><summary>数据与来源</summary><div class="method-grid"><p>周期：北京时间 2026-11-30 00:00 至 2026-12-07 00:00。Issue 状态与评论采集于本次生成时。</p><p>PR 按合并时间筛选，通过标题和明确标签分类。热点按周期内新建的非机器人评论数、参与人数排序。生成时间：2026-12-13T13:00:35.070Z。</p><p>数据来自 AVA GitHub 数据源与 GitHub REST API。</p><p>讨论榜过滤标签：征集中。</p></div><a href="https://github.com/pulls?q=repo%3Aantvis%2FAVA%20is%3Apr%20is%3Amerged%20merged%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z">在 GitHub 核对合并清单 ↗</a></details>
+<footer><a class="footer-brand" href="https://github.com/antvis/AVA">antvis/AVA / WEEKLY</a><nav aria-label="报告文件"><a href="WEEKLY.md">Markdown</a><a href="evidence.json">数据快照</a><a href="queries.json">查询 SQL</a><button type="button" id="print">打印 / 保存 PDF ↗</button></nav></footer>
+</main><script>
+const buttons = document.querySelectorAll('[data-filter]');
+for (const button of buttons) button.addEventListener('click', () => {
+  let visible = 0;
+  for (const story of document.querySelectorAll('[data-kind]')) {
+    story.hidden = button.dataset.filter !== 'all' && story.dataset.kind !== button.dataset.filter;
+    if (!story.hidden) visible++;
+  }
+  for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+  document.getElementById('empty-filter').hidden = visible !== 0;
+  document.getElementById('filter-status').textContent = '当前显示 ' + visible + ' 项变更';
+});
+document.getElementById('print').addEventListener('click', () => window.print());
+</script></body></html>
