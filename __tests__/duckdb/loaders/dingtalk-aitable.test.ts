@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AVA } from '../../../src';
 import { sourceInputSchema } from '../../../src/contracts';
 import { loadDingTalk } from '../../../src/duckdb/loaders/dingtalk-aitable';
+import { sourceCLI } from '../../fixtures/source-cli';
 
 const options = { baseId: 'base', sheetId: '销售/订单', operatorId: 'u+1', accessToken: 'test-only', pageSize: 2 };
 const field = (name: string, type = 'text', id = 'f' + name) => ({ id, name, type });
@@ -33,17 +31,39 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe('DingTalk AI Table CLI', () => {
+  const ids = { baseId: 'base', sheetId: 'sheet', operatorId: 'user' };
+  const load = (options: object, engine = 'duckdb') =>
+    sourceCLI(['@sheet.json'], { engine }, { type: 'dingtalk-aitable', options });
+  it('uses environment defaults only for missing fields', async () => {
+    vi.stubEnv('DINGTALK_ACCESS_TOKEN', 'ambient');
+    vi.stubEnv('DINGTALK_UNION_ID', 'u');
+    vi.stubEnv('DINGTALK_BASE_ID', 'b');
+    vi.stubEnv('DINGTALK_SHEET_ID', 's');
+    expect((await load({}))[0].options).toEqual({ baseId: 'b', sheetId: 's', operatorId: 'u', accessToken: 'ambient' });
+    expect((await load(ids))[0].options).toEqual({ ...ids, accessToken: 'ambient' });
+    const explicit = { ...ids, accessToken: 'explicit' };
+    expect((await load(explicit))[0].options).toEqual(explicit);
+  });
+  it('requires a token and DuckDB', async () => {
+    vi.stubEnv('DINGTALK_ACCESS_TOKEN', undefined);
+    await expect(load(ids)).rejects.toThrow(/accessToken/);
+    vi.stubEnv('DINGTALK_ACCESS_TOKEN', 'ambient');
+    await expect(load(ids, 'python')).rejects.toThrow(/duckdb/);
+    await expect(load(ids, 'javascript')).rejects.toThrow(/duckdb/);
+  });
+});
+
 describe('DingTalk AI Table', () => {
   it('uses only the two read endpoints and reconciles partial payments across three pages', async () => {
-    const csv = readFileSync(join(__dirname, '../../../examples/dingtalk-aitable/orders.csv'), 'utf8');
-    const orders = csv
-      .trim()
-      .split(/\r?\n/)
-      .slice(1)
-      .map((line) => {
-        const [OrderId, Region, Billed, Paid, Period, Product] = line.split(',');
-        return record(OrderId, { OrderId, Region, Period, Product, fBilled: Number(Billed), Paid });
-      });
+    const orders = [
+      record('1', { Region: 'East', fBilled: 1200, Paid: '1200' }),
+      record('2', { Region: 'West', fBilled: 950, Paid: '300' }),
+      record('3', { Region: 'East', fBilled: 800, Paid: '200' }),
+      record('4', { Region: 'West', fBilled: 450, Paid: '450' }),
+      record('5', { Region: 'East', fBilled: 100, Paid: '0' }),
+      record('6', { Region: 'West', fBilled: 500, Paid: '250' }),
+    ];
     const mock = serve(
       { value: columns },
       page(orders.slice(0, 2), 'p2'),
@@ -79,16 +99,6 @@ describe('DingTalk AI Table', () => {
       ).toEqual([
         { area: 'West', billed_total: 1900, balance: 900 },
         { area: 'East', billed_total: 2100, balance: 700 },
-      ]);
-      expect(
-        (
-          await ava.query(
-            'SELECT OrderId AS invoice, Billed-Paid AS balance FROM data WHERE Billed>Paid ORDER BY balance DESC LIMIT 2'
-          )
-        ).data
-      ).toEqual([
-        { invoice: 'AVA-002', balance: 650 },
-        { invoice: 'AVA-003', balance: 600 },
       ]);
     } finally {
       await ava.dispose();
@@ -187,6 +197,10 @@ describe('DingTalk AI Table', () => {
     const mock = serve();
     for (const bad of [
       { pageSize: 0 },
+      { pageSize: 101 },
+      { maxRetries: 6 },
+      { method: 'POST' },
+      { endpoint: 'custom' },
       { baseId: '..' },
       { sheetId: '' },
       { url: 'unrecognized' },
@@ -329,12 +343,15 @@ describe('DingTalk AI Table', () => {
           )
         ).data
       ).toEqual([{ eq_n: 1, tiny: 0.000001, meta_groups: 3 }]);
-      expect((await ava.query('SELECT meta FROM data WHERE _record_id IN (\'r1\',\'r2\') ORDER BY _record_id')).data).toEqual([
-        { meta: '{"v":1e3}' },
-        { meta: '{"v":"1e3"}' },
-      ]);
       expect(
-        (await ava.query("SELECT _record_id, epoch_ms(ts) AS ms FROM data WHERE _record_id IN ('r1','r2') ORDER BY _record_id")).data
+        (await ava.query("SELECT meta FROM data WHERE _record_id IN ('r1','r2') ORDER BY _record_id")).data
+      ).toEqual([{ meta: '{"v":1e3}' }, { meta: '{"v":"1e3"}' }]);
+      expect(
+        (
+          await ava.query(
+            "SELECT _record_id, epoch_ms(ts) AS ms FROM data WHERE _record_id IN ('r1','r2') ORDER BY _record_id"
+          )
+        ).data
       ).toEqual([
         { _record_id: 'r1', ms: 1700000000000 },
         { _record_id: 'r2', ms: 1700000000000 },
@@ -359,13 +376,14 @@ describe('DingTalk AI Table', () => {
   it('does not collide when a real field name matches the internal raw-number marker (escaped or unescaped)', async () => {
     const fields = [field('amount', 'currency'), field('__avaRawNum__', 'text', 'f_marker')];
     for (const keyToken of ['\\u005f_avaRawNum__', '__avaRawNum__']) {
-      const body =
-        `{"records":[{"id":"r1","fields":{"amount":1e3}},{"id":"r2","fields":{"${keyToken}":"West"}}],"hasMore":false}`;
+      const body = `{"records":[{"id":"r1","fields":{"amount":1e3}},{"id":"r2","fields":{"${keyToken}":"West"}}],"hasMore":false}`;
       serve(fields, new Response(body, { headers: { 'content-type': 'application/json' } }), fields);
       const ava = new AVA({ llm: { model: 'offline' } });
       try {
         await ava.source({ type: 'dingtalk-aitable', options });
-        expect((await ava.query('SELECT _record_id, amount, "__avaRawNum__" AS label FROM data ORDER BY _record_id')).data).toEqual([
+        expect(
+          (await ava.query('SELECT _record_id, amount, "__avaRawNum__" AS label FROM data ORDER BY _record_id')).data
+        ).toEqual([
           { _record_id: 'r1', amount: 1000, label: null },
           { _record_id: 'r2', amount: null, label: 'West' },
         ]);

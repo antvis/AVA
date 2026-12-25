@@ -1,0 +1,17 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 检查最近 100 次上报，找出最长的上报间隔。列出起止时间，再按小时统计有效读数。
+
+## 连接数据
+
+可以先试试公开频道 9。换用自己的频道时，填写数字频道 ID。私有频道还需将读取密钥设为 `THINGSPEAK_READ_API_KEY`，并在 `options` 中添加 `"readApiKeyEnv": "THINGSPEAK_READ_API_KEY"`。
+
+将以下内容保存为 `thingspeak.json`，运行 `ava source @thingspeak.json`。
+
+```json
+{"type": "thingspeak", "options": {"channelId": 9, "results": 100}}
+```
+
+## 怎么看结果
+
+先查看频道的字段名称和单位。时间统一为 UTC，缺失或无效的读数不会计为零。默认读取最近 100 条，最多 8,000 条。间隔变长可能是上报频率变化，判断设备是否掉线前请核对采样计划。

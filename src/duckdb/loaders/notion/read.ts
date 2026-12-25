@@ -38,12 +38,10 @@ export async function readPages(
   databaseId: string,
   pageSize: number,
   maximum: number,
-  consume?: (page: unknown) => void | Promise<void>
-): Promise<unknown[]> {
-  const pages: unknown[] = [];
+  consume: (page: unknown) => void | Promise<void>
+): Promise<void> {
   const ids = new Set<string>();
   let cursor: string | undefined;
-  let count = 0;
   let bytes = 0;
   for (;;) {
     const body: Record<string, unknown> = { page_size: pageSize };
@@ -60,7 +58,7 @@ export async function readPages(
     ) {
       throw new NotionError('Invalid pagination response.');
     }
-    if (count + results.length > maximum) {
+    if (ids.size + results.length > maximum) {
       throw new NotionError('Pages exceed the configured read limit; no partial snapshot was loaded.');
     }
     const next = paginationCursor(page, page.has_more);
@@ -71,13 +69,8 @@ export async function readPages(
       }
       ids.add(itemId);
     }
-    count += results.length;
-    if (consume) {
-      for (const item of results) await consume(item);
-    } else {
-      pages.push(...results);
-    }
-    if (!page.has_more) return pages;
+    for (const item of results) await consume(item);
+    if (!page.has_more) return;
     if (!results.length) throw new NotionError('Pagination did not advance consistently.');
     cursor = next;
   }

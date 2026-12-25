@@ -1,4 +1,0 @@
-{
-  "type": "dingtalk-aitable",
-  "options": { "baseId": "your-base-id", "sheetId": "your-sheet-id", "operatorId": "your-union-id", "pageSize": 2 }
-}

@@ -1,8 +1,0 @@
-[
-  {"OrderId": "AVA-001", "Region": "East", "Billed": 1200, "Paid": 1200, "Period": "Oct", "Product": "A"},
-  {"OrderId": "AVA-002", "Region": "West", "Billed": 950, "Paid": 300, "Period": "Oct", "Product": "A"},
-  {"OrderId": "AVA-003", "Region": "East", "Billed": 800, "Paid": 200, "Period": "Oct", "Product": "B"},
-  {"OrderId": "AVA-004", "Region": "West", "Billed": 450, "Paid": 450, "Period": "Nov", "Product": "A"},
-  {"OrderId": "AVA-005", "Region": "East", "Billed": 100, "Paid": 0, "Period": "Nov", "Product": "B"},
-  {"OrderId": "AVA-006", "Region": "West", "Billed": 500, "Paid": 250, "Period": "Nov", "Product": "B"}
-]

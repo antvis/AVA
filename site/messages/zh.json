@@ -57,11 +57,11 @@
     "interactiveDemoUsingSampleData": "使用示例数据演示完整分析过程",
     "fromRawDataTo": "让 Agent 的分析，",
     "answersYouCanInspect": "可信、可控、可复用",
-    "connectYourData": "接入多份数据，",
-    "joinAcrossSources": "在同一次查询中分析",
+    "connectYourData": "从你常用的工具里",
+    "joinAcrossSources": "找到答案",
     "files": "文件",
     "databases": "数据库",
-    "connectMultipleSources": "接入多个数据源",
+    "connectMultipleSources": "查看数据源和提问示例",
     "howAVAWorks": "了解 AVA，",
     "whatYouNeedToStart": "从这里开始",
     "yourAgentSNextSkill": "让你的 Agent，",
@@ -74,14 +74,11 @@
     "startQuestion": "怎么开始使用？",
     "startAnswer": "想先感受一下，可以试试 <playground>AI 在线体验</playground>。已有 Agent，就接入 <skill>AVA Skill</skill>；要集成到自己的应用，参照 <sdk>TypeScript SDK 快速开始</sdk>。也可以直接用命令行分析数据。",
     "sourcesQuestion": "能分析哪些数据？",
-    "sourcesAnswer": "支持 CSV、JSON、Excel、Parquet、文本，以及 SQLite、MySQL、seekdb、PostgreSQL、MongoDB、SQL Server、Supabase、ClickHouse、Snowflake、StarRocks、飞书多维表格、腾讯文档智能表格、GitHub 和 Langfuse Cloud。具体支持范围取决于所选引擎和运行环境。",
+    "sourcesAnswer": "可以从表格、数据库或在线服务开始。比如用 Notion 找逾期任务，用钉钉 AI 表格核对回款，或用 Hugging Face Hub 比较模型下载量。",
     "keyQuestion": "需要额外申请模型 API Key 吗？",
     "keyAnswer": "使用 Agent Skill 时，沿用 Agent 自己的模型，不需要再配一个 Key。通过 SDK 或 CLI 调用 AI 分析能力时，需要配置模型；直接执行查询和查看数据统计则不依赖大模型。",
     "openQuestion": "可以免费使用吗？",
-    "openAnswer": "可以。AVA 基于 MIT 协议开源，你可以查看源码、集成到项目中，也欢迎参与贡献。使用外部模型或托管服务时，费用由相应服务提供方收取。",
-    "sourceDetail": "直接传入或读取文件",
-    "feishu": "飞书多维表格",
-    "tencentSmartsheet": "腾讯文档智能表格"
+    "openAnswer": "可以。AVA 基于 MIT 协议开源，你可以查看源码、集成到项目中，也欢迎参与贡献。使用外部模型或托管服务时，费用由相应服务提供方收取。"
   },
   "CopyCode": {
     "copied": "已复制",
@@ -496,19 +493,43 @@
     },
     "data_online-services_feishu-bitable": {
       "title": "飞书多维表格",
-      "description": "图文介绍应用创建、权限授权、凭证绑定和多维表格加载验证。"
+      "description": "哪些客户还没跟进？"
     },
     "data_online-services_tencent-smartsheet": {
       "title": "腾讯文档智能表格",
-      "description": "将腾讯文档中的智能子表接入 AVA。"
+      "description": "哪些场次还有空位？"
+    },
+    "data_online-services_dingtalk-aitable": {
+      "title": "钉钉 AI 表格",
+      "description": "各地区还有多少款没收回？"
+    },
+    "data_online-services_notion": {
+      "title": "Notion",
+      "description": "哪些任务已经逾期？"
+    },
+    "data_online-services_figma": {
+      "title": "Figma",
+      "description": "哪些设计意见还没解决？"
     },
     "data_online-services_github": {
       "title": "GitHub",
-      "description": "将 GitHub 仓库接入 AVA。"
+      "description": "发版后新增了多少星标？"
+    },
+    "data_online-services_gitlab": {
+      "title": "GitLab",
+      "description": "哪些合并请求还开着？"
+    },
+    "data_online-services_huggingface": {
+      "title": "Hugging Face Hub",
+      "description": "哪些模型下载量最高？"
     },
     "data_online-services_langfuse": {
       "title": "Langfuse Cloud",
-      "description": "按模型分析 Langfuse Cloud 项目中的 Token 用量与错误率。"
+      "description": "哪个模型的调用错误率最高？"
+    },
+    "data_online-services_thingspeak": {
+      "title": "ThingSpeak",
+      "description": "传感器在哪些时段缺报？"
     },
     "data_semantic": {
       "title": "补充业务语义",

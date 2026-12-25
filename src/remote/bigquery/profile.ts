@@ -24,7 +24,7 @@ function sqlIdentifier(value: string): string {
 }
 
 /** BigQuery legacy/standard data type to AVA logical type. */
-export function logicalType(type: string): LogicalType {
+function logicalType(type: string): LogicalType {
   const base = type.trim().toLowerCase();
   if (
     /^(?:int64|integer|int|smallint|bigint|tinyint|byteint|numeric|bignumeric|decimal|bignumeric\(.*\)|float|float64|double|doubleprecision|real)$/.test(
@@ -56,7 +56,7 @@ function numericValue(column: string): string {
   return `CAST(${column} AS FLOAT64)`;
 }
 
-export const BUILTIN_METRICS: BigQueryMetric[] = [
+const BUILTIN_METRICS: BigQueryMetric[] = [
   { id: 'row_count', enable: table, expression: () => 'COUNT(*)' },
   { id: 'null_count', enable: column, expression: ({ column }) => `COUNTIF(${column!} IS NULL)` },
   {

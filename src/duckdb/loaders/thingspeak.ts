@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { thingSpeakOptionsSchema } from '../../contracts/source/thingspeak';
-import { getDuckDBSchema } from '../util/schema';
+import { snapshotSource } from '../util/snapshot';
 
 import type { LoadedSource, ThingSpeakSourceOptions } from '../../types';
 
@@ -100,23 +100,16 @@ export async function loadThingSpeak(input: ThingSpeakSourceOptions): Promise<Lo
       ...Object.fromEntries(fields.map((field) => [field, numeric(parsed.data[field])])),
     };
   });
-  return {
-    register: async (conn) => {
-      await conn.run(
-        'CREATE TABLE thingspeak_feeds AS SELECT item.* FROM (SELECT unnest(from_json_strict($1::JSON, $2)) AS item) ORDER BY item.created_at, item.entry_id',
-        [JSON.stringify(rows), JSON.stringify([columns])]
-      );
-      const labels = fields
-        .filter((field) => typeof channel[field] === 'string')
-        .map((field) => ({ field, label: channel[field] }));
-      await conn.run(
-        'CREATE TABLE thingspeak_fields AS SELECT item.* FROM (SELECT unnest(from_json_strict($1::JSON, $2)) AS item)',
-        [JSON.stringify(labels), '[{"field":"VARCHAR","label":"VARCHAR"}]']
-      );
-      return ['thingspeak_feeds', 'thingspeak_fields'];
+  const labels = fields
+    .filter((field) => typeof channel[field] === 'string')
+    .map((field) => ({ field, label: channel[field] }));
+  return snapshotSource([
+    {
+      name: 'thingspeak_feeds',
+      data: JSON.stringify(rows),
+      structure: JSON.stringify([columns]),
+      orderBy: ['created_at', 'entry_id'],
     },
-    getSchema: (conn) => getDuckDBSchema(conn, ['thingspeak_feeds', 'thingspeak_fields']),
-    allowedPaths: [],
-    cleanup: async () => {},
-  };
+    { name: 'thingspeak_fields', data: JSON.stringify(labels), structure: '[{"field":"VARCHAR","label":"VARCHAR"}]' },
+  ]);
 }

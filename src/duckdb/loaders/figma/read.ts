@@ -1,23 +1,14 @@
 import { FigmaClient, FigmaError, isObject } from './client';
 import { parseFigmaFile } from './config';
-import { figmaTables, convertComments, convertFile, convertVersions } from './convert';
+import { convertComments, convertFile, convertVersions } from './convert';
 
-import type { FigmaRow } from './convert';
+import type { FigmaRow, FigmaFileData } from './convert';
 import type { FigmaSourceOptions } from '../../../types';
 
-const MAX_EXPANDED_BYTES = 64 * 1024 * 1024;
-const MAX_EXPANDED_CELLS = 2_000_000;
-
-export interface FigmaSnapshot {
-  fileInfo: FigmaRow;
-  pages: FigmaRow[];
-  nodes: FigmaRow[];
-  components: FigmaRow[];
-  componentSets: FigmaRow[];
-  styles: FigmaRow[];
+type FigmaSnapshot = Omit<FigmaFileData, 'nodeById'> & {
   comments: FigmaRow[];
   versions: FigmaRow[];
-}
+};
 
 function token(options: FigmaSourceOptions): string {
   const value = (options.token ?? process.env.FIGMA_TOKEN)?.trim();
@@ -33,32 +24,6 @@ function validateComments(value: unknown, maximum: number): void {
   }
   if (value.comments.length > maximum) {
     throw new FigmaError(`Comments exceed maxComments (${maximum}); nothing was loaded.`);
-  }
-}
-
-function checkBudget(snapshot: FigmaSnapshot): void {
-  const rowsByTable: Record<string, FigmaRow[]> = {
-    file_info: [snapshot.fileInfo],
-    pages: snapshot.pages,
-    nodes: snapshot.nodes,
-    components: snapshot.components,
-    component_sets: snapshot.componentSets,
-    styles: snapshot.styles,
-    comments: snapshot.comments,
-    versions: snapshot.versions,
-  };
-  let cells = 0;
-  let bytes = 0;
-  for (const table of figmaTables) {
-    const rows = rowsByTable[table.name] ?? [];
-    cells += rows.length * table.columns.length;
-    bytes += Buffer.byteLength(JSON.stringify(rows), 'utf8');
-  }
-  if (cells > MAX_EXPANDED_CELLS) {
-    throw new FigmaError(`Expanded snapshot exceeds the ${MAX_EXPANDED_CELLS}-cell read limit.`);
-  }
-  if (bytes > MAX_EXPANDED_BYTES) {
-    throw new FigmaError(`Expanded snapshot exceeds the ${MAX_EXPANDED_BYTES}-byte read limit.`);
   }
 }
 
@@ -97,7 +62,7 @@ export async function readFigmaSnapshot(options: FigmaSourceOptions): Promise<Fi
     }
   }
 
-  const snapshot: FigmaSnapshot = {
+  return {
     fileInfo: data.fileInfo,
     pages: data.pages,
     nodes: data.nodes,
@@ -107,6 +72,4 @@ export async function readFigmaSnapshot(options: FigmaSourceOptions): Promise<Fi
     comments,
     versions,
   };
-  checkBudget(snapshot);
-  return snapshot;
 }

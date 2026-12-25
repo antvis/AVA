@@ -1,3 +1,5 @@
+import { hasUnsafeRawPath } from '../../util/service-url';
+
 export interface HuggingFaceTarget {
   author: string;
   baseUrl: string;
@@ -46,34 +48,6 @@ function invalidBaseUrl(): Error {
   return new Error(
     'Invalid Hugging Face baseUrl. Use an HTTPS origin without embedded credentials, query, or fragment, such as https://huggingface.co.'
   );
-}
-
-/**
- * Check raw URL path segments before `new URL()` normalizes away `.` / `..` or
- * strips ASCII control characters. Prevents URLs from silently resolving to a
- * different path or host than their literal text.
- */
-function hasUnsafeRawPath(input: string): boolean {
-  const beforeQuery = input.split(/[?#]/, 1)[0];
-  for (let index = 0; index < beforeQuery.length; index += 1) {
-    const code = beforeQuery.charCodeAt(index);
-    if (code <= 0x1f || code === 0x7f) return true;
-  }
-  if (beforeQuery.includes('\\')) return true;
-  const match = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*(\/[^?#]*)?/i.exec(beforeQuery);
-  if (!match) return true;
-  for (const segment of (match[1] ?? '').split('/')) {
-    if (!segment) continue;
-    if (segment === '.' || segment === '..') return true;
-    let decoded: string;
-    try {
-      decoded = decodeURIComponent(segment);
-    } catch {
-      return true;
-    }
-    if (decoded === '.' || decoded === '..' || /[\\/]/.test(decoded)) return true;
-  }
-  return false;
 }
 
 /** Reject raw author handles containing control chars, slashes, backslashes, or dot segments. */
@@ -189,15 +163,4 @@ export function isTrustedHuggingFaceTarget(author: string, baseUrl?: string): bo
   } catch {
     return false;
   }
-}
-
-/** Strip query/fragment from URLs and mask any secret token or credential query parameter. */
-export function redactHuggingFaceText(text: string, token?: string): string {
-  const withToken = token ? text.split(token).join('[REDACTED]') : text;
-  return withToken
-    .replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/gi, '$1')
-    .replace(
-      /([?&][^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key)[^=&#\s]*=)[^&#\s]*/gi,
-      '$1[REDACTED]'
-    );
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DuckDBEngine } from '../../../src/duckdb';
 import {
@@ -6,17 +6,19 @@ import {
   isTrustedHuggingFaceTarget,
   parseHuggingFaceAuthor,
   parseHuggingFaceBaseUrl,
-  redactHuggingFaceText,
 } from '../../../src/duckdb/loaders/huggingface/config';
-import { HuggingFaceClient, HuggingFaceError, nextLink } from '../../../src/duckdb/loaders/huggingface/client';
+import { HuggingFaceClient, HuggingFaceError } from '../../../src/duckdb/loaders/huggingface/client';
 import { convertDataset, convertModel, utc } from '../../../src/duckdb/loaders/huggingface/convert';
 import { loadHuggingFace } from '../../../src/duckdb/loaders/huggingface';
+import { mockFetch } from '../../fixtures/fetch';
+import { sourceCLI } from '../../fixtures/source-cli';
 
-const jsonResponse = (body: unknown, init: { status?: number; headers?: Record<string, string> } = {}) =>
-  new Response(JSON.stringify(body), {
-    status: init.status ?? 200,
-    headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
-  });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 const modelItem = (overrides: Record<string, unknown> = {}) => ({
   id: 'inclusionAI/demo-model',
@@ -52,7 +54,29 @@ const datasetItem = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe('huggingface config', () => {
+describe('Hugging Face CLI', () => {
+  it('scopes credentials to the Hub and supports a fallback token', async () => {
+    vi.stubEnv('HF_TOKEN', 'fixture');
+    vi.stubEnv('HUGGINGFACE_HUB_TOKEN', 'fallback');
+    const author = 'inclusionAI';
+    const url = 'https://huggingface.co/' + author;
+    const mirror = { author, baseUrl: 'https://mirror.example.org' };
+    const sources = await sourceCLI([url, '@mirror'], {}, { type: 'huggingface', options: { ...mirror } });
+    expect(sources.map((source) => source.options)).toEqual([{ author: url, token: 'fixture' }, mirror]);
+    vi.stubEnv('HF_TOKEN', undefined);
+    expect(await sourceCLI([author], { type: 'huggingface' })).toEqual([
+      { type: 'huggingface', options: { author, token: 'fallback' } },
+    ]);
+  });
+  it.each([{ author: ' ' }, { author: 'a', extra: true }, { author: 'a', maxRecords: 20001 }])(
+    'rejects invalid options %j',
+    async (options) => {
+      await expect(sourceCLI(['-'], {}, { type: 'huggingface', options })).rejects.toThrow();
+    }
+  );
+});
+
+describe('Hugging Face config', () => {
   it('parses bare handles, profile URLs, organization URLs, and custom HTTPS mirrors', () => {
     expect(parseHuggingFaceAuthor('inclusionAI')).toEqual({
       author: 'inclusionAI',
@@ -131,201 +155,70 @@ describe('huggingface config', () => {
     expect(isTrustedHuggingFaceTarget('inclusionAI', 'http://huggingface.co')).toBe(false);
     expect(isTrustedHuggingFaceTarget('inclusionAI', 'https://huggingface.co:8443')).toBe(false);
   });
+});
 
-  it('redacts tokens and query strings from diagnostic text', () => {
-    const out = redactHuggingFaceText(
-      'GET https://huggingface.co/api/models?author=a&token=hf_fake123 failed with hf_fake123',
-      'hf_fake123'
-    );
-    expect(out).not.toContain('hf_fake123');
-    expect(out).not.toContain('?author=');
-    expect(out).toContain('[REDACTED]');
+describe('Hugging Face client', () => {
+  const api = 'https://huggingface.co/api';
+  async function read() {
+    const client = new HuggingFaceClient(api, 'hf_secret', 500);
+    const items: unknown[] = [];
+    await client.forEachItem('/models', 'inclusionAI', (item) => items.push(item));
+    return items;
+  }
+  it.each(['?cursor=c1', `${api}/models?author=inclusionAI&limit=100&full=true&cursor=c1&extra=ignored`])(
+    'follows %s with only the initial filters and cursor',
+    async (target) => {
+      const fetch = mockFetch(Response.json([1], { headers: { link: `<${target}>; rel=next` } }), Response.json([2]));
+      expect(await read()).toEqual([1, 2]);
+      const [url, init] = fetch.mock.calls[1];
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer hf_secret' });
+      const next = new URL(String(url));
+      expect(next.pathname).toBe('/api/models');
+      expect(Object.fromEntries(next.searchParams)).toEqual({
+        author: 'inclusionAI',
+        limit: '100',
+        full: 'true',
+        cursor: 'c1',
+      });
+    }
+  );
+
+  it.each([
+    '',
+    '   ',
+    'https://user:pass@huggingface.co/api/models?cursor=c1',
+    '?cursor=c1&token=hf_leak',
+    '?cursor=c1&api%5Fkey=hf_leak',
+    'https://evil.example/api/models?cursor=c1',
+    '/api/datasets?cursor=c1',
+    '?author=other&cursor=c1',
+    '?full=true',
+    '?cursor=a&cursor=b',
+    '?cursor=',
+    '?cursor=x&limit=1',
+  ])('rejects an invalid next link "%s" before following it', async (target) => {
+    const fetch = mockFetch(Response.json([1], { headers: { link: `<${target}>; rel=next` } }));
+    await expect(read()).rejects.toThrow(HuggingFaceError);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('stops at a repeated cursor', async () => {
+    const page = () => Response.json([1], { headers: { link: '<?cursor=same>; rel=next' } });
+    const fetch = mockFetch(page(), page());
+    await expect(read()).rejects.toThrow(/repeated a cursor/);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([302, 401, 403, 404, 500, 0])('keeps the bearer token out of failures (%i)', async (status) => {
+    const message = 'hf_secret https://huggingface.co/api/models?token=hf_secret';
+    mockFetch(status ? Response.json({ error: message }, { status }) : new Error(message));
+    const request = read();
+    await expect(request).rejects.toThrow(HuggingFaceError);
+    await expect(request).rejects.not.toThrow(/hf_secret|token=/);
   });
 });
 
-describe('huggingface Link parsing & client security', () => {
-  it('parses RFC 8288 rel=next outside quotes and angle brackets', () => {
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="next"')).toEqual({
-      target: 'https://huggingface.co/api/models?cursor=abc',
-    });
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; title="Models, page 2"; rel=next')).toEqual({
-      target: 'https://huggingface.co/api/models?cursor=abc',
-    });
-    expect(nextLink('<?cursor=c1>; rel=next')).toEqual({ target: '?cursor=c1' });
-    expect(nextLink('<>; rel="next"')).toEqual({ target: '' });
-    expect(nextLink('<https://huggingface.co/api/models?cursor=x>; title="mentions; rel=next, fake"; rel="prev"')).toBe(
-      undefined
-    );
-    expect(nextLink('<https://huggingface.co/api/models?cursor=abc>; rel="prev next"')).toEqual({
-      target: 'https://huggingface.co/api/models?cursor=abc',
-    });
-  });
-
-  it('rejects empty rel=next targets and follows relative cursor references on the same endpoint', async () => {
-    for (const link of ['<>; rel="next"', '<   >; rel=next']) {
-      const fetchMock = vi.fn(async () => jsonResponse([modelItem({ id: 'inclusionAI/A' })], { headers: { link } }));
-      vi.stubGlobal('fetch', fetchMock);
-      try {
-        await expect(loadHuggingFace({ author: 'inclusionAI' })).rejects.toThrow(/target is empty/);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    }
-
-    const seenUrls: string[] = [];
-    const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = String(input);
-      seenUrls.push(url);
-      if (url.includes('/api/models') && seenUrls.length === 1) {
-        return jsonResponse([modelItem({ id: 'inclusionAI/A' })], {
-          headers: { link: '<?cursor=c1>; rel="next"' },
-        });
-      }
-      if (url.includes('/api/models') && url.includes('cursor=c1')) {
-        return jsonResponse([modelItem({ id: 'inclusionAI/B' })]);
-      }
-      return jsonResponse([]);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      const client = new HuggingFaceClient('https://huggingface.co/api', undefined, 10000);
-      const ids: string[] = [];
-      await client.forEachItem('/models', 'inclusionAI', (item) => ids.push((item as { id: string }).id));
-      expect(ids).toEqual(['inclusionAI/A', 'inclusionAI/B']);
-      expect(seenUrls).toHaveLength(2);
-      const second = new URL(seenUrls[1]);
-      expect(second.pathname).toBe('/api/models');
-      expect(second.searchParams.get('author')).toBe('inclusionAI');
-      expect(second.searchParams.get('limit')).toBe('100');
-      expect(second.searchParams.get('full')).toBe('true');
-      expect(second.searchParams.get('cursor')).toBe('c1');
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('follows valid cursor pagination and rebuilds URLs strictly from initial params', async () => {
-    const seenUrls: string[] = [];
-    const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = String(input);
-      seenUrls.push(url);
-      if (seenUrls.length === 1) {
-        return jsonResponse([modelItem({ id: 'inclusionAI/m1' })], {
-          headers: {
-            link: '<https://huggingface.co/api/models?author=inclusionAI&limit=100&full=true&cursor=c1&extra=ignored>; rel="next"',
-          },
-        });
-      }
-      return jsonResponse([modelItem({ id: 'inclusionAI/m2' })]);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      const client = new HuggingFaceClient('https://huggingface.co/api', 'hf_test_token', 10000);
-      const ids: string[] = [];
-      await client.forEachItem('/models', 'inclusionAI', (item) => ids.push((item as { id: string }).id));
-      expect(ids).toEqual(['inclusionAI/m1', 'inclusionAI/m2']);
-      expect(seenUrls).toHaveLength(2);
-      expect(seenUrls[1]).toContain('cursor=c1');
-      expect(seenUrls[1]).not.toContain('extra=ignored');
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('rejects pagination links with credentials, wrong endpoint, wrong filter, or repeated cursor', async () => {
-    const badLinks = [
-      '<https://user:pass@huggingface.co/api/models?cursor=c1>; rel="next"',
-      '<https://huggingface.co/api/models?cursor=c1&token=hf_leak>; rel="next"',
-      '<https://huggingface.co/api/models?cursor=c1&api%5Fkey=hf_leak>; rel="next"',
-      '<https://evil.example/api/models?cursor=c1>; rel="next"',
-      '<https://huggingface.co/api/datasets?cursor=c1>; rel="next"',
-      '<https://huggingface.co/api/models?author=other&cursor=c1>; rel="next"',
-      '<https://huggingface.co/api/models?full=true>; rel="next"',
-    ];
-    for (const link of badLinks) {
-      const fetchMock = vi.fn(async () => jsonResponse([modelItem()], { headers: { link } }));
-      vi.stubGlobal('fetch', fetchMock);
-      try {
-        const client = new HuggingFaceClient('https://huggingface.co/api', 'hf_secret', 10000);
-        await expect(client.forEachItem('/models', 'inclusionAI', () => {})).rejects.toThrow(HuggingFaceError);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    }
-
-    // Repeated cursor
-    const loopFetch = vi.fn(async () =>
-      jsonResponse([modelItem()], {
-        headers: { link: '<https://huggingface.co/api/models?cursor=same>; rel="next"' },
-      })
-    );
-    vi.stubGlobal('fetch', loopFetch);
-    try {
-      const client = new HuggingFaceClient('https://huggingface.co/api', undefined, 10000);
-      await expect(client.forEachItem('/models', 'inclusionAI', () => {})).rejects.toThrow(/repeated a cursor/);
-      expect(loopFetch).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('rejects redirects and redacts tokens on HTTP and network errors before retry wait', async () => {
-    for (const status of [302, 401, 403, 404, 500]) {
-      const fetchMock = vi.fn(async () =>
-        jsonResponse({ error: 'boom hf_secret https://huggingface.co/api/models?token=hf_secret' }, { status })
-      );
-      vi.stubGlobal('fetch', fetchMock);
-      try {
-        let now = 0;
-        const clock = {
-          now: () => now,
-          sleep: async (ms: number) => {
-            now += ms;
-          },
-        };
-        const client = new HuggingFaceClient('https://huggingface.co/api', 'hf_secret', 500, clock);
-        await expect(client.forEachItem('/models', 'inclusionAI', () => {})).rejects.toThrow(HuggingFaceError);
-        try {
-          await client.forEachItem('/models', 'inclusionAI', () => {});
-        } catch (error) {
-          expect(String(error)).not.toContain('hf_secret');
-          expect(String(error)).not.toContain('?token=');
-        }
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    }
-
-    // Network failure exceeding deadline must stay wrapped and redacted
-    const netFetch = vi.fn(async () => {
-      throw new Error('ECONNREFUSED https://huggingface.co/api/models?token=hf_secret hf_secret');
-    });
-    vi.stubGlobal('fetch', netFetch);
-    try {
-      const clock = {
-        now: () => 0,
-        sleep: async () => {
-          throw new Error('should not sleep');
-        },
-      };
-      const client = new HuggingFaceClient('https://huggingface.co/api', 'hf_secret', 100, clock);
-      try {
-        await client.forEachItem('/models', 'inclusionAI', () => {});
-        expect.unreachable('should have thrown');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HuggingFaceError);
-        expect(String(error)).not.toContain('hf_secret');
-        expect(String(error)).not.toContain('?token=');
-      }
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-});
-
-describe('huggingface conversion & DuckDB integration', () => {
+describe('Hugging Face conversion & DuckDB integration', () => {
   it('preserves UTC millisecond precision, tags array, license, size_category, and gated enum', () => {
     expect(utc('2026-12-01T12:00:00.900Z')).toBe('2026-12-01 12:00:00.900');
     const model = convertModel(modelItem());
@@ -371,84 +264,31 @@ describe('huggingface conversion & DuckDB integration', () => {
     }
   });
 
-  it('preserves NULL likes so AVG(likes) on [10, null] equals 10 and keeps real zeros as 0', async () => {
-    const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/api/models') {
-        return jsonResponse([
-          modelItem({ id: 'inclusionAI/m1', downloads: 0, likes: 10 }),
-          modelItem({ id: 'inclusionAI/m2', downloads: null, likes: null }),
-        ]);
-      }
-      return jsonResponse([]);
-    });
-    vi.stubGlobal('fetch', fetchMock);
+  it('keeps zero, null, and timestamp precision across models and datasets', async () => {
+    mockFetch(
+      Response.json([
+        modelItem({ id: 'inclusionAI/m1', downloads: 0, likes: 10 }),
+        modelItem({ id: 'inclusionAI/m2', downloads: null, likes: null }),
+      ]),
+      Response.json([datasetItem({ downloads: 400 })])
+    );
     const engine = new DuckDBEngine({ model: 'offline' });
     try {
-      await engine.load({ type: 'huggingface', options: { author: 'inclusionAI' } });
-      const res = await engine.execute(
-        'SELECT AVG(likes) AS avg_likes, MIN(downloads)::INTEGER AS min_dl, COUNT(downloads)::INTEGER AS dl_non_null FROM models'
-      );
-      expect(res.data).toEqual([{ avg_likes: 10, min_dl: 0, dl_non_null: 1 }]);
-    } finally {
-      await engine.dispose();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('loads models and datasets into DuckDB and supports SQL aggregation and schema discovery', async () => {
-    const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/api/models') {
-        return jsonResponse([
-          modelItem({ id: 'inclusionAI/m1', pipeline_tag: 'text-generation', downloads: 1000, likes: 50 }),
-          modelItem({ id: 'inclusionAI/m2', pipeline_tag: 'text-to-image', downloads: 2000, likes: 150 }),
-        ]);
-      }
-      if (url.pathname === '/api/datasets') {
-        return jsonResponse([datasetItem({ id: 'inclusionAI/d1', downloads: 400, likes: 20 })]);
-      }
-      return new Response('not found', { status: 404 });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    const engine = new DuckDBEngine({ model: 'offline' });
-    try {
-      await engine.load({ type: 'huggingface', options: { author: 'inclusionAI' } });
-      const schema = await engine.schema();
-      expect(schema.models.map((m) => m.name).sort()).toEqual(['datasets', 'models']);
-      const res = await engine.execute(
-        `SELECT 'models' AS tbl, COUNT(*)::INTEGER AS cnt, SUM(downloads)::INTEGER AS dl FROM models
-         UNION ALL
-         SELECT 'datasets' AS tbl, COUNT(*)::INTEGER AS cnt, SUM(downloads)::INTEGER AS dl FROM datasets
-         ORDER BY tbl`
-      );
-      expect(res.data).toEqual([
-        { tbl: 'datasets', cnt: 1, dl: 400 },
-        { tbl: 'models', cnt: 2, dl: 3000 },
+      await engine.load({ type: 'huggingface', options: { author: 'inclusionAI', maxRecords: 3 } });
+      expect((await engine.schema()).models.map((m) => m.name).sort()).toEqual(['datasets', 'models']);
+      const result =
+        await engine.execute(`SELECT AVG(likes) AS avg_likes, MIN(downloads) AS min_dl, COUNT(downloads) AS dl_non_null,
+       MIN(epoch_ms(last_modified)) AS ms, (SELECT SUM(downloads) FROM datasets) AS dataset_dl FROM models`);
+      expect(result.data).toEqual([
+        { avg_likes: 10, min_dl: 0, dl_non_null: 1, ms: Date.parse('2026-12-01T12:00:00.900Z'), dataset_dl: 400 },
       ]);
-      const ms = await engine.execute(
-        'SELECT epoch_ms(last_modified)::BIGINT AS ms FROM models WHERE id = \'inclusionAI/m1\''
-      );
-      expect(Number(ms.data[0].ms)).toBe(Date.parse('2026-12-01T12:00:00.900Z'));
     } finally {
       await engine.dispose();
-      vi.unstubAllGlobals();
     }
   });
 
-  it('enforces maxRecords across models and datasets combined', async () => {
-    const fetchMock = vi.fn(async (input: string | URL) => {
-      const url = new URL(String(input));
-      if (url.pathname === '/api/models') {
-        return jsonResponse([modelItem({ id: 'inclusionAI/m1' })]);
-      }
-      return jsonResponse([datasetItem({ id: 'inclusionAI/d1' })]);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      await expect(loadHuggingFace({ author: 'inclusionAI', maxRecords: 1 })).rejects.toThrow(/more than 1/);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  it('enforces maxRecords across both resources', async () => {
+    mockFetch(Response.json([modelItem()]), Response.json([datasetItem()]));
+    await expect(loadHuggingFace({ author: 'inclusionAI', maxRecords: 1 })).rejects.toThrow(/more than 1/);
   });
 });

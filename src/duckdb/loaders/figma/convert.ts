@@ -1,32 +1,11 @@
-import { sqlIdentifier, sqlStringLiteral } from '../../../util/sql';
+import { column, category } from '../../util/snapshot';
 
 import { FigmaError, isObject } from './client';
 
+import type { SnapshotTable } from '../../util/snapshot';
+
 export type FigmaCell = string | number | boolean | null;
 export type FigmaRow = Record<string, FigmaCell>;
-
-export interface FigmaColumn {
-  name: string;
-  /** DuckDB type. */
-  type: string;
-  notNull?: boolean;
-  /** Documented values of a categorical column; it becomes an ENUM of these and any other value read. */
-  values?: readonly string[];
-}
-
-export interface FigmaTable {
-  name: string;
-  columns: FigmaColumn[];
-  primaryKey: string;
-}
-
-const column = (name: string, type: string, notNull = false): FigmaColumn => ({ name, type, notNull });
-const category = (name: string, values: readonly string[], notNull = false): FigmaColumn => ({
-  name,
-  type: 'VARCHAR',
-  notNull,
-  values,
-});
 
 const NODE_TYPES = [
   'BOOLEAN_OPERATION',
@@ -59,8 +38,8 @@ const NODE_TYPES = [
   'WIDGET',
 ] as const;
 
-export const fileInfoTable: FigmaTable = {
-  name: 'file_info',
+const fileInfoTable = {
+  name: 'file_info' as const,
   primaryKey: 'file_key',
   columns: [
     column('file_key', 'VARCHAR', true),
@@ -73,16 +52,16 @@ export const fileInfoTable: FigmaTable = {
     column('schema_version', 'INTEGER'),
     column('main_file_key', 'VARCHAR'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const pagesTable: FigmaTable = {
-  name: 'pages',
+const pagesTable = {
+  name: 'pages' as const,
   primaryKey: 'page_id',
   columns: [column('page_id', 'VARCHAR', true), column('name', 'VARCHAR'), column('page_index', 'INTEGER', true)],
-};
+} satisfies SnapshotTable;
 
-export const nodesTable: FigmaTable = {
-  name: 'nodes',
+const nodesTable = {
+  name: 'nodes' as const,
   primaryKey: 'node_id',
   columns: [
     column('node_id', 'VARCHAR', true),
@@ -116,10 +95,10 @@ export const nodesTable: FigmaTable = {
     column('effect_style_id', 'VARCHAR'),
     column('grid_style_id', 'VARCHAR'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const componentsTable: FigmaTable = {
-  name: 'components',
+const componentsTable = {
+  name: 'components' as const,
   primaryKey: 'node_id',
   columns: [
     column('node_id', 'VARCHAR', true),
@@ -132,10 +111,10 @@ export const componentsTable: FigmaTable = {
     column('page_id', 'VARCHAR'),
     column('page_name', 'VARCHAR'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const componentSetsTable: FigmaTable = {
-  name: 'component_sets',
+const componentSetsTable = {
+  name: 'component_sets' as const,
   primaryKey: 'node_id',
   columns: [
     column('node_id', 'VARCHAR', true),
@@ -146,10 +125,10 @@ export const componentSetsTable: FigmaTable = {
     column('page_id', 'VARCHAR'),
     column('page_name', 'VARCHAR'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const stylesTable: FigmaTable = {
-  name: 'styles',
+const stylesTable = {
+  name: 'styles' as const,
   primaryKey: 'style_id',
   columns: [
     column('style_id', 'VARCHAR', true),
@@ -159,10 +138,10 @@ export const stylesTable: FigmaTable = {
     category('style_type', ['EFFECT', 'FILL', 'GRID', 'TEXT']),
     column('remote', 'BOOLEAN'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const commentsTable: FigmaTable = {
-  name: 'comments',
+const commentsTable = {
+  name: 'comments' as const,
   primaryKey: 'comment_id',
   columns: [
     column('comment_id', 'VARCHAR', true),
@@ -185,10 +164,10 @@ export const commentsTable: FigmaTable = {
     column('y', 'DOUBLE'),
     column('reactions', 'INTEGER'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const versionsTable: FigmaTable = {
-  name: 'versions',
+const versionsTable = {
+  name: 'versions' as const,
   primaryKey: 'version_id',
   columns: [
     column('version_id', 'VARCHAR', true),
@@ -198,9 +177,9 @@ export const versionsTable: FigmaTable = {
     column('author_id', 'VARCHAR'),
     column('author_handle', 'VARCHAR'),
   ],
-};
+} satisfies SnapshotTable;
 
-export const figmaTables: FigmaTable[] = [
+export const figmaTables = [
   fileInfoTable,
   pagesTable,
   nodesTable,
@@ -393,7 +372,10 @@ function styleRefs(value: unknown, context: string): Record<string, string | nul
   return refs;
 }
 
-function textStyle(value: unknown, context: string): { family: string | null; size: number | null; weight: number | null } {
+function textStyle(
+  value: unknown,
+  context: string
+): { family: string | null; size: number | null; weight: number | null } {
   if (value === undefined || value === null) return { family: null, size: null, weight: null };
   const style = objectValue(value, context);
   return {
@@ -403,7 +385,10 @@ function textStyle(value: unknown, context: string): { family: string | null; si
   };
 }
 
-function bounds(value: unknown, context: string): { x: number | null; y: number | null; width: number | null; height: number | null } {
+function bounds(
+  value: unknown,
+  context: string
+): { x: number | null; y: number | null; width: number | null; height: number | null } {
   if (value === undefined || value === null) return { x: null, y: null, width: null, height: null };
   const box = objectValue(value, context);
   return {
@@ -643,7 +628,10 @@ function threadId(comment: CommentInput, byId: Map<string, CommentInput>): strin
   return current?.id ?? null;
 }
 
-function commentPosition(value: unknown, context: string): { nodeId: string | null; x: number | null; y: number | null } {
+function commentPosition(
+  value: unknown,
+  context: string
+): { nodeId: string | null; x: number | null; y: number | null } {
   if (value === undefined || value === null) return { nodeId: null, x: null, y: null };
   const meta = objectValue(value, context);
   const nodeId = stringValue(meta.node_id, `${context}.node_id`);
@@ -730,32 +718,4 @@ export function convertVersions(value: unknown): { versions: FigmaRow[]; nextPag
   });
   const pagination = response.pagination === undefined ? undefined : objectValue(response.pagination, 'pagination');
   return { versions, nextPage: stringValue(pagination?.next_page, 'pagination.next_page') || null };
-}
-
-/** ENUMs list the documented values plus any value observed in this snapshot. */
-export function columnType(column: FigmaColumn, rows: FigmaRow[]): string {
-  if (!column.values) return column.type;
-  const values = new Set(column.values);
-  for (const row of rows) {
-    const value = row[column.name];
-    if (typeof value === 'string') values.add(value);
-  }
-  return `ENUM(${[...values].sort().map(sqlStringLiteral).join(', ')})`;
-}
-
-export async function createTable(
-  conn: { run: (sql: string, values?: string[]) => Promise<unknown> },
-  table: FigmaTable,
-  rows: FigmaRow[]
-): Promise<void> {
-  const name = sqlIdentifier(table.name);
-  const columns = table.columns.map(
-    (entry) => `${sqlIdentifier(entry.name)} ${columnType(entry, rows)}${entry.notNull ? ' NOT NULL' : ''}`
-  );
-  await conn.run(`CREATE TABLE ${name} (${columns.join(', ')}, PRIMARY KEY (${sqlIdentifier(table.primaryKey)}))`);
-  const structure = Object.fromEntries(table.columns.map((entry) => [entry.name, entry.values ? 'VARCHAR' : entry.type]));
-  await conn.run(`INSERT INTO ${name} SELECT item.* FROM (SELECT unnest(from_json_strict($1::JSON, $2)) AS item)`, [
-    JSON.stringify(rows),
-    JSON.stringify([structure]),
-  ]);
 }

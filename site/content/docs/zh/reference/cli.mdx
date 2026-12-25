@@ -10,13 +10,13 @@ DATASET_ID=$(node -p 'JSON.parse(require("fs").readFileSync("session.json", "utf
 ava schema "$DATASET_ID" > schema.json
 ```
 
-`source` 准备好数据源后返回会话 ID。结构发现按需进行；`schema` 返回数据源结构，以及 `language` id（`duckdb-sql`、`clickhouse-sql`、`postgresql`、`tsql`、`snowflake-sql`、`python` 或 `javascript`），可选的顶层 `instructions` 说明方言规则或执行环境中的变量和结果约定。重复调用 schema 会复用会话缓存。已知的查询不必提前单独调用 schema，也可以直接执行。
+`source` 准备好数据源后返回会话 ID。结构发现按需进行；`schema` 返回数据源结构，以及 `language` id（`duckdb-sql`、`clickhouse-sql`、`postgresql`、`tsql`、`snowflake-sql`、`bigquery-sql`、`python` 或 `javascript`），可选的顶层 `instructions` 说明方言规则或执行环境中的变量和结果约定。重复调用 schema 会复用会话缓存。已知的查询不必提前单独调用 schema，也可以直接执行。
 
 加载结构化数据、查看 schema、计算 profile、读写 semantic、执行 query，以及 `viz` 都不需要模型密钥。如果要使用 AI 命令或文本数据源，请在创建会话前设置 `OPENAI_API_KEY`，以及可选的 `OPENAI_MODEL`、`OPENAI_BASE_URL`。会话创建后不能修改其模型配置。
 
 <Heading as="h2" id="source-inputs-and-engines">数据源输入与引擎</Heading>
 
-`ava source` 接受一个或多个输入。每个输入可以是文件路径、URL、包含数据源配置的 `@file`，或用 `-` 从标准输入读取一份配置。文件类型根据扩展名推断，GitHub 仓库链接会自动识别。`--type` 可为文件路径或文件 URL 统一指定类型。使用 `owner/name` 传入仓库时，指定 `--type github`。
+`ava source` 接受一个或多个输入。每个输入可以是文件路径、URL、包含数据源配置的 `@file`，或用 `-` 从标准输入读取一份配置。CLI 根据扩展名推断文件类型，并识别飞书多维表格、GitHub、GitLab、Hugging Face 和 Figma 链接。使用 `--type` 可指定 GitHub 仓库名、GitLab 项目路径或 ID、Hugging Face 账号名或 Figma 文件 key 对应的类型。Notion、钉钉 AI 表格和 ThingSpeak 使用配置文件接入。
 
 把多个输入放在同一条命令里，就能在同一个会话中分析这些数据。
 
@@ -26,7 +26,7 @@ ava source sales.csv customers.json costs.xlsx
 
 用返回的 `datasetId` 执行 `ava schema <datasetId>` 查看查询时使用的表名。支持一起分析的数据源见[接入多个数据源](/documentation/data/sources/#connect-multiple-sources)。
 
-使用 `--engine` 选择执行引擎。CLI 会为匹配的数据源配置推断 Supabase、ClickHouse、SQL Server、Snowflake，其余数据源（包括 [seekdb](/documentation/data/databases/#seekdb)）默认使用 DuckDB。引擎在会话期间固定，多源会话使用 DuckDB。连接和读取配置见[数据源配置](/documentation/data/sources/)。
+使用 `--engine` 选择执行引擎。CLI 会为匹配的数据源配置推断 Supabase、ClickHouse、SQL Server、Snowflake、BigQuery，其余数据源（包括 [seekdb](/documentation/data/databases/#seekdb)）默认使用 DuckDB。引擎在会话期间固定，多源会话使用 DuckDB。连接和读取配置见[数据源配置](/documentation/data/sources/)。
 
 <Heading as="h2" id="reuse-saved-metadata">复用已有元数据</Heading>
 
@@ -81,7 +81,7 @@ ava visualize --query "Plot revenue by region" --data @rows.json
 
 | 命令 | 位置参数 | 标志与默认值 |
 | ----------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source` | 一个或多个 `dataset`：路径、URL、`@file` 或 `-` | `-t` / `--type`：`csv-file`、`json-file`、`parquet`、`excel`、`sqlite`、`github`，文件类型按扩展名推断。`--engine`：`duckdb`、`python`、`javascript`、`supabase`、`clickhouse`、`sqlserver`、`snowflake`，推断规则见上文。 |
+| `source` | 一个或多个 `dataset`：路径、URL、`@file` 或 `-` | `-t` / `--type`：`csv-file`、`json-file`、`parquet`、`excel`、`sqlite`、`github`、`gitlab`、`huggingface`、`figma`，文件类型按扩展名推断。`--engine`：`duckdb`、`python`、`javascript`、`supabase`、`clickhouse`、`sqlserver`、`snowflake`、`bigquery`，推断规则见上文。 |
 | `schema` | `dataset-id` | 可选 `--file`：已有 schema JSON 文件的路径。 |
 | `profile` | `dataset-id` | 可选 `--file`：已有 profile JSON 文件的路径；否则可用 `--metrics` 指定逗号分隔的指标名，默认[标准指标集](/documentation/reference/api/#profile)。传入空字符串则不计算统计项。 |
 | `semantic` | `dataset-id` | 可选 `--file`：Semantic JSON 文件的路径，用于替换会话中的完整定义；不提供时读取当前定义。 |

@@ -1,15 +1,3 @@
-/**
- * BigQuery schema discovery through dataset-scoped BigQuery INFORMATION_SCHEMA
- * views. The queries are deliberately flat (no JOINs) so they run on both the
- * `@google-cloud/bigquery` adapter and the built-in mock connector; each returns
- * regular rows that the engine assembles into a Schema.
- *
- * REFERENCES:
- *   https://cloud.google.com/bigquery/docs/information-schema-tables
- *   https://cloud.google.com/bigquery/docs/information-schema-columns
- *   https://cloud.google.com/bigquery/docs/information-schema-key-column-usage
- *   https://cloud.google.com/bigquery/docs/information-schema-table-constraints
- */
 import type { Schema } from '../../types';
 
 interface TableRow {
@@ -55,7 +43,8 @@ export async function getBigQuerySchema(
   project: string
 ): Promise<Schema> {
   const ds = identifier(dataset);
-  const columnsProjection = 'table_catalog, table_schema, table_name, column_name, ordinal_position, is_nullable, data_type';
+  const columnsProjection =
+    'table_catalog, table_schema, table_name, column_name, ordinal_position, is_nullable, data_type';
 
   const tables = (await runQuery(
     `SELECT table_catalog, table_schema, table_name\nFROM ${ds}.INFORMATION_SCHEMA.TABLES\nWHERE table_type = 'BASE TABLE'\nORDER BY table_name`
@@ -64,9 +53,15 @@ export async function getBigQuerySchema(
   if (tables.length === 0) return { models: [], relationships: [] };
 
   const [columnRows, keyRows, constraintRows] = await Promise.all([
-    runQuery(`SELECT ${columnsProjection}\nFROM ${ds}.INFORMATION_SCHEMA.COLUMNS\nORDER BY table_name, ordinal_position`) as Promise<unknown>,
-    runQuery(`SELECT table_name, column_name, constraint_name, ordinal_position\nFROM ${ds}.INFORMATION_SCHEMA.KEY_COLUMN_USAGE\nORDER BY table_name, ordinal_position`) as Promise<unknown>,
-    runQuery(`SELECT table_name, constraint_name, constraint_type\nFROM ${ds}.INFORMATION_SCHEMA.TABLE_CONSTRAINTS\nORDER BY table_name, constraint_name`) as Promise<unknown>,
+    runQuery(
+      `SELECT ${columnsProjection}\nFROM ${ds}.INFORMATION_SCHEMA.COLUMNS\nORDER BY table_name, ordinal_position`
+    ) as Promise<unknown>,
+    runQuery(
+      `SELECT table_name, column_name, constraint_name, ordinal_position\nFROM ${ds}.INFORMATION_SCHEMA.KEY_COLUMN_USAGE\nORDER BY table_name, ordinal_position`
+    ) as Promise<unknown>,
+    runQuery(
+      `SELECT table_name, constraint_name, constraint_type\nFROM ${ds}.INFORMATION_SCHEMA.TABLE_CONSTRAINTS\nORDER BY table_name, constraint_name`
+    ) as Promise<unknown>,
   ]);
 
   const columnData = columnRows as unknown as ColumnRow[];
@@ -111,8 +106,8 @@ export async function getBigQuerySchema(
         ...(primaryColumns.length === 1
           ? { primaryKey: primaryColumns[0] }
           : primaryColumns.length > 1
-            ? { primaryKey: primaryColumns as [string, ...string[]] }
-            : {}),
+          ? { primaryKey: primaryColumns as [string, ...string[]] }
+          : {}),
       };
     }),
     relationships: [],

@@ -2,16 +2,6 @@ import { z } from 'zod';
 
 import { text } from './shared';
 
-const mockTable = z
-  .object({
-    name: text,
-    schema: text.optional(),
-    columns: z.array(z.object({ name: text, type: text, notNull: z.boolean().optional() })),
-    primaryKey: z.union([text, z.array(text)]).optional(),
-    rows: z.array(z.record(z.string(), z.unknown())).optional(),
-  })
-  .strict();
-
 const bigquery = z
   .object({
     projectId: text,
@@ -23,8 +13,6 @@ const bigquery = z
     maxBytesBilled: z.number().int().nonnegative().optional(),
     timeoutMs: z.number().int().positive().optional(),
     defaultRowLimit: z.number().int().positive().optional(),
-    adapter: z.enum(['@google-cloud/bigquery', 'mock']).optional(),
-    tables: z.array(mockTable).optional(),
   })
   .strict();
 

@@ -49,29 +49,6 @@ describe('parseSourceConfigs', () => {
 });
 
 describe('public source contracts', () => {
-  it('validates explicit DingTalk options in the public contract and CLI worker', () => {
-    const options: node.DingTalkSourceOptions = {
-      baseId: 'base',
-      sheetId: 'sheet',
-      operatorId: 'operator',
-      accessToken: 'test-only',
-    };
-    const source = { type: 'dingtalk-aitable', options };
-    expect(node.sourceInputSchema.parse(source)).toEqual(source);
-    expect(startupSchema.parse({ source, llm: { model: 'offline' } }).source).toEqual(source);
-    for (const bad of [
-      { accessToken: undefined },
-      { operatorId: '' },
-      { maxRetries: 6 },
-      { pageSize: 101 },
-      { endpoint: 'custom' },
-      { method: 'POST' },
-    ]) {
-      const invalid = { ...source, options: { ...options, ...bad } };
-      expect(sourceInputSchema.safeParse(invalid).success).toBe(false);
-      expect(startupSchema.safeParse({ source: invalid, llm: { model: 'offline' } }).success).toBe(false);
-    }
-  });
   it.each([null, [], 1, 'row', new Date()])('rejects non-record JSON rows: %j', (row) => {
     expect(() => sourceInputSchema.parse({ type: 'json', options: { data: [row] } })).toThrow(z.ZodError);
   });
@@ -341,43 +318,5 @@ describe('API input and output contracts', () => {
     const outputColumn = output.anyOf![0].oneOf!.find((schema) => schema.properties?.chartType.const === 'column');
     expect(inputColumn?.properties?.config.required).not.toContain('type');
     expect(outputColumn?.properties?.config.required).toContain('type');
-  });
-
-  it('validates gitlab source contract options strictly', () => {
-    const valid = {
-      type: 'gitlab',
-      options: {
-        project: 'gitlab-org/cli',
-        baseUrl: 'https://gitlab.example.com',
-        since: '2026-01-01',
-        maxRecords: 500,
-        timeoutMs: 30000,
-      },
-    };
-    expect(sourceInputSchema.parse(valid)).toEqual(valid);
-    expect(() => sourceInputSchema.parse({ type: 'gitlab', options: { project: '  ' } })).toThrow(z.ZodError);
-    expect(() =>
-      sourceInputSchema.parse({ type: 'gitlab', options: { project: 'gitlab-org/cli', extraField: true } })
-    ).toThrow(z.ZodError);
-  });
-
-  it('validates huggingface source contract options strictly', () => {
-    const valid = {
-      type: 'huggingface',
-      options: {
-        author: 'inclusionAI',
-        baseUrl: 'https://hf-mirror.com',
-        maxRecords: 1000,
-        timeoutMs: 30000,
-      },
-    };
-    expect(sourceInputSchema.parse(valid)).toEqual(valid);
-    expect(() => sourceInputSchema.parse({ type: 'huggingface', options: { author: '  ' } })).toThrow(z.ZodError);
-    expect(() =>
-      sourceInputSchema.parse({ type: 'huggingface', options: { author: 'inclusionAI', extraField: true } })
-    ).toThrow(z.ZodError);
-    expect(() =>
-      sourceInputSchema.parse({ type: 'huggingface', options: { author: 'inclusionAI', maxRecords: 20001 } })
-    ).toThrow(z.ZodError);
   });
 });

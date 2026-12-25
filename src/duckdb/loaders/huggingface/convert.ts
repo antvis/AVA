@@ -1,31 +1,14 @@
+import { column, category } from '../../util/snapshot';
+
 import { HuggingFaceError } from './client';
+
+import type { SnapshotTable } from '../../util/snapshot';
 
 export type HuggingFaceCell = string | number | boolean | string[] | null;
 export type HuggingFaceRow = Record<string, HuggingFaceCell> & { id: string };
 
-export interface HuggingFaceColumn {
-  name: string;
-  /** DuckDB type. */
-  type: string;
-  notNull?: boolean;
-  /** Documented values of a categorical column; it becomes an ENUM of these and any other value read. */
-  values?: readonly string[];
-}
-
-export interface HuggingFaceTable {
-  name: 'models' | 'datasets';
-  columns: HuggingFaceColumn[];
-}
-
-const column = (name: string, type: string, notNull = false): HuggingFaceColumn => ({ name, type, notNull });
-const category = (name: string, values: readonly string[], notNull = false): HuggingFaceColumn => ({
-  name,
-  type: 'VARCHAR',
-  notNull,
-  values,
-});
-
-export const modelsTable: HuggingFaceTable = {
+export const modelsTable: SnapshotTable = {
+  primaryKey: 'id',
   name: 'models',
   columns: [
     column('id', 'VARCHAR', true),
@@ -46,7 +29,8 @@ export const modelsTable: HuggingFaceTable = {
   ],
 };
 
-export const datasetsTable: HuggingFaceTable = {
+export const datasetsTable: SnapshotTable = {
+  primaryKey: 'id',
   name: 'datasets',
   columns: [
     column('id', 'VARCHAR', true),

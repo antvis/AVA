@@ -1,29 +1,11 @@
+import { column, category } from '../../util/snapshot';
+
 import { GitLabError } from './client';
+
+import type { SnapshotTable } from '../../util/snapshot';
 
 export type GitLabCell = string | number | boolean | string[] | null;
 export type GitLabRow = Record<string, GitLabCell> & { iid: number; updated_at: string };
-
-export interface GitLabColumn {
-  name: string;
-  /** DuckDB type. */
-  type: string;
-  notNull?: boolean;
-  /** Documented values of a categorical column; it becomes an ENUM of these and any other value read. */
-  values?: readonly string[];
-}
-
-export interface GitLabTable {
-  name: 'issues' | 'merge_requests';
-  columns: GitLabColumn[];
-}
-
-const column = (name: string, type: string, notNull = false): GitLabColumn => ({ name, type, notNull });
-const category = (name: string, values: readonly string[], notNull = false): GitLabColumn => ({
-  name,
-  type: 'VARCHAR',
-  notNull,
-  values,
-});
 
 const times = [
   column('created_at', 'TIMESTAMP', true),
@@ -31,7 +13,8 @@ const times = [
   column('closed_at', 'TIMESTAMP'),
 ];
 
-export const issuesTable: GitLabTable = {
+export const issuesTable: SnapshotTable = {
+  primaryKey: 'iid',
   name: 'issues',
   columns: [
     column('iid', 'INTEGER', true),
@@ -50,7 +33,8 @@ export const issuesTable: GitLabTable = {
   ],
 };
 
-export const mergeRequestsTable: GitLabTable = {
+export const mergeRequestsTable: SnapshotTable = {
+  primaryKey: 'iid',
   name: 'merge_requests',
   columns: [
     column('iid', 'INTEGER', true),

@@ -87,18 +87,12 @@ function upstreamCode(value: Record<string, unknown>): string | undefined {
  * through AVA can never modify the source workspace.
  */
 export class NotionClient {
-  private readonly token: string;
-  private readonly version: string;
-
   constructor(
     private readonly signal: AbortSignal,
-    token: string,
-    version: string,
+    private readonly token: string,
+    private readonly version: string,
     private readonly maxRetries: number
-  ) {
-    this.token = token;
-    this.version = version;
-  }
+  ) {}
 
   /** Retrieve a database's schema: GET /v1/databases/:id */
   async retrieveDatabase(databaseId: string): Promise<Record<string, unknown>> {

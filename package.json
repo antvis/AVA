@@ -75,6 +75,7 @@
     "@clickhouse/client": "^1.23.1",
     "@clickhouse/parser": "0.3.0",
     "@duckdb/node-api": "^2.0.1-r.1",
+    "@google-cloud/bigquery": "^9.6.0",
     "@supabase/pg-parser": "^0.1.7",
     "adm-zip": "^0.6.1",
     "ai": "^7.0.112",
@@ -89,12 +90,8 @@
     "tslib": "^2.3.1",
     "zod": "^4.6.7"
   },
-  "optionalDependencies": {
-    "@google-cloud/bigquery": "^9.6.0"
-  },
   "devDependencies": {
     "@antv/gpt-vis": "1.6.0",
-    "@google-cloud/bigquery": "^9.6.0",
     "@types/adm-zip": "^0.5.8",
     "@types/mssql": "12.3.0",
     "@types/node": "^22.20.4",

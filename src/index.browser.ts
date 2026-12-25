@@ -53,7 +53,6 @@ export type {
   JSONReadOptions,
   ClickHouseSourceOptions,
   BigQuerySourceOptions,
-  MockTableSeed,
   AnalysisEngine,
   TranslationResult,
   ExecutionOptions,

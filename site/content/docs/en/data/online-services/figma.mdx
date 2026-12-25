@@ -1,0 +1,15 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> List unresolved comments, oldest first. Then show which components have the most instances.
+
+## Connect your data
+
+Set `FIGMA_TOKEN` to a token with access to the file. The default permissions are `file_content:read`, `file_comments:read` and `file_versions:read`. Share a Design or FigJam link with your agent or connect by file key.
+
+```sh
+ava source YOURFILEKEY --type figma
+```
+
+## Reading the result
+
+A node link loads the entire file. A branch link loads that branch. For a component audit, set `includeComments` and `includeVersions` to `false` in the configuration. The corresponding tables will be empty even if reviews are still pending.

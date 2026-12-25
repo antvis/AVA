@@ -45,7 +45,6 @@ export { AVA } from './ava';
 export { registerEngine } from './engines';
 
 export { executionResult } from './util/result';
-export { BIGQUERY_TABLE_SEED } from './remote';
 
 export type {
   EngineClass,
@@ -78,7 +77,6 @@ export type {
   SQLServerSourceOptions,
   SnowflakeSourceOptions,
   BigQuerySourceOptions,
-  MockTableSeed,
   AnalysisEngine,
   TranslationResult,
   ExecutionOptions,

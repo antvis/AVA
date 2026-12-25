@@ -1,0 +1,17 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> Find the longest gap in the last 100 reports. Show its start and end times, then count valid readings per hour.
+
+## Connect your data
+
+Try public channel 9 or enter your numeric channel ID. For a private channel, set `THINGSPEAK_READ_API_KEY` to the read key and add `"readApiKeyEnv": "THINGSPEAK_READ_API_KEY"` to `options`.
+
+Save this as `thingspeak.json` and run `ava source @thingspeak.json`.
+
+```json
+{"type": "thingspeak", "options": {"channelId": 9, "results": 100}}
+```
+
+## Reading the result
+
+Check the field labels and units first. Times are in UTC. Missing or invalid readings are excluded from averages. The default is the latest 100 reports, up to 8,000. Compare gaps with the reporting schedule before concluding a device went offline.

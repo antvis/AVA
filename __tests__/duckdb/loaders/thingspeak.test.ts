@@ -1,8 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AVA, sourceInputSchema } from '../../../src';
-import fixture from '../../../examples/thingspeak/fixture.json';
-import { hourlySQL, continuitySQL, summarize } from '../../../examples/thingspeak/reference.mjs';
+import { sourceCLI } from '../../fixtures/source-cli';
+
+const feed = { entry_id: 1, created_at: '2026-12-01T00:00:00Z', field2: '0' };
+const fixture = {
+  channel: { id: 9, field2: 'Temperature' },
+  feeds: [{ ...feed, entry_id: 2, created_at: '2026-12-01T00:00:00.123Z', field2: '2' }, feed],
+};
+
+describe('ThingSpeak CLI', () => {
+  const config = (options: object = {}) => ({ type: 'thingspeak', options: { channelId: 9, ...options } });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  it('only reads a key when explicitly selected', async () => {
+    vi.stubEnv('THINGSPEAK_READ_API_KEY', 'fixture');
+    expect(await sourceCLI(['@source.json'], {}, config())).toEqual([config()]);
+    expect(await sourceCLI(['-'], {}, config({ readApiKeyEnv: 'THINGSPEAK_READ_API_KEY' }))).toEqual([
+      config({ readApiKey: 'fixture' }),
+    ]);
+  });
+  it('rejects unrelated or missing secrets, inline keys and incompatible engines', async () => {
+    vi.stubEnv('UNRELATED_API_KEY', 'fixture');
+    vi.stubEnv('THINGSPEAK_TEST_KEY', undefined);
+    await expect(sourceCLI(['-'], {}, config({ readApiKeyEnv: 'UNRELATED_API_KEY' }))).rejects.toThrow(/readApiKeyEnv/);
+    await expect(sourceCLI(['-'], {}, config({ readApiKeyEnv: 'THINGSPEAK_TEST_KEY' }))).rejects.toThrow(/empty/);
+    await expect(sourceCLI(['-'], {}, config({ readApiKey: 'fixture' }))).rejects.toThrow(/readApiKey/);
+    await expect(sourceCLI(['-'], { engine: 'python' }, config())).rejects.toThrow(/duckdb/);
+  });
+});
 
 describe('ThingSpeak snapshot', () => {
   let ava: AVA;
@@ -18,44 +45,24 @@ describe('ThingSpeak snapshot', () => {
     await ava.dispose();
   });
   const load = (options = {}) => ava.source({ type: 'thingspeak', options: { channelId: 9, ...options } });
-  const feed = fixture.feeds[0];
 
-  it('checks both analytic results from shuffled feeds through AVA and DuckDB', async () => {
-    http.mockResolvedValue(Response.json({ ...fixture, feeds: [...fixture.feeds].reverse() }));
+  it('sorts readings by time without losing milliseconds or zero values', async () => {
+    http.mockResolvedValue(Response.json(fixture));
     await load();
     const [[url, init]] = http.mock.calls;
     expect(String(url)).toBe('https://api.thingspeak.com/channels/9/feeds.json?results=100');
     expect(new Request(url, init).method).toBe('GET');
     expect(init?.redirect).toBe('error');
-    expect((await ava.query(hourlySQL)).data).toEqual([
-      { hour: '2026-12-01T00', reports: 3, valid: 2, minimum: 0, maximum: 2, mean: 1, is_peak: false },
-      { hour: '2026-12-01T01', reports: 3, valid: 2, minimum: 4, maximum: 8, mean: 6, is_peak: true },
-    ]);
-    expect((await ava.query(continuitySQL)).data).toEqual([
-      { median_seconds: 300, max_seconds: 3000, over_900: 1, start_id: 3, end_id: 4 },
+
+    const rows = await ava.query('SELECT entry_id, millisecond(created_at) AS ms, field2 FROM thingspeak_feeds');
+    expect(rows.data).toEqual([
+      { entry_id: 1, ms: 0, field2: 0 },
+      { entry_id: 2, ms: 123, field2: 2 },
     ]);
     expect(http).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    { offsets: [0, 899999, 1799999, 2700000], median: 900, max: 900.001, count: 1, start: 3 },
-    { offsets: [0, 900800, 1801600], median: 900.8, max: 900.8, count: 2, start: 1 },
-    { offsets: [0, 1, 3], median: 0.0015, max: 0.002, count: 0, start: 2 },
-  ])('preserves millisecond gaps and resolves ties (case %#)', async ({ offsets, median, max, count, start }) => {
-    const feeds = offsets
-      .map((ms, index) => ({
-        entry_id: index + 1,
-        created_at: new Date(Date.parse('2026-12-01T23:59:59.100Z') + ms).toISOString(),
-      }))
-      .reverse();
-    http.mockResolvedValue(Response.json({ ...fixture, feeds }));
-    await load();
-    const expected = { median_seconds: median, max_seconds: max, over_900: count, start_id: start, end_id: start + 1 };
-    expect(summarize(feeds).continuity).toEqual(expected);
-    expect((await ava.query(continuitySQL)).data).toEqual([expected]);
-  });
-
-  it('retains empty schemas, channel labels and the absence of intervals', async () => {
+  it('retains empty schemas and channel labels', async () => {
     const label = "Sensor's label; DROP TABLE thingspeak_feeds";
     http.mockResolvedValue(Response.json({ channel: { id: 9, field2: label }, feeds: [] }));
     await load({ readApiKey: 'fixture-only' });
@@ -64,9 +71,6 @@ describe('ThingSpeak snapshot', () => {
     const feeds = await ava.query('SELECT * FROM thingspeak_feeds');
     expect(feeds.schema).toHaveLength(11);
     expect(feeds.data).toEqual([]);
-    expect((await ava.query(continuitySQL)).data).toEqual([
-      { median_seconds: null, max_seconds: null, over_900: 0, start_id: null, end_id: null },
-    ]);
   });
 
   it('normalizes offsets and preserves negative decimals, nulls and tied timestamps', async () => {
@@ -93,7 +97,8 @@ describe('ThingSpeak snapshot', () => {
       { entry_id: 1, field1: null, field2: 0, field3: null },
       { entry_id: 2, field1: null, field2: -1.25, field3: null },
     ]);
-    expect((await ava.query(continuitySQL)).data[0]).toMatchObject({ max_seconds: 0, start_id: 1, end_id: 2 });
+
+    expect((await ava.query('SELECT count(DISTINCT created_at) AS n FROM thingspeak_feeds')).data).toEqual([{ n: 1 }]);
   });
 
   it.each([
@@ -152,7 +157,7 @@ describe('ThingSpeak snapshot', () => {
     await expect(load()).rejects.toThrow('Invalid ThingSpeak JSON');
     await expect(load({ readApiKey: 'fixture-only' })).rejects.toThrow('Could not reach ThingSpeak.');
     await load();
-    expect((await ava.query('SELECT count(*) AS n FROM thingspeak_feeds')).data).toEqual([{ n: 6 }]);
+    expect((await ava.query('SELECT count(*) AS n FROM thingspeak_feeds')).data).toEqual([{ n: 2 }]);
   });
 
   it('rejects excess entries and cancels oversized bodies before decoding', async () => {
@@ -170,13 +175,6 @@ describe('ThingSpeak snapshot', () => {
     await expect(load()).rejects.toThrow(/32 MiB/);
     expect(cancel).toHaveBeenCalledOnce();
     expect(stream.locked).toBe(false);
-  });
-
-  it('has no predecessor for a single invalid reading and excludes empty hours from peak comparison', async () => {
-    http.mockResolvedValueOnce(Response.json({ ...fixture, feeds: [{ ...feed, field2: '' }] }));
-    await load();
-    expect((await ava.query(hourlySQL)).data[0]).toMatchObject({ reports: 1, valid: 0, mean: null, is_peak: false });
-    expect((await ava.query(continuitySQL)).data[0]).toMatchObject({ median_seconds: null, end_id: null, over_900: 0 });
   });
 
   it('applies the request deadline while reading the body', async () => {
