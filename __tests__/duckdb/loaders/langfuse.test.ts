@@ -244,6 +244,21 @@ describe('Langfuse Cloud source', () => {
     expect(stream.locked).toBe(false);
   });
 
+  it('counts response bytes across pages against the 64 MiB load budget', async () => {
+    const pad = 'x'.repeat(13 * 1024 * 1024);
+    for (let i = 0; i < 5; i++) {
+      responses.push(Response.json({ data: [], meta: { cursor: `page-${i}` }, pad }));
+    }
+    await expect(load()).rejects.toThrow(/64 MiB/);
+    expect(requests).toHaveLength(5);
+  });
+
+  it('stops after 1000 pages', async () => {
+    for (let i = 0; i < 1000; i++) responses.push(page([], `cursor-${i}`));
+    await expect(load()).rejects.toThrow(/1000 pages/);
+    expect(requests).toHaveLength(1000);
+  });
+
   it('preserves a model name split across UTF-8 chunks', async () => {
     const bytes = new TextEncoder().encode(JSON.stringify({ data: [{ ...generation, model: '百灵' }], meta: {} }));
     const split = bytes.findIndex((byte) => byte >= 0x80) + 1;
