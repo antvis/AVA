@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="600" viewBox="0 0 1180 600" role="img" aria-label="Overall and line-period on-time rate chart">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="34" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#1f2933">On-time rate by line and period (delay &lt;= 5 min)</text>
+<text x="24" y="58" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606d">Synthetic transit case, seed 20261226: 6 lines x 28 days x 3 periods; red &lt; 70%, orange 70-85%, green &gt;= 85%</text>
+<rect x="24" y="92" width="282" height="50" rx="6" fill="#f5f7fa" stroke="#d9e2ec"/>
+<text x="38" y="112" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606d">Overall on-time rate</text>
+<text x="38" y="132" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102a43">82.54%</text>
+<rect x="24" y="154" width="282" height="50" rx="6" fill="#f5f7fa" stroke="#d9e2ec"/>
+<text x="38" y="174" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606d">Planned arrivals</text>
+<text x="38" y="194" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102a43">2,016</text>
+<rect x="24" y="216" width="282" height="50" rx="6" fill="#f5f7fa" stroke="#d9e2ec"/>
+<text x="38" y="236" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606d">Transfer attempts</text>
+<text x="38" y="256" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102a43">1,196</text>
+<rect x="24" y="278" width="282" height="50" rx="6" fill="#f5f7fa" stroke="#d9e2ec"/>
+<text x="38" y="298" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606d">Missed connections</text>
+<text x="38" y="318" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102a43">13.55%</text>
+<rect x="24" y="340" width="282" height="50" rx="6" fill="#f5f7fa" stroke="#d9e2ec"/>
+<text x="38" y="360" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606d">Avg extra wait</text>
+<text x="38" y="380" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102a43">+1.44 min</text>
+<line x1="450.0" y1="88" x2="450.0" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+<text x="450.0" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#616e7c">0%</text>
+<line x1="605.0" y1="88" x2="605.0" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+<text x="605.0" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#616e7c">25%</text>
+<line x1="760.0" y1="88" x2="760.0" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+<text x="760.0" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#616e7c">50%</text>
+<line x1="915.0" y1="88" x2="915.0" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+<text x="915.0" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#616e7c">75%</text>
+<line x1="1070.0" y1="88" x2="1070.0" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+<text x="1070.0" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#616e7c">100%</text>
+<line x1="961.7" y1="86" x2="961.7" y2="514" stroke="#102a43" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="967.7" y="82" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#102a43">Overall 82.54%</text>
+<text x="440" y="107" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L3 | evening_peak</text>
+<rect x="450" y="96" width="343.2" height="14" rx="2" fill="#e03131"/>
+<text x="799.2" y="107" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">55.36%</text>
+<text x="440" y="129" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L5 | morning_peak</text>
+<rect x="450" y="118" width="343.2" height="14" rx="2" fill="#e03131"/>
+<text x="799.2" y="129" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">55.36%</text>
+<text x="440" y="151" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L6 | evening_peak</text>
+<rect x="450" y="140" width="365.4" height="14" rx="2" fill="#e03131"/>
+<text x="821.4" y="151" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">58.93%</text>
+<text x="440" y="173" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L4 | evening_peak</text>
+<rect x="450" y="162" width="481.6" height="14" rx="2" fill="#f08c00"/>
+<text x="937.6" y="173" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">77.68%</text>
+<text x="440" y="195" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L5 | evening_peak</text>
+<rect x="450" y="184" width="492.7" height="14" rx="2" fill="#f08c00"/>
+<text x="948.7" y="195" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">79.46%</text>
+<text x="440" y="217" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L6 | morning_peak</text>
+<rect x="450" y="206" width="492.7" height="14" rx="2" fill="#f08c00"/>
+<text x="948.7" y="217" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">79.46%</text>
+<text x="440" y="239" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L2 | evening_peak</text>
+<rect x="450" y="228" width="503.8" height="14" rx="2" fill="#f08c00"/>
+<text x="959.8" y="239" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">81.25%</text>
+<text x="440" y="261" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L3 | morning_peak</text>
+<rect x="450" y="250" width="520.4" height="14" rx="2" fill="#f08c00"/>
+<text x="976.4" y="261" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">83.93%</text>
+<text x="440" y="283" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L4 | morning_peak</text>
+<rect x="450" y="272" width="531.4" height="14" rx="2" fill="#2f9e44"/>
+<text x="987.4" y="283" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">85.71%</text>
+<text x="440" y="305" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L5 | off_peak</text>
+<rect x="450" y="294" width="548.0" height="14" rx="2" fill="#2f9e44"/>
+<text x="1004.0" y="305" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">88.39%</text>
+<text x="440" y="327" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L2 | morning_peak</text>
+<rect x="450" y="316" width="553.6" height="14" rx="2" fill="#2f9e44"/>
+<text x="1009.6" y="327" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">89.29%</text>
+<text x="440" y="349" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L1 | evening_peak</text>
+<rect x="450" y="338" width="559.1" height="14" rx="2" fill="#2f9e44"/>
+<text x="1015.1" y="349" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">90.18%</text>
+<text x="440" y="371" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L1 | morning_peak</text>
+<rect x="450" y="360" width="559.1" height="14" rx="2" fill="#2f9e44"/>
+<text x="1015.1" y="371" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">90.18%</text>
+<text x="440" y="393" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L4 | off_peak</text>
+<rect x="450" y="382" width="570.2" height="14" rx="2" fill="#2f9e44"/>
+<text x="1026.2" y="393" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">91.96%</text>
+<text x="440" y="415" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L3 | off_peak</text>
+<rect x="450" y="404" width="575.7" height="14" rx="2" fill="#2f9e44"/>
+<text x="1031.7" y="415" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">92.86%</text>
+<text x="440" y="437" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L6 | off_peak</text>
+<rect x="450" y="426" width="575.7" height="14" rx="2" fill="#2f9e44"/>
+<text x="1031.7" y="437" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">92.86%</text>
+<text x="440" y="459" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L2 | off_peak</text>
+<rect x="450" y="448" width="581.2" height="14" rx="2" fill="#2f9e44"/>
+<text x="1037.2" y="459" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">93.75%</text>
+<text x="440" y="481" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">L1 | off_peak</text>
+<rect x="450" y="470" width="614.5" height="14" rx="2" fill="#2f9e44"/>
+<text x="1070.5" y="481" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#334e68">99.11%</text>
+</svg>
