@@ -1,0 +1,6 @@
+local-data/
+__pycache__/
+.ipynb_checkpoints/
+
+# Keep the case install reproducible with npm ci.
+!package-lock.json
