@@ -5,6 +5,25 @@ import { sqlIdentifier, sqlQualifiedName } from './sql';
 
 import type { Schema } from '../types';
 
+// Words that occur in dates: weekdays, months, AM/PM and time zone markers.
+const DATE_WORD =
+  /^(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?$|^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|am|pm|t|z|utc|gmt)$/i;
+// A four-digit year, or three numeric parts such as 1/15/24 or 15-Jan-24.
+const YEAR_OR_FULL_DATE = /\d{4}|\d{1,2}([-/])(?:\d{1,2}|[a-z]+)\1\d{2}/i;
+
+/** `new Date()` also accepts labels such as `Product 1` and ratios such as `3/4`, so check the parts first. */
+function isDateString(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  // Date.prototype.toString() ends with the time zone name in parentheses.
+  const text = value.replace(/\([^)]*\)\s*$/, '');
+  const words = text.match(/\p{L}+/gu) ?? [];
+  return (
+    words.every((word) => DATE_WORD.test(word)) &&
+    YEAR_OR_FULL_DATE.test(text) &&
+    !Number.isNaN(new Date(value).getTime())
+  );
+}
+
 function inferType(values: any[]): 'number' | 'string' | 'date' | 'boolean' | 'unknown' {
   const nonNullValues = values.filter((v) => v != null && v !== '');
 
@@ -20,14 +39,7 @@ function inferType(values: any[]): 'number' | 'string' | 'date' | 'boolean' | 'u
   const allNumbers = nonNullValues.every((v) => typeof v === 'number' || !Number.isNaN(Number(v)));
   if (allNumbers) return 'number';
 
-  const allDates = nonNullValues.every((v) => {
-    if (typeof v === 'string') {
-      const date = new Date(v);
-      return !Number.isNaN(date.getTime());
-    }
-    return false;
-  });
-  if (allDates) return 'date';
+  if (nonNullValues.every(isDateString)) return 'date';
 
   return 'string';
 }

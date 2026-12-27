@@ -53,6 +53,66 @@ describe('extractDataSchema', () => {
     });
   });
 
+  it('does not infer non-date labels or ratios as dates while preserving standard date formats', () => {
+    const data = [
+      {
+        product: 'Product 1',
+        room: 'Room 2024',
+        label: '产品 1',
+        sku: 'SKU-1',
+        ratio: '3/4',
+        range: '1-2',
+        invalid: '2024-13-45',
+        iso: '2024-01-01',
+        month: '2024-01',
+        timestamp: '2024-01-01T12:30:00Z',
+        slash: '01/15/2024',
+        clock: '01/15/2024 3:30 PM',
+        dotted: '2024.01.15',
+        named: 'Jan 15, 2024',
+        rfc: 'Mon, 15 Jan 2024 00:00:00 GMT',
+        printed: 'Mon Jan 15 2024 08:00:00 GMT+0800 (China Standard Time)',
+      },
+      {
+        product: 'Product 2',
+        room: 'Room 2025',
+        label: '产品 2',
+        sku: 'SKU-2',
+        ratio: '1/2',
+        range: '3-5',
+        invalid: '2024-02-01',
+        iso: '2024-01-02',
+        month: '2024-02',
+        timestamp: '2024-01-02 08:00:00+08:00',
+        slash: '2024/01/16',
+        clock: '1/16/24 9:05 AM',
+        dotted: '2024.01.16',
+        named: '16 Jan 2024',
+        rfc: 'Tue, 16 Jan 2024 00:00:00 GMT',
+        printed: 'Tue Jan 16 2024 08:00:00 GMT+0800 (China Standard Time)',
+      },
+    ];
+
+    expect(extractDataSchema(data).models[0].columns).toEqual([
+      { name: 'product', type: 'string' },
+      { name: 'room', type: 'string' },
+      { name: 'label', type: 'string' },
+      { name: 'sku', type: 'string' },
+      { name: 'ratio', type: 'string' },
+      { name: 'range', type: 'string' },
+      { name: 'invalid', type: 'string' },
+      { name: 'iso', type: 'date' },
+      { name: 'month', type: 'date' },
+      { name: 'timestamp', type: 'date' },
+      { name: 'slash', type: 'date' },
+      { name: 'clock', type: 'date' },
+      { name: 'dotted', type: 'date' },
+      { name: 'named', type: 'date' },
+      { name: 'rfc', type: 'date' },
+      { name: 'printed', type: 'date' },
+    ]);
+  });
+
   it('should handle empty data', () => {
     expect(extractDataSchema([])).toEqual({
       models: [{ name: 'data', columns: [], tableReference: { table: 'data' } }],
