@@ -96,6 +96,15 @@ function logicalType(type: string): LogicalType {
   return 'unknown';
 }
 
+// Treat blank strings as missing in typed columns, matching extractDataSchema.
+function isMissing(value: unknown, type: LogicalType): boolean {
+  if (value == null) return true;
+  if (type === 'numeric' || type === 'date' || type === 'boolean') {
+    return typeof value === 'string' && value.trim() === '';
+  }
+  return false;
+}
+
 export function profileTables(data: Record<string, unknown>[], schema: Schema, options: ParsedProfileOptions): Profile {
   const metrics = options.metrics.map((metric) => ({ metric, definition: resolveMetric(metric, BUILTIN_METRICS) }));
   const compute = (field?: MetricField): Record<string, JsonValue> => {
@@ -115,7 +124,7 @@ export function profileTables(data: Record<string, unknown>[], schema: Schema, o
         return (values ??= field
           ? data
               .map((row) => row[field.name])
-              .filter((value) => value != null)
+              .filter((value) => !isMissing(value, field.logicalType))
               .map((value) => {
                 if (field.logicalType === 'string') return String(value);
                 if (field.logicalType === 'numeric') return Number(value);

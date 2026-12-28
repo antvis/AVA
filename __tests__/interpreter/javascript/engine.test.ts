@@ -2,6 +2,9 @@
  * Unit tests for src/interpreter/javascript/engine.ts
  */
 
+import * as fs from 'fs';
+import * as path from 'path';
+
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
 import { AVA } from '../../../src';
@@ -250,6 +253,180 @@ describe('interpreter/javascript/engine', () => {
         memoryProfile([{ n: circular }, { n: null }], local, { metrics: [{ id: 'null_count' }] }).models[0].columns[0]
           .metrics
       ).toEqual({ null_count: 1 });
+    });
+
+    it('treats blank strings as missing in non-string columns while preserving them in string and unknown columns', () => {
+      const local: Schema = {
+        models: [
+          {
+            name: 'data',
+            columns: [
+              { name: 'n', type: 'number' },
+              { name: 'flag', type: 'boolean' },
+              { name: 'day', type: 'date' },
+              { name: 'label', type: 'string' },
+              { name: 'extra', type: 'unknown' },
+              { name: 'allBlank', type: 'number' },
+            ],
+            tableReference: { table: 'data' },
+          },
+        ],
+      };
+
+      const rows = [
+        { n: '', flag: '', day: '', label: '', extra: '', allBlank: '' },
+        { n: '   ', flag: '  ', day: ' \t ', label: '  ', extra: { k: 1 }, allBlank: '   ' },
+        { n: 0, flag: true, day: '2025-01-01', label: '  ', extra: '', allBlank: null },
+        { n: '10', flag: 'true', day: '2025-01-03', label: '', extra: null, allBlank: undefined },
+      ];
+      const byName = Object.fromEntries(
+        memoryProfile(rows, local, { metrics }).models[0].columns.map((column) => [column.name, column.metrics])
+      );
+
+      expect(byName.n).toEqual({
+        null_count: 2,
+        distinct_count: 2,
+        duplicate_count: 0,
+        min: 0,
+        max: 10,
+        sum: 10,
+        median: 5,
+        mean: 5,
+        stddev: expect.closeTo(Math.sqrt(50), 10),
+      });
+      expect(byName.flag).toEqual({
+        null_count: 2,
+        distinct_count: 1,
+        duplicate_count: 1,
+        top_values: [{ value: true, count: 2 }],
+      });
+      expect(byName.day).toEqual({
+        null_count: 2,
+        distinct_count: 2,
+        duplicate_count: 0,
+        min: Date.UTC(2025, 0, 1),
+        max: Date.UTC(2025, 0, 3),
+      });
+      expect(byName.label).toEqual({
+        null_count: 0,
+        distinct_count: 2,
+        duplicate_count: 2,
+        min_length: 0,
+        max_length: 2,
+        top_values: [
+          { value: '', count: 2 },
+          { value: '  ', count: 2 },
+        ],
+      });
+      expect(byName.extra).toEqual({
+        null_count: 1,
+        duplicate_count: 1,
+      });
+      expect(byName.allBlank).toEqual({
+        null_count: 4,
+        distinct_count: 0,
+        duplicate_count: 0,
+        min: null,
+        max: null,
+        sum: null,
+        median: null,
+        mean: null,
+        stddev: null,
+      });
+
+      const falsySchema: Schema = {
+        models: [
+          {
+            name: 'data',
+            columns: [
+              { name: 'n', type: 'number' },
+              { name: 'flag', type: 'boolean' },
+            ],
+            tableReference: { table: 'data' },
+          },
+        ],
+      };
+      const falsy = memoryProfile(
+        [
+          { n: '0', flag: false },
+          { n: 0, flag: 'false' },
+          { n: '', flag: '' },
+        ],
+        falsySchema,
+        { metrics }
+      ).models[0];
+      expect(falsy.columns[0].metrics).toEqual({
+        null_count: 1,
+        distinct_count: 1,
+        duplicate_count: 1,
+        min: 0,
+        max: 0,
+        sum: 0,
+        median: 0,
+        mean: 0,
+        stddev: 0,
+      });
+      expect(falsy.columns[1].metrics).toEqual({
+        null_count: 1,
+        distinct_count: 1,
+        duplicate_count: 1,
+        top_values: [{ value: false, count: 2 }],
+      });
+    });
+
+    it('matches DuckDB profiling on empty cells in inline CSV and JSON datasets', async () => {
+      const ava = new AVA({ llm: getLLMConfig(), engine: { type: 'javascript' } });
+      try {
+        const csv = fs.readFileSync(path.join(__dirname, '../../datasets/sales.csv'), 'utf8');
+        await ava.source({ type: 'csv', options: { csv } });
+        const csvProfile = await ava.profile({ metrics });
+        const quantity = csvProfile.models[0].columns.find((column) => column.name === 'quantity');
+        expect(quantity).toEqual({
+          name: 'quantity',
+          properties: { logicalType: 'numeric' },
+          metrics: {
+            null_count: 1,
+            distinct_count: 15,
+            duplicate_count: 224,
+            min: 1,
+            max: 15,
+            sum: 1814,
+            median: 7,
+            mean: expect.closeTo(1814 / 239, 10),
+            stddev: expect.closeTo(Math.sqrt((18380 - 1814 ** 2 / 239) / 238), 10),
+          },
+        });
+
+        await ava.source({
+          type: 'json',
+          options: {
+            data: [
+              { amount: '', active: '', day: '' },
+              { amount: 10, active: true, day: '2025-01-01' },
+              { amount: 20, active: true, day: '2025-01-02' },
+            ],
+          },
+        });
+        const jsonColumns = Object.fromEntries(
+          (await ava.profile({ metrics })).models[0].columns.map((column) => [column.name, column.metrics])
+        );
+        expect(jsonColumns.amount).toMatchObject({ null_count: 1, distinct_count: 2, min: 10, max: 20, mean: 15 });
+        expect(jsonColumns.active).toEqual({
+          null_count: 1,
+          distinct_count: 1,
+          duplicate_count: 1,
+          top_values: [{ value: true, count: 2 }],
+        });
+        expect(jsonColumns.day).toEqual({
+          null_count: 1,
+          distinct_count: 2,
+          duplicate_count: 0,
+          min: Date.UTC(2025, 0, 1),
+          max: Date.UTC(2025, 0, 2),
+        });
+      } finally {
+        await ava.dispose();
+      }
     });
 
     it('rejects unloaded/disposed/failed loads and invalid options', async () => {
