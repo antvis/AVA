@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="442" viewBox="0 0 920 442" role="img" aria-labelledby="title desc">
+  <title id="title">2026 年 1 至 10 月，按月统计反转方向</title>
+  <desc id="desc">每月各 840 个模拟缺报场景。左栏跳过，右栏填零。每栏向左表示误报跑赢，向右表示误报跑输。9 月填零误报跑输 79 次，10 月则误报跑赢 68 次。</desc>
+  <rect width="920" height="442" rx="12" fill="#f7f9fc"/>
+  <g fill="#182a40" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" text-anchor="middle">
+    <text x="24" y="35" font-size="20" font-weight="700" text-anchor="start">同样缺一个行业，误报方向会随月份改变</text>
+    <text x="896" y="34" fill="#475569" text-anchor="end">2026 年 · 每月 840 个场景 · 单位为次</text>
+    <rect x="16" y="340" width="888" height="63" rx="7" fill="#e8eef7"/>
+    <text x="52" y="101" fill="#475569">月份</text>
+    <text x="285" y="72" font-size="17" font-weight="650">跳过缺失</text>
+    <text x="192" y="101" fill="#006d70">← 误报跑赢</text>
+    <text x="378" y="101" fill="#a84514">误报跑输 →</text>
+    <path d="M285 110V397" stroke="#94a3b8"/>
+    <text x="695" y="72" font-size="17" font-weight="650">填零</text>
+    <text x="602" y="101" fill="#006d70">← 误报跑赢</text>
+    <text x="788" y="101" fill="#a84514">误报跑输 →</text>
+    <path d="M695 110V397" stroke="#94a3b8"/>
+    <g transform="translate(0 122)">
+      <text x="52" y="5" fill="#475569">1 月</text>
+      <rect x="223" y="-7" width="62" height="14" rx="2" fill="#0b8385"/><text x="217" y="5" text-anchor="end">31</text>
+      <rect x="285" y="-7" width="48" height="14" rx="2" fill="#d66226"/><text x="339" y="5" text-anchor="start">24</text>
+      <rect x="587" y="-7" width="108" height="14" rx="2" fill="#0b8385"/><text x="581" y="5" text-anchor="end">54</text>
+      <rect x="695" y="-7" width="8" height="14" rx="2" fill="#d66226"/><text x="709" y="5" text-anchor="start">4</text>
+    </g>
+    <g transform="translate(0 151)">
+      <text x="52" y="5" fill="#475569">2 月</text>
+      <rect x="229" y="-7" width="56" height="14" rx="2" fill="#0b8385"/><text x="223" y="5" text-anchor="end">28</text>
+      <rect x="285" y="-7" width="88" height="14" rx="2" fill="#d66226"/><text x="379" y="5" text-anchor="start">44</text>
+      <rect x="599" y="-7" width="96" height="14" rx="2" fill="#0b8385"/><text x="593" y="5" text-anchor="end">48</text>
+      <rect x="695" y="-7" width="34" height="14" rx="2" fill="#d66226"/><text x="735" y="5" text-anchor="start">17</text>
+    </g>
+    <g transform="translate(0 180)">
+      <text x="52" y="5" fill="#475569">3 月</text>
+      <rect x="203" y="-7" width="82" height="14" rx="2" fill="#0b8385"/><text x="197" y="5" text-anchor="end">41</text>
+      <rect x="285" y="-7" width="22" height="14" rx="2" fill="#d66226"/><text x="313" y="5" text-anchor="start">11</text>
+      <rect x="645" y="-7" width="50" height="14" rx="2" fill="#0b8385"/><text x="639" y="5" text-anchor="end">25</text>
+      <rect x="695" y="-7" width="42" height="14" rx="2" fill="#d66226"/><text x="743" y="5" text-anchor="start">21</text>
+    </g>
+    <g transform="translate(0 209)">
+      <text x="52" y="5" fill="#475569">4 月</text>
+      <rect x="211" y="-7" width="74" height="14" rx="2" fill="#0b8385"/><text x="205" y="5" text-anchor="end">37</text>
+      <rect x="285" y="-7" width="26" height="14" rx="2" fill="#d66226"/><text x="317" y="5" text-anchor="start">13</text>
+      <rect x="563" y="-7" width="132" height="14" rx="2" fill="#0b8385"/><text x="557" y="5" text-anchor="end">66</text>
+      <rect x="695" y="-7" width="10" height="14" rx="2" fill="#d66226"/><text x="711" y="5" text-anchor="start">5</text>
+    </g>
+    <g transform="translate(0 238)">
+      <text x="52" y="5" fill="#475569">5 月</text>
+      <rect x="239" y="-7" width="46" height="14" rx="2" fill="#0b8385"/><text x="233" y="5" text-anchor="end">23</text>
+      <rect x="285" y="-7" width="62" height="14" rx="2" fill="#d66226"/><text x="353" y="5" text-anchor="start">31</text>
+      <rect x="649" y="-7" width="46" height="14" rx="2" fill="#0b8385"/><text x="643" y="5" text-anchor="end">23</text>
+      <rect x="695" y="-7" width="34" height="14" rx="2" fill="#d66226"/><text x="735" y="5" text-anchor="start">17</text>
+    </g>
+    <g transform="translate(0 267)">
+      <text x="52" y="5" fill="#475569">6 月</text>
+      <rect x="221" y="-7" width="64" height="14" rx="2" fill="#0b8385"/><text x="215" y="5" text-anchor="end">32</text>
+      <rect x="285" y="-7" width="66" height="14" rx="2" fill="#d66226"/><text x="357" y="5" text-anchor="start">33</text>
+      <rect x="631" y="-7" width="64" height="14" rx="2" fill="#0b8385"/><text x="625" y="5" text-anchor="end">32</text>
+      <rect x="695" y="-7" width="54" height="14" rx="2" fill="#d66226"/><text x="755" y="5" text-anchor="start">27</text>
+    </g>
+    <g transform="translate(0 296)">
+      <text x="52" y="5" fill="#475569">7 月</text>
+      <rect x="245" y="-7" width="40" height="14" rx="2" fill="#0b8385"/><text x="239" y="5" text-anchor="end">20</text>
+      <rect x="285" y="-7" width="56" height="14" rx="2" fill="#d66226"/><text x="347" y="5" text-anchor="start">28</text>
+      <rect x="669" y="-7" width="26" height="14" rx="2" fill="#0b8385"/><text x="663" y="5" text-anchor="end">13</text>
+      <rect x="695" y="-7" width="60" height="14" rx="2" fill="#d66226"/><text x="761" y="5" text-anchor="start">30</text>
+    </g>
+    <g transform="translate(0 325)">
+      <text x="52" y="5" fill="#475569">8 月</text>
+      <rect x="233" y="-7" width="52" height="14" rx="2" fill="#0b8385"/><text x="227" y="5" text-anchor="end">26</text>
+      <rect x="285" y="-7" width="40" height="14" rx="2" fill="#d66226"/><text x="331" y="5" text-anchor="start">20</text>
+      <rect x="605" y="-7" width="90" height="14" rx="2" fill="#0b8385"/><text x="599" y="5" text-anchor="end">45</text>
+      <rect x="695" y="-7" width="6" height="14" rx="2" fill="#d66226"/><text x="707" y="5" text-anchor="start">3</text>
+    </g>
+    <g transform="translate(0 354)">
+      <text x="52" y="5" fill="#475569">9 月</text>
+      <rect x="229" y="-7" width="56" height="14" rx="2" fill="#0b8385"/><text x="223" y="5" text-anchor="end">28</text>
+      <rect x="285" y="-7" width="64" height="14" rx="2" fill="#d66226"/><text x="355" y="5" text-anchor="start">32</text>
+      <rect x="679" y="-7" width="16" height="14" rx="2" fill="#0b8385"/><text x="673" y="5" text-anchor="end">8</text>
+      <rect x="695" y="-7" width="158" height="14" rx="2" fill="#d66226"/><text x="859" y="5" text-anchor="start">79</text>
+    </g>
+    <g transform="translate(0 383)">
+      <text x="52" y="5" fill="#475569">10 月</text>
+      <rect x="217" y="-7" width="68" height="14" rx="2" fill="#0b8385"/><text x="211" y="5" text-anchor="end">34</text>
+      <rect x="285" y="-7" width="56" height="14" rx="2" fill="#d66226"/><text x="347" y="5" text-anchor="start">28</text>
+      <rect x="559" y="-7" width="136" height="14" rx="2" fill="#0b8385"/><text x="553" y="5" text-anchor="end">68</text>
+      <rect x="695" y="-7" width="36" height="14" rx="2" fill="#d66226"/><text x="737" y="5" text-anchor="start">18</text>
+    </g>
+    <text x="24" y="426" text-anchor="start" fill="#475569" font-size="13">按完整十行业基准判定。误报跑赢指实际跑输却被判为跑赢，误报跑输反之。平局另计。</text>
+  </g>
+</svg>

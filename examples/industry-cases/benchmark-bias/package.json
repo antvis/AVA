@@ -1,0 +1,11 @@
+{
+  "name": "ava-industry-benchmark-bias",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@antv/ava": "4.0.2"
+  }
+}

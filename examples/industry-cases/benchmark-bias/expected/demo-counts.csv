@@ -1,0 +1,4 @@
+period,scenarios,full_ties,skip_ties,zero_ties,skip_flips,skip_false_wins,skip_false_losses,zero_flips,zero_false_wins,zero_false_losses,both_flipped
+2000-01,840,56,21,6,25,15,10,31,31,0,15
+2000-02,840,56,21,5,25,15,10,29,15,14,25
+ALL,1680,112,42,11,50,30,20,60,46,14,40
