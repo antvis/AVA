@@ -1,0 +1,29 @@
+skills/ava/references/methods/association/stratified-association.md
+  s_8092c87da5ee27::t_09d422ce3e1ca6 81,138
+  s_8092c87da5ee27::t_7e4b3df159832b 80
+__tests__/method-charts.test.ts
+  s_8092c87da5ee27::t_09d422ce3e1ca6 32,34-35,39-44
+evals/visualization/method-charts-todo.md
+  s_8092c87da5ee27::t_09d422ce3e1ca6 1,3,5,7,9-10,15,17,19
+skills/ava/references/methods/trend/sustained-trend.md
+  s_8092c87da5ee27::t_09d422ce3e1ca6 179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "710f4c464c27cbb09ca65867541c55dc0939f613",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  },
+  "trace_turns": {
+    "t_09d422ce3e1ca6": 7
+  }
+}
