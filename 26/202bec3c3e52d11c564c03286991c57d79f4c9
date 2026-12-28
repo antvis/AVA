@@ -1,0 +1,136 @@
+evals/visualization/render.py
+  s_8092c87da5ee27::t_f0cf560cf353a2 13
+package.json
+  s_8092c87da5ee27::t_f0cf560cf353a2 93
+skills/ava/references/methods/contribution/multidimensional-contribution.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 102,104,106-117,120,124-125
+src/contracts/visualize.ts
+  s_8092c87da5ee27::t_2919ad575b47a6 190,195-197
+  s_8092c87da5ee27::t_657596e5d8ecaa 150-154,209-218,223,231-237,241-255,262-266,272,290-291,385,387,389-390,392-396,402-408,410,431,436-439,443,458
+  s_8092c87da5ee27::t_85f4fffd59b128 224-230,257,267-271,273-276,282-289,386,388,391,409,424-427
+  s_8092c87da5ee27::t_5cfc3bb9ef95e5 277-281
+  s_8092c87da5ee27::t_5a72e05285d165 202-208,219-222,238-240,256,258-261,397-401,452-457,461-464
+  s_8092c87da5ee27::t_b6f2210fe0d1ec 149,428-430
+src/visualization/vis.ts
+  s_8092c87da5ee27::t_657596e5d8ecaa 58-83
+skills/ava/references/methods/segment/subgroup-discovery.md
+  s_8092c87da5ee27::t_14439a3ce70857 87-113,115-118
+skills/ava/references/methods/association/simpsons-paradox.md
+  s_8092c87da5ee27::t_14439a3ce70857 90-113,115-118
+skills/ava/references/methods/trend/change-point.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 89,97,102,104-106,111-113,122-125
+__tests__/chart-contracts.test.ts
+  s_8092c87da5ee27::t_5cfc3bb9ef95e5 178-191
+  s_8092c87da5ee27::t_5a72e05285d165 161-169
+  s_8092c87da5ee27::t_85f4fffd59b128 177
+  s_8092c87da5ee27::t_f0cf560cf353a2 16,29-30,40
+  s_8092c87da5ee27::t_2919ad575b47a6 22-25,27,157-160,170-176
+skills/ava/references/methods/trend/trend-divergence.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 166,170-171
+__tests__/fixtures/charts.ts
+  s_8092c87da5ee27::t_2919ad575b47a6 6-19
+skills/ava/scripts/report/report.mjs
+  s_8092c87da5ee27::t_f0cf560cf353a2 1002
+__tests__/method-charts.test.ts
+  s_8092c87da5ee27::t_85f4fffd59b128 32,35-41,43,47-48
+  s_8092c87da5ee27::t_438348cb2e5fb8 2-9,11-13,17-18,20-31,49-103
+  s_8092c87da5ee27::t_f0cf560cf353a2 1,10,14-16,19
+  s_8092c87da5ee27::t_5cfc3bb9ef95e5 33-34,42,44-46
+skills/ava/references/methods/trend/sustained-trend.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 176,178-181
+  s_8092c87da5ee27::t_14439a3ce70857 170-171,177
+  s_8092c87da5ee27::t_e1e2880d403dc0 172-173,182-183
+__tests__/visualization.test.ts
+  s_8092c87da5ee27::t_f0cf560cf353a2 65
+skills/ava/references/visualization.md
+  s_8092c87da5ee27::t_f0cf560cf353a2 48,120
+  s_8092c87da5ee27::t_438348cb2e5fb8 50
+  s_8092c87da5ee27::t_fd8f870815c2ca 21-22,49
+src/visualization/advisor.ts
+  s_8092c87da5ee27::t_657596e5d8ecaa 95
+skills/ava/references/methods/contribution/recursive-drilldown.md
+  s_8092c87da5ee27::t_14439a3ce70857 98-100,102-140,144-146
+  s_8092c87da5ee27::t_438348cb2e5fb8 143
+skills/ava/references/methods/distribution/pareto.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 83-94,97,101-125
+skills/ava/references/methods/scenario/opportunity-impact.md
+  s_8092c87da5ee27::t_85f4fffd59b128 93,100-101
+skills/ava/references/methods/opportunity/benchmark-gap.md
+  s_8092c87da5ee27::t_14439a3ce70857 73-92,94-95
+skills/ava/references/methods/association/stratified-association.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 140
+  s_8092c87da5ee27::t_14439a3ce70857 73-77,80,82-139
+  s_8092c87da5ee27::t_0931d7e9774999 141-145
+skills/ava/references/methods/opportunity/quadrant-analysis.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 13,66,70-76,85,93-96
+evals/visualization/cases.json
+  s_8092c87da5ee27::t_f0cf560cf353a2 4
+  s_8092c87da5ee27::t_14439a3ce70857 2-3
+skills/ava/references/methods/distribution/distribution-pattern.md
+  s_8092c87da5ee27::t_85f4fffd59b128 78
+  s_8092c87da5ee27::t_14439a3ce70857 71-72,74-77,79-81,85,87
+  s_8092c87da5ee27::t_438348cb2e5fb8 84,86
+skills/ava/references/methods/anomaly/persistent-anomaly.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 13,108,113-119,121-123,127-130
+skills/ava/references/chart-types.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 12-13,31-32,42,59,65,77,79-80
+src/visualization/html.ts
+  s_8092c87da5ee27::t_f0cf560cf353a2 16
+src/visualization/generator.ts
+  s_8092c87da5ee27::t_5a72e05285d165 23-26
+  s_8092c87da5ee27::t_657596e5d8ecaa 19-22
+skills/ava/references/methods/contribution/change-contribution.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 97,103-104
+skills/ava/references/methods/distribution/concentration.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 114,119-120
+skills/ava/references/methods/opportunity/input-output-efficiency.md
+  s_8092c87da5ee27::t_85f4fffd59b128 81
+  s_8092c87da5ee27::t_14439a3ce70857 76-80,82-99,101-102
+evals/visualization/README.md
+  s_8092c87da5ee27::t_f0cf560cf353a2 7,46
+skills/ava/references/methods/anomaly/multidimensional-anomaly.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 79,81,83-94,97,101-102
+skills/ava/references/methods/anomaly/dynamic-baseline.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 103,105,107,110,115,117,119,122-125
+skills/ava/references/methods/association/correlation-matrix.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 81,83,85-109,113-114
+skills/ava/references/methods/trend/significant-change.md
+  s_8092c87da5ee27::t_14439a3ce70857 93-116,121
+  s_8092c87da5ee27::t_438348cb2e5fb8 118-120
+skills/ava/references/methods/segment/segment-lift.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 84,96
+  s_8092c87da5ee27::t_14439a3ce70857 77-81,85-93,97
+skills/ava/references/methods/contribution/structural-effect.md
+  s_8092c87da5ee27::t_438348cb2e5fb8 94,97-100,104-105
+evals/report-bench/scripts/capture.py
+  s_8092c87da5ee27::t_3eba3fc4d54d74 24
+evals/visualization/method-charts-todo.md
+  s_8092c87da5ee27::t_ed17b372e2417b 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "26202bec3c3e52d11c564c03286991c57d79f4c9",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  },
+  "trace_turns": {
+    "t_14439a3ce70857": 3,
+    "t_2919ad575b47a6": 3,
+    "t_438348cb2e5fb8": 3,
+    "t_5a72e05285d165": 3,
+    "t_5cfc3bb9ef95e5": 3,
+    "t_657596e5d8ecaa": 3,
+    "t_85f4fffd59b128": 3,
+    "t_f0cf560cf353a2": 3,
+    "t_f9ace287ae65de": 3
+  }
+}
