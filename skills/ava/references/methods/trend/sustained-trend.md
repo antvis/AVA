@@ -176,7 +176,7 @@ After a sustained change, use [trend divergence](trend-divergence.md) to identif
 
 Map `day` to `time` in chronological order. Give every row a stable `group` for `value`, `recent_mean`, or `prior_mean`. Use the same comparison date for both means, not the prior window's original end date. Use one time format and calendar across series, including the year when dates could repeat. Compare only complete equal-length windows with matching units and the same metric definition.
 
-Emphasize the recent mean. Match the `style.series` key exactly to the prior mean’s `group`, including the window length and language. Only that line is dashed; do not use callbacks. For GPT-Vis 1.6.1 omit `style.series` and distinguish all three lines by color.
+Emphasize the recent mean with a solid line. Use a dashed line only for the prior mean. Match the `style.series` key exactly to its `group`, including the window length and language.
 
 Missing days or incomplete windows are unknown, not zero. Do not connect across gaps by dropping rows. Plot separate contiguous intervals or use a table when the renderer cannot show breaks. Preserve unknown means and valid daily values in the table.
 

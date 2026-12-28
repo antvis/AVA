@@ -77,7 +77,8 @@ Use the SQL field `member` to distinguish the full sample, individual strata and
   "chart": {
     "type": "scatter",
     "axisXTitle": "Discount rate (%)",
-    "axisYTitle": "Sales (units/day)"
+    "axisYTitle": "Sales (units/day)",
+    "annotations": [{"type": "trendLine"}]
   },
   "data": [
     {"x": 7.73, "y": 118.9, "layer": "East China"},
@@ -134,16 +135,7 @@ Use the SQL field `member` to distinguish the full sample, individual strata and
 
 Bind one top-level row per complete finite `x`, `y` pair from the detail query. Use the nonblank `layer` label, including `Unclassified`, for `by`. Do not append aggregate rows. `includeOverall` shows the pooled sample first, followed by each stratum on shared X and Y scales. The child template has neither `data` nor `title`.
 
-GPT-Vis 1.6.1 rejects `trendLine`. Only on a renderer with scatter trend lines, replace `chart` with the following template to fit each panel separately. Use all paired observations, not a display sample or stratum means. If support or variation is insufficient, omit the fit and suppress unsupported coefficients. Retain `paired_n`, exclusions and `pearson_r` from the summary query.
-
-```json
-{
-  "type": "scatter",
-  "axisXTitle": "Discount rate (%)",
-  "axisYTitle": "Sales (units/day)",
-  "annotations": [{"type": "trendLine"}]
-}
-```
+Set `trendLine` in `chart.annotations` to fit the pooled sample and each stratum independently. Use all paired observations, not a display sample or stratum means. If support or variation is insufficient, omit the fit and suppress unsupported coefficients. Retain `paired_n`, exclusions and `pearson_r` from the summary query.
 
 ## Stratified scatter plot
 
