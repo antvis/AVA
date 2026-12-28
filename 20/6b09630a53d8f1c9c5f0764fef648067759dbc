@@ -1,0 +1,19 @@
+evals/visualization/method-charts-todo.md
+  s_8092c87da5ee27::t_1b2a074226653e 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "206b09630a53d8f1c9c5f0764fef648067759dbc",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  }
+}
