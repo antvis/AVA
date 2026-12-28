@@ -90,11 +90,12 @@ Validate the target with [benchmark gap analysis](../opportunity/benchmark-gap.m
   "type": "waterfall",
   "axisYTitle": "Scenario amount (1,000 CNY)",
   "data": [
-    {"category": "Value of additional conversions", "value": 37.632},
+    {"category": "Added conversion value", "value": 37.632},
     {"category": "Targeting cost", "value": -8.96},
     {"category": "Fixed cost", "value": -3.872},
     {"category": "Net benefit", "isTotal": true}
   ]
 }
 ```
-Start the waterfall at `scenario_benefit`. Plot targeting and fixed costs as negative steps and finish with a total that omits `value`. Reconcile the endpoint to `scenario_net_value`. If costs cannot be separated, show a single cost step. State the target, reach, and unit benefit alongside the chart.
+
+Start at `scenario_benefit` for one verified scenario. Divide all CNY amounts by 1,000 for this axis. Plot targeting and fixed costs as negative steps and finish with a total that omits `value`. Reconcile the endpoint to `scenario_net_value` before rounding. If costs cannot be separated, show a single cost step. Do not treat unknown costs as zero. State the target, reach, and unit benefit alongside the chart.

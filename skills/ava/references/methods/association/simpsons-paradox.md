@@ -87,61 +87,32 @@ Plot each within-stratum rate difference alongside the overall difference. The o
 ## Chart design
 
 ```gpt-vis
-[
-  {
-    "type": "bar",
-    "data": [
-      {"category": "Overall", "value": 74},
-      {"category": "Overall", "value": 33.8},
-      {"category": "Low intent", "value": 20},
-      {"category": "Low intent", "value": 28},
-      {"category": "High intent", "value": 80},
-      {"category": "High intent", "value": 86}
-    ],
-    "axisYTitle": "Conversion rate (%)",
-    "label": false,
-    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
-    "annotations": [
-      {
-        "type": "path",
-        "data": [{"category": "Overall", "value": 74}, {"category": "Overall", "value": 33.8}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "path",
-        "data": [{"category": "Low intent", "value": 20}, {"category": "Low intent", "value": 28}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "path",
-        "data": [{"category": "High intent", "value": 80}, {"category": "High intent", "value": 86}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "point",
-        "data": [{"category": "Overall", "value": 74}, {"category": "Low intent", "value": 20}, {"category": "High intent", "value": 80}],
-        "pulse": false,
-        "style": {"fill": "#225ba7", "stroke": "#225ba7"}
-      },
-      {
-        "type": "point",
-        "data": [{"category": "Overall", "value": 33.8}, {"category": "Low intent", "value": 28}, {"category": "High intent", "value": 86}],
-        "pulse": false,
-        "style": {"fill": "#b82b70", "stroke": "#b82b70"}
-      }
-    ],
-    "title": "Variant B converts better in both strata but worse overall",
-    "subtitle": "Blue denotes variant A and pink denotes variant B."
-  },
-  {
-    "type": "table",
-    "title": "Low-intent users account for 90% of B and only 10% of A",
-    "data": [
-      {"Intent level": "Overall", "A conversion rate / n": "74% / 1000", "B conversion rate / n": "33.8% / 1000"},
-      {"Intent level": "Low intent", "A conversion rate / n": "20% / 100", "B conversion rate / n": "28% / 900"},
-      {"Intent level": "High intent", "A conversion rate / n": "80% / 900", "B conversion rate / n": "86% / 100"}
-    ]
-  }
-]
+{
+  "type": "scatter",
+  "title": "Variant B converts better in both strata but worse overall",
+  "axisXTitle": "Conversion rate (%)",
+  "label": true,
+  "data": [
+    {"y": "Overall", "x": 74, "group": "A", "label": "74%", "firstN": 1000, "secondN": 1000},
+    {"y": "Overall", "x": 33.8, "group": "B", "label": "33.8%"},
+    {"y": "Low intent", "x": 20, "group": "A", "label": "20%", "firstN": 100, "secondN": 900},
+    {"y": "Low intent", "x": 28, "group": "B", "label": "28%"},
+    {"y": "High intent", "x": 80, "group": "A", "label": "80%", "firstN": 900, "secondN": 100},
+    {"y": "High intent", "x": 86, "group": "B", "label": "86%"}
+  ],
+  "annotations": [
+    {"type": "dumbbell"},
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "firstN", "title": "A n"},
+        {"field": "secondN", "title": "B n"}
+      ]
+    }
+  ]
+}
 ```
-Use transparent bars for the aggregate and stratum-specific A and B values (`rate × 100`) to establish a shared percentage axis. Assign a consistent color to each group’s `point` marks. Connect only complete pairs with `path`. Tabulate both rates and denominators overall and by stratum. Separate observed and standardized rates and describe the result using `reversal_status`.
+
+Use one `y` category per stratum and one Overall category, not one aggregate per source row. Map `rate_a` and `rate_b` (or `overall_rate_a` and `overall_rate_b`) multiplied by 100 to numeric `x`, and exposure to `group`. Use `d_a` and `d_b` for the sample columns, summing denominators across strata for Overall. Do not plot undefined rates or replace missing denominators with zero. Keep standardized rates separate and explain `reversal_status` using the evidence table.
+
+Set `label` on each point. Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.

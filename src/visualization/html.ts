@@ -13,7 +13,7 @@ export function wrapConfigInHTML(config: ChartConfig): string {
   <head>
     <meta charset="UTF-8">
     <title>Data Visualization</title>
-    <script src="https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js" integrity="sha256-VJjY9z8m+Bg3i2YNZdCCA+fu27sUwU5txYvxiUB1Z/E=" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.1/dist/umd/index.min.js" integrity="sha256-cddSYatjbz0+OhMeaLU81rjqY+PkGWwcisxo8q/2fAw=" crossorigin="anonymous"></script>
     <style>
       html, body, #container {
         margin: 0;

@@ -76,77 +76,27 @@ Compare deviations by date and dimension pair. Retain each cell’s baseline, hi
 
 ```gpt-vis
 {
-  "type": "table",
+  "type": "heatmap",
   "title": "East China online orders fell short by 112, while North China partners had the largest standardized deviation",
+  "subtitle": "Cell text shows the order gap / z-score. Color represents z-score only.",
   "data": [
-    {"Region": "East China", "Online store": "−112 / −3.5", "Partners": "−53 / −1.9", "Company stores": "−9 / −0.5"},
-    {"Region": "South China", "Online store": "+37 / +1.8", "Partners": "−9 / −0.6", "Company stores": "+1 / +0.1"},
-    {"Region": "North China", "Online store": "−9 / −0.8", "Partners": "−55 / −4.6", "Company stores": "+10 / +0.8"},
-    {"Region": "West China", "Online store": "−4 / −0.2", "Partners": "+10 / +0.6", "Company stores": "+20 / +1.3"}
+    {"row": "East China", "column": "Online store", "value": -3.5, "label": "−112 / −3.5"},
+    {"row": "East China", "column": "Partners", "value": -1.9, "label": "−53 / −1.9"},
+    {"row": "East China", "column": "Company stores", "value": -0.5, "label": "−9 / −0.5"},
+    {"row": "South China", "column": "Online store", "value": 1.8, "label": "+37 / +1.8"},
+    {"row": "South China", "column": "Partners", "value": -0.6, "label": "−9 / −0.6"},
+    {"row": "South China", "column": "Company stores", "value": 0.1, "label": "+1 / +0.1"},
+    {"row": "North China", "column": "Online store", "value": -0.8, "label": "−9 / −0.8"},
+    {"row": "North China", "column": "Partners", "value": -4.6, "label": "−55 / −4.6"},
+    {"row": "North China", "column": "Company stores", "value": 0.8, "label": "+10 / +0.8"},
+    {"row": "West China", "column": "Online store", "value": -0.2, "label": "−4 / −0.2"},
+    {"row": "West China", "column": "Partners", "value": 0.6, "label": "+10 / +0.6"},
+    {"row": "West China", "column": "Company stores", "value": 1.3, "label": "+20 / +1.3"}
   ],
-  "subtitle": "Each cell shows the order gap and z-score. On the −5 to +5 scale, blue indicates positive scores and pink indicates negative scores. Darker shades indicate larger absolute z-scores.",
   "annotations": [
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Online store"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Partners"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.23, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Company stores"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Online store"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.22, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Partners"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Company stores"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Online store"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Partners"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.55, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Company stores"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Online store"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Partners"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.07, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Company stores"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.16, "dimOpacity": 1, "lineWidth": 0}
-    }
+    {"type": "highlight", "data": {"row": "North China", "column": "Partners"}}
   ]
 }
 ```
-For the selected date, pivot regions into rows and channels into columns in a `table`. Display `gap` and any supported `screening_score`. Target cells with `highlight` using `data.row` and `data.column`. Encode signs with distinct hues on a symmetric intensity scale and distinguish zero from unknown. Annotate the largest deviations. Report `movement_share` only for a complete grid. Label shares separately from the scores encoded by color.
+
+Use one date and one record per region/channel pair. Bind `region` and `channel` to `row` and `column`, and finite `screening_score` to `value`. For `label`, separate the signed `gap` in orders and the unitless z-score with a slash. Set `value: null` when the score is undefined, even if the raw gap is known; retain that gap and `screening_flag` in the evidence table. When no cell has a valid score, use the table. Do not color raw gaps and z-scores on one scale. Report `movement_share` only for a complete grid.

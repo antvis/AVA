@@ -91,13 +91,15 @@ The report uses a [count-based consistency check](structural-effect.mjs) to reco
 ```gpt-vis
 {
   "type": "waterfall",
+  "subtitle": "Conversion fell from 28% to 19.3%: +2.18 pp within groups and -10.88 pp from composition.",
   "axisYTitle": "Conversion rate (%), change in pp",
   "data": [
-    {"category": "Baseline conversion rate", "value": 28},
-    {"category": "Within-group performance", "value": 2.18},
-    {"category": "Population composition", "value": -10.88},
-    {"category": "Current conversion rate", "isTotal": true}
+    {"category": "Baseline (%)", "value": 28},
+    {"category": "Within groups (pp)", "value": 2.18},
+    {"category": "Composition (pp)", "value": -10.88},
+    {"category": "Current (%)", "isTotal": true}
   ]
 }
 ```
-Start the waterfall at `baseline_overall_rate × 100` in percent. Multiply `total_within_effect` and `total_mix_effect` by 100 to express the steps in percentage points. Omit `value` on the final total row. Reconcile the endpoint to the scaled `current_overall_rate` and check the residual. If stratum support is insufficient, show aggregate rates and coverage.
+
+Read each repeated aggregate once, not once per segment. Multiply the raw SQL rates and effects by 100 exactly once. Label `baseline_overall_rate` and `current_overall_rate` as levels (%) and `total_within_effect` and `total_mix_effect` as signed changes in percentage points (pp), not relative growth. Omit `value` on the final total row. Reconcile the endpoint to the scaled current rate before rounding and check the residual. If stratum support is insufficient, show aggregate rates and coverage instead.

@@ -18,6 +18,8 @@ When a chart is crowded, first reduce text labels, reorder categories, or try a 
 
 ## Coordinating multiple views
 
+A report `pair` controls layout, not scales. For independent datasets, use `concat` with a `charts` array. Set `shareScales: ["value"]` only for comparable bar, column, line or area measures. To split one dataset on shared scales, use `facet` with a nonblank string field named by `by`, top-level `data` and a `chart` template without `title` or `data`. Set `includeOverall` only for numeric scatter. Put annotations on the child charts.
+
 After the overview, identify the missing evidence before adding another chart or table. Mark turning points, crossovers, and recoveries directly on the original series. Each additional view should distinguish competing explanations, test a conclusion, or inform an action.
 
 - **Explaining change.** When growth slows, align growth rates and absolute changes vertically on a common time axis. Use the baseline level to explain why their peaks might differ. To identify sources of growth, compare signed contributions by group. Where useful, include denominators and shares in a table with matching row order.
@@ -43,7 +45,9 @@ Use consistent names, colors, and category order to track entities across charts
 
 ## Converting method examples to AVA specifications
 
-The `gpt-vis` blocks in method files contain native configurations. Map one object to `{ "chartType": config.type, "config": config }`. For an array, map each item separately and use one container per chart. Replace the sample data, save the object as `config.json`, and validate it.
+The `gpt-vis` blocks in method files contain native GPT-Vis configurations. Use strict JSON without callbacks. Map one object to `{ "chartType": config.type, "config": config }`. Use one container for a `concat` or `facet` object. For an array, map each item separately and use one container per chart. Replace sample data, annotation anchors, thresholds and narrative together. Save each object as `config.json` and validate it.
+
+Use raw query results for these examples. Standard reports use `ava-view` or `detail-view` mappings, which may select a different chart or already multiply fractions by 100. Do not rescale projected values or pass report field bindings as native configuration. Keep source precision for calculations and round only for display.
 
 ```sh
 node -e 'const config=require("./config.json"); console.log(JSON.stringify({chartType:config.type,config}))' | ava viz --spec -
@@ -113,7 +117,7 @@ This native example identifies a point by group and shows a target line. Preserv
     <div id="chart" style="height:240px" aria-labelledby="chart-title" aria-describedby="chart-note"></div>
   </figure>
 
-  <script src="https://registry.npmmirror.com/@antv/gpt-vis/1.4.1/files/dist/umd/index.min.js"></script>
+  <script src="https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.1/dist/umd/index.min.js" integrity="sha256-cddSYatjbz0+OhMeaLU81rjqY+PkGWwcisxo8q/2fAw=" crossorigin="anonymous"></script>
   <script>
     new GPTVis.GPTVis({ container: "#chart" }).render({
       type: "line",

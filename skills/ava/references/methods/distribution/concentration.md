@@ -111,11 +111,10 @@ Use [Pareto and long-tail analysis](pareto.md), then test whether the leading se
   ],
   "axisYTitle": "Cumulative share of sales (%)",
   "annotations": [
-    {"type": "thresholdX", "threshold": 3, "label": "Top three"},
-    {"type": "point", "data": {"time": 3, "value": 42}, "label": "42%"},
-    {"type": "point", "data": {"time": 3, "value": 57}, "label": "57%"}
+    {"type": "event", "data": {"time": 3}, "label": "Top three"}
   ],
   "axisXTitle": "Cumulative customer count"
 }
 ```
-Map `position` to `time` and cumulative `share × 100` to `value`. Start at zero segments and zero share. For multiple periods, rank the full population separately in each period, use period-specific denominators, and label each series by date. Mark `top_n` with `thresholdX` and annotate the actual `top_n_share` for each period. If fewer segments exist, stop at the observed count. Show HHI and the effective number of segments alongside the chart.
+
+Map `position` to numeric `time` and the running sum of `share` in rank order times 100 to `value`. Start at zero segments and zero share. For multiple periods, rank the full population separately in each period, use period-specific denominators, and label each `group` by date. Bind `top_n` to `event.data.time` to mark visible intersections. Verify each against `top_n_share × 100` and keep the percentage unit on the Y axis. If a period has fewer than `top_n` observed segments, stop at its observed count and give its actual share in the table. Omit the event if no series reaches that rank. Show HHI and the effective segment count alongside the chart.

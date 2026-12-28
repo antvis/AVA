@@ -100,26 +100,26 @@ For material deviations, pass `day`, `value`, `baseline` and `screening_flag` to
 {
   "type": "line",
   "data": [
-    {"time": "08/03", "value": 928, "group": "Historical Mondays"},
+    {"time": "08/03", "value": 927, "group": "Historical Mondays"},
     {"time": "08/10", "value": 1016, "group": "Historical Mondays"},
-    {"time": "08/17", "value": 972, "group": "Historical Mondays"},
+    {"time": "08/17", "value": 973, "group": "Historical Mondays"},
     {"time": "08/24", "value": 955, "group": "Historical Mondays"},
-    {"time": "08/31", "value": 1004, "group": "Historical Mondays"},
+    {"time": "08/31", "value": 1003, "group": "Historical Mondays"},
     {"time": "09/07", "value": 932, "group": "Historical Mondays"},
     {"time": "09/14", "value": 988, "group": "Historical Mondays"},
-    {"time": "09/21", "value": 983, "group": "Historical Mondays"},
+    {"time": "09/21", "value": 982, "group": "Historical Mondays"},
     {"time": "09/28", "value": 811, "group": "Target Monday"}
   ],
   "axisYTitle": "Monday order volume (orders)",
   "annotations": [
-    {"type": "rangeY", "range": [876, 1068], "label": ""},
+    {"type": "rangeOutside", "range": [876, 1068], "data": {"group": "Target Monday"}, "label": "811 orders on the target Monday"},
     {"type": "thresholdY", "threshold": 972, "label": "Historical mean of 972"},
-    {"type": "thresholdY", "threshold": 876, "label": "Historical lower bound of 876"},
-    {"type": "thresholdX", "threshold": "09/28", "label": ""},
-    {"type": "point", "data": {"time": "09/28", "value": 811}, "label": "811 orders on the target Monday"}
+    {"type": "thresholdX", "threshold": "09/28", "label": ""}
   ],
-  "title": "Orders on September 28 fell 65 below the historical lower bound for Mondays",
-  "subtitle": "The historical upper bound of 1,068 orders for Mondays exceeds the visible range."
+  "title": "Orders on September 28 fell 65 below the historical lower bound for Mondays"
 }
 ```
-Plot the target date and its historical weekday matches on the same scale using distinct `group` values. Set `rangeY` to the target’s `lower_bound` and `upper_bound`. Use `thresholdY` for the baseline or an actual bound. Anchor `thresholdX` and `point` to observed dates and values. List off-scale bounds in a table or caption. A daily reference band requires both bounds for every period. Show available coverage where observations or history are incomplete.
+
+Map `day` to `time` in order and keep observed `value` in its original units. Retrieve the historical weekday matches from the same input, excluding the target. Here eight Mondays give `baseline = 972` and `baseline_sd = 32`; a threshold of 3 gives [876, 1068]. Select only the target with `data.group`. Bind `rangeOutside.range` to its finite `[lower_bound, upper_bound]`; the bounds expand the Y axis. Use `thresholdY` for the mean and `thresholdX` for the target date.
+
+For varying bounds, use [daily tuples](persistent-anomaly.md#chart-design). Omit unknown limits and report insufficient history or missing observations. `rangeOutside` emphasizes strict departures only: retain `screening_flag` and `screening_status` as the authority. Mark a flagged boundary observation explicitly with `point`.

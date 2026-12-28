@@ -74,14 +74,24 @@ The default chart uses all other eligible entities as the reference. If either s
 {
   "type": "bar",
   "data": [
-    {"category": "Frequent members · 1.57×", "value": 26.2, "group": "Above other members"},
-    {"category": "Dormant members · 0.55×", "value": -24.2, "group": "Below other members"},
-    {"category": "Occasional members · 0.82×", "value": -9.6, "group": "Below other members"},
-    {"category": "Regular members · 1.20×", "value": 9.5, "group": "Above other members"},
-    {"category": "New members · 0.91×", "value": -4.5, "group": "Below other members"}
+    {"category": "Frequent", "value": 26.2, "group": "Above other members", "lift": "1.57×"},
+    {"category": "Dormant", "value": -24.2, "group": "Below other members", "lift": "0.55×"},
+    {"category": "Occasional", "value": -9.6, "group": "Below other members", "lift": "0.82×"},
+    {"category": "Regular", "value": 9.5, "group": "Above other members", "lift": "1.20×"},
+    {"category": "New", "value": -4.5, "group": "Below other members", "lift": "0.91×"}
   ],
   "axisYTitle": "Renewal rate gap (pp)",
-  "style": {"palette": ["#225ba7", "#b82b70"]}
+  "label": {"format": "+.1f"},
+  "style": {"palette": ["#225ba7", "#b82b70"]},
+  "annotations": [
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "lift", "title": "Lift"}
+      ]
+    }
+  ]
 }
 ```
-Plot `difference_percentage_points` as signed bars colored by direction. Include `lift` only when the reference rate is positive. Keep both rates and denominators in the evidence table and omit undefined ratios.
+
+For each segment with a valid comparison, map `difference_percentage_points` directly to `value` (already in pp). Color by direction and format signed labels without changing the data. Map the segment name to `category` and supply the formatted `lift` multiple once per category for `sideColumns` only for a positive reference rate. With a zero reference rate, keep the valid gap; with no reference population, omit the bar. Show both rates, denominators, support flags and any undefined results in the evidence table.

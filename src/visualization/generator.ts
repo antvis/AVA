@@ -16,8 +16,14 @@ const annotationGuidance: Partial<Record<ChartType, string>> = {
   line: `${cartesianAnnotations}; ${rankingAnnotations}; ${eventAnnotation}; crossing (threshold or two series); range/rangeInside/rangeOutside (range: [[time, lower, upper], ...]); point can use dropTo: ["x", "y"].`,
   area: `${cartesianAnnotations}; ${rankingAnnotations}; ${eventAnnotation}; crossing (threshold or two series).`,
   column: `${cartesianAnnotations}; ${rankingAnnotations}; pareto (cumulative coverage: threshold in [0, 1], one ungrouped series of unique categories sorted by descending share, total must equal 1).`,
-  bar: `${cartesianAnnotations}; ${rankingAnnotations}.`,
-  scatter: `${cartesianAnnotations}; ${rankingAnnotations}; quadrant (data: { x, y }, optional highlight: topRight/topLeft/bottomRight/bottomLeft). Use only supplied business dividers.`,
+  bar: `${cartesianAnnotations}; ${rankingAnnotations}; sideColumns (columns: [{ field, title }], one value per category and field).`,
+  scatter: `${cartesianAnnotations}; ${rankingAnnotations}; numeric Y: quadrant (data: { x, y }, optional highlight: topRight/topLeft/bottomRight/bottomLeft); use supplied dividers only. String Y: dumbbell for exactly two distinct groups per category, sideColumns for aligned details. Use label: true and data[].label for point text.`,
+  bullet: 'Use measures and targets arrays in the same units per category. sideColumns: columns of { field, title }.',
+  histogram: 'Raw observations only. Use separateZero for a zero count and thresholdX for supplied numeric references.',
+  concat:
+    'Provide complete charts with independent data. Only bar, column, line and area in common units can shareScales: ["value"]. Place annotations inside charts.',
+  facet:
+    'Set by to a nonblank string field. Supply data once, outside chart. Use numeric x and y for scatter and includeOverall only for scatter. Place annotations inside chart.',
   heatmap: `highlight (data: { row, column }); ${rankingAnnotations}. Retain null cells as missing, not zero.`,
   pie: 'highlight (data selector), topN/bottomN (n), contribution (data selector).',
   table:

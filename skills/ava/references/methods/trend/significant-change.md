@@ -90,33 +90,32 @@ With paired observations, compare baseline and current values by segment using g
 ## Chart design
 
 ```gpt-vis
-[
-  {
-    "type": "bar",
-    "data": [
-      {"category": "East China", "value": -18.48, "group": "Material decline"},
-      {"category": "South China", "value": 11.07, "group": "Material increase"},
-      {"category": "Western China", "value": 10.91, "group": "Material increase"},
-      {"category": "North China", "value": -7.38, "group": "Below the joint threshold"}
-    ],
-    "axisYTitle": "Change in sales (10,000 CNY)",
-    "style": {"palette": ["#b82b70", "#225ba7", "#626a75"]},
-    "annotations": [
-      {"type": "thresholdY", "threshold": -8, "label": "−80,000 CNY"},
-      {"type": "thresholdY", "threshold": 8, "label": "+80,000 CNY"}
-    ]
-  },
-  {
-    "type": "table",
-    "title": "Only North China fell short of the joint threshold",
-    "subtitle": "The change must reach both 80,000 CNY and 8% in absolute magnitude",
-    "data": [
-      {"Region": "East China", "Relative change (%)": -16.9, "Both thresholds met": "Yes"},
-      {"Region": "South China", "Relative change (%)": 9.8, "Both thresholds met": "Yes"},
-      {"Region": "Western China", "Relative change (%)": 9.8, "Both thresholds met": "Yes"},
-      {"Region": "North China", "Relative change (%)": -6.8, "Both thresholds met": "No"}
-    ]
-  }
-]
+{
+  "type": "bar",
+  "data": [
+    {"category": "East China", "value": -18.48, "group": "Material decline", "relative": "-16.9%", "status": "Yes"},
+    {"category": "South China", "value": 11.07, "group": "Material increase", "relative": "+9.8%", "status": "Yes"},
+    {"category": "West China", "value": 10.91, "group": "Material increase", "relative": "+9.8%", "status": "Yes"},
+    {"category": "North China", "value": -7.38, "group": "Below the joint threshold", "relative": "-6.8%", "status": "No"}
+  ],
+  "axisYTitle": "Change in sales (10,000 CNY)",
+  "label": {"format": "+.2f"},
+  "style": {"palette": ["#b82b70", "#225ba7", "#626a75"]},
+  "annotations": [
+    {"type": "thresholdY", "threshold": -8, "label": "−80,000 CNY"},
+    {"type": "thresholdY", "threshold": 8, "label": "+80,000 CNY"},
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "relative", "title": "Relative"},
+        {"field": "status", "title": "Both met"}
+      ]
+    }
+  ],
+  "subtitle": "The change must reach both 80,000 CNY and 8% in absolute magnitude"
+}
 ```
-Name both periods and give overall values in the summary. Map `segment` to `category` and `absolute_change` to `value`. Center bars on zero and mark amount thresholds with `thresholdY`. Show percentages, support, and classifications in the same order in a companion table. Color by verified sign and threshold status. The example uses two thresholds, while the SQL `material_change_flag` tests only the amount. Justify any relative threshold and retain zero or negative baselines, missing periods, and undefined results.
+
+Use one paired row per `segment` from `scope = 'segment'`. Name both periods and give overall values separately. Map `segment` to `category` and signed `absolute_change` to `value`. Divide both the change and the two `thresholdY` limits by 10,000 for this CNY axis. Use `label.format` for display only. Keep missing periods in the table without inventing a zero bar.
+
+Bind `relative_change × 100` formatted with % to `relative` and the joint decision to `status` once per category for `sideColumns`. Keep support and both decisions in the evidence table. The SQL `material_change_flag` tests only the amount. For the joint rule shown here, also test the unrounded absolute relative change against 0.08 before assigning `group`. Leave relative change undefined for nonpositive baselines and disclose when the joint rule cannot be assessed.

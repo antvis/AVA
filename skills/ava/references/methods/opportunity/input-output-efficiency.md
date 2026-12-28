@@ -73,45 +73,30 @@ Compare ROAS and profit after included costs side by side. For each segment with
 ## Chart design
 
 ```gpt-vis
-[
-  {
-    "type": "bar",
-    "data": [
-      {"category": "On-site recommendations", "value": 4.62},
-      {"category": "Branded search", "value": 4},
-      {"category": "SMS reactivation", "value": 3.5},
-      {"category": "Content partnerships", "value": 3},
-      {"category": "Short videos", "value": 2.42},
-      {"category": "In-feed ads", "value": 2.2},
-      {"category": "Affiliate ads", "value": 2.1}
-    ],
-    "axisYTitle": "Attributed revenue / ad spend (CNY/CNY)",
-    "label": false,
-    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
-    "annotations": [
-      {"type": "thresholdY", "threshold": 2.95, "label": "Portfolio benchmark 2.95×"},
-      {"type": "point", "data": {"category": "On-site recommendations", "value": 4.62}, "label": "4.62×", "pulse": false},
-      {"type": "point", "data": {"category": "Branded search", "value": 4}, "label": "4.00×", "pulse": false},
-      {"type": "point", "data": {"category": "SMS reactivation", "value": 3.5}, "label": "3.50×", "pulse": false},
-      {"type": "point", "data": {"category": "Content partnerships", "value": 3}, "label": "3.00×", "pulse": false},
-      {"type": "point", "data": {"category": "Short videos", "value": 2.42}, "label": "2.42×", "pulse": false},
-      {"type": "point", "data": {"category": "In-feed ads", "value": 2.2}, "label": "2.20×", "pulse": false},
-      {"type": "point", "data": {"category": "Affiliate ads", "value": 2.1}, "label": "2.10×", "pulse": false}
-    ]
-  },
-  {
-    "type": "table",
-    "title": "Short videos lead in spend and branded search leads in revenue",
-    "data": [
-      {"Channel": "On-site recommendations", "Spend (10,000 CNY)": 4.2, "Revenue (10,000 CNY)": 19.4},
-      {"Channel": "Branded search", "Spend (10,000 CNY)": 5.8, "Revenue (10,000 CNY)": 23.2},
-      {"Channel": "SMS reactivation", "Spend (10,000 CNY)": 2.2, "Revenue (10,000 CNY)": 7.7},
-      {"Channel": "Content partnerships", "Spend (10,000 CNY)": 3.4, "Revenue (10,000 CNY)": 10.2},
-      {"Channel": "Short videos", "Spend (10,000 CNY)": 8.6, "Revenue (10,000 CNY)": 20.8},
-      {"Channel": "In-feed ads", "Spend (10,000 CNY)": 7.4, "Revenue (10,000 CNY)": 16.3},
-      {"Channel": "Affiliate ads", "Spend (10,000 CNY)": 5, "Revenue (10,000 CNY)": 10.5}
-    ]
-  }
-]
+{
+  "type": "scatter",
+  "axisXTitle": "Attributed revenue / ad spend (CNY/CNY)",
+  "label": true,
+  "data": [
+    {"y": "On-site recs", "x": 4.619047619047619, "label": "4.62×", "spend": 4.2, "revenue": 19.4},
+    {"y": "Branded search", "x": 4, "label": "4.00×", "spend": 5.8, "revenue": 23.2},
+    {"y": "SMS reactivation", "x": 3.5, "label": "3.50×", "spend": 2.2, "revenue": 7.7},
+    {"y": "Content partnerships", "x": 3, "label": "3.00×", "spend": 3.4, "revenue": 10.2},
+    {"y": "Short videos", "x": 2.4186046511627906, "label": "2.42×", "spend": 8.6, "revenue": 20.8},
+    {"y": "In-feed ads", "x": 2.2027027027027026, "label": "2.20×", "spend": 7.4, "revenue": 16.3},
+    {"y": "Affiliate ads", "x": 2.1, "label": "2.10×", "spend": 5, "revenue": 10.5}
+  ],
+  "annotations": [
+    {"type": "thresholdX", "threshold": 2.953551912568306, "label": "Portfolio 2.95×"},
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "spend", "title": "Spend (10k CNY)"},
+        {"field": "revenue", "title": "Revenue (10k CNY)"}
+      ]
+    }
+  ]
+}
 ```
-Use transparent bars to set the scale and `point` to mark each segment’s `roas`. Set the portfolio `thresholdY` to total revenue divided by total spend. Retain spend, revenue, zero-spend segments, and incomparable cases in the table. Leave undefined ratios unplotted.
+
+Use one point per comparable `segment`: map the name to string `y` and finite `roas` to numeric `x`. Round only `label`. Supply `spend` and `attributed_revenue` divided by 10,000 in the two CNY side columns. Use total attributed revenue divided by total spend across the same eligible scope for `thresholdX`, not the average of ratios. Omit an undefined benchmark. Leave zero-spend, missing and incomparable ratios unplotted and keep those rows in the evidence table.

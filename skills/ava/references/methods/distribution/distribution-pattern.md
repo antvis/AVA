@@ -68,48 +68,23 @@ Use grouped columns to compare the 10th, 50th, and 90th percentiles. Calculate q
 
 ```gpt-vis
 {
-  "type": "column",
-  "axisXTitle": "Duration (ms, positive bins labeled by upper bound)",
+  "type": "histogram",
+  "axisXTitle": "Duration (ms)",
   "axisYTitle": "Requests",
-  "label": false,
-  "data": [
-    {"category": "Zero", "value": 96},
-    {"category": "20", "value": 11},
-    {"category": "40", "value": 74},
-    {"category": "60", "value": 184},
-    {"category": "80", "value": 109},
-    {"category": "100", "value": 19},
-    {"category": "120", "value": 0},
-    {"category": "140", "value": 9},
-    {"category": "160", "value": 14},
-    {"category": "180", "value": 48},
-    {"category": "200", "value": 58},
-    {"category": "220", "value": 64},
-    {"category": "240", "value": 42},
-    {"category": "260", "value": 24},
-    {"category": "280", "value": 15},
-    {"category": "300", "value": 5},
-    {"category": "320", "value": 0},
-    {"category": "340", "value": 0},
-    {"category": "360", "value": 1},
-    {"category": "380", "value": 3},
-    {"category": "400", "value": 2},
-    {"category": "420", "value": 1},
-    {"category": "440", "value": 2},
-    {"category": "460", "value": 4},
-    {"category": "480", "value": 3},
-    {"category": "500", "value": 2},
-    {"category": "520", "value": 2},
-    {"category": "540", "value": 0},
-    {"category": "560", "value": 3},
-    {"category": "580", "value": 4},
-    {"category": "600", "value": 1},
-    {"category": "620", "value": 0}
-  ],
-  "annotations": [{"type": "highlight", "data": {"category": "Zero"}, "label": "96 zero values"}]
+  "data": [0, 0, 0, 0, 0, 0, 12, 21, 27, 31, 33, 34, 36, 38, 39, 40, 41, 42, 44, 44, 46, 48, 50, 52, 55, 57, 59, 60, 64, 70, 77, 82, 90, 138, 146, 151, 157, 166, 174, 177, 180, 183, 185, 188, 191, 194, 196, 199, 201, 205, 212, 215, 221, 234, 248, 255, 277, 321, 405, 511],
+  "bin": {"mode": "fixedWidth", "width": 30, "boundary": 0},
+  "separateZero": true,
+  "annotations": [
+    {"type": "thresholdX", "threshold": 73.5, "label": "P50 73.5"},
+    {"type": "thresholdX", "threshold": 120.36666666666666, "label": "Mean 120.4"},
+    {"type": "thresholdX", "threshold": 235.4, "label": "P90 235.4"}
+  ]
 }
 ```
-Bin finite values from the same source. Use `column` for precomputed frequencies or `histogram` for raw observations. For nonnegative metrics with many zeros, show zero separately and annotate `zero_n`. Retain negative values for signed metrics. Use numeric bin order and common boundaries. Empty bins may have zero counts. Report missing values separately and reconcile all frequencies to `observed_n`.
+
+This independent example contains 60 observed durations, six of them zero. Query the raw `metric_value` once per eligible entity in the selected segment. Pass finite observations in milliseconds, including duplicates and zeros. Exclude missing observations and report `missing_n`. Use `separateZero` to count exact zeros outside the continuous bins; reconcile both parts to `observed_n`. Keep negative values for signed metrics.
+
+Use `thresholdX` for `median_value`, `mean_value` and `p90` computed on the same full sample including zeros. Match the bin width and boundary across comparisons. Never reconstruct samples from quantiles or frequencies. If only the common-bin query below is available, use `column` with its ordered bins and counts; those bins already include zeros.
 
 ## Common bin boundaries
 

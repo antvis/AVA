@@ -99,77 +99,27 @@ Plot only joint cells in the bar chart, identifying each with both original keys
 
 ```gpt-vis
 {
-  "type": "table",
+  "type": "heatmap",
   "title": "East China online sales fell by CNY 148,100, the largest decline",
+  "subtitle": "Signed sales change (CNY 10,000)",
   "data": [
-    {"Region": "East China", "Online store": -14.81, "Partners": -2.94, "Company stores": -0.73},
-    {"Region": "South China", "Online store": 3.8, "Partners": 3.7, "Company stores": 3.6},
-    {"Region": "North China", "Online store": -0.8, "Partners": -5.9, "Company stores": -0.7},
-    {"Region": "West China", "Online store": 1.5, "Partners": 1.5, "Company stores": 7.9}
+    {"row": "East China", "column": "Online store", "value": -14.81},
+    {"row": "East China", "column": "Partners", "value": -2.94},
+    {"row": "East China", "column": "Company stores", "value": -0.73},
+    {"row": "South China", "column": "Online store", "value": 3.8},
+    {"row": "South China", "column": "Partners", "value": 3.7},
+    {"row": "South China", "column": "Company stores", "value": 3.57},
+    {"row": "North China", "column": "Online store", "value": -0.8},
+    {"row": "North China", "column": "Partners", "value": -5.9},
+    {"row": "North China", "column": "Company stores", "value": -0.68},
+    {"row": "West China", "column": "Online store", "value": 1.5},
+    {"row": "West China", "column": "Partners", "value": 1.5},
+    {"row": "West China", "column": "Company stores", "value": 7.91}
   ],
-  "subtitle": "Sales changes are in units of CNY 10,000. On the −15 to +15 scale, blue indicates gains and pink indicates losses. Darker colors indicate larger absolute changes.",
   "annotations": [
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Online store"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.59, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Partners"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.12, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "East China"}, "column": "Company stores"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Online store"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Partners"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.15, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "South China"}, "column": "Company stores"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.14, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Online store"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Partners"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.24, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "North China"}, "column": "Company stores"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.03, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Online store"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Partners"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.06, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Region": "West China"}, "column": "Company stores"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
-    }
+    {"type": "highlight", "data": {"row": "East China", "column": "Online store"}}
   ]
 }
 ```
-Pivot `delta` for a single comparison into a `table` with regions as rows and channels as columns. Target each cell using `highlight` with `data.row` and `data.column`. Use distinct hues by sign and a symmetric magnitude scale. Distinguish verified zeros from unknowns. Reconcile the entire grid before highlighting. Include row and column totals, shares with denominators and support in both periods in the evidence.
+
+For one period comparison, select `partition_name = 'region_channel'` only. Bind `key1` and `key2` to `row` and `column`, and the finite signed `delta` to `value` (divide CNY by 10,000 here). Pass one record per pair, with distinct string labels for categories on each axis in display order. Use `null` for unknown changes and `0` for verified zeros. Do not mix marginal totals into the color scale. Reconcile the full grid before highlighting and include totals, denominators and period support as evidence.

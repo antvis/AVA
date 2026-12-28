@@ -70,43 +70,26 @@ Extend the assessment with [funnel bottleneck analysis](funnel-bottleneck.md) or
 ## Chart design
 
 ```gpt-vis
-[
-  {
-    "type": "bar",
-    "data": [
-      {"category": "Chengdu", "value": 28},
-      {"category": "Hangzhou", "value": 29},
-      {"category": "Guangzhou", "value": 31},
-      {"category": "Suzhou", "value": 34.3},
-      {"category": "Beijing", "value": 39}
-    ],
-    "axisYTitle": "Activation rate (%)",
-    "annotations": [
-      {
-        "type": "point",
-        "data": [
-          {"category": "Chengdu", "value": 36},
-          {"category": "Hangzhou", "value": 34},
-          {"category": "Guangzhou", "value": 36},
-          {"category": "Suzhou", "value": 36},
-          {"category": "Beijing", "value": 37}
-        ],
-        "label": "Target",
-        "pulse": false
-      }
-    ]
-  },
-  {
-    "type": "table",
-    "title": "Meeting the targets would add about 110 activations each in Chengdu and Hangzhou",
-    "data": [
-      {"City": "Chengdu", "Target (%)": 36, "Gap (pp)": 8, "Estimated additional users": 112},
-      {"City": "Hangzhou", "Target (%)": 34, "Gap (pp)": 5, "Estimated additional users": 110},
-      {"City": "Guangzhou", "Target (%)": 36, "Gap (pp)": 5, "Estimated additional users": 92},
-      {"City": "Suzhou", "Target (%)": 36, "Gap (pp)": 1.7, "Estimated additional users": 19},
-      {"City": "Beijing", "Target (%)": 37, "Gap (pp)": -2, "Estimated additional users": 0}
-    ]
-  }
-]
+{
+  "type": "bullet",
+  "axisYTitle": "Activation rate (%)",
+  "data": [
+    {"category": "Chengdu", "measures": [28], "targets": [36], "gap": 8, "additional": 112},
+    {"category": "Hangzhou", "measures": [29], "targets": [34], "gap": 5, "additional": 110},
+    {"category": "Guangzhou", "measures": [31], "targets": [36], "gap": 5, "additional": 92},
+    {"category": "Suzhou", "measures": [34.3], "targets": [36], "gap": 1.7, "additional": 19},
+    {"category": "Beijing", "measures": [39], "targets": [37], "gap": -2, "additional": 0}
+  ],
+  "annotations": [
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "gap", "title": "Gap (pp)"},
+        {"field": "additional", "title": "Extra users"}
+      ]
+    }
+  ]
+}
 ```
-Use `segment` as the category and `observed_rate × 100` as bar length. Mark valid `target_rate × 100` values with `point`. Show `gap_percentage_points`, `scenario_additional_successes`, and the denominator in the evidence table. Sort by supported estimates of additional successes and omit markers for invalid targets.
+
+Use one row per `segment` with a valid observed rate. Map `observed_rate × 100` to `measures[0]` and each valid `target_rate × 100` to its own `targets[0]`. Never substitute a common threshold. Bind `gap_percentage_points` (target minus actual, already in pp) and `scenario_additional_successes` (people, rounded for display only) to the side columns. Sort by supported estimates. Omit the target and dependent values when unavailable, not as zero. Retain denominators and invalid or missing inputs in the evidence table.

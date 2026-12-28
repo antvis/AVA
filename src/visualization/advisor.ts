@@ -92,6 +92,7 @@ function buildAdvisorPrompt(query: string, dataDescription: string): string {
 3. 优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
 - 时间顺序用 line，可加总的多系列构成用 area，量纲不同用 dual-axes。无序排名用 bar 或 column，长标签优先 bar。
 - 有明确基准且能计算完成比例时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
+- 逐类对比不同目标用 bullet。按同一字段拆分同尺度面板用 facet，独立数据或不同层级并排用 concat。每类两组配对值可用分类 scatter。
 - 原始样本看频数用 histogram，比较组间中位数或离群点用 boxplot，比较密度形态用 violin。保留多维度量时可用 scatter。
 - 分类交叉的单元格用 heatmap，父子类别的份额用 treemap。按贡献排序看累计覆盖用 column，按业务顺序累加有符号变动用 waterfall。
 - 有权重的流向用 sankey，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。

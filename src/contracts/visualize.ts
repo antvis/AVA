@@ -147,6 +147,12 @@ const groupSelector = z.strictObject({ group: z.string() });
 const highlightSelector = z.record(z.string(), z.unknown()).refine((data) => Object.keys(data).length > 0);
 const annotationRules = [
   {
+    type: 'sideColumns',
+    field: 'columns',
+    schema: z.array(z.looseObject({ field: z.string().min(1), title: z.string().optional() })).min(1),
+    message: 'Supply at least one side column with a field name.',
+  },
+  {
     type: 'highlight',
     field: 'data',
     schema: z.union([highlightSelector, z.array(highlightSelector).min(1)]),
@@ -181,14 +187,107 @@ const annotation = z
     context.addIssue({ code: 'custom', path: [rule.field], message: rule.message });
   });
 
-const presentation = {
+const panelOptions = {
   title: z.string().optional(),
   subtitle: z.string().optional(),
   theme: theme.optional(),
   style: style.optional(),
+};
+const presentation = {
+  ...panelOptions,
   annotations: z.array(annotation).optional(),
 };
 const axes = { axisXTitle: z.string().optional(), axisYTitle: z.string().optional() };
+
+const numericPoint = z.looseObject({
+  x: number,
+  y: number,
+  group,
+  size: number.positive().optional(),
+  label: label.nullish(),
+});
+const categoryPoint = numericPoint.extend({ y: z.string().min(1) });
+
+// Panel options are closed in GPT-Vis. Only the child charts accept annotations and axes.
+const panelTypes = z.enum(['bar', 'column', 'area', 'line', 'scatter']);
+const panelData = {
+  bar: observations,
+  column: observations,
+  line: z.array(timeValue).min(1),
+  area: z.array(timeValue).min(1),
+  scatter: z.array(numericPoint).min(1),
+  pie: z
+    .array(categoryValue.extend({ value: number.nonnegative() }))
+    .min(1)
+    .refine((rows) => rows.some((row) => row.value > 0), 'Pie needs a positive total.'),
+};
+const panelChart = z.looseObject({
+  ...presentation,
+  ...axes,
+  type: panelTypes,
+  stack: z.boolean().optional(),
+  group: z.boolean().optional(),
+});
+const concat = z.strictObject({
+  chartType: z.literal('concat'),
+  html: z.string().optional(),
+  config: z.strictObject({
+    ...panelOptions,
+    type: z.literal('concat').default('concat'),
+    shareScales: z.tuple([z.literal('value')]).optional(),
+    charts: z
+      .array(panelChart.extend({ type: panelTypes.or(z.literal('pie')), data: z.array(dataRowSchema).min(1) }))
+      .min(1),
+  }),
+});
+const facet = z.strictObject({
+  chartType: z.literal('facet'),
+  html: z.string().optional(),
+  config: z.strictObject({
+    ...panelOptions,
+    type: z.literal('facet').default('facet'),
+    by: z.string().regex(/\S/),
+    includeOverall: z.boolean().optional(),
+    chart: panelChart.extend({ title: z.never().optional(), data: z.never().optional() }),
+    data: z.array(dataRowSchema).min(1),
+  }),
+});
+
+function checkPanel(
+  { type, group, stack }: { type: keyof typeof panelData; group?: boolean; stack?: boolean },
+  data: Record<string, unknown>[],
+  path: (string | number)[],
+  ctx: z.RefinementCtx
+) {
+  const result = panelData[type].safeParse(data);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'data', ...issue.path], message: issue.message });
+    }
+    return;
+  }
+  const bars = type === 'bar' || type === 'column';
+  if ((!bars && group !== undefined) || (!bars && type !== 'area' && stack !== undefined) || (group && stack)) {
+    ctx.addIssue({ code: 'custom', path, message: 'Unsupported group or stack layout for this panel.' });
+  }
+  const series = group || stack || data[0].group !== undefined;
+  data.forEach((row, index) => {
+    const rowPath = [...path, 'data', index];
+    if (type !== 'pie' && (series ? typeof row.group !== 'string' || !row.group.trim() : row.group !== undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...rowPath, 'group'],
+        message: 'Use a nonblank group on every row or none.',
+      });
+    }
+    if (type === 'scatter') return;
+    const field = type === 'area' || type === 'line' ? 'time' : 'category';
+    const key = row[field];
+    if (typeof key !== typeof data[0][field] || (typeof key === 'string' && !key.trim())) {
+      ctx.addIssue({ code: 'custom', path: [...rowPath, field], message: 'Use consistent, nonblank axis keys.' });
+    }
+  });
+}
 
 /** Literal construction preserves the correlation between chartType, type and native data fields. */
 function defineChart<T extends string, S extends z.ZodRawShape>(type: T, config: z.ZodObject<S, z.core.$loose>) {
@@ -283,6 +382,32 @@ const dualAxesSchema = defineChart(
 });
 
 const chartSchemas = [
+  concat.superRefine(({ config }, ctx) => {
+    config.charts.forEach((chart, i) => {
+      const path = ['config', 'charts', i];
+      if (config.shareScales && (chart.type === 'pie' || chart.type === 'scatter')) {
+        ctx.addIssue({ code: 'custom', path, message: 'Only bar, column, line and area can share a value axis.' });
+      }
+      checkPanel(chart, chart.data, path, ctx);
+    });
+  }),
+  facet.superRefine(({ config }, ctx) => {
+    const { by, chart, data, includeOverall } = config;
+    if (includeOverall !== undefined && chart.type !== 'scatter') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['config', 'includeOverall'],
+        message: 'Only scatter supports an overall panel.',
+      });
+    }
+    data.forEach((row, i) => {
+      const key = row[by];
+      if (typeof key !== 'string' || !key.trim()) {
+        ctx.addIssue({ code: 'custom', path: ['config', 'data', i, by], message: 'Supply a nonblank facet label.' });
+      }
+    });
+    checkPanel(chart, data, ['config'], ctx);
+  }),
   defineBarChart('column'),
   defineBarChart('bar'),
   defineChart('line', z.looseObject({ data: z.array(timeValue).min(1), ...axes })),
@@ -297,16 +422,25 @@ const chartSchemas = [
   defineChart(
     'scatter',
     z.looseObject({
+      data: z.union([z.array(numericPoint).min(1), z.array(categoryPoint).min(1)]),
+      label: dataLabel,
+      ...axes,
+    })
+  ),
+  defineChart(
+    'bullet',
+    z.looseObject({
       data: z
         .array(
           z.looseObject({
-            x: number,
-            y: number,
-            group,
-            size: number.positive().optional().describe('Bubble area value, not pixel radius'),
+            category: z.string().min(1),
+            measures: z.array(number).min(1),
+            targets: z.array(number).optional(),
+            ranges: z.array(number).optional(),
           })
         )
         .min(1),
+      orientation: z.enum(['horizontal', 'vertical']).optional(),
       ...axes,
     })
   ),
@@ -315,9 +449,19 @@ const chartSchemas = [
     z.looseObject({
       data: z.array(number).min(1).describe('Raw numeric observations, not pre-binned counts'),
       binNumber: z.number().int().positive().optional(),
+      bin: z
+        .discriminatedUnion('mode', [
+          z.strictObject({ mode: z.literal('targetCount'), count: number.int().min(1).max(1000) }),
+          z.strictObject({ mode: z.literal('fixedWidth'), width: number.positive(), boundary: number.optional() }),
+        ])
+        .optional(),
+      separateZero: z.boolean().optional(),
       ...axes,
     })
-  ),
+  ).refine(({ config }) => !config.bin || config.binNumber === undefined, {
+    path: ['config', 'binNumber'],
+    message: 'Use bin or binNumber, not both.',
+  }),
   defineChart(
     'boxplot',
     z.looseObject({ data: observations.describe('Raw observations; repeat each category'), ...axes })

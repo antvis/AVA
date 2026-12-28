@@ -10,6 +10,7 @@ from playwright.async_api import async_playwright
 BUNDLES = {
     "1.4.1": "be18eb20bfc94470d939275acff07214786f991b68a52251385de871441c7671",
     "1.6.0": "5498d8f73f26f818378b660d65d08203e7eedbbb14c14e6dc58bf189407567f1",
+    "1.6.1": "71d75261ab636f3d3e3a131e68b53cd6b8ea63e3e4196c1c8acc68f2aff67c0c",
 }
 
 

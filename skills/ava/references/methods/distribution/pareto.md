@@ -80,113 +80,46 @@ Test sensitivity to alternative, defensible cutoffs and to including all segment
   "axisYTitle": "Share of sales (%)",
   "label": false,
   "data": [
-    {"category": "1", "value": 29.33, "group": "Product share"},
-    {"category": "1", "value": 29.33, "group": "Cumulative share"},
-    {"category": "2", "value": 13.83, "group": "Product share"},
-    {"category": "2", "value": 43.16, "group": "Cumulative share"},
-    {"category": "3", "value": 8.97, "group": "Product share"},
-    {"category": "3", "value": 52.13, "group": "Cumulative share"},
-    {"category": "4", "value": 6.5, "group": "Product share"},
-    {"category": "4", "value": 58.63, "group": "Cumulative share"},
-    {"category": "5", "value": 5.14, "group": "Product share"},
-    {"category": "5", "value": 63.77, "group": "Cumulative share"},
-    {"category": "6", "value": 4.26, "group": "Product share"},
-    {"category": "6", "value": 68.03, "group": "Cumulative share"},
-    {"category": "7", "value": 3.54, "group": "Product share"},
-    {"category": "7", "value": 71.57, "group": "Cumulative share"},
-    {"category": "8", "value": 3.09, "group": "Product share"},
-    {"category": "8", "value": 74.66, "group": "Cumulative share"},
-    {"category": "9", "value": 2.78, "group": "Product share"},
-    {"category": "9", "value": 77.44, "group": "Cumulative share"},
-    {"category": "10", "value": 2.39, "group": "Product share"},
-    {"category": "10", "value": 79.83, "group": "Cumulative share"},
-    {"category": "11", "value": 2.2, "group": "Product share"},
-    {"category": "11", "value": 82.03, "group": "Cumulative share"},
-    {"category": "12", "value": 2.04, "group": "Product share"},
-    {"category": "12", "value": 84.07, "group": "Cumulative share"},
-    {"category": "13", "value": 1.78, "group": "Product share"},
-    {"category": "13", "value": 85.85, "group": "Cumulative share"},
-    {"category": "14", "value": 1.69, "group": "Product share"},
-    {"category": "14", "value": 87.54, "group": "Cumulative share"},
-    {"category": "15", "value": 1.61, "group": "Product share"},
-    {"category": "15", "value": 89.15, "group": "Cumulative share"},
-    {"category": "16", "value": 1.55, "group": "Product share"},
-    {"category": "16", "value": 90.7, "group": "Cumulative share"},
-    {"category": "17", "value": 1.36, "group": "Product share"},
-    {"category": "17", "value": 92.06, "group": "Cumulative share"},
-    {"category": "18", "value": 1.33, "group": "Product share"},
-    {"category": "18", "value": 93.39, "group": "Cumulative share"},
-    {"category": "19", "value": 1.3, "group": "Product share"},
-    {"category": "19", "value": 94.69, "group": "Cumulative share"},
-    {"category": "20", "value": 1.13, "group": "Product share"},
-    {"category": "20", "value": 95.82, "group": "Cumulative share"},
-    {"category": "21", "value": 1.13, "group": "Product share"},
-    {"category": "21", "value": 96.95, "group": "Cumulative share"},
-    {"category": "22", "value": 1.11, "group": "Product share"},
-    {"category": "22", "value": 98.06, "group": "Cumulative share"},
-    {"category": "23", "value": 0.97, "group": "Product share"},
-    {"category": "23", "value": 99.03, "group": "Cumulative share"},
-    {"category": "24", "value": 0.97, "group": "Product share"},
-    {"category": "24", "value": 100, "group": "Cumulative share"}
+    {"category": "1", "value": 0.2933}, {"category": "2", "value": 0.1383},
+    {"category": "3", "value": 0.0897}, {"category": "4", "value": 0.065},
+    {"category": "5", "value": 0.0514}, {"category": "6", "value": 0.0426},
+    {"category": "7", "value": 0.0354}, {"category": "8", "value": 0.0309},
+    {"category": "9", "value": 0.0278}, {"category": "10", "value": 0.0239},
+    {"category": "11", "value": 0.022}, {"category": "12", "value": 0.0204},
+    {"category": "13", "value": 0.0178}, {"category": "14", "value": 0.0169},
+    {"category": "15", "value": 0.0161}, {"category": "16", "value": 0.0155},
+    {"category": "17", "value": 0.0136}, {"category": "18", "value": 0.0133},
+    {"category": "19", "value": 0.013}, {"category": "20", "value": 0.0113},
+    {"category": "21", "value": 0.0113}, {"category": "22", "value": 0.0111},
+    {"category": "23", "value": 0.0097}, {"category": "24", "value": 0.0097}
   ],
-  "style": {"palette": ["#225ba7", "#b82b70"]},
   "annotations": [
-    {"type": "highlight", "data": {"group": "Cumulative share"}, "style": {"fillOpacity": 0}},
-    {
-      "type": "highlight",
-      "data": [
-        {"category": "1", "group": "Product share"},
-        {"category": "2", "group": "Product share"},
-        {"category": "3", "group": "Product share"},
-        {"category": "4", "group": "Product share"},
-        {"category": "5", "group": "Product share"},
-        {"category": "6", "group": "Product share"},
-        {"category": "7", "group": "Product share"},
-        {"category": "8", "group": "Product share"},
-        {"category": "9", "group": "Product share"},
-        {"category": "10", "group": "Product share"},
-        {"category": "11", "group": "Product share"}
-      ]
-    },
-    {
-      "type": "path",
-      "data": [
-        {"category": "1", "value": 29.33},
-        {"category": "2", "value": 43.16},
-        {"category": "3", "value": 52.13},
-        {"category": "4", "value": 58.63},
-        {"category": "5", "value": 63.77},
-        {"category": "6", "value": 68.03},
-        {"category": "7", "value": 71.57},
-        {"category": "8", "value": 74.66},
-        {"category": "9", "value": 77.44},
-        {"category": "10", "value": 79.83},
-        {"category": "11", "value": 82.03},
-        {"category": "12", "value": 84.07},
-        {"category": "13", "value": 85.85},
-        {"category": "14", "value": 87.54},
-        {"category": "15", "value": 89.15},
-        {"category": "16", "value": 90.7},
-        {"category": "17", "value": 92.06},
-        {"category": "18", "value": 93.39},
-        {"category": "19", "value": 94.69},
-        {"category": "20", "value": 95.82},
-        {"category": "21", "value": 96.95},
-        {"category": "22", "value": 98.06},
-        {"category": "23", "value": 99.03},
-        {"category": "24", "value": 100}
-      ],
-      "style": {"stroke": "#b82b70"}
-    },
-    {"type": "thresholdY", "threshold": 80, "label": "80% threshold"},
-    {
-      "type": "path",
-      "data": [{"category": "11", "value": 0}, {"category": "11", "value": 82.03}],
-      "label": "",
-      "style": {"lineDash": [4, 3]}
-    },
-    {"type": "point", "data": {"category": "11", "value": 82.03}, "label": "Top 11 products · 82.0%"}
+    {"type": "pareto", "threshold": 0.8}
   ]
 }
 ```
-Use `position` as the category and `amount_share × 100` as the column height. Keep cumulative percentages on the same scale, hide their columns with `highlight` and draw the cumulative curve with `path`. Only when a target is specified, mark it with `thresholdY` and use the first qualifying rank and its cumulative share to highlight and annotate the crossing. When displaying a subset, retain the full denominator, the crossing point and gaps in the ranking. Explain omissions. When shares are undefined, tabulate amounts.
+
+Pass the complete ranked set in `position` order, with unique string categories, no grouping or stacking, and the unrounded `amount_share` in [0, 1] as `value`. The shares must sum to 1; do not multiply by 100 or renormalize the visible subset. Bind `pareto.threshold` to the requested `head_share` (here `0.8`). Verify the first qualifying rank against the SQL `bucket` result: rank 10 covers 79.83% and rank 11 reaches 82.03%.
+
+If there is no requested target, a subset is necessary, or the floating-point crossing differs from the verified cutoff, plot the verified ranks and cumulative shares explicitly. For a nonpositive total, tabulate amounts instead.
+
+### Showing the long-tail boundary
+
+```gpt-vis
+{
+  "type": "line",
+  "data": [
+    {"time": 0, "value": 0}, {"time": 20, "value": 54}, {"time": 40, "value": 81},
+    {"time": 60, "value": 91}, {"time": 80, "value": 97}, {"time": 100, "value": 100}
+  ],
+  "axisXTitle": "Cumulative share of segments (%)",
+  "axisYTitle": "Cumulative share of sales (%)",
+  "annotations": [
+    {"type": "rangeX", "range": [40, 100], "label": "Tail: 19% of sales"},
+    {"type": "path", "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}], "label": "Equal shares", "style": {"lineDash": [4, 3]}},
+    {"type": "point", "data": {"time": 40, "value": 81}, "dropTo": ["x", "y"], "label": "Head: 81% of sales"}
+  ]
+}
+```
+
+This separate example has five segments and an 80% target. Map `cumulative_segment_share × 100` to `time` and `cumulative_share × 100` to `value`, starting at (0, 0). Bind the point to the actual last `head` row and project it to both axes with `dropTo`. Use `rangeX` only when the tail exists. Do not bridge omitted ranks or shade a tail without a verified cutoff.
