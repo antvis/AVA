@@ -64,7 +64,7 @@ def main():
         db.execute("CREATE TABLE walkins(scenario TEXT, session_id INTEGER, visitor INTEGER, arrival INTEGER, deadline INTEGER)")
         db.execute(
             "CREATE TABLE replay_events(scenario TEXT, session_id INTEGER, cutoff INTEGER, "
-            "minute INTEGER, event TEXT, person INTEGER, seat INTEGER, wait INTEGER)"
+            "minute INTEGER, event TEXT, person INTEGER, seat INTEGER, wait INTEGER, sequence INTEGER)"
         )
         sessions = db.execute("""
             SELECT s.session_id
@@ -86,8 +86,9 @@ def main():
                                ((scenario, session_id, index, *visitor) for index, visitor in enumerate(visitors)))
                 for cutoff in POLICIES:
                     db.execute("INSERT INTO replay_runs VALUES (?, ?, ?)", (scenario, session_id, cutoff))
-                    db.executemany("INSERT INTO replay_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                                   ((scenario, session_id, cutoff, *event) for event in replay(arrivals, visitors, cutoff)))
+                    db.executemany("INSERT INTO replay_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                   ((scenario, session_id, cutoff, *event, sequence)
+                                    for sequence, event in enumerate(replay(arrivals, visitors, cutoff))))
         with (ROOT / "walkins.csv").open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(("scenario", "session_id", "visitor", "arrival", "deadline"))

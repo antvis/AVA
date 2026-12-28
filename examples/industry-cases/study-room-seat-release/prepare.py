@@ -32,7 +32,7 @@ for day in range(14):
             arrivals = [seat % 7 for seat in range(capacity)]
         for seat, minute in enumerate(arrivals, 1):
             cancelled = int(session_id != 1 and (session_id + seat) % 37 == 0)
-            bookings.append((session_id, seat, cancelled, "" if cancelled else minute))
+            bookings.append((session_id, seat - 1, cancelled, "" if cancelled else minute))
 
 write("sessions.csv", ("session_id", "day_type", "slot", "capacity"), sessions)
 write("bookings.csv", ("session_id", "seat_id", "cancelled", "arrival_minute"), bookings)

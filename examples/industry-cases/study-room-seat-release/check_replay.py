@@ -55,3 +55,25 @@ for row in rows:
     assert [row[field] for field in fields] == totals.pop(key), key
 assert not totals
 print("48 AVA strategy rows match Python. Hand-worked boundaries and conservation checks passed.")
+
+trace = json.loads((ROOT / "results/trace.json").read_text())["data"]
+with sqlite3.connect(ROOT / "study_room.sqlite") as db:
+    bookings = dict(db.execute(
+        "SELECT seat_id, arrival_minute FROM bookings WHERE session_id = 1"
+    ))
+
+for row in trace:
+    if row["event"] == "released":
+        arrival = bookings[row["seat"]]
+        assert arrival is None or arrival > row["minute"], row
+    elif row["event"] in {"reserved_seated", "late_seated", "late_denied"}:
+        assert bookings[row["person"]] == row["minute"], row
+
+assert [(r["event"], r["person"], r["seat"]) for r in trace if r["minute"] == 10] == [
+    ("reserved_seated", 3, 3),
+    ("released", None, 4), ("released", None, 5),
+    ("released", None, 6), ("released", None, 7),
+    ("walk_seated", 3, 4), ("walk_seated", 14, 5),
+    ("walk_seated", 6, 6), ("walk_seated", 17, 7),
+]
+print("AVA trace matches booking IDs and cutoff event order.")
