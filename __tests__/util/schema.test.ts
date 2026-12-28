@@ -58,6 +58,7 @@ describe('extractDataSchema', () => {
       {
         product: 'Product 1',
         room: 'Room 2024',
+        zone: 'PST 2024',
         label: '产品 1',
         sku: 'SKU-1',
         ratio: '3/4',
@@ -76,6 +77,7 @@ describe('extractDataSchema', () => {
       {
         product: 'Product 2',
         room: 'Room 2025',
+        zone: 'EST 2025',
         label: '产品 2',
         sku: 'SKU-2',
         ratio: '1/2',
@@ -88,7 +90,7 @@ describe('extractDataSchema', () => {
         clock: '1/16/24 9:05 AM',
         dotted: '2024.01.16',
         named: '16 Jan 2024',
-        rfc: 'Tue, 16 Jan 2024 00:00:00 GMT',
+        rfc: 'Tue, 16 Jan 2024 00:00:00 EST',
         printed: 'Tue Jan 16 2024 08:00:00 GMT+0800 (China Standard Time)',
       },
     ];
@@ -96,6 +98,7 @@ describe('extractDataSchema', () => {
     expect(extractDataSchema(data).models[0].columns).toEqual([
       { name: 'product', type: 'string' },
       { name: 'room', type: 'string' },
+      { name: 'zone', type: 'string' },
       { name: 'label', type: 'string' },
       { name: 'sku', type: 'string' },
       { name: 'ratio', type: 'string' },
