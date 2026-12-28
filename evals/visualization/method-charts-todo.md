@@ -7,7 +7,7 @@
 | 方法 | 当前方案和上游状态 | 迁移与验收 |
 | --- | --- | --- |
 | [M02 持续趋势](../../skills/ava/references/methods/trend/sustained-trend.md) | [#534](https://github.com/antvis/GPT-Vis/pull/534) 已合并到 `ai`，1.6.1 仅按颜色区分三条线。示例中的 `style.series` 供新版使用。 | 升级后移除回退说明。核对配置键与 `prior_mean` 的组名完全一致，入场和静止时只有此前均值为虚线，趋势区间与达标点仍对应正确日期。 |
-| [M28 分层关联](../../skills/ava/references/methods/association/stratified-association.md) | [#544](https://github.com/antvis/GPT-Vis/pull/544) 待合并。1.6.1 用 `facet` 共享双轴、`includeOverall` 展示总体；不接受 `trendLine`。 | 合并并发布后将方法页的拟合子图替换进主示例，删除临时说明并更新测试。用 48 对观测核对总体向下、三个各 16 对的分层分别向上。不得把总体拟合复制到分层，或据抽样点报告完整样本的系数。 |
+| [M28 分层关联](../../skills/ava/references/methods/association/stratified-association.md) | [#544](https://github.com/antvis/GPT-Vis/pull/544) 已合并到 `ai`，尚未发布。1.6.1 用 `facet` 共享双轴、`includeOverall` 展示总体；不接受 `trendLine`。 | 发布后将方法页的拟合子图替换进主示例，删除临时说明并更新测试。用 48 对观测核对总体向下、三个各 16 对的分层分别向上。不得把总体拟合复制到分层，或据抽样点报告完整样本的系数。 |
 
 ## 已接入，升级时回归
 
