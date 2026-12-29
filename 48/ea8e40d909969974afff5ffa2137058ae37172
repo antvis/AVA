@@ -1,0 +1,35 @@
+src/visualization/generator.ts
+  s_8092c87da5ee27::t_6bb8917fbe2935 15,25,27-30
+  s_8092c87da5ee27::t_16e9c793660667 16,26
+__tests__/visualization.test.ts
+  s_8092c87da5ee27::t_3770256bea4354 9-10,121-146
+  s_8092c87da5ee27::t_16e9c793660667 120
+  s_8092c87da5ee27::t_e3268fba0fa05e 147-148
+src/contracts/visualize.ts
+  s_8092c87da5ee27::t_23e05445f62e6b 224-230,232-237,253-257,264-273
+  s_8092c87da5ee27::t_6bb8917fbe2935 231
+src/visualization/advisor.ts
+  s_8092c87da5ee27::t_16e9c793660667 95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "48ea8e40d909969974afff5ffa2137058ae37172",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  },
+  "trace_turns": {
+    "t_16e9c793660667": 15,
+    "t_23e05445f62e6b": 15,
+    "t_3770256bea4354": 15,
+    "t_6bb8917fbe2935": 15
+  }
+}
