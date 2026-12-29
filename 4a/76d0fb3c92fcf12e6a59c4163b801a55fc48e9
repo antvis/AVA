@@ -1,0 +1,43 @@
+evals/visualization/method-charts-todo.md
+  s_8092c87da5ee27::t_d13557d35c8fdb 17-19
+package.json
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 93
+__tests__/visualization.test.ts
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 67
+src/visualization/html.ts
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 16
+evals/visualization/README.md
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 46
+skills/ava/references/visualization.md
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 120
+skills/ava/scripts/report/report.mjs
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 1002
+__tests__/chart-contracts.test.ts
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 29-30
+evals/visualization/render.py
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 13
+__tests__/method-charts.test.ts
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 10
+evals/report-bench/scripts/capture.py
+  s_8092c87da5ee27::t_a742b8eb9b4ed9 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "4a76d0fb3c92fcf12e6a59c4163b801a55fc48e9",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a742b8eb9b4ed9": 21,
+    "t_d13557d35c8fdb": 21
+  }
+}
