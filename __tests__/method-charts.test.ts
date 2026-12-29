@@ -7,7 +7,7 @@ import { projection } from '../skills/ava/scripts/method.mjs';
 import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 
 const references = 'skills/ava/references';
-const runtime = '@antv/gpt-vis@1.6.1/dist/umd/index.min.js';
+const runtime = '@antv/gpt-vis@1.6.2/dist/umd/index.min.js';
 
 function readExamples(file: string) {
   const text = readFileSync(`${references}/methods/${file}`, 'utf8').replaceAll('\r\n', '\n');

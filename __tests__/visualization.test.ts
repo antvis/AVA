@@ -64,7 +64,7 @@ describe('chart recommendation', () => {
     reply(JSON.stringify(config));
     const chart = await ava.visualize(result);
     expect(chart).toMatchObject({ chartType, config: { ...config, type: chartType } });
-    expect(chart?.html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.1/dist/umd/index.min.js');
+    expect(chart?.html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.2/dist/umd/index.min.js');
     expect(vi.mocked(generateText).mock.calls[0][0].prompt).toContain(`"${chartType}"`);
     expect(vi.mocked(generateText).mock.calls[1][0].prompt).toContain('"required"');
   });

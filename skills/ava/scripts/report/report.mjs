@@ -999,7 +999,7 @@ export async function renderResolvedReport(
   if (!charts.length) return html + '</body></html>';
   const lib = runtime
     ? '<script>' + runtime.replace(/<\/script/gi, '<\\/script') + '</script>'
-    : '<script src="https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.1/dist/umd/index.min.js" integrity="sha256-cddSYatjbz0+OhMeaLU81rjqY+PkGWwcisxo8q/2fAw=" crossorigin="anonymous"></script>';
+    : '<script src="https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.2/dist/umd/index.min.js" integrity="sha256-C2AbuEB9xBLVt8LZiOs3AoagqYTPBw4GAUpMaZ4134w=" crossorigin="anonymous"></script>';
   const encoded = JSON.stringify(charts).replaceAll('<', '\\u003c');
   return html + lib + '<script>(' + mount.toString() + ')(' + encoded + ')</script></body></html>';
 }

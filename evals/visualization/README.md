@@ -43,7 +43,7 @@ AVA_EVAL_CONCURRENCY=5 node evals/visualization/compare.mjs "$WORK/run" \
 
 ```bash
 mkdir "$WORK/bundles"
-for VERSION in 1.4.1 1.6.0 1.6.1; do
+for VERSION in 1.4.1 1.6.0 1.6.2; do
   curl -fsSL "https://cdn.jsdmirror.com/npm/@antv/gpt-vis@${VERSION}/dist/umd/index.min.js" \
     -o "$WORK/bundles/$VERSION.js"
 done

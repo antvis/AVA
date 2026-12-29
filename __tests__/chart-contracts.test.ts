@@ -26,8 +26,8 @@ describe('native chart contracts', () => {
       expect(spec.config.type).toBe(chartType);
       if (!panel) expect(spec.config).toMatchObject({ customOption: true });
       const html = await ava.viz(spec);
-      expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.1/dist/umd/index.min.js');
-      expect(html).toContain('integrity="sha256-cddSYatjbz0+OhMeaLU81rjqY+PkGWwcisxo8q/2fAw=" crossorigin="anonymous"');
+      expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.2/dist/umd/index.min.js');
+      expect(html).toContain('integrity="sha256-C2AbuEB9xBLVt8LZiOs3AoagqYTPBw4GAUpMaZ4134w=" crossorigin="anonymous"');
       expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 }).type).toBe(
         chartType
       );
