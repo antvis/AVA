@@ -77,49 +77,45 @@ Compare the timing with data collection and business events. Define comparable w
 {
   "type": "line",
   "data": [
-    {"time": "10/29", "value": 41.6, "group": "Before"},
-    {"time": "10/30", "value": 55, "group": "Before"},
-    {"time": "10/31", "value": 45.2, "group": "Before"},
-    {"time": "11/01", "value": 44.7, "group": "Before"},
-    {"time": "11/02", "value": 43.2, "group": "Before"},
-    {"time": "11/03", "value": 42.1, "group": "Before"},
-    {"time": "11/04", "value": 38.8, "group": "Before"},
-    {"time": "11/05", "value": 40.8, "group": "Before"},
-    {"time": "11/06", "value": 43.2, "group": "Before"},
-    {"time": "11/07", "value": 44.7, "group": "Before"},
-    {"time": "11/08", "value": 29.8, "group": "After"},
-    {"time": "11/08", "value": 29.8, "group": "Before"},
-    {"time": "11/09", "value": 28.3, "group": "After"},
-    {"time": "11/10", "value": 27.2, "group": "After"},
-    {"time": "11/11", "value": 27.8, "group": "After"},
-    {"time": "11/12", "value": 29.8, "group": "After"},
-    {"time": "11/13", "value": 28.4, "group": "After"},
-    {"time": "11/14", "value": 29.6, "group": "After"}
+    {"time": "10/29", "value": 41.6},
+    {"time": "10/30", "value": 55},
+    {"time": "10/31", "value": 45.2},
+    {"time": "11/01", "value": 44.7},
+    {"time": "11/02", "value": 43.2},
+    {"time": "11/03", "value": 42.1},
+    {"time": "11/04", "value": 38.8},
+    {"time": "11/05", "value": 40.8},
+    {"time": "11/06", "value": 43.2},
+    {"time": "11/07", "value": 44.7},
+    {"time": "11/08", "value": 29.8},
+    {"time": "11/09", "value": 28.3},
+    {"time": "11/10", "value": 27.2},
+    {"time": "11/11", "value": 27.8},
+    {"time": "11/12", "value": 29.8},
+    {"time": "11/13", "value": 28.4},
+    {"time": "11/14", "value": 29.6}
   ],
   "axisYTitle": "Picking time (min)",
   "annotations": [
-    {"type": "rangeX", "range": ["11/08", "11/14"], "label": "", "style": {"fill": "#b82b70", "fillOpacity": 0.08}},
+    {"type": "rangeX", "range": ["11/08", "11/14"], "highlight": true, "label": ""},
     {"type": "event", "data": {"time": "11/08"}, "label": "Candidate change point on Nov 8"},
     {
       "type": "thresholdY",
       "threshold": 42.5,
       "span": ["11/01", "11/07"],
-      "label": "Pre-change mean 42.5",
-      "style": {"lineDash": [4, 3], "stroke": "#225ba7"}
+      "label": "Pre-change mean 42.5"
     },
     {
       "type": "thresholdY",
       "threshold": 28.7,
       "span": ["11/08", "11/14"],
-      "label": "Post-change mean 28.7",
-      "style": {"lineDash": [4, 3], "stroke": "#b82b70"}
+      "label": "Post-change mean 28.7"
     },
-    {"type": "point", "data": {"time": "10/30", "group": "Before"}, "label": "One-day spike"}
-  ],
-  "style": {"palette": ["#225ba7", "#b82b70"]}
+    {"type": "point", "data": {"time": "10/30"}, "label": "One-day spike"}
+  ]
 }
 ```
 
-The report plots `level_shift`, a difference. For this standalone chart, retrieve one observed level per day from the same `daily_metric` data. Split at `candidate_day`, mapping dates to `time` in order. Repeating the boundary observation joins the lines visually; count it only in the second window. Bind `event.data.time` to the exact candidate date to mark visible intersections. Keep `point` for separate spikes.
+The report plots `level_shift`, a difference. For this standalone chart, map one observed level per day from `daily_metric` to `time` and `value` in date order. Bind `event.data.time` to `candidate_day`. Keep `point` for separate spikes.
 
-Shade the second window with `rangeX`. Map `before_mean` and `after_mean` in the original units to two `thresholdY` annotations. Set each `span` to the first and last dates of its complete window, using the same format as `time`. Preserve gaps and omit unsupported means.
+Use `rangeX` with `highlight: true` to recolor the second window without duplicating the boundary observation. Map `before_mean` and `after_mean` in the original units to two `thresholdY` annotations. Set each `span` to the first and last dates of its complete window, using the same format as `time`. Preserve gaps and omit unsupported means.

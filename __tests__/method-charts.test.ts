@@ -51,10 +51,30 @@ describe('method charts', () => {
     });
   });
 
+  it('highlights the change window without repeating the boundary observation', () => {
+    const [chart] = readExamples('trend/change-point.md');
+    const times = chart.data.map(({ time }: { time: string }) => time);
+    expect(new Set(times).size).toBe(times.length);
+    expect(chart.annotations).toContainEqual(expect.objectContaining({ type: 'rangeX', highlight: true }));
+  });
+
+  it('aligns latency bands with bin edges and keeps zeros in the sample statistics', () => {
+    const [chart] = readExamples('distribution/distribution-pattern.md');
+    const { width, boundary } = chart.bin;
+    const values: number[] = chart.data;
+    expect(chart.separateZero).toBe(true);
+    expect(values.filter((value) => value === 0)).toHaveLength(6);
+    for (const cutoff of chart.binColor.thresholds) {
+      expect((cutoff - boundary) % width).toBe(0);
+    }
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    expect(chart.annotations).toContainEqual(expect.objectContaining({ type: 'thresholdX', threshold: mean }));
+  });
+
   it('keeps Pareto shares fractional in the standalone chart and scales them once in reports', async () => {
     const method = 'distribution/pareto';
     const [ranked, tail] = readExamples(`${method}.md`);
-    expect(ranked.annotations).toEqual([{ type: 'pareto', threshold: 0.8 }]);
+    expect(ranked.annotations).toMatchObject([{ type: 'pareto', threshold: 0.8 }]);
     let cumulative = 0;
     let firstRank;
     for (const { category, value } of ranked.data) {

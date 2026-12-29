@@ -108,6 +108,7 @@ Use diverging bars to compare cumulative gaps across episodes. Tabulate the dura
     {"time": "11/20", "value": 1027, "group": "Historical mean"}
   ],
   "axisYTitle": "Order volume (orders)",
+  "style": {"series": {"Historical mean": {"line": {"type": "dashed"}}}},
   "annotations": [
     {
       "type": "rangeOutside",

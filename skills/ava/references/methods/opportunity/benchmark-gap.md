@@ -84,8 +84,8 @@ Extend the assessment with [funnel bottleneck analysis](funnel-bottleneck.md) or
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "gap", "title": "Gap (pp)"},
-        {"field": "additional", "title": "Extra users"}
+        {"field": "gap", "title": "Gap (pp)", "align": "right"},
+        {"field": "additional", "title": "Extra users", "align": "right"}
       ]
     }
   ]

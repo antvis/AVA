@@ -96,9 +96,8 @@ If a product moves in opposite directions across channels, apply [multidimension
 ```gpt-vis
 {
   "type": "concat",
-  "shareScales": [
-    "value"
-  ],
+  "shareScales": ["value"],
+  "style": {"palette": ["#b82b70", "#225ba7"]},
   "charts": [
     {
       "type": "bar",
@@ -110,13 +109,7 @@ If a product moves in opposite directions across channels, apply [multidimension
       ],
       "axisYTitle": "Change in sales (CNY 10,000)",
       "label": {"format": "+.2f"},
-      "style": {"palette": ["#b82b70", "#225ba7"]},
-      "annotations": [
-        {
-          "type": "highlight",
-          "data": {"category": "East China"}
-        }
-      ],
+      "annotations": [{"type": "highlight", "data": {"category": "East China"}}],
       "title": "Region"
     },
     {
@@ -128,13 +121,7 @@ If a product moves in opposite directions across channels, apply [multidimension
       ],
       "axisYTitle": "Change in sales (CNY 10,000)",
       "label": {"format": "+.2f"},
-      "style": {"palette": ["#b82b70", "#225ba7"]},
-      "annotations": [
-        {
-          "type": "highlight",
-          "data": {"category": "Online store"}
-        }
-      ],
+      "annotations": [{"type": "highlight", "data": {"category": "Online store"}}],
       "title": "East China by channel"
     }
   ]
@@ -142,5 +129,7 @@ If a product moves in opposite directions across channels, apply [multidimension
 ```
 
 Use one `bar` per verified scope in drill-down order, with the parent path in the child title. Map each dimension label to `category` and signed `delta` divided by 10,000 to `value` here. Use the same currency, period, unit and orientation throughout. `shareScales: ["value"]` aligns the amount axes, not the categories. Highlight the selected branch within each panel.
+
+Set `group` by the sign of `delta`. Both panels start with declines, so they share one [palette](../../visualization.md#default-chart-style). If a panel starts with increases, override its palette to put the increase color first.
 
 Reconcile each complete child sum to its parent separately; never sum across levels. Keep support and missing branches in the evidence table. Do not replace an unknown change with zero or present a partial breakdown as complete.

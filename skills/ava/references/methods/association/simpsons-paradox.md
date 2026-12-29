@@ -90,29 +90,31 @@ Plot each within-stratum rate difference alongside the overall difference. The o
 {
   "type": "scatter",
   "title": "Variant B converts better in both strata but worse overall",
-  "axisXTitle": "Conversion rate (%)",
-  "label": true,
+  "axisXTitle": "Conversion rate",
+  "axisXFormat": ".0%",
+  "label": {"format": ".1~%"},
+  "tooltip": {"format": ".2~%"},
   "data": [
-    {"y": "Overall", "x": 74, "group": "A", "label": "74%", "firstN": 1000, "secondN": 1000},
-    {"y": "Overall", "x": 33.8, "group": "B", "label": "33.8%"},
-    {"y": "Low intent", "x": 20, "group": "A", "label": "20%", "firstN": 100, "secondN": 900},
-    {"y": "Low intent", "x": 28, "group": "B", "label": "28%"},
-    {"y": "High intent", "x": 80, "group": "A", "label": "80%", "firstN": 900, "secondN": 100},
-    {"y": "High intent", "x": 86, "group": "B", "label": "86%"}
+    {"y": "Overall", "x": 0.74, "group": "A", "firstN": 1000, "secondN": 1000},
+    {"y": "Overall", "x": 0.338, "group": "B"},
+    {"y": "Low intent", "x": 0.2, "group": "A", "firstN": 100, "secondN": 900},
+    {"y": "Low intent", "x": 0.28, "group": "B"},
+    {"y": "High intent", "x": 0.8, "group": "A", "firstN": 900, "secondN": 100},
+    {"y": "High intent", "x": 0.86, "group": "B"}
   ],
   "annotations": [
     {"type": "dumbbell"},
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "firstN", "title": "A n"},
-        {"field": "secondN", "title": "B n"}
+        {"field": "firstN", "title": "A n", "align": "right"},
+        {"field": "secondN", "title": "B n", "align": "right"}
       ]
     }
   ]
 }
 ```
 
-Use one `y` category per stratum and one Overall category, not one aggregate per source row. Map `rate_a` and `rate_b` (or `overall_rate_a` and `overall_rate_b`) multiplied by 100 to numeric `x`, and exposure to `group`. Use `d_a` and `d_b` for the sample columns, summing denominators across strata for Overall. Do not plot undefined rates or replace missing denominators with zero. Keep standardized rates separate and explain `reversal_status` using the evidence table.
+Use one `y` category per stratum and one Overall category, not one aggregate per source row. Map `rate_a` and `rate_b` (or `overall_rate_a` and `overall_rate_b`) directly to `x` as fractions in [0, 1] and exposure to `group`. Only the axis, labels and tooltip convert rates to percentages. Use `d_a` and `d_b` for the sample columns, summing denominators across strata for Overall. Do not plot undefined rates or replace missing denominators with zero. Keep standardized rates separate and explain `reversal_status` using the evidence table.
 
-Set `label` on each point. Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.
+Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.

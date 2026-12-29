@@ -107,8 +107,8 @@ With paired observations, compare baseline and current values by segment using g
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "relative", "title": "Relative"},
-        {"field": "status", "title": "Both met"}
+        {"field": "relative", "title": "Relative", "align": "right"},
+        {"field": "status", "title": "Both met", "align": "center"}
       ]
     }
   ],
@@ -119,3 +119,5 @@ With paired observations, compare baseline and current values by segment using g
 Use one paired row per `segment` from `scope = 'segment'`. Name both periods and give overall values separately. Map `segment` to `category` and signed `absolute_change` to `value`. Divide both the change and the two `thresholdY` limits by 10,000 for this CNY axis. Use `label.format` for display only. Keep missing periods in the table without inventing a zero bar.
 
 Bind `relative_change × 100` formatted with % to `relative` and the joint decision to `status` once per category for `sideColumns`. Keep support and both decisions in the evidence table. The SQL `material_change_flag` tests only the amount. For the joint rule shown here, also test the unrounded absolute relative change against 0.08 before assigning `group`. Leave relative change undefined for nonpositive baselines and disclose when the joint rule cannot be assessed.
+
+Use [contrasting colors](../../visualization.md#default-chart-style) for material declines and increases. Use a neutral color for changes that fail either threshold, regardless of sign.

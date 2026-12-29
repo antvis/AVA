@@ -75,9 +75,6 @@ Combine [benchmark gap analysis](benchmark-gap.md), [input–output efficiency](
     {"name": "Occasional repeat buyers", "x": 488, "y": 31, "size": 1800, "group": "Other segments"},
     {"name": "Core members", "x": 1012, "y": 73, "size": 700, "group": "Other segments"}
   ],
-  "style": {
-    "palette": ["#a66000", "#225ba7"]
-  },
   "annotations": [
     {
       "type": "quadrant",

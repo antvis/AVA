@@ -94,7 +94,7 @@ Test sensitivity to alternative, defensible cutoffs and to including all segment
     {"category": "23", "value": 0.0097}, {"category": "24", "value": 0.0097}
   ],
   "annotations": [
-    {"type": "pareto", "threshold": 0.8}
+    {"type": "pareto", "threshold": 0.8, "format": ".2~%"}
   ]
 }
 ```
@@ -115,7 +115,7 @@ If there is no requested target, a subset is necessary, or the floating-point cr
   "axisXTitle": "Cumulative share of segments (%)",
   "axisYTitle": "Cumulative share of sales (%)",
   "annotations": [
-    {"type": "rangeX", "range": [40, 100], "label": "Tail: 19% of sales"},
+    {"type": "rangeX", "range": [40, 100], "highlight": true, "label": "Tail: 19% of sales"},
     {"type": "path", "data": [{"time": 0, "value": 0}, {"time": 100, "value": 100}], "label": "Equal shares", "style": {"lineDash": [4, 3]}},
     {"type": "point", "data": {"time": 40, "value": 81}, "dropTo": ["x", "y"], "label": "Head: 81% of sales"}
   ]

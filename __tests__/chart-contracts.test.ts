@@ -156,8 +156,15 @@ describe('native chart contracts', () => {
   it.each([
     { chartType: 'bullet', config: { data: [{ category: 'A', measures: [] }] } },
     { chartType: 'bullet', config: { data: [{ category: 'A', measures: [1], targets: ['2'] }] } },
+    { chartType: 'bullet', config: { ...fixtures.bullet, annotations: [{ type: 'lineY' }] } },
     { chartType: 'histogram', config: { data: [1], bin: { mode: 'fixedWidth', width: 0 } } },
     { chartType: 'histogram', config: { data: [1], binNumber: 3, bin: { mode: 'targetCount', count: 2 } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [1, 1] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [2, 1] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [Infinity] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [1] }, style: { palette: ['red'] } } },
+    { chartType: 'histogram', config: { data: [1], annotations: [{ type: 'thresholdX', threshold: '1' }] } },
     {
       chartType: 'scatter',
       config: {

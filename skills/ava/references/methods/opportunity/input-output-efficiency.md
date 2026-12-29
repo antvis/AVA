@@ -75,28 +75,28 @@ Compare ROAS and profit after included costs side by side. For each segment with
 ```gpt-vis
 {
   "type": "scatter",
-  "axisXTitle": "Attributed revenue / ad spend (CNY/CNY)",
-  "label": true,
+  "axisXTitle": "Attributed revenue / ad spend (×)",
+  "label": {"format": ".2f"},
   "data": [
-    {"y": "On-site recs", "x": 4.619047619047619, "label": "4.62×", "spend": 4.2, "revenue": 19.4},
-    {"y": "Branded search", "x": 4, "label": "4.00×", "spend": 5.8, "revenue": 23.2},
-    {"y": "SMS reactivation", "x": 3.5, "label": "3.50×", "spend": 2.2, "revenue": 7.7},
-    {"y": "Content partnerships", "x": 3, "label": "3.00×", "spend": 3.4, "revenue": 10.2},
-    {"y": "Short videos", "x": 2.4186046511627906, "label": "2.42×", "spend": 8.6, "revenue": 20.8},
-    {"y": "In-feed ads", "x": 2.2027027027027026, "label": "2.20×", "spend": 7.4, "revenue": 16.3},
-    {"y": "Affiliate ads", "x": 2.1, "label": "2.10×", "spend": 5, "revenue": 10.5}
+    {"y": "On-site recs", "x": 4.619047619047619, "spend": 4.2, "revenue": 19.4},
+    {"y": "Branded search", "x": 4, "spend": 5.8, "revenue": 23.2},
+    {"y": "SMS reactivation", "x": 3.5, "spend": 2.2, "revenue": 7.7},
+    {"y": "Content partnerships", "x": 3, "spend": 3.4, "revenue": 10.2},
+    {"y": "Short videos", "x": 2.4186046511627906, "spend": 8.6, "revenue": 20.8},
+    {"y": "In-feed ads", "x": 2.2027027027027026, "spend": 7.4, "revenue": 16.3},
+    {"y": "Affiliate ads", "x": 2.1, "spend": 5, "revenue": 10.5}
   ],
   "annotations": [
     {"type": "thresholdX", "threshold": 2.953551912568306, "label": "Portfolio 2.95×"},
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "spend", "title": "Spend (10k CNY)"},
-        {"field": "revenue", "title": "Revenue (10k CNY)"}
+        {"field": "spend", "title": "Spend (10k CNY)", "align": "right"},
+        {"field": "revenue", "title": "Revenue (10k CNY)", "align": "right"}
       ]
     }
   ]
 }
 ```
 
-Use one point per comparable `segment`: map the name to string `y` and finite `roas` to numeric `x`. Round only `label`. Supply `spend` and `attributed_revenue` divided by 10,000 in the two CNY side columns. Use total attributed revenue divided by total spend across the same eligible scope for `thresholdX`, not the average of ratios. Omit an undefined benchmark. Leave zero-spend, missing and incomparable ratios unplotted and keep those rows in the evidence table.
+Use one point per comparable `segment`: map the name to string `y` and finite `roas` to numeric `x`. Round only for display with `label.format`. Supply `spend` and `attributed_revenue` divided by 10,000 in the two CNY side columns. Use total attributed revenue divided by total spend across the same eligible scope for `thresholdX`, not the average of ratios. Omit an undefined benchmark. Leave zero-spend, missing and incomparable ratios unplotted and keep those rows in the evidence table.

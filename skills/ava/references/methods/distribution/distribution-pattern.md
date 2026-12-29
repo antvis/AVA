@@ -72,7 +72,8 @@ Use grouped columns to compare the 10th, 50th, and 90th percentiles. Calculate q
   "axisXTitle": "Duration (ms)",
   "axisYTitle": "Requests",
   "data": [0, 0, 0, 0, 0, 0, 12, 21, 27, 31, 33, 34, 36, 38, 39, 40, 41, 42, 44, 44, 46, 48, 50, 52, 55, 57, 59, 60, 64, 70, 77, 82, 90, 138, 146, 151, 157, 166, 174, 177, 180, 183, 185, 188, 191, 194, 196, 199, 201, 205, 212, 215, 221, 234, 248, 255, 277, 321, 405, 511],
-  "bin": {"mode": "fixedWidth", "width": 30, "boundary": 0},
+  "bin": {"mode": "fixedWidth", "width": 20, "boundary": 0},
+  "binColor": {"thresholds": [100, 300]},
   "separateZero": true,
   "annotations": [
     {"type": "thresholdX", "threshold": 73.5, "label": "P50 73.5"},
@@ -84,7 +85,9 @@ Use grouped columns to compare the 10th, 50th, and 90th percentiles. Calculate q
 
 This independent example contains 60 observed durations, six of them zero. Query the raw `metric_value` once per eligible entity in the selected segment. Pass finite observations in milliseconds, including duplicates and zeros. Exclude missing observations and report `missing_n`. Use `separateZero` to count exact zeros outside the continuous bins; reconcile both parts to `observed_n`. Keep negative values for signed metrics.
 
-Use `thresholdX` for `median_value`, `mean_value` and `p90` computed on the same full sample including zeros. Match the bin width and boundary across comparisons. Never reconstruct samples from quantiles or frequencies. If only the common-bin query below is available, use `column` with its ordered bins and counts; those bins already include zeros.
+Use the same bin width and boundary across comparisons. Here the 20 ms bins align with example latency bands below 100 ms, from 100 to under 300 ms, and at least 300 ms. `binColor.thresholds` assigns a theme color by bin center without splitting the bin. Use strictly increasing cutoffs in the same units. Omit `binColor` when no cutoffs are specified.
+
+Use `thresholdX` for `median_value`, `mean_value` and `p90` computed on the same full sample including zeros. Never reconstruct samples from quantiles or frequencies. If only the common-bin query below is available, use `column` with its ordered bins and counts; those bins already include zeros.
 
 ## Common bin boundaries
 

@@ -55,14 +55,18 @@ node -e 'const config=require("./config.json"); console.log(JSON.stringify({char
 
 ## Default chart style
 
-Use GPT-Vis `theme: "light"`, a white background, dark text, and neutral gridlines and references. For categorical series, assign ColorBrewer Set2 colors in legend order using `style.palette`. Keep entity colors stable across charts. Reorder the palette by entity when a panel omits or reorders groups. Use sequential scales for continuous quantities and diverging scales centered on the benchmark for signed deviations. Combine color with other cues to distinguish observations, baselines, and scenarios.
+Inherit the GPT-Vis theme by default. Use `style.palette` for a requested color scheme or to keep meanings consistent across charts. Use sequential scales for continuous quantities and diverging scales centered on the benchmark for signed deviations.
+
+For opposite directions, choose two colors that contrast with each other and the background. The bar examples use rose for decreases and blue for increases, not for bad and good. Substitute another pair to suit the theme. Keep signed labels and use a neutral color for changes below the threshold.
+
+Match the palette to the order in which distinct `group` values first appear in the plotted data. After filtering or sorting, adjust the palette, not the row order. Check each `concat` panel separately, even when only one group remains.
 
 Give the data and direct labels the strongest visual contrast. Subdue gridlines, borders, and backgrounds. Assign each accent color a specific meaning. For overlapping series, try different line styles, symbols, direct labels, or small multiples. Check light marks against the background and darken their outlines if necessary. Use consistent entity names and units in the narrative, legends, and annotations.
 
 ## Rendering requirements
 
 - **Render all charts with GPT-Vis.** In standard reports, `report.mjs` maps query columns to chart data and validates the result. For standalone charts and custom pages, run `ava viz` first for every supported `chartType`. Share one runtime across charts. If a chart type cannot convey the comparison accurately, choose a suitable alternative, split the view, or use a data table.
-- **Annotations.** Locate observations in line, area, column, bar, and scatter charts by source fields. For a single observation, prefer a `point` annotation with a leader line so text stays clear of the data. For multiple series, identify both the time or category and group. Pie charts and tables support `highlight`. Use native labels or captions for dual-axis charts, histograms, box plots, funnels, and Sankey diagrams. Recheck anchors after filtering and sorting. Move ambiguous labels outside the plot.
+- **Annotations.** Locate observations in line, area, column, bar, and scatter charts by source fields. For a single observation, prefer a `point` annotation with a leader line so text stays clear of the data. For multiple series, identify both the time or category and group. Pie charts and tables support `highlight`. For histograms, distinguish numeric `thresholdX` reference lines from `binColor` bands. Use native labels or captions for dual-axis charts, box plots, funnels, and Sankey diagrams. Recheck anchors after filtering and sorting. Move ambiguous labels outside the plot.
 - **Axes and scales.** Start bars and columns at zero and disclose the range of any zoomed line chart. Preserve irregular time intervals and break lines at missing observations. For measures with different units, prefer separate panels aligned on a common dimension. Explain the reference values and interpretation of log scales, indexed series, or dual axes. A crossover on different axes does not imply equal values.
 - **Comparison scope.** Downsample only for display. Document the method and preserve key peaks and troughs. Compute first occurrences, extrema, and trends on the complete series. Avoid collapsible controls below charts. If a chart fails to render, display its source table directly.
 - **Text alternatives.** Give each chart a concise accessible name. Convey the main relationship, key values, and exceptions in adjacent text, a caption, or a linked description. For exact values, provide a table with row and column headers and units. Make essential information accessible without hover interactions or color cues.
@@ -72,7 +76,7 @@ Give the data and direct labels the strongest visual contrast. Subdue gridlines,
 Save the specification as `chart.json`. For standalone delivery, put the finding in `config.title` and the benchmark or reading instructions in `config.subtitle`. Omit `--output` to validate only. Write to a new path when generating a file.
 
 ```json
-{"chartType":"line","config":{"theme":"light","style":{"palette":["#66C2A5"]},"title":"Orders exceeded the daily target on Tuesday and fell below it on Wednesday","subtitle":"Both weekend days also exceeded the daily target of 10 orders","axisYTitle":"Orders","data":[{"time":"Mon","value":8},{"time":"Tue","value":12},{"time":"Wed","value":7},{"time":"Thu","value":9},{"time":"Fri","value":10},{"time":"Sat","value":15},{"time":"Sun","value":13}],"annotations":[{"type":"thresholdY","threshold":10,"label":"Target of 10 orders"},{"type":"point","pulse":false,"data":{"time":"Tue","value":12},"label":"2 orders above target"}]}}
+{"chartType":"line","config":{"title":"Orders exceeded the daily target on Tuesday and fell below it on Wednesday","subtitle":"Both weekend days also exceeded the daily target of 10 orders","axisYTitle":"Orders","data":[{"time":"Mon","value":8},{"time":"Tue","value":12},{"time":"Wed","value":7},{"time":"Thu","value":9},{"time":"Fri","value":10},{"time":"Sat","value":15},{"time":"Sun","value":13}],"annotations":[{"type":"thresholdY","threshold":10,"label":"Target of 10 orders"},{"type":"point","pulse":false,"data":{"time":"Tue","value":12},"label":"2 orders above target"}]}}
 ```
 
 ```sh
@@ -121,7 +125,6 @@ This native example identifies a point by group and shows a target line. Preserv
   <script>
     new GPTVis.GPTVis({ container: "#chart" }).render({
       type: "line",
-      theme: "light",
       axisYTitle: "Orders",
       data: [
         { time: "Mon", group: "Online", value: 8 },
@@ -142,10 +145,7 @@ This native example identifies a point by group and shows a target line. Preserv
       annotations: [
         { type: "thresholdY", threshold: 10, label: "Target of 10 orders" },
         { type: "point", pulse: false, data: { time: "Tue", group: "Online" }, label: "12 online orders" }
-      ],
-      style: {
-        palette: ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494", "#B3B3B3"]
-      }
+      ]
     });
   </script>
 </body>

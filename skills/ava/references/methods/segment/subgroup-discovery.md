@@ -88,16 +88,16 @@ Plot only candidates meeting both sample size thresholds. Identify each candidat
   "type": "scatter",
   "title": "App users in East China have the largest conversion advantage in both samples",
   "axisXTitle": "Conversion rate gap vs. other users (pp)",
-  "label": true,
+  "label": {"format": "+.1f"},
   "data": [
-    {"y": "East China × App", "x": 19.4, "group": "Discovery", "label": "+19.4", "firstN": 390, "secondN": 290},
-    {"y": "East China × App", "x": 24.3, "group": "Validation", "label": "+24.3"},
-    {"y": "North China × Web", "x": -16.1, "group": "Discovery", "label": "-16.1", "firstN": 338, "secondN": 252},
-    {"y": "North China × Web", "x": -19.3, "group": "Validation", "label": "-19.3"},
-    {"y": "App", "x": 8.7, "group": "Discovery", "label": "+8.7", "firstN": 910, "secondN": 725},
-    {"y": "App", "x": 11.6, "group": "Validation", "label": "+11.6"},
-    {"y": "Inactive users", "x": -17.3, "group": "Discovery", "label": "-17.3", "firstN": 300, "secondN": 213},
-    {"y": "Inactive users", "x": -17.3, "group": "Validation", "label": "-17.3"}
+    {"y": "East China × App", "x": 19.4, "group": "Discovery", "firstN": 390, "secondN": 290},
+    {"y": "East China × App", "x": 24.3, "group": "Validation"},
+    {"y": "North China × Web", "x": -16.1, "group": "Discovery", "firstN": 338, "secondN": 252},
+    {"y": "North China × Web", "x": -19.3, "group": "Validation"},
+    {"y": "App", "x": 8.7, "group": "Discovery", "firstN": 910, "secondN": 725},
+    {"y": "App", "x": 11.6, "group": "Validation"},
+    {"y": "Inactive users", "x": -17.3, "group": "Discovery", "firstN": 300, "secondN": 213},
+    {"y": "Inactive users", "x": -17.3, "group": "Validation"}
   ],
   "annotations": [
     {"type": "thresholdX", "threshold": 0, "label": "No difference"},
@@ -105,8 +105,8 @@ Plot only candidates meeting both sample size thresholds. Identify each candidat
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "firstN", "title": "Discovery n"},
-        {"field": "secondN", "title": "Validation n"}
+        {"field": "firstN", "title": "Discovery n", "align": "right"},
+        {"field": "secondN", "title": "Validation n", "align": "right"}
       ]
     }
   ]
@@ -115,4 +115,4 @@ Plot only candidates meeting both sample size thresholds. Identify each candidat
 
 Run the same frozen predicates on discovery and independent validation samples. Match by `predicate_type`, `key1` and `key2`. Use the subgroup name as `y`, sample as `group` and `rate_gap × 100` as numeric `x` in pp. Mark zero with `thresholdX`. Require sufficient subgroup and complement support in each sample; use each sample’s `support_n` for the side columns. If validation is absent, show only a supported exploratory estimate.
 
-Set `label` on each point. Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.
+Format signed gaps with `label.format`. Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.

@@ -167,10 +167,7 @@ After a sustained change, use [trend divergence](trend-divergence.md) to identif
     {"type": "rangeX", "range": ["11/16", "11/30"], "label": "Sustained rise · 15 days"},
     {"type": "point", "data": {"time": "11/19", "group": "Latest 7-day mean"}, "label": "Persistence threshold met"}
   ],
-  "style": {
-    "series": {"Prior 7-day mean": {"line": {"type": "dashed"}}},
-    "palette": ["#A7B3C5", "#225BA7", "#84652F"]
-  }
+  "style": {"series": {"Prior 7-day mean": {"line": {"type": "dashed"}}}}
 }
 ```
 

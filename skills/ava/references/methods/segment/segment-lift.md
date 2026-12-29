@@ -87,11 +87,13 @@ The default chart uses all other eligible entities as the reference. If either s
     {
       "type": "sideColumns",
       "columns": [
-        {"field": "lift", "title": "Lift"}
+        {"field": "lift", "title": "Lift", "align": "right"}
       ]
     }
   ]
 }
 ```
 
-For each segment with a valid comparison, map `difference_percentage_points` directly to `value` (already in pp). Color by direction and format signed labels without changing the data. Map the segment name to `category` and supply the formatted `lift` multiple once per category for `sideColumns` only for a positive reference rate. With a zero reference rate, keep the valid gap; with no reference population, omit the bar. Show both rates, denominators, support flags and any undefined results in the evidence table.
+For each segment with a valid comparison, map `difference_percentage_points` directly to `value` (already in pp). Set `group` by the sign of the gap and keep signed labels. Here the first segment is above the reference, so the positive color comes first in the [palette](../../visualization.md#default-chart-style).
+
+Map the segment name to `category` and supply the formatted `lift` multiple once per category for `sideColumns` only for a positive reference rate. With a zero reference rate, keep the valid gap; with no reference population, omit the bar. Show both rates, denominators, support flags and any undefined results in the evidence table.

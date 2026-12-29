@@ -463,7 +463,10 @@ const chartSchemas = [
       orientation: z.enum(['horizontal', 'vertical']).optional(),
       ...axes,
     })
-  ),
+  ).refine(({ config }) => config.annotations?.every(({ type }) => type === 'sideColumns') ?? true, {
+    path: ['config', 'annotations'],
+    message: 'Bullet charts only support sideColumns annotations. Supply goals in targets.',
+  }),
   defineChart(
     'histogram',
     z.looseObject({
@@ -475,12 +478,38 @@ const chartSchemas = [
           z.strictObject({ mode: z.literal('fixedWidth'), width: number.positive(), boundary: number.optional() }),
         ])
         .optional(),
+      binColor: z
+        .looseObject({
+          thresholds: z
+            .array(number)
+            .min(1)
+            .refine((cuts) => cuts.every((cut, i) => i === 0 || cut > cuts[i - 1]), 'Use increasing thresholds.')
+            .describe('Strictly increasing x-axis cutoffs applied to bin centers'),
+        })
+        .optional(),
       separateZero: z.boolean().optional(),
       ...axes,
     })
-  ).refine(({ config }) => !config.bin || config.binNumber === undefined, {
-    path: ['config', 'binNumber'],
-    message: 'Use bin or binNumber, not both.',
+  ).superRefine(({ config }, context) => {
+    if (config.bin && config.binNumber !== undefined) {
+      context.addIssue({ code: 'custom', path: ['config', 'binNumber'], message: 'Use bin or binNumber, not both.' });
+    }
+    const palette = config.style?.palette;
+    if (config.binColor && palette?.length && palette.length <= config.binColor.thresholds.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['config', 'style', 'palette'],
+        message: 'Supply at least one color per bin color band.',
+      });
+    }
+    config.annotations?.forEach((item, index) => {
+      if (item.type !== 'thresholdX' || typeof item.threshold !== 'string') return;
+      context.addIssue({
+        code: 'custom',
+        path: ['config', 'annotations', index, 'threshold'],
+        message: 'Histogram references require a numeric threshold.',
+      });
+    });
   }),
   defineChart(
     'boxplot',
