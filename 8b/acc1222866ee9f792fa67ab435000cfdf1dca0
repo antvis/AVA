@@ -1,0 +1,22 @@
+__tests__/duckdb/loaders/csv-file.test.ts
+  s_8092c87da5ee27::t_1f04345d15b791 100,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "8bacc1222866ee9f792fa67ab435000cfdf1dca0",
+  "prompts": {},
+  "sessions": {
+    "s_8092c87da5ee27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287c2-d0c0-70f2-bbbd-f026ef18371f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "interstellarmt <787982239@qq.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1f04345d15b791": 16
+  }
+}
