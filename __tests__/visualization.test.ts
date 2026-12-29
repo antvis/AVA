@@ -6,6 +6,8 @@ import { generateText } from 'ai';
 import { dependencies } from '../package.json';
 import { AVA } from '../src/ava';
 
+import { charts } from './fixtures/charts';
+
 vi.mock('ai', () => ({ generateText: vi.fn() }));
 vi.mock('../src/util/model', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/util/model')>()),
@@ -113,6 +115,35 @@ describe('chart recommendation', () => {
     expect(contract.required).toContain('data');
     expect(contract.properties.data.items.required).toEqual(expect.arrayContaining(['category', 'value']));
     expect(prompt).not.toContain('colorTextSecondary');
+  });
+
+  it.each(['concat', 'facet'] as const)('exposes row contracts by child type for %s', async (type) => {
+    reply(type);
+    reply(JSON.stringify(charts[type]));
+    const chart = await ava.visualize(result);
+    expect(chart?.config).toEqual({ type, ...charts[type] });
+
+    const prompt = String(vi.mocked(generateText).mock.calls[1][0].prompt);
+    const schema = JSON.parse(prompt.split('\n').find((line) => line.startsWith('{'))!);
+    const panel = type === 'concat' ? schema.properties.charts.items : schema;
+    const fields: Record<string, string[]> = {};
+    for (const { properties } of panel.oneOf) {
+      const child = type === 'concat' ? properties : properties.chart.properties;
+      const row = properties.data.items;
+      fields[child.type.const] = row.required;
+      if (child.type.const === 'scatter') {
+        expect(row.properties).toMatchObject({ x: { type: 'number' }, y: { type: 'number' } });
+      }
+    }
+    expect(fields).toEqual({
+      bar: ['category', 'value'],
+      column: ['category', 'value'],
+      line: ['time', 'value'],
+      area: ['time', 'value'],
+      scatter: ['x', 'y'],
+      ...(type === 'concat' ? { pie: ['category', 'value'] } : {}),
+    });
+    expect(prompt).toContain(type === 'concat' ? '"shareScales":["value"]' : '"includeOverall":true');
   });
 
   it.each(['none', 'invalid-chart', '建议使用柱形图'])('skips config generation for %s', async (chartType) => {

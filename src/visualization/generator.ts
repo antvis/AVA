@@ -12,6 +12,8 @@ const cartesianAnnotations =
 const rankingAnnotations =
   'topN/bottomN (n), outlier (factor), contribution (data selector), thresholdHighlight (threshold)';
 const eventAnnotation = 'event (axis, data: axis field selector, optional label alongside data)';
+const panelRows = `按子图 type 重命名每行字段，不要用字段名代替数值。bar/column 用字符串 category 和数值 value，line/area 用同类型 time 和数值 value，scatter 用数值 x、y。
+无系列时省略 group 和 stack。有系列时每行 group 都用非空字符串，bar/column 可在子图上选用 group 或 stack，area 仅可用 stack。坐标轴标题和 annotations 只放在子图内。`;
 const annotationGuidance: Partial<Record<ChartType, string>> = {
   line: `${cartesianAnnotations}; ${rankingAnnotations}; ${eventAnnotation}; crossing (threshold or two series); range/rangeInside/rangeOutside (range: [[time, lower, upper], ...]); point can use dropTo: ["x", "y"].`,
   area: `${cartesianAnnotations}; ${rankingAnnotations}; ${eventAnnotation}; crossing (threshold or two series).`,
@@ -20,10 +22,12 @@ const annotationGuidance: Partial<Record<ChartType, string>> = {
   scatter: `${cartesianAnnotations}; ${rankingAnnotations}; numeric Y: quadrant (data: { x, y }, optional highlight: topRight/topLeft/bottomRight/bottomLeft); use supplied dividers only. String Y: dumbbell for exactly two distinct groups per category, sideColumns for aligned details. Use label: true and data[].label for point text.`,
   bullet: 'Use measures and targets arrays in the same units per category. sideColumns: columns of { field, title }.',
   histogram: 'Raw observations only. Use separateZero for a zero count and thresholdX for supplied numeric references.',
-  concat:
-    'Provide complete charts with independent data. Only bar, column, line and area in common units can shareScales: ["value"]. Place annotations inside charts.',
-  facet:
-    'Set by to a nonblank string field. Supply data once, outside chart. Use numeric x and y for scatter and includeOverall only for scatter. Place annotations inside chart.',
+  concat: `${panelRows}
+charts 中每项都是独立子图，包含 type 和 data，可用 title 区分面板。不要嵌套 config，外层不放 data。按数据集或层级拆分，不能跨层累加。pie 用 category 和非负 value，合计须大于零。
+比较同单位数值且各面板均为 bar、column、line 或 area 时，外层用 "shareScales":["value"] 统一尺度；其他情况省略。`,
+  facet: `${panelRows}
+外层 by 填分面字段名，每行除子图必需字段外还要保留该字段及非空字符串值。外层 data 放全部观测，每条只放一次。chart 是共用模板，不放 title 或 data。
+各面板自动共享尺度，不写 shareScales。仅散点图需要同时展示总体时在外层加 "includeOverall":true，不复制总体行。例：{"by":"team","chart":{"type":"scatter"},"data":[{"team":"A","x":2,"y":5}]}。`,
   heatmap: `highlight (data: { row, column }); ${rankingAnnotations}. Retain null cells as missing, not zero.`,
   pie: 'highlight (data selector), topN/bottomN (n), contribution (data selector).',
   table:

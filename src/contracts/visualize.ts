@@ -221,6 +221,20 @@ const panelData = {
     .min(1)
     .refine((rows) => rows.some((row) => row.value > 0), 'Pie needs a positive total.'),
 };
+
+// JSON Schema cannot infer checkPanel's type-dependent refinement. Reuse its row
+// schemas without discarding arbitrary source columns, including the facet key.
+function panelRowContract(layout: 'concat' | 'facet') {
+  const types = layout === 'facet' ? panelTypes.options : [...panelTypes.options, 'pie' as const];
+  return {
+    oneOf: types.map((type) => {
+      const data = { items: z.toJSONSchema(panelData[type], { io: 'input' }).items };
+      const selector = { type: { const: type } };
+      return { properties: layout === 'facet' ? { chart: { properties: selector }, data } : { ...selector, data } };
+    }),
+  };
+}
+
 const panelChart = z.looseObject({
   ...presentation,
   ...axes,
@@ -236,21 +250,27 @@ const concat = z.strictObject({
     type: z.literal('concat').default('concat'),
     shareScales: z.tuple([z.literal('value')]).optional(),
     charts: z
-      .array(panelChart.extend({ type: panelTypes.or(z.literal('pie')), data: z.array(dataRowSchema).min(1) }))
+      .array(
+        panelChart
+          .extend({ type: panelTypes.or(z.literal('pie')), data: z.array(dataRowSchema).min(1) })
+          .meta(panelRowContract('concat'))
+      )
       .min(1),
   }),
 });
 const facet = z.strictObject({
   chartType: z.literal('facet'),
   html: z.string().optional(),
-  config: z.strictObject({
-    ...panelOptions,
-    type: z.literal('facet').default('facet'),
-    by: z.string().regex(/\S/),
-    includeOverall: z.boolean().optional(),
-    chart: panelChart.extend({ title: z.never().optional(), data: z.never().optional() }),
-    data: z.array(dataRowSchema).min(1),
-  }),
+  config: z
+    .strictObject({
+      ...panelOptions,
+      type: z.literal('facet').default('facet'),
+      by: z.string().regex(/\S/).describe('Field name present on every row with a nonblank string value.'),
+      includeOverall: z.boolean().optional().describe('Scatter only. Derive an overall panel from the same rows.'),
+      chart: panelChart.extend({ title: z.never().optional(), data: z.never().optional() }),
+      data: z.array(dataRowSchema).min(1),
+    })
+    .meta(panelRowContract('facet')),
 });
 
 function checkPanel(
