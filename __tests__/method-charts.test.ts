@@ -9,16 +9,23 @@ import { renderResolvedReport } from '../skills/ava/scripts/report/report.mjs';
 const references = 'skills/ava/references';
 const runtime = '@antv/gpt-vis@1.6.1/dist/umd/index.min.js';
 
+function readExamples(file: string) {
+  const text = readFileSync(`${references}/methods/${file}`, 'utf8').replaceAll('\r\n', '\n');
+  return text
+    .split('```gpt-vis\n')
+    .slice(1)
+    .map((part) => JSON.parse(part.split('\n```')[0]));
+}
+
 describe('method charts', () => {
   it('accepts each native JSON example without dropping data or annotation options', () => {
     const methods = readdirSync(`${references}/methods`, { recursive: true, encoding: 'utf8' }).filter((file) =>
       file.endsWith('.md')
     );
-    expect(methods.length).toBeGreaterThan(0);
+    let count = 0;
     for (const file of methods) {
-      const text = readFileSync(`${references}/methods/${file}`, 'utf8').replaceAll('\r\n', '\n');
-      for (const part of text.split('```gpt-vis\n').slice(1)) {
-        const example = JSON.parse(part.split('\n```')[0]);
+      for (const example of readExamples(file)) {
+        count++;
         const charts = Array.isArray(example) ? example : [example];
         expect(charts.length, file).toBeGreaterThan(0);
         for (const config of charts) {
@@ -27,16 +34,16 @@ describe('method charts', () => {
         }
       }
     }
+    expect(count).toBeGreaterThanOrEqual(30);
   });
 
   it('dashes only the prior mean and fits the overall and stratified scatter panels independently', () => {
-    const read = (method: string) =>
-      JSON.parse(readFileSync(`${references}/methods/${method}.md`, 'utf8').split('```gpt-vis')[1].split('```')[0]);
-    const trend = read('trend/sustained-trend');
+    const [trend] = readExamples('trend/sustained-trend.md');
     expect(trend.style.series).toEqual({ 'Prior 7-day mean': { line: { type: 'dashed' } } });
     expect(trend.data).toContainEqual(expect.objectContaining({ group: 'Prior 7-day mean' }));
 
-    expect(read('association/stratified-association')).toMatchObject({
+    const [stratified] = readExamples('association/stratified-association.md');
+    expect(stratified).toMatchObject({
       type: 'facet',
       by: 'layer',
       includeOverall: true,
@@ -46,8 +53,7 @@ describe('method charts', () => {
 
   it('keeps Pareto shares fractional in the standalone chart and scales them once in reports', async () => {
     const method = 'distribution/pareto';
-    const text = readFileSync(`${references}/methods/${method}.md`, 'utf8');
-    const [ranked, tail] = Array.from(text.matchAll(/```gpt-vis\s+([^`]+)```/g), (match) => JSON.parse(match[1]));
+    const [ranked, tail] = readExamples(`${method}.md`);
     expect(ranked.annotations).toEqual([{ type: 'pareto', threshold: 0.8 }]);
     let cumulative = 0;
     let firstRank;
