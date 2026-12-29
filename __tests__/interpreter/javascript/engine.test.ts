@@ -66,6 +66,27 @@ describe('interpreter/javascript/engine', () => {
     expect(result.data).toEqual(data);
   });
 
+  it('ignores whitespace-only cells when inferring types for profiling', async () => {
+    engine = new JavaScriptEngine(getLLMConfig());
+    const data = [
+      { active: true, day: '2025-01-01', label: 'east', empty: ' ' },
+      { active: '  ', day: '\t', label: ' ', empty: '\t' },
+      { active: false, day: '2025-01-03', label: 'west', empty: '' },
+    ];
+    await engine.load({ type: 'json', options: { data } });
+
+    const schema = await engine.schema();
+    expect(schema.models[0].columns).toEqual([
+      { name: 'active', type: 'boolean' },
+      { name: 'day', type: 'date' },
+      { name: 'label', type: 'string' },
+      { name: 'empty', type: 'string' },
+    ]);
+    const profile = await engine.profile(schema, { metrics: ['null_count'] });
+    expect(profile.models[0].columns.map((column) => column.metrics.null_count)).toEqual([1, 1, 0, 0]);
+    expect(engine.getData()).toEqual(data);
+  });
+
   it('isolates source data from query mutations, errors, and returned results', async () => {
     engine = new JavaScriptEngine(getLLMConfig());
     const data = [{ value: 2, nested: { tags: ['original'] } }];

@@ -29,7 +29,7 @@ function isDateString(value: unknown): boolean {
 }
 
 function inferType(values: any[]): 'number' | 'string' | 'date' | 'boolean' | 'unknown' {
-  const nonNullValues = values.filter((v) => v != null && v !== '');
+  const nonNullValues = values.filter((v) => v != null && (typeof v !== 'string' || v.trim() !== ''));
 
   if (nonNullValues.length === 0) return 'string';
 
