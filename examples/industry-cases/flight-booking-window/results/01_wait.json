@@ -1,0 +1,29 @@
+[
+  {
+    "scope": "date",
+    "initial": 52880,
+    "unavailable": 2723,
+    "up": 22073,
+    "flat": 13417,
+    "down": 14667,
+    "net_cents": -24608427
+  },
+  {
+    "scope": "flight",
+    "initial": 52880,
+    "unavailable": 4260,
+    "up": 27175,
+    "flat": 12638,
+    "down": 8807,
+    "net_cents": -131842959
+  },
+  {
+    "scope": "unchanged_basis",
+    "initial": 52880,
+    "unavailable": 41547,
+    "up": 829,
+    "flat": 9964,
+    "down": 540,
+    "net_cents": -385673
+  }
+]

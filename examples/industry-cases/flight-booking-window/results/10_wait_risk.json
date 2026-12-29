@@ -1,0 +1,58 @@
+[
+  {
+    "phase": "all",
+    "initial": 50856,
+    "n": 47460,
+    "up": 19259,
+    "flat": 15487,
+    "down": 12714,
+    "extra_cents": 20672568,
+    "median_extra": 0,
+    "p90_extra": 4500,
+    "costs_20": 11613,
+    "saves_20": 7473,
+    "interaction_cents": 3469484
+  },
+  {
+    "phase": "bridge",
+    "initial": 14279,
+    "n": 14057,
+    "up": 5350,
+    "flat": 3228,
+    "down": 5479,
+    "extra_cents": -3932023,
+    "median_extra": 0,
+    "p90_extra": 4000,
+    "costs_20": 3419,
+    "saves_20": 3654,
+    "interaction_cents": -1581924
+  },
+  {
+    "phase": "holdout",
+    "initial": 22618,
+    "n": 21404,
+    "up": 8223,
+    "flat": 9496,
+    "down": 3685,
+    "extra_cents": 18156866,
+    "median_extra": 0,
+    "p90_extra": 4200,
+    "costs_20": 4393,
+    "saves_20": 1283,
+    "interaction_cents": 4404806
+  },
+  {
+    "phase": "pilot",
+    "initial": 13959,
+    "n": 11999,
+    "up": 5686,
+    "flat": 2763,
+    "down": 3550,
+    "extra_cents": 6447725,
+    "median_extra": 0,
+    "p90_extra": 5499,
+    "costs_20": 3801,
+    "saves_20": 2536,
+    "interaction_cents": 646602
+  }
+]

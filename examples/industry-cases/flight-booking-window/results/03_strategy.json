@@ -1,0 +1,58 @@
+[
+  {
+    "name": "S0",
+    "initial": 52880,
+    "full_today": 50856,
+    "n": 47460,
+    "saved_cents": 0,
+    "median_cents": 0,
+    "mean_pct": 0,
+    "p90_extra_cents": 0,
+    "beats_today_flex": 0,
+    "ties_today_flex": 18512,
+    "loses_today_flex": 28948,
+    "best_incl_ties": 13490
+  },
+  {
+    "name": "S1",
+    "initial": 52880,
+    "full_today": 50856,
+    "n": 47460,
+    "saved_cents": -24142052,
+    "median_cents": 0,
+    "mean_pct": -9.6852,
+    "p90_extra_cents": 5800,
+    "beats_today_flex": 5169,
+    "ties_today_flex": 7889,
+    "loses_today_flex": 34402,
+    "best_incl_ties": 10445
+  },
+  {
+    "name": "S2",
+    "initial": 52880,
+    "full_today": 50856,
+    "n": 47460,
+    "saved_cents": 167968850,
+    "median_cents": 1999,
+    "mean_pct": 18.207,
+    "p90_extra_cents": 0,
+    "beats_today_flex": 0,
+    "ties_today_flex": 47460,
+    "loses_today_flex": 0,
+    "best_incl_ties": 34746
+  },
+  {
+    "name": "S3",
+    "initial": 52880,
+    "full_today": 50856,
+    "n": 47460,
+    "saved_cents": 147296282,
+    "median_cents": 1900,
+    "mean_pct": 12.5532,
+    "p90_extra_cents": 2000,
+    "beats_today_flex": 12714,
+    "ties_today_flex": 15487,
+    "loses_today_flex": 19259,
+    "best_incl_ties": 28201
+  }
+]

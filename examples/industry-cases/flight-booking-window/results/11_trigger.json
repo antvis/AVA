@@ -1,0 +1,79 @@
+[
+  {
+    "period_name": "bridge",
+    "band": "above",
+    "initial": 320,
+    "n": 319,
+    "up": 108,
+    "flat": 45,
+    "down": 166,
+    "extra_cents": -526528,
+    "median_extra": -200
+  },
+  {
+    "period_name": "bridge",
+    "band": "low",
+    "initial": 328,
+    "n": 326,
+    "up": 175,
+    "flat": 39,
+    "down": 112,
+    "extra_cents": 67896,
+    "median_extra": 200
+  },
+  {
+    "period_name": "holdout",
+    "band": "above",
+    "initial": 321,
+    "n": 312,
+    "up": 116,
+    "flat": 99,
+    "down": 97,
+    "extra_cents": 145025,
+    "median_extra": 0
+  },
+  {
+    "period_name": "holdout",
+    "band": "low",
+    "initial": 693,
+    "n": 664,
+    "up": 360,
+    "flat": 228,
+    "down": 76,
+    "extra_cents": 597580,
+    "median_extra": 999
+  },
+  {
+    "period_name": "holdout",
+    "band": "thin",
+    "initial": 13,
+    "n": 13,
+    "up": 8,
+    "flat": 1,
+    "down": 4,
+    "extra_cents": 8600,
+    "median_extra": 1200
+  },
+  {
+    "period_name": "pilot",
+    "band": "above",
+    "initial": 186,
+    "n": 185,
+    "up": 79,
+    "flat": 30,
+    "down": 76,
+    "extra_cents": -149697,
+    "median_extra": 0
+  },
+  {
+    "period_name": "pilot",
+    "band": "low",
+    "initial": 56,
+    "n": 56,
+    "up": 50,
+    "flat": 3,
+    "down": 3,
+    "extra_cents": 146605,
+    "median_extra": 2030.5
+  }
+]

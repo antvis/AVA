@@ -1,0 +1,13 @@
+{
+  "name": "flight-booking-window",
+  "private": true,
+  "description": "Reproduce the airfare decision case with the AVA SDK",
+  "engines": { "node": ">=22.13.0" },
+  "dependencies": { "@antv/ava": "4.0.2" },
+  "scripts": {
+    "analyze": "node scripts/run.cjs",
+    "verify": "python3 -B scripts/verify.py",
+    "test": "python3 -B -m unittest discover -s tests",
+    "report": "python3 -B scripts/render.py"
+  }
+}

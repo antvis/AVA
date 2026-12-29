@@ -1,0 +1,110 @@
+[
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 0,
+    "d": 7,
+    "outbound": 47860,
+    "inbound": 6697,
+    "total": 54557
+  },
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 0,
+    "d": 8,
+    "outbound": 26059,
+    "inbound": 16059,
+    "total": 42118
+  },
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 0,
+    "d": 9,
+    "outbound": 26059,
+    "inbound": 19059,
+    "total": 45118
+  },
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 0,
+    "d": 10,
+    "outbound": 16059,
+    "inbound": 6697,
+    "total": 22756
+  },
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 0,
+    "d": 11,
+    "outbound": 6697,
+    "inbound": 8759,
+    "total": 15456
+  },
+  {
+    "origin": "ATL",
+    "dest": "BOS",
+    "q": 7,
+    "d": 9,
+    "outbound": 28059,
+    "inbound": 16861,
+    "total": 44920
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 0,
+    "d": 7,
+    "outbound": 39860,
+    "inbound": 25860,
+    "total": 65720
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 0,
+    "d": 8,
+    "outbound": 33861,
+    "inbound": 25860,
+    "total": 59721
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 0,
+    "d": 9,
+    "outbound": 33861,
+    "inbound": 26060,
+    "total": 59921
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 0,
+    "d": 10,
+    "outbound": 33861,
+    "inbound": 31860,
+    "total": 65721
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 0,
+    "d": 11,
+    "outbound": 33861,
+    "inbound": 30860,
+    "total": 64721
+  },
+  {
+    "origin": "LAX",
+    "dest": "IAD",
+    "q": 7,
+    "d": 9,
+    "outbound": 26060,
+    "inbound": 26060,
+    "total": 52120
+  }
+]

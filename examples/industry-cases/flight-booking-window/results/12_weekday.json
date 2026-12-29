@@ -1,0 +1,22 @@
+[
+  {
+    "method": "daily",
+    "starts": 1014,
+    "triggered": 693,
+    "paired": 664,
+    "up": 360,
+    "flat": 228,
+    "down": 76,
+    "extra_cents": 597580
+  },
+  {
+    "method": "weekday",
+    "starts": 1014,
+    "triggered": 687,
+    "paired": 662,
+    "up": 381,
+    "flat": 205,
+    "down": 76,
+    "extra_cents": 653120
+  }
+]

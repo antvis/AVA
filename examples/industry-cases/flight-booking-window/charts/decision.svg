@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="578" viewBox="0 0 900 578" role="img">
+<title>日期能挪两天，再等一周要多花多少？</title><desc>等待成本 = 七天后最低价 − 今天最低价   ·   同一组五个出发日   ·   47,460 组配对</desc>
+<rect width="900" height="578" fill="#ffffff"/>
+<g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="28.00" y="40.00" fill="#122f43" font-size="26" font-weight="700" text-anchor="start">日期能挪两天，再等一周要多花多少？</text>
+<text x="28.00" y="70.00" fill="#476174" font-size="16" font-weight="400" text-anchor="start">等待成本 = 七天后最低价 − 今天最低价   ·   同一组五个出发日   ·   47,460 组配对</text>
+<line x1="28.00" y1="530.00" x2="872.00" y2="530.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="28.00" y="560.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">Dillon Wong  /  Flight Prices   ·   CC BY 4.0   ·   2022 年美国国内单程报价，筛选与聚合后回放</text>
+<rect x="28.00" y="91.00" width="224.10" height="41.00" fill="#007568"/>
+<text x="141.05" y="118.00" fill="white" font-size="17" font-weight="600" text-anchor="middle">更便宜   26.8%</text>
+<rect x="254.10" y="91.00" width="273.41" height="41.00" fill="#476174"/>
+<text x="391.80" y="118.00" fill="white" font-size="17" font-weight="600" text-anchor="middle">同价   32.6%</text>
+<rect x="529.51" y="91.00" width="340.49" height="41.00" fill="#b54526"/>
+<text x="700.75" y="118.00" fill="white" font-size="17" font-weight="600" text-anchor="middle">更贵   40.6%</text>
+<text x="28.00" y="170.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">每个提前日的平均成本（美元）</text>
+<text x="871.00" y="170.00" fill="#476174" font-size="15" font-weight="400" text-anchor="end">正值更贵，负值更便宜</text>
+<line x1="63.00" y1="302.00" x2="868.00" y2="302.00" stroke="#476174" stroke-width="1"/>
+<text x="53.00" y="307.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">0</text>
+<line x1="63.00" y1="246.00" x2="868.00" y2="246.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="53.00" y="251.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">10</text>
+<text x="53.00" y="195.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">20</text>
+<line x1="63.00" y1="460.00" x2="868.00" y2="460.00" stroke="#476174" stroke-width="1"/>
+<text x="53.00" y="465.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">0</text>
+<line x1="63.00" y1="416.00" x2="868.00" y2="416.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="53.00" y="421.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">40</text>
+<line x1="63.00" y1="372.00" x2="868.00" y2="372.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="53.00" y="377.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">80</text>
+<rect x="69.00" y="198.49" width="24.00" height="103.51" fill="#b54526"/>
+<text x="81.00" y="192.49" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">18.5</text>
+<text x="81.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">14</text>
+<rect x="105.50" y="208.06" width="24.00" height="93.94" fill="#b54526"/>
+<text x="117.50" y="202.06" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">16.8</text>
+<text x="117.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">15</text>
+<rect x="142.00" y="211.74" width="24.00" height="90.26" fill="#b54526"/>
+<text x="154.00" y="205.74" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">16.1</text>
+<text x="154.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">16</text>
+<rect x="178.50" y="215.00" width="24.00" height="87.00" fill="#b54526"/>
+<text x="190.50" y="209.00" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">15.5</text>
+<text x="190.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">17</text>
+<rect x="215.00" y="220.99" width="24.00" height="81.01" fill="#b54526"/>
+<text x="227.00" y="214.99" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">14.5</text>
+<text x="227.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">18</text>
+<rect x="251.50" y="258.40" width="24.00" height="43.60" fill="#b54526"/>
+<text x="263.50" y="252.40" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">7.8</text>
+<text x="263.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">19</text>
+<rect x="288.00" y="274.08" width="24.00" height="27.92" fill="#b54526"/>
+<text x="300.00" y="268.08" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">5.0</text>
+<text x="300.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">20</text>
+<rect x="324.50" y="286.85" width="24.00" height="15.15" fill="#b54526"/>
+<text x="336.50" y="280.85" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">2.7</text>
+<text x="336.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">21</text>
+<rect x="361.00" y="301.23" width="24.00" height="0.77" fill="#b54526"/>
+<text x="373.00" y="295.23" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.1</text>
+<text x="373.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">22</text>
+<rect x="397.50" y="302.00" width="24.00" height="6.90" fill="#007568"/>
+<text x="409.50" y="324.90" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-1.2</text>
+<text x="409.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">23</text>
+<rect x="434.00" y="302.00" width="24.00" height="10.49" fill="#007568"/>
+<text x="446.00" y="328.49" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-1.9</text>
+<text x="446.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">24</text>
+<rect x="470.50" y="302.00" width="24.00" height="10.46" fill="#007568"/>
+<text x="482.50" y="328.46" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-1.9</text>
+<text x="482.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">25</text>
+<rect x="507.00" y="302.00" width="24.00" height="13.38" fill="#007568"/>
+<text x="519.00" y="331.38" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-2.4</text>
+<text x="519.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">26</text>
+<rect x="543.50" y="302.00" width="24.00" height="12.13" fill="#007568"/>
+<text x="555.50" y="330.13" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-2.2</text>
+<text x="555.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">27</text>
+<rect x="580.00" y="302.00" width="24.00" height="10.08" fill="#007568"/>
+<text x="592.00" y="328.08" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-1.8</text>
+<text x="592.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">28</text>
+<rect x="616.50" y="302.00" width="24.00" height="2.69" fill="#007568"/>
+<text x="628.50" y="320.69" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-0.5</text>
+<text x="628.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">29</text>
+<rect x="653.00" y="302.00" width="24.00" height="0.81" fill="#007568"/>
+<text x="665.00" y="318.81" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">-0.1</text>
+<text x="665.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">30</text>
+<rect x="689.50" y="300.52" width="24.00" height="1.48" fill="#b54526"/>
+<text x="701.50" y="294.52" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.3</text>
+<text x="701.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">31</text>
+<rect x="726.00" y="300.31" width="24.00" height="1.69" fill="#b54526"/>
+<text x="738.00" y="294.31" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.3</text>
+<text x="738.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">32</text>
+<rect x="762.50" y="297.00" width="24.00" height="5.00" fill="#b54526"/>
+<text x="774.50" y="291.00" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.9</text>
+<text x="774.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">33</text>
+<rect x="799.00" y="299.70" width="24.00" height="2.30" fill="#b54526"/>
+<text x="811.00" y="293.70" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.4</text>
+<text x="811.00" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">34</text>
+<rect x="835.50" y="298.85" width="24.00" height="3.15" fill="#b54526"/>
+<text x="847.50" y="292.85" fill="#122f43" font-size="12" font-weight="500" text-anchor="middle">0.6</text>
+<text x="847.50" y="484.00" fill="#476174" font-size="14" font-weight="500" text-anchor="middle">35</text>
+<polyline points="81.00,383.00 117.50,384.10 154.00,383.00 190.50,386.85 227.00,391.80 263.50,405.00 300.00,410.50 336.50,416.42 373.00,421.50 409.50,423.70 446.00,427.00 482.50,427.00 519.00,427.01 555.50,428.10 592.00,428.10 628.50,427.00 665.00,427.00 701.50,427.00 738.00,427.00 774.50,427.00 811.00,427.00 847.50,427.00" fill="none" stroke="#385db3" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="81.00" cy="383.00" r="3.7" fill="#385db3"/>
+<circle cx="117.50" cy="384.10" r="3.7" fill="#385db3"/>
+<circle cx="154.00" cy="383.00" r="3.7" fill="#385db3"/>
+<circle cx="190.50" cy="386.85" r="3.7" fill="#385db3"/>
+<circle cx="227.00" cy="391.80" r="3.7" fill="#385db3"/>
+<circle cx="263.50" cy="405.00" r="3.7" fill="#385db3"/>
+<circle cx="300.00" cy="410.50" r="3.7" fill="#385db3"/>
+<circle cx="336.50" cy="416.42" r="3.7" fill="#385db3"/>
+<circle cx="373.00" cy="421.50" r="3.7" fill="#385db3"/>
+<circle cx="409.50" cy="423.70" r="3.7" fill="#385db3"/>
+<circle cx="446.00" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="482.50" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="519.00" cy="427.01" r="3.7" fill="#385db3"/>
+<circle cx="555.50" cy="428.10" r="3.7" fill="#385db3"/>
+<circle cx="592.00" cy="428.10" r="3.7" fill="#385db3"/>
+<circle cx="628.50" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="665.00" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="701.50" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="738.00" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="774.50" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="811.00" cy="427.00" r="3.7" fill="#385db3"/>
+<circle cx="847.50" cy="427.00" r="3.7" fill="#385db3"/>
+<text x="28.00" y="352.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">等待成本的第 90 百分位（美元）</text>
+<text x="450.00" y="514.00" fill="#122f43" font-size="15" font-weight="500" text-anchor="middle">首次查价距原计划出发的天数</text>
+</g></svg>

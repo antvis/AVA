@@ -1,0 +1,57 @@
+{
+  "wait_cost": [
+    {
+      "block": 7,
+      "low_usd": 1.20832,
+      "high_usd": 7.36061
+    },
+    {
+      "block": 14,
+      "low_usd": 0.35688,
+      "high_usd": 8.26776
+    },
+    {
+      "block": 28,
+      "low_usd": -0.91036,
+      "high_usd": 9.41388
+    }
+  ],
+  "le_saving": [
+    {
+      "block": 7,
+      "low_usd": -1.48236,
+      "high_usd": 2.25817
+    },
+    {
+      "block": 14,
+      "low_usd": -1.88689,
+      "high_usd": 2.62089
+    },
+    {
+      "block": 28,
+      "low_usd": -1.99819,
+      "high_usd": 2.8464
+    }
+  ],
+  "lt_saving": [
+    {
+      "block": 7,
+      "low_usd": -7.64179,
+      "high_usd": -0.63223
+    },
+    {
+      "block": 14,
+      "low_usd": -8.48909,
+      "high_usd": 0.28754
+    },
+    {
+      "block": 28,
+      "low_usd": -8.80147,
+      "high_usd": 0.70408
+    }
+  ],
+  "random_delay_usd": {
+    "same_start": -1.8432,
+    "same_route": -1.30135
+  }
+}
