@@ -1,0 +1,7 @@
+__pycache__/
+.ruff_cache/
+node_modules/
+*.zip
+*.partial
+*.parquet
+itineraries.csv
