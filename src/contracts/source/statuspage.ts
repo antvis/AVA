@@ -17,12 +17,13 @@ function hasControlChars(value: string): boolean {
 }
 
 const ASCII_DOMAIN_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const ASCII_TLD_PATTERN = /^(?:[a-z]{2,63}|xn--[a-z0-9](?:[a-z0-9-]{0,57}[a-z0-9])?)$/i;
 
 /**
  * Inspect the raw HTTPS URL string before `new URL()` can strip ASCII control
  * characters, normalize away `.`/`..` segments or backslashes, percent-decode
- * or IDNA-normalize authority labels/dots, or erase empty `@` userinfo and
- * default `:443` ports.
+ * or IDNA-normalize authority labels/dots, coerce octal/hex/short IPv4 forms,
+ * or erase empty `@` userinfo and default `:443` ports.
  */
 export function hasUnsafeStatuspageRawUrl(input: string): boolean {
   if (!input || /\s/.test(input) || hasControlChars(input)) return true;
@@ -43,7 +44,12 @@ export function hasUnsafeStatuspageRawUrl(input: string): boolean {
     return true;
   }
   const labels = authority.split('.');
-  if (labels.length < 2 || labels.some((label) => !ASCII_DOMAIN_LABEL_PATTERN.test(label))) {
+  const tld = labels[labels.length - 1];
+  if (
+    labels.length < 2 ||
+    labels.some((label) => !ASCII_DOMAIN_LABEL_PATTERN.test(label)) ||
+    !ASCII_TLD_PATTERN.test(tld)
+  ) {
     return true;
   }
   const rawPath = match[2] ?? '';
@@ -68,7 +74,9 @@ function isDisallowedStatuspageHost(hostname: string): boolean {
   if (hostname.startsWith('[') || hostname.includes(':')) return true;
   return (
     hostname === 'localhost' ||
+    hostname === 'localdomain' ||
     hostname.endsWith('.localhost') ||
+    hostname.endsWith('.localdomain') ||
     hostname.endsWith('.local') ||
     hostname.endsWith('.internal') ||
     hostname.endsWith('.home.arpa')

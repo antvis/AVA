@@ -121,12 +121,11 @@ function matchesStatuspageHost(hostname: string): boolean {
   return host === 'statuspage.io' || host.endsWith('.statuspage.io');
 }
 
-function normalizeStatuspageHostCandidate(rawHost: string): string {
-  let decoded = rawHost;
+function decodePercentBestEffort(value: string): string {
   try {
-    decoded = decodeURIComponent(rawHost);
+    return decodeURIComponent(value);
   } catch {
-    decoded = rawHost.replace(/(?:%[0-9a-f]{2})+/gi, (seq) => {
+    return value.replace(/(?:%[0-9a-f]{2})+/gi, (seq) => {
       try {
         return decodeURIComponent(seq);
       } catch {
@@ -134,14 +133,30 @@ function normalizeStatuspageHostCandidate(rawHost: string): string {
       }
     });
   }
-  return stripControlChars(decoded).replace(/[\u3002\uFF0E\uFF61]/g, '.');
+}
+
+function extractFallbackStatuspageHost(input: string): string {
+  const cleaned = stripControlChars(input).trim();
+  const match = /^https?:\/\/([^/?#\\]+)/i.exec(cleaned);
+  if (!match) return '';
+  const decoded = stripControlChars(decodePercentBestEffort(match[1]))
+    .normalize('NFKC')
+    .replace(/[\u3002\uFF0E\uFF61]/g, '.');
+  const beforePath = decoded.split(/[/\\?#]/, 1)[0];
+  const atIndex = beforePath.lastIndexOf('@');
+  let host = atIndex === -1 ? beforePath : beforePath.slice(atIndex + 1);
+  if (!host.startsWith('[')) {
+    const colonIndex = host.indexOf(':');
+    if (colonIndex !== -1) host = host.slice(0, colonIndex);
+  }
+  return host.trim();
 }
 
 /**
  * Whether an HTTP(S) CLI input targets `statuspage.io` or one of its subdomains
  * (regardless of port, trailing DNS dot, percent-encoded or Unicode domain
- * separators, credentials, backslash, or sub-path), without matching unrelated
- * domains such as `mystatuspage.io`.
+ * separators/letters, control characters, credentials, backslash, or sub-path),
+ * without matching unrelated domains such as `mystatuspage.io`.
  */
 export function isStatuspageHostUrl(input: string): boolean {
   if (typeof input !== 'string') return false;
@@ -154,21 +169,13 @@ export function isStatuspageHostUrl(input: string): boolean {
   } catch {
     // Fall through to raw authority inspection when port/control chars/escapes fail URL parsing.
   }
-  const match = /^https?:\/\/([^/?#\\]+)/i.exec(input.trim());
-  if (!match) return false;
-  let authority = match[1];
-  const atIndex = authority.lastIndexOf('@');
-  if (atIndex !== -1) authority = authority.slice(atIndex + 1);
-  if (!authority.startsWith('[')) {
-    const colonIndex = authority.indexOf(':');
-    if (colonIndex !== -1) authority = authority.slice(0, colonIndex);
-  }
-  const stripped = stripControlChars(authority);
-  if (!stripped) return false;
+  const candidate = extractFallbackStatuspageHost(input);
+  if (!candidate) return false;
   try {
-    return matchesStatuspageHost(new URL(`https://${stripped}`).hostname);
+    return matchesStatuspageHost(new URL(`https://${candidate}`).hostname);
   } catch {
-    return matchesStatuspageHost(normalizeStatuspageHostCandidate(stripped));
+    const withoutTrailingEscapes = candidate.replace(/(?:%[0-9a-z]{0,2}|\.)+$/gi, '');
+    return matchesStatuspageHost(candidate) || matchesStatuspageHost(withoutTrailingEscapes);
   }
 }
 
@@ -186,8 +193,15 @@ export function redactStatuspageText(text: string): string {
       /((?:[?&]|\b)[^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key|auth|key)[^=&#\s]*=)[^&#\s]*/gi,
       '$1[REDACTED]'
     )
+    .replace(
+      /("[^"\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key|cookie|auth|key)[^"\s]*"\s*:\s*")(?:\\.|[^"\\])*(")/gi,
+      '$1[REDACTED]$2'
+    )
+    .replace(
+      /(\b[a-z0-9_-]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key|cookie)\s*:\s*(?:(?:Bearer|Basic|Token|Digest)\s+)?)[^\s,;}"]+/gi,
+      '$1[REDACTED]'
+    )
     .replace(/((?:Bearer|Basic|Token|Digest)\s+)[^\s,;]+/gi, '$1[REDACTED]')
-    .replace(/(authorization\s*:\s*)[^\s,;]+/gi, '$1[REDACTED]')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 256);

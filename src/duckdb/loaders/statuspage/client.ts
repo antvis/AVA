@@ -44,6 +44,9 @@ function parseRetryAfter(header: string | null, nowMs: number): number | undefin
       return Number.isFinite(ms) ? ms : Infinity;
     }
   }
+  // RFC 9110 HTTP-dates always contain alphabetic day/month names; avoid V8
+  // Date.parse accepting bare signed numbers (e.g. "-5" -> 2001-05-01 -> 0ms).
+  if (!/[a-z]/i.test(trimmed)) return undefined;
   const dateMs = Date.parse(trimmed);
   if (!Number.isNaN(dateMs)) return Math.max(0, dateMs - nowMs);
   return undefined;
@@ -301,10 +304,14 @@ export class StatuspageClient {
   }
 
   private async wait(ms: number, url: URL, error: StatuspageError): Promise<void> {
-    if (ms <= 0) return;
-    if (this.clock.now() + ms > this.deadline) throw error;
+    if (this.signal.aborted) {
+      throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
+    }
+    const waitMs = Math.max(0, ms);
+    if (this.clock.now() + waitMs >= this.deadline) throw error;
+    if (waitMs === 0) return;
     try {
-      await this.clock.sleep(ms, this.signal);
+      await this.clock.sleep(waitMs, this.signal);
     } catch {
       if (this.signal.aborted) {
         throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);

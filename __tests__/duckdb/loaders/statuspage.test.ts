@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { hasUnsafeStatuspageRawUrl } from '../../../src/contracts/source/statuspage';
 import { DuckDBEngine } from '../../../src/duckdb';
 import { loadStatuspage } from '../../../src/duckdb/loaders/statuspage';
 import { StatuspageClient, StatuspageError } from '../../../src/duckdb/loaders/statuspage/client';
@@ -188,9 +189,18 @@ describe('statuspage config & URL security', () => {
       'https://www.githubstatus.com:8443',
       'https://127.0.0.1',
       'https://169.254.169.254',
+      'https://0177.1',
+      'https://0x7f.1',
+      'https://127.1',
+      'https://0177.0.0.1',
+      'https://0x7f.0x000001',
       'https://0x7f000001',
+      'https://example.123',
+      `https://${'a'.repeat(64)}.example.com`,
       'https://[::1]',
       'https://localhost',
+      'https://localhost.localdomain',
+      'https://foo.localdomain',
       'https://metadata.google.internal',
     ]) {
       expect(() => parseStatuspageBaseUrl(PAGE_ID, badBase), `expected ${JSON.stringify(badBase)} to throw`).toThrow();
@@ -201,6 +211,13 @@ describe('statuspage config & URL security', () => {
         expect(String(error)).not.toContain('leak123');
       }
     }
+    // Numeric/octal/hex IPv4 forms and numeric TLDs fail before new URL()
+    for (const preUrlBlocked of ['https://127.0.0.1', 'https://0177.1', 'https://0x7f.1', 'https://example.123']) {
+      expect(hasUnsafeStatuspageRawUrl(preUrlBlocked)).toBe(true);
+    }
+    expect(parseStatuspageBaseUrl(PAGE_ID, `https://${'a'.repeat(63)}.example.com`).baseUrl).toBe(
+      `https://${'a'.repeat(63)}.example.com`
+    );
   });
 
   it('parses canonical HTTPS statuspage.io CLI URLs and rejects unsafe variants', () => {
@@ -245,7 +262,20 @@ describe('statuspage config & URL security', () => {
       'https://kctbh9vrtdwd.\uFF53tatuspage.io/api/v2/incidents.json',
       'https://kctbh9vrtdwd%2estatuspage.io:99999/api/v2/incidents.json',
       'https://kctbh9vrtdwd%ZZ%2estatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd%ZZ.\uFF53tatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.\uFF33TATUSPAGE.io:99999/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.\uFF53tatuspage%2eio%ZZ/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage%EF%BC%8Eio%ZZ/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io%3a8443/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io\uFF1A8443/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io%20/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io%2f/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io%23evil.com/data.json',
+      'https://kctbh9vrtdwd.statuspage.io%3fquery=1/data.json',
       'https://kctbh9vrtdwd.statuspage.io%00/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io\u3002/api/v2/incidents.json',
+      'https://[::1]@kctbh9vrtdwd.statuspage.io/api/v2/incidents.json',
+      'ht\x00tps://kctbh9vrtdwd.statuspage.io/api/v2/incidents.json',
       'https://statuspage%2eio/api/v2/incidents.json',
     ]) {
       expect(isStatuspageHostUrl(statuspageHost), `expected ${statuspageHost} to match statuspage.io`).toBe(true);
@@ -253,15 +283,20 @@ describe('statuspage config & URL security', () => {
     for (const unrelatedHost of [
       'https://mystatuspage.io/data.json',
       'https://mystatuspage%2eio/data.json',
+      'https://mystatuspage\uFF0Eio/data.json',
       'https://evil-statuspage.io/report.csv',
       'https://www.githubstatus.com/api/v2/incidents.json',
       'https://statuspage.io@evil.com/data.json',
+      'https://statuspage.io%40evil.com/data.json',
+      'https://statuspage.io@[::1]/data.json',
+      'https://[fe80::1]/data.json',
+      'https://evil.com%2f.statuspage.io/data.json',
     ]) {
       expect(isStatuspageHostUrl(unrelatedHost), `expected ${unrelatedHost} not to match statuspage.io`).toBe(false);
     }
   });
 
-  it('redacts query strings, userinfo, credentials, and control characters from diagnostic text', () => {
+  it('redacts query strings, userinfo, credentials, headers, JSON secrets, and control characters from diagnostic text', () => {
     const out = redactStatuspageText(
       'GET https://alice:p@ss123@kctbh9vrtdwd.statuspage.io/api/v2/incidents.json?token=tok_abc&x=1\nBearer secret_hdr Basic dXNlcjpwYXNz api_key=key_xyz'
     );
@@ -274,6 +309,15 @@ describe('statuspage config & URL security', () => {
     expect(out).not.toContain('key_xyz');
     expect(out).not.toContain('\n');
     expect(out).toContain('[REDACTED]');
+
+    const headerAndJson = redactStatuspageText(
+      'x-api-key: hdr_sec1 token: tok_sec2 cookie: session=ck_sec3 {"api_key":"json_sec4"}'
+    );
+    expect(headerAndJson).not.toContain('hdr_sec1');
+    expect(headerAndJson).not.toContain('tok_sec2');
+    expect(headerAndJson).not.toContain('ck_sec3');
+    expect(headerAndJson).not.toContain('json_sec4');
+    expect(redactStatuspageText('HTTP 503 Service Unavailable')).toBe('HTTP 503 Service Unavailable');
   });
 });
 
@@ -402,6 +446,54 @@ describe('statuspage HTTP client security & resilience', () => {
         await expect(client.getJson('/incidents.json')).rejects.toThrow(/HTTP 429/);
         expect(longRetryFetch).toHaveBeenCalledTimes(1);
         expect(sleep).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+
+    // Bare signed Retry-After values ("-5", "+5") must fall back to the default wait rather than parsing via Date.parse into 0ms
+    for (const signedRetryAfter of ['-5', '+5']) {
+      let attempt = 0;
+      const signedWaits: number[] = [];
+      let signedNow = 0;
+      const signedFetch = vi.fn(async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          return new Response('slow down', { status: 429, headers: { 'retry-after': signedRetryAfter } });
+        }
+        return jsonResponse({ page: pageMeta(), incidents: [] });
+      });
+      vi.stubGlobal('fetch', signedFetch);
+      try {
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 10_000, 1024 * 1024, {
+          now: () => signedNow,
+          sleep: async (ms: number) => {
+            signedWaits.push(ms);
+            signedNow += ms;
+          },
+        });
+        await expect(client.getJson('/incidents.json')).resolves.toEqual({ page: pageMeta(), incidents: [] });
+        expect(signedWaits).toEqual([2000]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+
+    // Retry-After: 0 must not bypass an already-elapsed deadline
+    {
+      let zeroNow = 0;
+      const zeroFetch = vi.fn(async () => {
+        zeroNow = 5000;
+        return new Response('slow down', { status: 429, headers: { 'retry-after': '0' } });
+      });
+      vi.stubGlobal('fetch', zeroFetch);
+      try {
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024 * 1024, {
+          now: () => zeroNow,
+          sleep: async () => {},
+        });
+        await expect(client.getJson('/incidents.json')).rejects.toThrow(/HTTP 429/);
+        expect(zeroFetch).toHaveBeenCalledTimes(1);
       } finally {
         vi.unstubAllGlobals();
       }
