@@ -1,0 +1,28 @@
+{
+  "edition": {
+    "headline": "语义模型换新，\n分析能力扩容。",
+    "intro": "本周新增统一的语义模型和 30 个分析方法模板。下方整理了旧语义定义的迁移步骤，以及 Trino 连接器的最新讨论。"
+  },
+  "prs": {
+    "1135": {
+      "title": "业务语义统一，旧定义需要迁移",
+      "impact": "业务语义统一为 { models: [...] }，SDK 和 CLI 共用 Semantic 契约。使用旧语义文件或 Model、Cube 类型的项目，需要迁移到新结构。",
+      "action": "将旧顶层 description 移至 models[].description，补上数据集与 source；将 cubes 指标迁至数据集或模型的 metrics，并更新旧类型导入。迁移细节见原 PR 的升级影响一节。",
+      "source": "https://github.com/antvis/AVA/pull/1135"
+    },
+    "1145": {
+      "title": "6 个分析策略，30 个方法模板",
+      "impact": "AVA Skill 新增 6 个分析策略和 30 个方法，涵盖变化归因、异常诊断、机会发现等场景，并提供 DuckDB SQL 与图表模板。",
+      "action": "按业务问题选择模板，替换所需的数据字段，再用自己的数据检查结果。",
+      "source": "https://github.com/antvis/AVA/pull/1145"
+    }
+  },
+  "issues": {
+    "1144": {
+      "title": "Trino / Presto 连接器提议",
+      "impact": "社区提议增加 Trino / Presto 连接器。维护者已回应，并邀请提议者提交实现 PR。",
+      "action": "关注后续实现 PR，了解认证方式与支持的查询能力。",
+      "source": "https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363"
+    }
+  }
+}

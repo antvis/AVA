@@ -1,5 +1,7 @@
 [English](./README.md) | **简体中文**
 
+应用示例：[面向使用者的仓库变更周报](./tools/weekly-report/README.md)。使用 AVA GitHub 数据源和 GitHub Actions，每周生成 feat、fix 与社区热点报告，对应 #1131。示例、核对方法与 AI 使用说明见项目文档。
+
 <div align="center">
   <h1>AVA，AI 原生数据分析与可视化框架</h1>
   <img width="200" height="120" src="https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*yOHIQ48aRwgAAAAAAAAAAAAADmJ7AQ/original" alt="AVA 标志">

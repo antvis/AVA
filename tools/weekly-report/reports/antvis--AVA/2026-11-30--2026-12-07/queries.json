@@ -1,0 +1,4 @@
+{
+  "merged-prs": "SELECT number, title, labels, html_url, author,\n       strftime(merged_at, '%Y-%m-%dT%H:%M:%SZ') AS merged_at\nFROM pull_requests\nWHERE is_merged = true\n  AND merged_at >= TIMESTAMP '2026-11-29T16:00:00.000Z'\n  AND merged_at < TIMESTAMP '2026-12-06T16:00:00.000Z'\nORDER BY merged_at, number;\n",
+  "open-issues": "SELECT number, title, labels, html_url, comments\nFROM issues\nWHERE state = 'open'\nORDER BY number;\n"
+}

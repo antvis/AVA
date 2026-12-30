@@ -1,0 +1,25 @@
+{
+  "repository": "antvis/AVA",
+  "window": {
+    "start": "2026-11-29T16:00:00.000Z",
+    "end": "2026-12-06T16:00:00.000Z"
+  },
+  "checked_at": "2026-12-13T13:00:45.318Z",
+  "merged_count": 5,
+  "merged_pr_numbers": [
+    1135,
+    1136,
+    1138,
+    1145,
+    1147
+  ],
+  "recomputed_hot_issues": [
+    1144
+  ],
+  "offline_checks": "passed",
+  "github_search": {
+    "query": "repo:antvis/AVA is:pr is:merged merged:2026-11-29T16:00:00Z..2026-12-06T15:59:59Z",
+    "total_count": 5,
+    "check": "passed"
+  }
+}

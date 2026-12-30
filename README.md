@@ -1,5 +1,7 @@
 **English** | [简体中文](./README.zh-CN.md)
 
+Example application: [weekly user changelog](./tools/weekly-report/README.md), built with AVA's GitHub source and GitHub Actions for #1131. The guide includes examples, verification steps, and AI usage.
+
 <div align="center">
   <h1>AVA, AI-native Visual Analytics</h1>
   <img width="200" height="120" src="https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*yOHIQ48aRwgAAAAAAAAAAAAADmJ7AQ/original" alt="AVA logo">

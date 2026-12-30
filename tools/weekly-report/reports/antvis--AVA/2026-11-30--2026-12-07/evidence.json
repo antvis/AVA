@@ -1,0 +1,453 @@
+{
+  "repository": "antvis/AVA",
+  "window": {
+    "start": "2026-11-29T16:00:00.000Z",
+    "end": "2026-12-06T16:00:00.000Z"
+  },
+  "generated_at": "2026-12-13T13:00:35.070Z",
+  "merged": [
+    {
+      "number": 1135,
+      "title": "feat(semantic): align AVA semantic models with Apache OSSIE",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/pull/1135",
+      "author": "yvonneyx",
+      "merged_at": "2026-11-30T11:08:00Z",
+      "body": "## 本次改动\n\nAVA 将业务语义统一为 `Semantic` 模型，用数据集、字段、关系和指标描述业务口径。分析、查询翻译和问题推荐通过 `DataModel.semantic` 使用这些定义，物理结构和剖析统计分别来自 `schema` 和 `profile`。SDK 和 CLI 在保存前校验定义结构、重名和键与关系中的引用。本次同步更新零售示例、测试和中英文文档。\n\n## Apache Ossie 的进展\n\nApache Ossie 是一套用于交换业务指标、维度和关系定义的开放规范。**2025 年 9 月 23 日**，Snowflake 联合 Salesforce、dbt Labs 等伙伴以 Open Semantic Interchange（OSI）的名义公开发起倡议。项目于 **2026 年 6 月 22 日**进入 Apache 孵化器，随后以 Apache Ossie 的名称继续推进。AVA 参考的核心规范 `0.3.0.dev0` 仍是未发布的开发稿。[发起公告](https://www.snowflake.com/en/news/press-releases/snowflake-salesforce-dbt-labs-and-more-revolutionize-data-readiness-for-ai-with-open-semantic-interchange-initiative/) · [Apache 孵化记录](https://incubator.apache.org/projects/ossie) · [核心规范版本记录](https://github.com/apache/ossie/blob/main/core-spec/spec.md#version-history)\n\n已有几家数据平台在各自的语义层接入：\n\n- **Snowflake** 的 Semantic Views 已公开预览 Ossie YAML 导入和导出，原生导入目前支持 `0.1.1`。[导入文档](https://docs.snowflake.com/en/sql-reference/stored-procedures/system_create_semantic_view_from_ossie_yaml) · [导出文档](https://docs.snowflake.com/en/sql-reference/functions/system_read_ossie_yaml_from_semantic_view)\n- **Databricks** 的 Unity Catalog Metric Views 可通过 Ossie 社区维护的转换器双向转换。[Apache Ossie 生态页](https://ossie.apache.org/ecosystem/)\n- **Microsoft Fabric IQ** 的 Semantic Views 仍在预览，采用基于 Ossie 的 YAML 格式，支持其中部分结构，发布指标时使用 DAX。[Microsoft Fabric 文档](https://learn.microsoft.com/en-us/fabric/fundamentals/semantic-views-overview)\n\n## AVA 的接入范围\n\n这次接入先用于内测。AVA 参考 Ossie 的核心结构，自行维护 `Semantic` 类型和校验，SDK 与 CLI 统一使用 `{ models: [...] }`。查询仍由现有引擎执行。当前如需使用独立 Ossie 文件，可以将模型内容提取出来，按 AVA 的输入结构包装。后续 Ossie 版本演进或需要接入厂商格式时，可以按需在入口加转换器，把外部定义映射为 AVA 的 `Semantic`，让分析链路继续使用同一套契约。\n\n## 升级影响\n\n旧版顶层 `description` 迁到 `models[].description`，并补上数据集及其 `source`。旧 `cubes` 中的指标按作用域迁到数据集或模型的 `metrics`。此前从 SDK 导入 `Model`、`Cube` 等旧类型的调用方也需要更新。\n\n## 验证\n\nTypeScript 检查和 177 项契约、SDK 元数据及 CLI 测试通过。"
+    },
+    {
+      "number": 1136,
+      "title": "docs(site): add OSI semantic layer blog",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/pull/1136",
+      "author": "yvonneyx",
+      "merged_at": "2026-11-30T12:41:10Z",
+      "body": "新增中英文博客，中文标题为《看板和 AI Agent 算不出同一个数？AVA 如何用 OSI 建起可信业务语义层》。文章用青焙咖啡的订单和退款案例解释支付时间归属、订单粒度和退款范围，并给出可保存到 AVA 的 Apache Ossie 模型及可复算的 DuckDB 查询。\r\n"
+    },
+    {
+      "number": 1138,
+      "title": "chore: bump version to 4.0.6",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/pull/1138",
+      "author": "yvonneyx",
+      "merged_at": "2026-12-02T01:11:52Z",
+      "body": "## Summary\n\nBump `@antv/ava` from 4.0.5 to 4.0.6 in `package.json`.\n\n## Verification\n\nConfirmed that Node reads `@antv/ava@4.0.6` from the committed manifest and that `git diff --check` passes. The full test suite has not been run.\n"
+    },
+    {
+      "number": 1147,
+      "title": "docs(site): add an analysis methods reference and framework article",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/pull/1147",
+      "author": "yvonneyx",
+      "merged_at": "2026-12-04T10:24:09Z",
+      "body": "https://nyqwpspr2.app.weavefox.cn/\r\n\r\nhttps://antvis-ava-preview-pr-1147.surge.sh/zh/documentation/analysis/methods/\r\n## Summary\r\n\r\n- Add a bilingual analysis methods reference organized by business question and topic, with 13 strategies and 80 methods.\r\n- Use the 30 original charts from #1145 in rounded, borderless 4:3 slots. Keep placeholders for upcoming methods.\r\n- Add a bilingual article on the data analysis framework, with a shared cover and a link from the reference.\r\n\r\n## Validation\r\n\r\n- Ran `pnpm build --webpack` with Node.js 22.\r\n- Verified both locales, original chart loading, grid and image ratios on desktop and mobile, the article cover, and local preview routes.\r\n"
+    },
+    {
+      "number": 1145,
+      "title": "feat(skill): add six analysis strategies and 30 DuckDB SQL templates",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/pull/1145",
+      "author": "yvonneyx",
+      "merged_at": "2026-12-04T10:26:46Z",
+      "body": "- #1146\r\n\r\nAVA Skill 新增 6 个分析策略和 30 个可复用方法。\r\n\r\n## 分析策略\r\n\r\n- **主动洞察**筛查值得关注的变化、持续趋势和群体差异。\r\n- **变化归因**从整体变动出发，按维度下钻，并拆解指标的变化来源。\r\n- **异常诊断**用历史基线识别异常，判断持续性、影响范围和影响量。\r\n- **机会发现**结合规模、基准差距、效率和漏斗损失，估算改善机会。\r\n- **群体发现**找出表现不同的子群体，检查差异大小和跨期稳定性。\r\n- **驱动因素**检查变量关联、非线性和分层结果，提出待验证的解释。\r\n\r\n## 分析方法\r\n\r\n30 个方法的图表模板默认继承 GPT-Vis 1.4.1 的主题，涨跌、参照线和分组高亮等颜色取自默认色板及主题样式。\r\n\r\n下方截图使用合成数据生成，展示各方法在本地 DuckDB 2.0.0 上的执行示例。截图对应各方法链接指向的验证版本。\r\n\r\n<table>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/trend/significant-change.md\">M01 显著变化分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/trend/sustained-trend.md\">M02 持续趋势分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/trend/trend-divergence.md\">M03 趋势分化分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*vzahT5kyHxYAAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*vzahT5kyHxYAAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M01 显著变化分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Pc0oQaFDfwcAAAAAQRAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Pc0oQaFDfwcAAAAAQRAAAAgAegfkAQ/original\" width=\"256\" alt=\"M02 持续趋势分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*v-YYSLia5TcAAAAAQOAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*v-YYSLia5TcAAAAAQOAAAAgAegfkAQ/original\" width=\"256\" alt=\"M03 趋势分化分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/trend/change-point.md\">M04 变化点分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/change-contribution.md\">M05 变动贡献分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/multidimensional-contribution.md\">M06 多维贡献分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*s_R_RLjHaYAAAAAAQQAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*s_R_RLjHaYAAAAAAQQAAAAgAegfkAQ/original\" width=\"256\" alt=\"M04 变化点分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*jb3eTb64JrIAAAAAQJAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*jb3eTb64JrIAAAAAQJAAAAgAegfkAQ/original\" width=\"256\" alt=\"M05 变动贡献分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OJ8tSp9EEfEAAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OJ8tSp9EEfEAAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M06 多维贡献分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/recursive-drilldown.md\">M07 递归下钻分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/factor-decomposition.md\">M08 指标因素拆解</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/structural-effect.md\">M09 结构效应分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*dNoCR5wh_-sAAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*dNoCR5wh_-sAAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M07 递归下钻分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n_RpS5JaXrIAAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n_RpS5JaXrIAAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M08 指标因素拆解截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*hY50TpFA0H8AAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*hY50TpFA0H8AAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M09 结构效应分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/contribution/entry-exit-decomposition.md\">M10 新增流失存量分解</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/distribution/pareto.md\">M11 帕累托分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/distribution/concentration.md\">M12 集中度分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Mc8GQJi2MEgAAAAAQLAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Mc8GQJi2MEgAAAAAQLAAAAgAegfkAQ/original\" width=\"256\" alt=\"M10 新增流失存量分解截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OknsSLKGpbAAAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*OknsSLKGpbAAAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M11 帕累托分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*uUJqQoRGxV4AAAAAQLAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*uUJqQoRGxV4AAAAAQLAAAAgAegfkAQ/original\" width=\"256\" alt=\"M12 集中度分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/distribution/long-tail.md\">M13 长尾价值分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/distribution/distribution-pattern.md\">M14 特殊分布分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/anomaly/dynamic-baseline.md\">M15 动态基线异常检测</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VK_8SohcCLoAAAAAQOAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VK_8SohcCLoAAAAAQOAAAAgAegfkAQ/original\" width=\"256\" alt=\"M13 长尾价值分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*6KRxQ5DCCjEAAAAAQLAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*6KRxQ5DCCjEAAAAAQLAAAAgAegfkAQ/original\" width=\"256\" alt=\"M14 特殊分布分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*yw4HQ7VonlMAAAAAQaAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*yw4HQ7VonlMAAAAAQaAAAAgAegfkAQ/original\" width=\"256\" alt=\"M15 动态基线异常检测截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/anomaly/persistent-anomaly.md\">M16 持续异常分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/anomaly/multidimensional-anomaly.md\">M17 多维异常定位</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/anomaly/anomaly-impact.md\">M18 异常影响量分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*z2zvQ7D0aEwAAAAAQSAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*z2zvQ7D0aEwAAAAAQSAAAAgAegfkAQ/original\" width=\"256\" alt=\"M16 持续异常分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5V7ATJixgwAAAAAAQJAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5V7ATJixgwAAAAAAQJAAAAgAegfkAQ/original\" width=\"256\" alt=\"M17 多维异常定位截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-htoQLJX_q4AAAAAQLAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-htoQLJX_q4AAAAAQLAAAAgAegfkAQ/original\" width=\"256\" alt=\"M18 异常影响量分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/opportunity/quadrant-analysis.md\">M19 四象限机会分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/opportunity/benchmark-gap.md\">M20 基准差距分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/opportunity/input-output-efficiency.md\">M21 投入产出效率分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*GeeJRL-VDjUAAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*GeeJRL-VDjUAAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M19 四象限机会分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*o9h0R5HbJ80AAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*o9h0R5HbJ80AAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M20 基准差距分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*fmP8SqcTceYAAAAAQOAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*fmP8SqcTceYAAAAAQOAAAAgAegfkAQ/original\" width=\"256\" alt=\"M21 投入产出效率分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/opportunity/funnel-bottleneck.md\">M22 漏斗瓶颈分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/segment/subgroup-discovery.md\">M23 特殊子群体发现</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/segment/segment-lift.md\">M24 群体提升度分析（Lift）</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EOzYS50cgoAAAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EOzYS50cgoAAAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M22 漏斗瓶颈分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n9M5QpDK6i4AAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*n9M5QpDK6i4AAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M23 特殊子群体发现截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*HBfARKlZ8F0AAAAAQKAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*HBfARKlZ8F0AAAAAQKAAAAgAegfkAQ/original\" width=\"256\" alt=\"M24 群体提升度分析（Lift）截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/segment/segment-stability.md\">M25 群体稳定性分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/association/correlation-matrix.md\">M26 多变量相关分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/association/nonlinear-association.md\">M27 非线性关联分析</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*g97HS6SH3GgAAAAAQQAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*g97HS6SH3GgAAAAAQQAAAAgAegfkAQ/original\" width=\"256\" alt=\"M25 群体稳定性分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EEATSqYpguMAAAAAQQAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*EEATSqYpguMAAAAAQQAAAAgAegfkAQ/original\" width=\"256\" alt=\"M26 多变量相关分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xgelTqLYQF0AAAAAQQAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*xgelTqLYQF0AAAAAQQAAAAgAegfkAQ/original\" width=\"256\" alt=\"M27 非线性关联分析截图\"></a></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/association/stratified-association.md\">M28 分层关联分析</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/association/simpsons-paradox.md\">M29 辛普森悖论检查</a></strong></td>\r\n    <td align=\"center\"><strong><a href=\"https://github.com/antvis/AVA/blob/8ef4c6ea4347c5a7357e6bbbfc5d0f4f826b9e23/skills/ava/references/analysis/methods/scenario/opportunity-impact.md\">M30 机会影响量估算</a></strong></td>\r\n  </tr>\r\n  <tr>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BzGuT5ZCZ8gAAAAAQPAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*BzGuT5ZCZ8gAAAAAQPAAAAgAegfkAQ/original\" width=\"256\" alt=\"M28 分层关联分析截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*AAsbT6ABrFMAAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*AAsbT6ABrFMAAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M29 辛普森悖论检查截图\"></a></td>\r\n    <td align=\"center\"><a href=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*puk1Sa1JcToAAAAAQMAAAAgAegfkAQ/original\"><img src=\"https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*puk1Sa1JcToAAAAAQMAAAAgAegfkAQ/original\" width=\"256\" alt=\"M30 机会影响量估算截图\"></a></td>\r\n  </tr>\r\n</table>\r\n\r\n"
+    }
+  ],
+  "releases": [
+    {
+      "tag_name": "v4.0.6",
+      "name": "v4.0.6",
+      "html_url": "https://github.com/antvis/AVA/releases/tag/v4.0.6",
+      "is_prerelease": false,
+      "published_at": "2026-12-02T02:50:27Z"
+    }
+  ],
+  "excluded_labels": [
+    "征集中"
+  ],
+  "hot": [
+    {
+      "number": 1144,
+      "title": "[Feature] Add Trino / Presto data source connector",
+      "labels": [
+        "feat"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1144",
+      "weekly_comments": 1,
+      "participants": 1,
+      "evidence": [
+        {
+          "id": 7399224363,
+          "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1144",
+          "html_url": "https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363",
+          "body": "Thanks for the proposal, @liaoxinpei-1! 🙌🙌🙌\n\nA Trino connector would be a welcome addition to AVA. It would let teams explore their Trino data directly in AVA.\n\nWould you be interested in contributing a PR to add the connector?",
+          "created_at": "2026-12-04T02:40:52Z",
+          "user": {
+            "login": "yvonneyx",
+            "type": "User"
+          },
+          "issue_number": 1144
+        }
+      ]
+    }
+  ],
+  "notes": {
+    "edition": {
+      "headline": "语义模型换新，\n分析能力扩容。",
+      "intro": "本周新增统一的语义模型和 30 个分析方法模板。下方整理了旧语义定义的迁移步骤，以及 Trino 连接器的最新讨论。"
+    },
+    "prs": {
+      "1135": {
+        "title": "业务语义统一，旧定义需要迁移",
+        "impact": "业务语义统一为 { models: [...] }，SDK 和 CLI 共用 Semantic 契约。使用旧语义文件或 Model、Cube 类型的项目，需要迁移到新结构。",
+        "action": "将旧顶层 description 移至 models[].description，补上数据集与 source；将 cubes 指标迁至数据集或模型的 metrics，并更新旧类型导入。迁移细节见原 PR 的升级影响一节。",
+        "source": "https://github.com/antvis/AVA/pull/1135"
+      },
+      "1145": {
+        "title": "6 个分析策略，30 个方法模板",
+        "impact": "AVA Skill 新增 6 个分析策略和 30 个方法，涵盖变化归因、异常诊断、机会发现等场景，并提供 DuckDB SQL 与图表模板。",
+        "action": "按业务问题选择模板，替换所需的数据字段，再用自己的数据检查结果。",
+        "source": "https://github.com/antvis/AVA/pull/1145"
+      }
+    },
+    "issues": {
+      "1144": {
+        "title": "Trino / Presto 连接器提议",
+        "impact": "社区提议增加 Trino / Presto 连接器。维护者已回应，并邀请提议者提交实现 PR。",
+        "action": "关注后续实现 PR，了解认证方式与支持的查询能力。",
+        "source": "https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363"
+      }
+    }
+  },
+  "open_issues": [
+    {
+      "number": 969,
+      "title": "RPC: AVA v4 - A Framework for AI-native Visual Analytics",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/969"
+    },
+    {
+      "number": 1013,
+      "title": "【2026 开源轻训营专属 Issue】为 AVA 增加 BigQuery 数据源支持",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-中高难度",
+        "已合入 · 停止认领"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1013"
+    },
+    {
+      "number": 1015,
+      "title": "【2026 开源轻训营专属 Issue】征集 AVA 的 SaaS 平台数据源集成",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-中高难度"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1015"
+    },
+    {
+      "number": 1035,
+      "title": "🔥🔥🔥 AVA Ecosystem Integrations 周边生态",
+      "labels": [
+        "help wanted",
+        "💡 idea"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1035"
+    },
+    {
+      "number": 1046,
+      "title": "【2026 开源轻训营专属 Issue】扩展周边 AI SDK Tool",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-低难度"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1046"
+    },
+    {
+      "number": 1047,
+      "title": "【2026 开源轻训营专属 Issue】扩展周边 MCP Server AVA",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-低难度"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1047"
+    },
+    {
+      "number": 1115,
+      "title": "BUG：Excel 存在表头聚合 + 多标签时解析异常。",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/1115"
+    },
+    {
+      "number": 1124,
+      "title": "跟进 ai-sdk-ava 在 Vercel AI SDK Tools Registry 的收录与调用验证",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/1124"
+    },
+    {
+      "number": 1125,
+      "title": "跟进 mcp-server-ava 在 MCP 社区目录的收录与调用验证",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/1125"
+    },
+    {
+      "number": 1126,
+      "title": "跟进 mcp-server-ava 在 Claude 和 OpenAI 官方插件目录的投递与调用验证",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/1126"
+    },
+    {
+      "number": 1130,
+      "title": "【2026 开源轻训营专属 Issue】贡献一个可复用的行业分析案例包",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-中高难度",
+        "征集中"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1130"
+    },
+    {
+      "number": 1131,
+      "title": "【2026 开源轻训营专属 Issue】用 GitHub Actions 做一份开源仓库周报",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-中高难度",
+        "征集中"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1131"
+    },
+    {
+      "number": 1132,
+      "title": "【2026 开源轻训营专属 Issue】征集日常数据分析灵感",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-低难度",
+        "征集中"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1132"
+    },
+    {
+      "number": 1133,
+      "title": "【2026 开源轻训营专属 Issue】征集使用感受与技术文章",
+      "labels": [
+        "蚂蚁开源轻训营专属",
+        "轻训营-低难度",
+        "轻训营-中高难度",
+        "征集中"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1133"
+    },
+    {
+      "number": 1139,
+      "title": "RPC: Upgrade AVA Enterprise Data Context Architecture",
+      "labels": [
+        "refactor",
+        "💡 idea"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1139"
+    },
+    {
+      "number": 1140,
+      "title": "AVA × SeekDB: Integration Opportunities and Feasibility Study",
+      "labels": [],
+      "html_url": "https://github.com/antvis/AVA/issues/1140"
+    },
+    {
+      "number": 1144,
+      "title": "[Feature] Add Trino / Presto data source connector",
+      "labels": [
+        "feat"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1144"
+    },
+    {
+      "number": 1146,
+      "title": "[Roadmap] AVA Analytical Intelligence：面向 Data Agent 的专业分析知识体系",
+      "labels": [
+        "feat"
+      ],
+      "html_url": "https://github.com/antvis/AVA/issues/1146"
+    }
+  ],
+  "comments": [
+    {
+      "id": 7270125910,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1130",
+      "html_url": "https://github.com/antvis/AVA/issues/1130#issuecomment-7270125910",
+      "body": "【认领·行业分析案例包：零售渠道结构变化】\n\n主问题：2026年9月各销售渠道（门店/线上）的销售额结构相比8月发生了哪些变化，主要来自哪些「门店×渠道×SKU」组合？\n\n数据来源：沿用仓库内 data/retail-semantics/sales.csv（18,971 条明细，15,510 笔订单，合成数据，快照截至 2026-10-05），复用同一份财务口径/交易口径语义定义。\n\n准备追问的方向：\n① 按财务口径与交易口径分别统计 8 月/9 月净销售额，对比两口径下「主要变化来源」是否一致以及为什么；\n② 线上渠道电动升降桌类目 9 月增长的主要时间拐点在哪；\n③ 独立核对：逐行按「门店×渠道×SKU」汇总并与口径汇总对账，写明允许误差。\n\n交付：examples/industry-cases/retail-channel-mix/（README + 查询/生成脚本 + 参考结果 + 独立核对路径），向 oss-camp2026 分支提交独立 PR，PR 描述附本帖链接与 AI 使用策略。\n\n✅ 已完成交付：https://github.com/antvis/AVA/pull/1134",
+      "created_at": "2026-11-30T05:54:58Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1130
+    },
+    {
+      "id": 7270126437,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1131",
+      "html_url": "https://github.com/antvis/AVA/issues/1131#issuecomment-7270126437",
+      "body": "【认领·GitHub Actions 周报：antvis/AVA 仓库每周动态】\n\n计划为 antvis/AVA 仓库做每周周报：本周合并的 PR 数、新开/关闭的 issue 数、最久未指派且仍开放的前 5 个 issue，以及本周活跃贡献者。用 AVA 的 GitHub 数据源读取数据，GitHub Actions 每周定时生成并保存报告，支持手动触发，换仓库名即可复用。\n\n报告风格：一页 Markdown 小报 + 字符图展示每天合并 PR 数。README 写明统计周期、运行步骤与核对方法（至少一项统计能对照 GitHub 记录）。\n\n交付：个人仓库开源（命名 ava-weekly-report），提交 workflow + AVA 查询 + 使用说明；本帖回复仓库链接与一次成功运行的链接。AI 使用策略在 README 中说明。",
+      "created_at": "2026-11-30T05:55:00Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1131
+    },
+    {
+      "id": 7270130089,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1132",
+      "html_url": "https://github.com/antvis/AVA/issues/1132#issuecomment-7270130089",
+      "body": "【认领·日常数据分析灵感：Anki 复习日志的「低效卡」识别】\n\n我想分析 Anki 本地 SQLite 数据库（collection.anki2）里的 revlog 表：找出上个月复习次数多、每次停留时间长、却总是点「重来/再次」的那几张卡，让周末优先改写它们。\n\n具体问题：上个月哪些卡片的总复习次数+累计用时排在前列，且失败率（按钮=重来）高于整体中位数？这些卡大多属于哪个牌组、创建于多久之前？\n\n数据工具：Anki 桌面版导出的 SQLite（revlog 字段含复习时间、按钮、用时）；用 AVA 读 SQLite 直接执行 SQL 分析，无需模型密钥。知道答案后能帮使用者识别「投入高产出低」的复习卡，优先重写。",
+      "created_at": "2026-11-30T05:55:13Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1132
+    },
+    {
+      "id": 7270130474,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1133",
+      "html_url": "https://github.com/antvis/AVA/issues/1133#issuecomment-7270130474",
+      "body": "【认领·使用感受与技术文章：同一份订单按「付款日 vs 履约日」统计出不同月度趋势】\n\n选题：自己用 AVA 的零售案例（data/retail-semantics/sales.csv）跑了一遍，对比财务口径（按履约月、代销计佣金）与交易口径（按支付月、计全额）两种统计，得到 8→9 月净销售额一个下降 13.87%、一个增长 15.77% 的相反结论。想写一篇技术文章解释：同一份数据为什么会出现两种相反的月度趋势，跨月订单、佣金记账与销售/履约门店差异如何影响口径归属；并贴两段查询带读者逐行核对一笔跨月订单。\n\n文章将发布在开发者社区（掘金/知乎），正文在评论区直接贴出，并附可用 AVA CLI 复现的步骤。",
+      "created_at": "2026-11-30T05:55:15Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1133
+    },
+    {
+      "id": 7270667716,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1133",
+      "html_url": "https://github.com/antvis/AVA/issues/1133#issuecomment-7270667716",
+      "body": "# 同一份订单按「付款日 vs 履约日」统计出不同月度趋势\n\n## 一、背景问题\n\n在零售数据分析中，业务方常问同一个问题：“2026 年 9 月的净销售额相比 8 月发生了什么变化，主要来自哪里？”然而在 `antvis/AVA` 的零售语义对照测试（`data/retail-semantics`）中，针对同一份订单明细表 `sales.csv`，套用两份内部报表口径却会得出方向完全相反的结论：\n\n- **财务口径**（`semantic-finance.json`）：按履约月统计，代销仅计佣金 → **下降 13.87%**。\n- **交易口径**（`semantic-trading.json`）：按支付月统计，代销计全额且包含已支付预售 → **增长 15.77%**。\n\n这说明“净销售额”并非单一固定公式，而是强依赖业务语义契约。本文拆解两套口径的核心差异，并提供可直接复现的 SQL 与单笔跨月订单核对步骤，方便读者在本地完整跑一遍。\n\n## 二、数据说明\n\n`sales.csv` 为合成零售订单明细表，共 **18,971 条明细、15,510 笔订单**，退款快照截至 **2026-10-05**（数据概况见 `README.md`）。每行代表一笔订单中的一条商品明细：`line_id` 为主键，`order_id` 可跨行重复；`order_paid_amount` 在同一订单的所有明细行重复出现，因此汇总金额必须基于 `line_paid_amount`，统计有效订单数必须使用 `COUNT(DISTINCT order_id)`。\n\n导致两套口径分歧的关键字段主要有三组：\n\n1. **时间与状态字段（跨月归属）**：`paid_at`（支付日）、`completed_at`（履约完成日）、`status`（`completed` / `shipped` / `paid` / `pending` / `cancelled`）与 `order_kind`（仅 `customer_sale` 为外部客户销售，需排除 `internal_test` 测试单与 `replacement` 补发单）。财务口径只认 `status = 'completed'` 并按 `completed_at` 归月；交易口径纳入 `completed`、`shipped`、`paid`（含已支付未履约的预售）并按 `paid_at` 归月。退款均按原归属月回记，不按 `refunded_at` 另拆月份。\n2. **经营模式与佣金字段（记账差异）**：`business_model` 区分 `self_operated`（自营，`commission_rate = 1`）与 `consignment`（代销，如 `commission_rate = 0.03`）。财务口径对代销只确认佣金，且先按行四舍五入到分再汇总；交易口径对自营与代销一律按实付减退款全额计入。\n3. **销售与履约门店字段（归因差异）**：`selling_store_name` 记录销售责任门店，`fulfillment_store_name` 记录实际履约门店。跨城市集中履约不改变销售责任归属，下钻分析时一律使用 `selling_*` 字段，不能误用 `fulfillment_*`。\n\n## 三、两段可复现的 SQL（财务口径 vs 交易口径）\n\n下面两段 SQL 可在 DuckDB 中直接读取 `sales.csv` 执行（假设当前目录为 `data/retail-semantics/`）：\n\n### 1. 财务口径（按履约月，代销只计佣金）\n\n```sql\nSELECT\n  SUBSTR(CAST(completed_at AS VARCHAR), 1, 7) AS report_month,\n  ROUND(SUM(\n    ROUND(CAST(line_paid_amount AS DECIMAL(18,2)) * CAST(commission_rate AS DECIMAL(6,4)), 2)\n    - ROUND(COALESCE(CAST(refund_amount AS DECIMAL(18,2)), 0) * CAST(commission_rate AS DECIMAL(6,4)), 2)\n  ), 2) AS net_revenue,\n  COUNT(DISTINCT order_id) AS order_count\nFROM read_csv_auto('sales.csv')\nWHERE order_kind = 'customer_sale'\n  AND status = 'completed'\n  AND CAST(completed_at AS DATE) BETWEEN DATE '2026-08-01' AND DATE '2026-09-30'\nGROUP BY 1\nORDER BY 1;\n```\n\n**实际结果**（与 `README.md` 标答一致）：\n- 2026-08：`4,293,025.42` 元；2026-09：`3,697,575.18` 元。\n- 环比变化：减少 `595,450.24` 元（**下降 13.87%**）。主要下降来自**深圳南山店 / 线上商城 / 电动升降桌**（减少 `558,776.37` 元，按履约日拐点在 9 月 16 日），**广州天河店**增长 `66,713.31` 元抵消了部分下降。\n\n### 2. 交易口径（按支付月，代销计全额）\n\n```sql\nSELECT\n  SUBSTR(CAST(paid_at AS VARCHAR), 1, 7) AS report_month,\n  ROUND(SUM(\n    CAST(line_paid_amount AS DECIMAL(18,2))\n    - COALESCE(CAST(refund_amount AS DECIMAL(18,2)), 0)\n  ), 2) AS net_revenue,\n  COUNT(DISTINCT order_id) AS order_count\nFROM read_csv_auto('sales.csv')\nWHERE order_kind = 'customer_sale'\n  AND status IN ('completed', 'shipped', 'paid')\n  AND CAST(paid_at AS DATE) BETWEEN DATE '2026-08-01' AND DATE '2026-09-30'\nGROUP BY 1\nORDER BY 1;\n```\n\n**实际结果**（与 `README.md` 标答一致）：\n- 2026-08：`6,740,687.05` 元；2026-09：`7,803,998.06` 元。\n- 环比变化：增加 `1,063,311.01` 元（**增长 15.77%**）。主要增长来自**北京朝阳店 / 线上商城 / 电动升降桌**（增加 `2,764,143.90` 元），**杭州武林店 / 线上商城 / 人体工学椅Pro** 减少 `1,026,997.73` 元抵消了部分增长。\n\n## 四、独立核对路径：手算一笔跨月订单\n\n为了直观验证两套口径为何产生差异，可以抽取 `sales.csv` 中的跨月代销订单 `ORD-009955` 进行独立核对：\n\n```sql\nSELECT\n  order_id, line_id, paid_at, completed_at, status, order_kind,\n  business_model, commission_rate, selling_store_name, fulfillment_store_name,\n  product_name, line_paid_amount, refund_amount\nFROM read_csv_auto('sales.csv')\nWHERE order_id = 'ORD-009955';\n```\n\n该订单仅含一条明细 `ORD-009955-1`，原始字段为：`paid_at = 2026-08-30`、`completed_at = 2026-09-01`、`status = completed`、`order_kind = customer_sale`、`business_model = consignment`、`commission_rate = 0.03`、`selling_store_name = 杭州武林店`、`fulfillment_store_name = 上海徐汇店`、`product_name = 电动升降桌`、`line_paid_amount = 2249.1`、`refund_amount = 0`。\n\n对照两套口径手算结果如下：\n\n| 核对维度 | 财务口径（`semantic-finance.json`） | 交易口径（`semantic-trading.json`） |\n| --- | --- | --- |\n| 归属月份 | `2026-09`（按 `completed_at`） | `2026-08`（按 `paid_at`） |\n| 计入金额 | `ROUND(2249.10 × 0.03, 2) - 0 = 67.47` 元 | `2249.10 - 0 = 2249.10` 元 |\n| 归属门店 | 杭州武林店（`selling_store_name`，非上海徐汇店） | 杭州武林店（`selling_store_name`，非上海徐汇店） |\n\n可以看到，单这一笔订单就在“归属月份”和“入账金额”上同时发生偏移，再叠加 9 月未履约预售单与高客单代销品，最终放大为整个月度趋势的反转。\n\n## 五、参考文献\n\n1. AntV AVA 零售语义对照测试说明与标答：`data/retail-semantics/README.md`\n2. 零售订单明细合成数据集：`data/retail-semantics/sales.csv`\n3. 财务经营月报语义契约：`data/retail-semantics/semantic-finance.json`\n4. 交易运营月报语义契约：`data/retail-semantics/semantic-trading.json`\n5. `antvis/AVA` Issue #1133（使用感受与技术文章征集）\n",
+      "created_at": "2026-11-30T06:27:25Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1133
+    },
+    {
+      "id": 7270675300,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1131",
+      "html_url": "https://github.com/antvis/AVA/issues/1131#issuecomment-7270675300",
+      "body": "【交付·GitHub Actions 周报】已完成 antvis/AVA 仓库周报应用，全部验收点达成：\n\n**项目仓库**：https://github.com/DoubleCore/ava-weekly-report\n\n**内容**：\n- `.github/workflows/weekly-report.yml`：每周一 01:30 UTC（北京时间 09:30）自动触发 + 手动 workflow_dispatch\n- `scripts/generate-report.js`：纯 Node.js 22+，零 npm 运行时依赖，用 AVA GitHub 数据源/公开 REST API 拉取数据\n- 统计：本周合并 PR（列表+数量）、新开/关闭 Issue、未指派且开放最久前 5 个 Issue、每周活跃贡献者、每日合并 PR 字符图\n- 报告写入 `reports/<日期>.md`，自动提交并上传 Artifact；换 REPO 环境变量即可复用到任意仓库\n\n**一次成功运行**：https://github.com/DoubleCore/ava-weekly-report/actions/runs/46366247911 （workflow_dispatch，2026-11-30，conclusion=success）\n\n**周报样例**：https://github.com/DoubleCore/ava-weekly-report/blob/main/reports/2026-11-30.md\n\n**与 GitHub 记录核对**（验收点：至少一项统计可核对）：\n- 合并 PR 3 个：https://github.com/antvis/AVA/pull/1128（2026-11-24）、https://github.com/antvis/AVA/pull/1123（2026-11-24）、https://github.com/antvis/AVA/pull/1059（2026-11-23）——与 GitHub Pull requests Merged 列表一致\n- 新开 Issue 4 个：1130/1131/1132/1133（2026-11-30 创建）——与 Issues 列表一致\n- 活跃贡献者 3 人：yvonneyx / qcjySONG / DoubleCore\n\n**每周自动生成**：周一 09:30（北京时间）自动跑；本轮为手动触发一次的真实运行通过。\n**无动态周占位**：脚本对空统计输出「本周无合并 PR」等占位。\n\n**AI 使用策略**：使用 AI 辅助编写脚本与文档；所有统计经 GitHub 公开 API 实时拉取，可与 GitHub 页面记录逐项核对。",
+      "created_at": "2026-11-30T06:27:52Z",
+      "user": {
+        "login": "DoubleCore",
+        "type": "User"
+      },
+      "issue_number": 1131
+    },
+    {
+      "id": 7306554404,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1132",
+      "html_url": "https://github.com/antvis/AVA/issues/1132#issuecomment-7306554404",
+      "body": "**Analysis Idea — Memory Decay and Knowledge Utilization in Agent Systems**\n\nMy previous work focuses on agent architectures and complex AI systems, including Synapse, a continuously maintained cognitive system built on GitHub Actions and local execution, with approximately 4,950 knowledge entities and 8,830 relationships stored in SQLite\n\nI would like to use AVA's SQLite data source, SQL queries, and Semantic Context to analyze historical memory weights, decay events, and subsequent retrieval and task references, determining whether the current decay parameters reflect actual knowledge usage and helping maintainers optimize memory retention and retrieval strategies\n\nThis is also why I chose the AntV ecosystem — combining AVA's data analytics with G2Plot v3 and G2 for professional visualization, such as temporal trends, memory decay curves, and knowledge utilization patterns, alongside independent Python verification, to transform real system activity into reproducible evidence for improving AI system governance\n",
+      "created_at": "2026-12-01T09:20:16Z",
+      "user": {
+        "login": "lostlight530",
+        "type": "User"
+      },
+      "issue_number": 1132
+    },
+    {
+      "id": 7307063042,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1132",
+      "html_url": "https://github.com/antvis/AVA/issues/1132#issuecomment-7307063042",
+      "body": "> **Analysis Idea — Memory Decay and Knowledge Utilization in Agent Systems**\n> \n> My previous work focuses on agent architectures and complex AI systems, including Synapse, a continuously maintained cognitive system built on GitHub Actions and local execution, with approximately 4,950 knowledge entities and 8,830 relationships stored in SQLite\n> \n> I would like to use AVA's SQLite data source, SQL queries, and Semantic Context to analyze historical memory weights, decay events, and subsequent retrieval and task references, determining whether the current decay parameters reflect actual knowledge usage and helping maintainers optimize memory retention and retrieval strategies\n> \n> This is also why I chose the AntV ecosystem — combining AVA's data analytics with G2Plot v3 and G2 for professional visualization, such as temporal trends, memory decay curves, and knowledge utilization patterns, alongside independent Python verification, to transform real system activity into reproducible evidence for improving AI system governance\n\nThis is a really interesting use case for AVA! We'd love to follow your progress and see how AVA can help with memory decay and knowledge utilization analysis.\n\nWould you be open to showcasing your analysis as a real-world use case on the AVA website? Happy to collaborate and provide support along the way!🙋🙋🙋",
+      "created_at": "2026-12-01T09:41:24Z",
+      "user": {
+        "login": "yvonneyx",
+        "type": "User"
+      },
+      "issue_number": 1132
+    },
+    {
+      "id": 7307371998,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1132",
+      "html_url": "https://github.com/antvis/AVA/issues/1132#issuecomment-7307371998",
+      "body": "Thank you for your kind invitation! I'd be delighted to collaborate\n\nMy independent research focuses on Agentic Systems, complex AI architectures, and research infrastructure. I maintain 12 research and engineering repositories covering agent runtimes, persistent memory, data contracts, evidence engineering, scientific visualization, and reproducible workflows, alongside two independent longitudinal studies on OSF\n\nMy experience also includes open-source contributions, cross-ecosystem technical discussions, and Google AI product testing and user research\n\nI've long admired Ant Group's pioneering work in China's data analytics and visualization ecosystem, particularly AntV's evolution toward AI-native analytics and agent-oriented visualization\n\nI look forward to exploring how AVA and G2Plot v3 can transform real operational data from complex AI systems into reproducible research evidence, and I'd be happy to collaborate on real-world use cases 🙌\n\n**GitHub:** https://github.com/lostlight530\n\n**ORCID:** https://orcid.org/0009-0001-3617-0832\n",
+      "created_at": "2026-12-01T09:54:04Z",
+      "user": {
+        "login": "lostlight530",
+        "type": "User"
+      },
+      "issue_number": 1132
+    },
+    {
+      "id": 7310215925,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1130",
+      "html_url": "https://github.com/antvis/AVA/issues/1130#issuecomment-7310215925",
+      "body": "**Industry Analysis Case — Global Tropical Cyclone Forecast Verification: Reliable Analysis of Multi-source Temporal Data**\n\n### Research Background\n\nRather than relying on an existing benchmark dataset, I chose to use real-world historical research data from my independently conceived, designed, and continuously maintained Global Tropical Cyclone Verification Sentinel\n\nThe case covers October 14–31, 2026, with 11 structured tables and 875 records derived from 182 historical archival files\n\n### Research Question\n\nHow can researchers identify verification gaps, recover historical source relationships, and correctly interpret evolving forecast records through longitudinal data analysis?\n\n### The Role of AVA\n\nAVA provides the analytical execution layer that connects historical research data with reproducible analytical workflows\n\nIts SQLite data source, Schema, Semantic Context, and SQL execution capabilities enable us to investigate:\n\n- Forecast maturity and verification coverage\n- Multi-source relationships and historical source recovery\n- Differences between forecast windows and actual temporal intervals\n- Historical correction replay and effective state reconstruction\n\nUsing AVA 4.0.5, all seven analytical queries and 44 reference result rows were successfully reproduced across different execution environments, alongside independent Python verification of 98 position errors within a tolerance of 0.05 km\n\n### AI Usage Strategy\n\nThe original research concept, sentinel architecture, methodology, and operational specifications were independently designed by myself\n\nChatGPT Web handled daily scheduled data collection and archival, ChatGPT assisted with analytical design, local agents completed engineering implementation and AVA execution, and cloud GPT assisted with independent verification\n\nHark and Muse were used solely for supplementary AI testing, with final documentation and delivery led by myself\n\n### Reusable Value\n\nThis case demonstrates how AVA can transform accumulated real-world research records into structured, verifiable, and reproducible analytical evidence\n\nBeyond meteorological research, the methodology can be adapted to other longitudinal data systems, scientific observations, and Agent system operational analysis\n\n**Submitted for review:** #1141",
+      "created_at": "2026-12-01T11:50:09Z",
+      "user": {
+        "login": "lostlight530",
+        "type": "User"
+      },
+      "issue_number": 1130
+    },
+    {
+      "id": 7339027733,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1130",
+      "html_url": "https://github.com/antvis/AVA/issues/1130#issuecomment-7339027733",
+      "body": "【认领更新 · 科研论文投稿前的引用核查】\n\n主问题是论文交稿前，哪条参考文献需要回到正文复核？案例使用三篇开放科研论文的真实书目，把 Crossref Retraction Watch 公告通过 DOI 连到 JATS 正文里的引用位置。\n\n追问包括缺 DOI 的条目哪些已在正文使用，以及同一篇被引论文从关切声明到撤稿的状态变化。提交包含 AVA 查询、本地数据准备和独立校验。\n\n已更新 [PR #1142](https://github.com/antvis/AVA/pull/1142)。",
+      "created_at": "2026-12-02T08:07:14Z",
+      "user": {
+        "login": "cai-56",
+        "type": "User"
+      },
+      "issue_number": 1130
+    },
+    {
+      "id": 7399004297,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1132",
+      "html_url": "https://github.com/antvis/AVA/issues/1132#issuecomment-7399004297",
+      "body": "我们课题组做 EEG 观影实验，每次会留下被试登记表、设备导出的阻抗/信号质量日志和主试记录，可按戴帽、基线、影片播放、问卷四个阶段对齐。目前哪些环节更容易出伪迹、是否与实验时段或主试有关，只能靠经验判断。我想用近半年全部实验，统计各阶段的眼电/肌电伪迹比例和整段剔除率，区分被试因素与流程因素的影响；统计只使用阶段级汇总，不导出原始信号，也不涉及可识别信息。结果可以写进 SOP：增加准备时间、调整指导语或预约时段、培训新主试，降低无效被试比例。",
+      "created_at": "2026-12-04T02:29:48Z",
+      "user": {
+        "login": "TsangYuanyuan",
+        "type": "User"
+      },
+      "issue_number": 1132
+    },
+    {
+      "id": 7399224363,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1144",
+      "html_url": "https://github.com/antvis/AVA/issues/1144#issuecomment-7399224363",
+      "body": "Thanks for the proposal, @liaoxinpei-1! 🙌🙌🙌\n\nA Trino connector would be a welcome addition to AVA. It would let teams explore their Trino data directly in AVA.\n\nWould you be interested in contributing a PR to add the connector?",
+      "created_at": "2026-12-04T02:40:52Z",
+      "user": {
+        "login": "yvonneyx",
+        "type": "User"
+      },
+      "issue_number": 1144
+    },
+    {
+      "id": 7405408965,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1131",
+      "html_url": "https://github.com/antvis/AVA/issues/1131#issuecomment-7405408965",
+      "body": "**认领选题｜给开源维护者的待跟进 PR 周报**\n\n这份周报面向开源仓库维护者，回答两个问题：哪些非草稿 PR 长期未更新，哪些首次贡献者的 PR 仍开放、值得跟进？\n\n我会以 `inclusionAI/Avernet` 为首个公开验证样例，实际通过 AVA 的 GitHub 数据源执行 SQL。计划交付可配置仓库、支持每周定时和手动复跑的 GitHub Actions workflow、AVA 查询、使用说明，以及能点回 GitHub 原帖的 Markdown 行动清单样例。",
+      "created_at": "2026-12-04T08:01:59Z",
+      "user": {
+        "login": "cai-56",
+        "type": "User"
+      },
+      "issue_number": 1131
+    },
+    {
+      "id": 7406329077,
+      "issue_url": "https://api.github.com/repos/antvis/AVA/issues/1131",
+      "html_url": "https://github.com/antvis/AVA/issues/1131#issuecomment-7406329077",
+      "body": "**交付｜给开源维护者的待跟进 PR 周报**\n\n以 `inclusionAI/Avernet` 为样例，实际使用 AVA 的 GitHub 数据源执行 SQL，生成附原帖链接的维护清单。支持每周定时、手动运行和更换公开仓库。\n\n- [公开周报（免登录）](https://cai-56.github.io/ava-pr-follow-up-report/)\n- [项目仓库](https://github.com/cai-56/ava-pr-follow-up-report)\n- [首次手动运行（成功）](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47298927493)\n- [提前定时验收（成功，12 月 8 日，北京时间）](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47906144937)\n- [首期周报样例](https://github.com/cai-56/ava-pr-follow-up-report/blob/dddd571c04b6cef3feebf1df67c8b55b04013737/examples/avernet-2026-11-30.md)\n- [换仓库与空周的成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)\n- [空周 Markdown（免登录）](https://cai-56.github.io/ava-pr-follow-up-report/reports/empty-week.md) · [仓库归档](https://github.com/cai-56/ava-pr-follow-up-report/blob/5c7364e0b6bc12d565d2dcb04785bdffd81da4c4/examples/empty-week-2026-11-30.md)\n- [首次贡献者示例（Raft Engine）](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [最近一次手动发布（成功）](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47735592636)\n\n首期按北京时间统计 11 月 23 日至 11 月 30 日，新建 Issue 22 个、新建 PR 251 个，已对照 GitHub 查询。开放快照列出 176 个长期未更新的非草稿 PR，可点回原帖，例如 [Avernet #892](https://github.com/inclusionAI/Avernet/pull/892)。[验证记录](https://github.com/cai-56/ava-pr-follow-up-report/blob/dddd571c04b6cef3feebf1df67c8b55b04013737/VERIFICATION.md)\n\n12 月 7 日周报按北京时间统计 11 月 30 日至 12 月 7 日，新建 Issue 9 个、新建 PR 294 个，可用同一时间窗口直接复核。 [GitHub Issue 对照](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z)",
+      "created_at": "2026-12-04T08:44:12Z",
+      "user": {
+        "login": "cai-56",
+        "type": "User"
+      },
+      "issue_number": 1131
+    }
+  ]
+}

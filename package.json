@@ -56,6 +56,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "weekly-report": "node tools/weekly-report/generate.mjs",
+    "test:weekly-report": "node --test tools/weekly-report/*.test.mjs",
     "lint": "eslint --ext .ts,.tsx src __tests__",
     "lint-fix": "eslint --ext .ts,.tsx src __tests__ --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" && npm run lint-fix",
