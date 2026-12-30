@@ -1,5 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { hasUnsafeStatuspageRawUrl } from '../../../contracts/source/statuspage';
+
 import { redactStatuspageText } from './config';
 
 export const DEFAULT_STATUSPAGE_MAX_BYTES = 16 * 1024 * 1024;
@@ -60,33 +62,10 @@ function parseContentLength(header: string | null): number | undefined {
   return Number.isSafeInteger(value) ? value : Infinity;
 }
 
-async function readErrorSummary(response: Response, maxBytes: number): Promise<string> {
+function errorSummary(response: Response, text: string): string {
   const fallback =
     redactStatuspageText(response.statusText || `HTTP ${response.status}`) || `HTTP ${response.status}`;
-  if (!response.body) return fallback;
-  const limit = Math.min(maxBytes, ERROR_SUMMARY_MAX_BYTES);
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let bytes = 0;
-  let text = '';
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > limit) {
-        await reader.cancel().catch(() => undefined);
-        return fallback;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    text += decoder.decode();
-  } catch {
-    await reader.cancel().catch(() => undefined);
-    return fallback;
-  } finally {
-    reader.releaseLock();
-  }
+  if (!text) return fallback;
   try {
     const parsed = JSON.parse(text) as Record<string, unknown> | null;
     const rawMsg = parsed && typeof parsed === 'object' ? parsed.error ?? parsed.message : undefined;
@@ -123,12 +102,17 @@ export class StatuspageClient {
 
   /** Fetch one read-only JSON endpoint under `/api/v2`. */
   async getJson(endpointPath: StatuspageEndpointPath): Promise<unknown> {
-    const url = new URL(`${this.apiBase}${endpointPath}`);
+    if (hasUnsafeStatuspageRawUrl(this.apiBase)) {
+      throw new StatuspageError('Statuspage requests require a canonical https://<pageId>.statuspage.io origin.');
+    }
+    const url = new URL(`/api/v2${endpointPath}`, this.apiBase);
     let transient = 0;
     let limited = 0;
 
     for (;;) {
-      let response: Response;
+      if (this.readBytes >= this.maxBytes) throw this.byteLimitError(url);
+      let response: Response | undefined;
+      let text: string;
       try {
         response = await fetch(url, {
           method: 'GET',
@@ -139,73 +123,53 @@ export class StatuspageClient {
           signal: this.signal,
           redirect: 'manual',
         });
-      } catch (error) {
-        if (this.signal.aborted) {
-          throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
-        }
-        const wrapped = new StatuspageError(
-          `Statuspage request failed for ${describe(url)}: ${redactStatuspageText(
-            error instanceof Error ? error.message : String(error)
-          )}`
-        );
-        if (transient < TRANSIENT_RETRIES) {
-          transient += 1;
-          await this.wait(500 * 2 ** (transient - 1), url, wrapped);
-          continue;
-        }
-        throw wrapped;
-      }
 
-      if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
-        await response.body?.cancel().catch(() => undefined);
-        throw new StatuspageError(
-          `Statuspage redirected request unexpectedly for ${describe(url)}; redirects are not followed.`,
-          response.status
-        );
-      }
-
-      if (response.status === 429) {
-        await response.body?.cancel().catch(() => undefined);
-        const rateLimitError = new StatuspageError(
-          `Statuspage rate limit exceeded (HTTP 429) for ${describe(url)}.`,
-          429
-        );
-        if (limited < RATE_LIMIT_RETRIES) {
-          limited += 1;
-          const waitMs =
-            parseRetryAfter(response.headers.get('retry-after'), this.clock.now()) ?? DEFAULT_RATE_LIMIT_WAIT_MS;
-          await this.wait(waitMs, url, rateLimitError);
-          continue;
+        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+          await response.body?.cancel().catch(() => undefined);
+          throw new StatuspageError(
+            `Statuspage redirected request unexpectedly for ${describe(url)}; redirects are not followed.`,
+            response.status
+          );
         }
-        throw rateLimitError;
-      }
 
-      if (response.status >= 500 && response.status < 600) {
-        const summary = await readErrorSummary(response, this.maxBytes);
-        if (this.signal.aborted) {
-          throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
+        if (response.status === 429) {
+          await response.body?.cancel().catch(() => undefined);
+          const rateLimitError = new StatuspageError(
+            `Statuspage rate limit exceeded (HTTP 429) for ${describe(url)}.`,
+            429
+          );
+          if (limited < RATE_LIMIT_RETRIES) {
+            limited += 1;
+            const waitMs =
+              parseRetryAfter(response.headers.get('retry-after'), this.clock.now()) ?? DEFAULT_RATE_LIMIT_WAIT_MS;
+            await this.wait(waitMs, url, rateLimitError);
+            continue;
+          }
+          throw rateLimitError;
         }
-        const serverError = new StatuspageError(
-          `Statuspage returned HTTP ${response.status} for ${describe(url)}: ${summary}`,
-          response.status
-        );
-        if (transient < TRANSIENT_RETRIES) {
-          transient += 1;
-          await this.wait(500 * 2 ** (transient - 1), url, serverError);
-          continue;
-        }
-        throw serverError;
-      }
 
-      if (response.status !== 200) {
         if (response.status === 206) {
           await response.body?.cancel().catch(() => undefined);
           throw new StatuspageError(`Statuspage returned incomplete HTTP 206 response for ${describe(url)}.`, 206);
         }
-        const summary = await readErrorSummary(response, this.maxBytes);
-        if (this.signal.aborted) {
-          throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
-        }
+
+        text = await this.readBody(response, url);
+        this.checkTimeout(url);
+      } catch (error) {
+        if (error instanceof StatuspageError) throw error;
+        this.checkTimeout(url);
+        if (this.readBytes >= this.maxBytes) throw this.byteLimitError(url);
+        const failure = response ? 'response interrupted' : 'request failed';
+        const detail = redactStatuspageText(error instanceof Error ? error.message : String(error));
+        const wrapped = new StatuspageError(`Statuspage ${failure} for ${describe(url)}: ${detail}`);
+        if (transient >= TRANSIENT_RETRIES) throw wrapped;
+        await this.wait(500 * 2 ** transient, url, wrapped);
+        transient += 1;
+        continue;
+      }
+
+      if (response.status !== 200) {
+        const summary = errorSummary(response, text);
         if (response.status === 404) {
           throw new StatuspageError(
             `Statuspage page or endpoint not found for ${describe(url)} (${summary}).`,
@@ -218,16 +182,16 @@ export class StatuspageClient {
             response.status
           );
         }
-        throw new StatuspageError(
+        const httpError = new StatuspageError(
           `Statuspage returned HTTP ${response.status} for ${describe(url)}: ${summary}`,
           response.status
         );
-      }
-
-      const text = await this.readSuccessBody(response, url, transient);
-      if (text === null) {
-        transient += 1;
-        continue;
+        if (response.status >= 500 && response.status < 600 && transient < TRANSIENT_RETRIES) {
+          await this.wait(500 * 2 ** transient, url, httpError);
+          transient += 1;
+          continue;
+        }
+        throw httpError;
       }
 
       try {
@@ -238,84 +202,72 @@ export class StatuspageClient {
     }
   }
 
-  private async readSuccessBody(response: Response, url: URL, transient: number): Promise<string | null> {
-    const contentLength = parseContentLength(response.headers.get('content-length'));
-    if (contentLength !== undefined && (contentLength > this.maxBytes || this.readBytes + contentLength > this.maxBytes)) {
-      await response.body?.cancel().catch(() => undefined);
-      throw new StatuspageError(
-        `Statuspage response exceeds the ${this.maxBytes}-byte limit for ${describe(url)}.`
-      );
-    }
+  private byteLimitError(url: URL): StatuspageError {
+    return new StatuspageError(`Statuspage response exceeds the ${this.maxBytes}-byte limit for ${describe(url)}.`);
+  }
 
+  /** Charge each chunk before decoding. Retries and later endpoints share the same budget. */
+  private async readBody(response: Response, url: URL): Promise<string> {
+    const summary = response.status !== 200;
+    const contentLength = parseContentLength(response.headers.get('content-length'));
+    if (contentLength !== undefined && contentLength > this.maxBytes - this.readBytes) {
+      await response.body?.cancel().catch(() => undefined);
+      throw this.byteLimitError(url);
+    }
     if (!response.body) {
+      if (summary) return '';
       throw new StatuspageError(`Statuspage returned an empty response body for ${describe(url)}.`);
     }
 
     const reader = response.body.getReader();
-    const decoder = new TextDecoder('utf-8', { fatal: true });
-    let responseBytes = 0;
+    const decoder = new TextDecoder('utf-8', { fatal: !summary });
+    const startBytes = this.readBytes;
     let text = '';
-
     try {
       for (;;) {
         const { value, done } = await reader.read();
-        if (done) {
-          try {
-            const finalText = text + decoder.decode();
-            this.readBytes += responseBytes;
-            return finalText;
-          } catch {
-            throw new StatuspageError(`Statuspage returned invalid UTF-8 for ${describe(url)}.`);
+        if (!done) {
+          this.readBytes += value.byteLength;
+          if (this.readBytes > this.maxBytes || (summary && this.readBytes === this.maxBytes)) {
+            throw this.byteLimitError(url);
+          }
+          if (summary && this.readBytes - startBytes > ERROR_SUMMARY_MAX_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            return '';
           }
         }
-        responseBytes += value.byteLength;
-        if (responseBytes > this.maxBytes || this.readBytes + responseBytes > this.maxBytes) {
-          await reader.cancel().catch(() => undefined);
-          throw new StatuspageError(
-            `Statuspage response exceeds the ${this.maxBytes}-byte limit for ${describe(url)}.`
-          );
-        }
         try {
-          text += decoder.decode(value, { stream: true });
+          text += decoder.decode(value, { stream: !done });
         } catch {
-          await reader.cancel().catch(() => undefined);
           throw new StatuspageError(`Statuspage returned invalid UTF-8 for ${describe(url)}.`);
         }
+        if (done) return text;
       }
     } catch (error) {
-      if (error instanceof StatuspageError) throw error;
       await reader.cancel().catch(() => undefined);
-      if (this.signal.aborted) {
-        throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
-      }
-      const wrapped = new StatuspageError(
-        `Statuspage response interrupted for ${describe(url)}: ${redactStatuspageText(
-          error instanceof Error ? error.message : String(error)
-        )}`
-      );
-      if (transient < TRANSIENT_RETRIES) {
-        await this.wait(500 * 2 ** transient, url, wrapped);
-        return null;
-      }
-      throw wrapped;
+      if (error instanceof StatuspageError) throw error;
+      if (summary) return '';
+      throw error;
     } finally {
       reader.releaseLock();
     }
   }
 
-  private async wait(ms: number, url: URL, error: StatuspageError): Promise<void> {
+  private checkTimeout(url: URL): void {
     if (this.signal.aborted) {
       throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
     }
+  }
+
+  private async wait(ms: number, url: URL, error: StatuspageError): Promise<void> {
+    this.checkTimeout(url);
     const waitMs = Math.max(0, ms);
     if (this.clock.now() + waitMs >= this.deadline) throw error;
     if (waitMs === 0) return;
     try {
       await this.clock.sleep(waitMs, this.signal);
     } catch {
-      if (this.signal.aborted) {
-        throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
-      }
+      this.checkTimeout(url);
       throw error;
     }
   }

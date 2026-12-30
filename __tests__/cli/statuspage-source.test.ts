@@ -109,6 +109,7 @@ describe('Statuspage CLI', () => {
     for (const badOptions of [
       { pageId: 'kctbh9vrtdwd', token: 'unused' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://otherpage1234.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus.com' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://169.254.169.254' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://@kctbh9vrtdwd.statuspage.io' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd%2estatuspage.io' },

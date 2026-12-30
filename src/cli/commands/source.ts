@@ -476,5 +476,6 @@ Atlassian Statuspage (Node.js / DuckDB):
   DuckDB tables: incidents, components, and scheduled_maintenances (optionally
   prefixed by tablePrefix). Optional resources, maxIncidents (1-100, default 50),
   maxMaintenances (1-100, default 50), maxBytes (default 16 MiB), timeoutMs
-  (default 15000), and HTTPS baseUrl. Redirects are refused and limits fail closed.
+  (default 15000), and baseUrl (only https://<pageId>.statuspage.io with an
+  optional /api/v2 path). Redirects are refused and limits fail closed.
 `;

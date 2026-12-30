@@ -5,9 +5,9 @@ This example loads a public read-only snapshot from an [Atlassian Statuspage API
 ## Security & Reliability Guarantees
 
 - **Keyless read-only HTTPS GET only**: fetches only `/api/v2/incidents.json`, `/api/v2/components.json`, and `/api/v2/scheduled-maintenances.json` over HTTPS with `redirect: 'manual'` (all 3xx redirects are rejected).
-- **Pre-`new URL()` validation**: `pageId` must strictly match `/^[a-z0-9]{8,24}$/i` before any URL is constructed; optional `baseUrl` is validated consistently in both contract and loader to require a public ASCII HTTPS domain (valid alphabetic or `xn--` Punycode TLD) and reject `.`/`..`, percent-encoded dot segments (`%2e`) or control characters, percent-encoded or non-ASCII/Unicode-dot authorities, empty/leading/trailing/consecutive dots, backslashes, double slashes, ASCII control characters, non-HTTPS protocols, embedded credentials (including empty `@`), explicit ports, IPv4/IPv6 literals (including octal/hex/short IPv4 forms), `localhost`/`localdomain`/internal domains, query strings, fragments, and mismatched `*.statuspage.io` hosts.
-- **Byte and record bounds (fail-closed)**: oversized or overflowing numeric `Content-Length` headers are rejected before streaming, and streaming UTF-8 reads enforce `maxBytes` (default 16 MiB) per response and cumulatively across the load; exceeding `maxBytes`, `maxIncidents`, or `maxMaintenances` fails explicitly without silent truncation. Bounded retries handle HTTP 429 (`Retry-After`), 5xx, and transient network errors within a single `timeoutMs` deadline. Error messages print only the safe API pathname and strip query strings, headers, and credential-like fields.
-- **Strict typing & NULL semantics**: missing `resolved_at`, unresolved or backdated (`resolved_at < start`) `duration_minutes`, missing `planned_duration_minutes`, and missing `position` remain SQL `NULL` (never coerced to `0`). Boolean fields (`is_group`, `only_show_if_degraded`) accept only real JSON booleans (rejecting `"false"`, `1`, `null`). Status/impact enums reject unrecognized values. Timestamps preserve UTC millisecond precision. Response `page.id` and every record `page_id` must match the requested `pageId`, and duplicate IDs fail closed.
+- **Canonical origin only.** Use an 8–24 character ASCII alphanumeric `pageId`. The optional `baseUrl` must be `https://<pageId>.statuspage.io` with an optional `/api/v2` path and trailing slash. The contract and loader reject custom domains, IP addresses, ports, credentials, query strings and fragments before fetching.
+- **One byte budget.** The loader checks `Content-Length` before reading and charges each chunk once against `maxBytes` (default 16 MiB) across all endpoints, interrupted attempts and error summaries. The example captures the stream as the loader reads it and parses the raw snapshot only after `ava.source()` succeeds. Exceeding `maxBytes`, `maxIncidents` or `maxMaintenances` fails the load. HTTP 429, 5xx and transient network errors have bounded retries within one `timeoutMs` deadline.
+- **Validated rows.** The loader checks page IDs, status and impact enums, and JSON booleans. It reports duplicate IDs by resource and one-based row number without including the remote value. Timestamps preserve UTC milliseconds. Missing `resolved_at`, `planned_duration_minutes` and `position` stay `NULL`.
 
 ## DuckDB Tables
 
@@ -20,7 +20,7 @@ This example loads a public read-only snapshot from an [Atlassian Statuspage API
 ## Known Limitations
 
 - Public Statuspage API v2 returns a recent window (typically up to 50 recent incidents and 50 recent scheduled maintenances) without cursor pagination; this connector reads a single load-time snapshot rather than full historical archives or private pages requiring Statuspage API authentication.
-- Incidents where `resolved_at < COALESCE(started_at, created_at)` (e.g., manually backdated resolutions) yield `duration_minutes = NULL` to avoid corrupting MTTR with negative durations.
+- Only `resolved` and `postmortem` rows can have a duration. Open incidents remain visible with their original timestamps and a `NULL` duration. Missing or backdated timestamps also yield `NULL`. The offline fixture pairs a 60-minute resolved incident with a monitoring incident whose timestamps span 10 minutes. The `major` group has two incidents and an MTTR of 60 minutes.
 
 ## Run
 

@@ -96,10 +96,10 @@ function convertUniqueRows(
   }
   const seen = new Set<string>();
   const rows: StatuspageRow[] = [];
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const row = convert(item, pageId);
     if (seen.has(row.id)) {
-      throw new StatuspageError(`Statuspage returned duplicate ${resource} id "${row.id}"; nothing was loaded.`);
+      throw new StatuspageError(`Statuspage returned duplicate ${resource} id at row ${index + 1}. Nothing was loaded.`);
     }
     seen.add(row.id);
     rows.push(row);

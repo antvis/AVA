@@ -1,10 +1,4 @@
-function computeDurationMinutes(startIso, endIso) {
-  if (!startIso || !endIso) return null;
-  const startMs = Date.parse(startIso);
-  const endMs = Date.parse(endIso);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return null;
-  return (endMs - startMs) / 60_000;
-}
+import { durationMinutesRaw, incidentDurationMinutesRaw } from './verify.mjs';
 
 function utcYearMonth(iso) {
   return new Date(Date.parse(iso)).toISOString().slice(0, 7);
@@ -45,7 +39,7 @@ export const cases = [
         if (raw.status === 'resolved') entry.resolved_count += 1;
         entry.total_updates += BigInt(raw.incident_updates.length);
         entry.total_affected_components += BigInt(raw.components.length);
-        const dur = computeDurationMinutes(raw.started_at ?? raw.created_at, raw.resolved_at);
+        const dur = incidentDurationMinutesRaw(raw);
         if (dur !== null) entry.durations.push(dur);
         groups.set(raw.impact, entry);
       }
@@ -94,7 +88,7 @@ export const cases = [
         };
         entry.maintenance_count += 1;
         entry.total_updates += BigInt(raw.incident_updates.length);
-        const dur = computeDurationMinutes(raw.scheduled_for, raw.scheduled_until);
+        const dur = durationMinutesRaw(raw.scheduled_for, raw.scheduled_until);
         if (dur !== null) entry.durations.push(dur);
         groups.set(month, entry);
       }

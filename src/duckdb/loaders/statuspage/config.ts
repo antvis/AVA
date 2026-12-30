@@ -20,9 +20,7 @@ function invalidPageId(): Error {
 }
 
 function invalidBaseUrl(): Error {
-  return new Error(
-    'Invalid Statuspage baseUrl. Use a public HTTPS domain without embedded credentials, port, query, fragment, or path traversal.'
-  );
+  return new Error('Invalid Statuspage baseUrl. Use https://<pageId>.statuspage.io with an optional /api/v2 path.');
 }
 
 function invalidTablePrefix(): Error {

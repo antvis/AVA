@@ -108,12 +108,17 @@ export function verifyTableCounts(countRows, snapshot) {
   }
 }
 
-function durationMinutesRaw(startIso, endIso) {
+export function durationMinutesRaw(startIso, endIso) {
   if (!startIso || !endIso) return null;
   const startMs = Date.parse(startIso);
   const endMs = Date.parse(endIso);
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return null;
   return (endMs - startMs) / 60_000;
+}
+
+export function incidentDurationMinutesRaw(row) {
+  if (row.status !== 'resolved' && row.status !== 'postmortem') return null;
+  return durationMinutesRaw(row.started_at ?? row.created_at, row.resolved_at);
 }
 
 /** Independently verify ava.profile() row counts and key NULL counts against the raw API snapshot. */
@@ -151,9 +156,7 @@ export function verifyProfile(profile, snapshot) {
     maintUpdates.length ? Math.max(...maintUpdates) : null
   );
 
-  const expectedIncidentDurNulls = incidents.filter(
-    (row) => durationMinutesRaw(row.started_at ?? row.created_at, row.resolved_at) === null
-  ).length;
+  const expectedIncidentDurNulls = incidents.filter((row) => incidentDurationMinutesRaw(row) === null).length;
   assert.equal(colMetrics('incidents', 'duration_minutes').null_count, expectedIncidentDurNulls);
 
   const expectedResolvedNulls = incidents.filter((row) => row.resolved_at == null).length;

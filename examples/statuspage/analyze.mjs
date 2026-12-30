@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 
 import { cases } from './cases.mjs';
-import { createFixtureFetch, FIXTURE_PAGE_ID, fixtureSnapshot } from './fixture.mjs';
+import { createFixtureFetch, FIXTURE_PAGE_ID } from './fixture.mjs';
+import { loadSingleSnapshot } from './snapshot.mjs';
 import { verifyProfile, verifyResult, verifyTableCounts } from './verify.mjs';
 
 const { values } = parseArgs({
@@ -29,58 +30,8 @@ const ava = new AVA({
   engine: { type: 'duckdb' },
 });
 
-/**
- * Load the Statuspage source once while capturing the exact raw JSON payloads
- * returned by the three endpoints so all count, profile, SQL, and analyze checks
- * run against the identical single snapshot.
- */
-async function loadSingleSnapshot() {
-  const originalFetch = globalThis.fetch;
-  if (offline) {
-    globalThis.fetch = createFixtureFetch(fixtureSnapshot);
-    try {
-      await ava.source({ type: 'statuspage', options: { pageId } });
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
-    return fixtureSnapshot;
-  }
-
-  const captured = {};
-  const pathToKey = {
-    '/api/v2/incidents.json': 'incidents',
-    '/api/v2/components.json': 'components',
-    '/api/v2/scheduled-maintenances.json': 'scheduled_maintenances',
-  };
-
-  globalThis.fetch = async (input, init) => {
-    const response = await originalFetch(input, init);
-    const url = new URL(String(input));
-    const key = pathToKey[url.pathname];
-    if (key && response.status === 200 && response.body) {
-      const parsed = await response
-        .clone()
-        .json()
-        .catch(() => undefined);
-      if (parsed !== undefined) {
-        captured[key] = parsed;
-      }
-    }
-    return response;
-  };
-
-  try {
-    await ava.source({ type: 'statuspage', options: { pageId } });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-
-  assert.ok(captured.incidents && captured.components && captured.scheduled_maintenances, 'Missing captured snapshot.');
-  return captured;
-}
-
 try {
-  const snapshot = await loadSingleSnapshot();
+  const snapshot = await loadSingleSnapshot(ava, pageId, { fetch: offline ? createFixtureFetch() : globalThis.fetch });
   const counts = await ava.query(
     `SELECT 'components' AS tbl, CAST(COUNT(*) AS INTEGER) AS cnt FROM components
      UNION ALL

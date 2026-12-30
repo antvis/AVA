@@ -113,11 +113,6 @@ describe('statuspage config & URL security', () => {
       baseUrl: 'https://kctbh9vrtdwd.statuspage.io',
       apiBase: 'https://kctbh9vrtdwd.statuspage.io/api/v2',
     });
-    expect(parseStatuspageTarget(PAGE_ID, 'https://www.githubstatus.com')).toEqual({
-      pageId: PAGE_ID,
-      baseUrl: 'https://www.githubstatus.com',
-      apiBase: 'https://www.githubstatus.com/api/v2',
-    });
     expect(parseStatuspageTarget(PAGE_ID, 'https://kctbh9vrtdwd.statuspage.io/api/v2/')).toEqual({
       pageId: PAGE_ID,
       baseUrl: 'https://kctbh9vrtdwd.statuspage.io',
@@ -215,9 +210,35 @@ describe('statuspage config & URL security', () => {
     for (const preUrlBlocked of ['https://127.0.0.1', 'https://0177.1', 'https://0x7f.1', 'https://example.123']) {
       expect(hasUnsafeStatuspageRawUrl(preUrlBlocked)).toBe(true);
     }
-    expect(parseStatuspageBaseUrl(PAGE_ID, `https://${'a'.repeat(63)}.example.com`).baseUrl).toBe(
-      `https://${'a'.repeat(63)}.example.com`
-    );
+  });
+
+  it('refuses custom domains and private destinations before fetch, and loads only the canonical page', async () => {
+    const fetchMock = stubAllThree();
+    try {
+      for (const baseUrl of [
+        'https://www.githubstatus.com',
+        'https://status.example.com/api/v2',
+        'https://kctbh9vrtdwd.statuspage.io.example.com',
+        'https://10.0.0.1',
+        'https://127.0.0.1',
+        'https://[::1]',
+      ]) {
+        expect(() => parseStatuspageBaseUrl(PAGE_ID, baseUrl)).toThrow(/baseUrl/);
+        await expect(loadStatuspage({ pageId: PAGE_ID, baseUrl })).rejects.toThrow(/baseUrl/);
+        await expect(new StatuspageClient(baseUrl).getJson('/incidents.json')).rejects.toThrow(/canonical/);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await loadStatuspage({
+        pageId: PAGE_ID,
+        baseUrl: 'https://KCTBH9VRTDWD.statuspage.io/api/v2/',
+        resources: ['incidents'],
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toBe('https://kctbh9vrtdwd.statuspage.io/api/v2/incidents.json');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('parses canonical HTTPS statuspage.io CLI URLs and rejects unsafe variants', () => {
@@ -399,6 +420,19 @@ describe('statuspage HTTP client security & resilience', () => {
     }
   });
 
+  it('accepts a complete body at the exact limit and refuses further requests', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}'.padEnd(1024), { headers: { 'content-length': '1024' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
+      await expect(client.getJson('/incidents.json')).resolves.toEqual({});
+      await expect(client.getJson('/components.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('retries 429 with Retry-After and 5xx with backoff, and stops on deadline overflow', async () => {
     let calls = 0;
     const waits: number[] = [];
@@ -498,35 +532,74 @@ describe('statuspage HTTP client security & resilience', () => {
         vi.unstubAllGlobals();
       }
     }
+  });
 
-    // Mid-stream interruption retries cleanly without double-counting failed attempt's bytes against maxBytes
-    let streamAttempt = 0;
-    const retryStreamFetch = vi.fn(async () => {
-      streamAttempt += 1;
-      if (streamAttempt === 1) {
-        let sent = false;
-        const stream = new ReadableStream({
-          pull(controller) {
-            if (!sent) {
-              sent = true;
-              controller.enqueue(new TextEncoder().encode('x'.repeat(700)));
-            } else {
-              controller.error(new Error('socket reset'));
-            }
-          },
-        });
-        return new Response(stream, { status: 200 });
-      }
-      return jsonResponse({ page: pageMeta(), incidents: [], pad: 'y'.repeat(500) });
-    });
-    vi.stubGlobal('fetch', retryStreamFetch);
+  it.each([324, 325, 500])('counts 700 interrupted bytes plus a %i-byte retry before registration', async (size) => {
+    let sent = false;
+    const interrupted = new ReadableStream(
+      {
+        pull(controller) {
+          if (sent) return controller.error(new Error('socket reset'));
+          sent = true;
+          controller.enqueue(new TextEncoder().encode('é'.repeat(350)));
+        },
+      },
+      { highWaterMark: 0 }
+    );
+    const body = JSON.stringify({ page: { id: PAGE_ID }, incidents: [] }).padEnd(size);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(interrupted))
+      .mockResolvedValueOnce(new Response(body));
+    vi.stubGlobal('fetch', fetchMock);
     try {
-      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 10_000, 1024, {
+      const load = loadStatuspage({ pageId: PAGE_ID, resources: ['incidents'], maxBytes: 1024 });
+      if (size === 324) {
+        await expect(load).resolves.toHaveProperty('register');
+      } else {
+        await expect(load).rejects.toThrow(/exceeds the 1024-byte limit/);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([324, 325])('counts a 700-byte HTTP error summary and a %i-byte retry together', async (size) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"error":"unavailable"}'.padEnd(700), { status: 503 }))
+      .mockResolvedValueOnce(new Response('{}'.padEnd(size)));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024, {
         now: () => 0,
         sleep: async () => {},
       });
-      await expect(client.getJson('/incidents.json')).resolves.toMatchObject({ incidents: [] });
-      expect(retryStreamFetch).toHaveBeenCalledTimes(2);
+      const result = client.getJson('/incidents.json');
+      if (size === 324) {
+        await expect(result).resolves.toEqual({});
+      } else {
+        await expect(result).rejects.toThrow(/exceeds the 1024-byte limit/);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([1024, 1025])('stops without waiting or retrying when a %i-byte error body exhausts the budget', async (size) => {
+    const fetchMock = vi.fn(async () => new Response('x'.repeat(size), { status: 503 }));
+    const sleep = vi.fn(async () => {});
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024, {
+        now: () => 0,
+        sleep,
+      });
+      await expect(client.getJson('/incidents.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(sleep).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -602,6 +675,17 @@ describe('statuspage HTTP client security & resilience', () => {
 });
 
 describe('statuspage strict conversion (NULL vs 0, booleans, enums, ms timestamps)', () => {
+  it.each(['investigating', 'identified', 'monitoring'])('excludes %s incidents even with a later resolved_at', (status) => {
+    const row = convertIncident(incidentItem({ status }), PAGE_ID);
+    expect(row.resolved_at).toBe('2026-12-22 16:43:37.452');
+    expect(row.duration_minutes).toBeNull();
+  });
+
+  it('preserves valid durations for postmortem incidents', () => {
+    const row = convertIncident(incidentItem({ status: 'postmortem' }), PAGE_ID);
+    expect(row.duration_minutes).toBeCloseTo(760_937 / 60_000, 12);
+  });
+
   it('preserves UTC millisecond precision, NULL unresolved/backdated durations, and real zeros', () => {
     expect(utc('2026-12-22T16:30:56.522Z')).toBe('2026-12-22 16:30:56.522');
     expect(utc('2026-12-22T18:30:56.522+02:00')).toBe('2026-12-22 16:30:56.522');
@@ -798,9 +882,13 @@ describe('statuspage DuckDB integration', () => {
       vi.unstubAllGlobals();
     }
 
-    stubAllThree([incidentItem({ id: 'dup' }), incidentItem({ id: 'dup' })], [], []);
+    const id = 'remote-id\nhttps://example.com/path?token=synthetic-secret' + 'x'.repeat(1024);
+    stubAllThree([incidentItem({ id }), incidentItem({ id })], [], []);
     try {
-      await expect(loadStatuspage({ pageId: PAGE_ID })).rejects.toThrow(/duplicate incidents id/);
+      await expect(loadStatuspage({ pageId: PAGE_ID })).rejects.toMatchObject({
+        name: 'StatuspageError',
+        message: 'Statuspage returned duplicate incidents id at row 2. Nothing was loaded.',
+      });
     } finally {
       vi.unstubAllGlobals();
     }

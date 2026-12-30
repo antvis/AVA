@@ -262,6 +262,7 @@ export function convertIncident(raw: unknown, expectedPageId?: string): Statuspa
   const startedAt = parseTimestamp(raw.started_at, 'started_at');
   const resolvedAt = parseTimestamp(raw.resolved_at, 'resolved_at');
   const effectiveStart = startedAt ?? createdAt;
+  const closed = status === 'resolved' || status === 'postmortem';
 
   return {
     id,
@@ -272,7 +273,7 @@ export function convertIncident(raw: unknown, expectedPageId?: string): Statuspa
     updated_at: updatedAt?.formatted ?? null,
     started_at: startedAt?.formatted ?? null,
     resolved_at: resolvedAt?.formatted ?? null,
-    duration_minutes: durationMinutes(effectiveStart, resolvedAt),
+    duration_minutes: closed ? durationMinutes(effectiveStart, resolvedAt) : null,
     update_count: arrayCountInt32(raw.incident_updates, 'incident_updates'),
     affected_component_count: arrayCountInt32(raw.components, 'components'),
     shortlink: optionalString(raw.shortlink, 'shortlink'),

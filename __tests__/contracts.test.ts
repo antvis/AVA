@@ -401,6 +401,7 @@ describe('API input and output contracts', () => {
       { pageId: 'kctbh9vrtdwd', timeoutMs: 999 },
       { pageId: 'kctbh9vrtdwd', timeoutMs: 110001 },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'http://kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus.com' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://user:pass@kctbh9vrtdwd.statuspage.io' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://@kctbh9vrtdwd.statuspage.io' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://:@www.githubstatus.com' },
@@ -445,7 +446,7 @@ describe('API input and output contracts', () => {
     expect(
       sourceInputSchema.safeParse({
         type: 'statuspage',
-        options: { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus.com' },
+        options: { pageId: 'kctbh9vrtdwd', baseUrl: 'https://KCTBH9VRTDWD.statuspage.io/api/v2/' },
       }).success
     ).toBe(true);
   });

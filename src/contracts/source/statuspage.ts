@@ -8,116 +8,23 @@ export const STATUSPAGE_TABLE_PREFIX_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 
 export const statuspageResourceSchema = z.enum(STATUSPAGE_RESOURCES);
 
-function hasControlChars(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code <= 0x1f || code === 0x7f) return true;
-  }
-  return false;
-}
+// Match the raw string so URL normalization cannot turn credentials, explicit
+// ports, encoded labels or dot segments into a seemingly canonical address.
+const STATUSPAGE_BASE_URL_PATTERN = /^https:\/\/[a-z0-9]{8,24}\.statuspage\.io(?:\/api\/v2)?\/?$/i;
 
-const ASCII_DOMAIN_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
-const ASCII_TLD_PATTERN = /^(?:[a-z]{2,63}|xn--[a-z0-9](?:[a-z0-9-]{0,57}[a-z0-9])?)$/i;
-
-/**
- * Inspect the raw HTTPS URL string before `new URL()` can strip ASCII control
- * characters, normalize away `.`/`..` segments or backslashes, percent-decode
- * or IDNA-normalize authority labels/dots, coerce octal/hex/short IPv4 forms,
- * or erase empty `@` userinfo and default `:443` ports.
- */
 export function hasUnsafeStatuspageRawUrl(input: string): boolean {
-  if (!input || /\s/.test(input) || hasControlChars(input)) return true;
-  if (input.includes('\\') || input.includes('?') || input.includes('#')) return true;
-  const match = /^https:\/\/([^/?#]+)(\/[^?#]*)?$/i.exec(input);
-  if (!match) return true;
-  const authority = match[1];
-  if (
-    authority.length > 253 ||
-    authority.includes('@') ||
-    authority.includes(':') ||
-    authority.includes('%') ||
-    authority.startsWith('.') ||
-    authority.endsWith('.') ||
-    authority.includes('..') ||
-    !/^[a-z0-9.-]+$/i.test(authority)
-  ) {
-    return true;
-  }
-  const labels = authority.split('.');
-  const tld = labels[labels.length - 1];
-  if (
-    labels.length < 2 ||
-    labels.some((label) => !ASCII_DOMAIN_LABEL_PATTERN.test(label)) ||
-    !ASCII_TLD_PATTERN.test(tld)
-  ) {
-    return true;
-  }
-  const rawPath = match[2] ?? '';
-  if (rawPath.includes('//')) return true;
-  for (const segment of rawPath.split('/')) {
-    if (!segment) continue;
-    if (segment === '.' || segment === '..') return true;
-    let decoded: string;
-    try {
-      decoded = decodeURIComponent(segment);
-    } catch {
-      return true;
-    }
-    if (decoded === '.' || decoded === '..' || /[\\/]/.test(decoded) || hasControlChars(decoded)) return true;
-  }
-  return false;
-}
-
-function isDisallowedStatuspageHost(hostname: string): boolean {
-  if (!hostname || hostname.endsWith('.') || !hostname.includes('.')) return true;
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return true;
-  if (hostname.startsWith('[') || hostname.includes(':')) return true;
-  return (
-    hostname === 'localhost' ||
-    hostname === 'localdomain' ||
-    hostname.endsWith('.localhost') ||
-    hostname.endsWith('.localdomain') ||
-    hostname.endsWith('.local') ||
-    hostname.endsWith('.internal') ||
-    hostname.endsWith('.home.arpa')
-  );
+  return typeof input !== 'string' || !STATUSPAGE_BASE_URL_PATTERN.test(input);
 }
 
 export type StatuspageBaseUrlValidation =
   | { ok: true; baseUrl: string; apiBase: string }
   | { ok: false; reason: 'invalid' | 'host_mismatch' };
 
-/**
- * Pure browser-safe validator shared between the Zod contract and the DuckDB
- * loader so both layers enforce identical HTTPS, SSRF, and host-pinning rules.
- */
+/** Only the canonical origin for this page may be contacted, even with an explicit baseUrl. */
 export function validateStatuspageBaseUrl(pageId: string, baseUrlInput: string): StatuspageBaseUrlValidation {
-  if (typeof baseUrlInput !== 'string' || hasUnsafeStatuspageRawUrl(baseUrlInput)) {
-    return { ok: false, reason: 'invalid' };
-  }
-  let url: URL;
-  try {
-    url = new URL(baseUrlInput);
-  } catch {
-    return { ok: false, reason: 'invalid' };
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.port !== '') {
-    return { ok: false, reason: 'invalid' };
-  }
-  const hostname = url.hostname.toLowerCase();
-  if (isDisallowedStatuspageHost(hostname)) {
-    return { ok: false, reason: 'invalid' };
-  }
-  if (hostname === 'statuspage.io' || hostname.endsWith('.statuspage.io')) {
-    if (hostname !== `${pageId.toLowerCase()}.statuspage.io`) {
-      return { ok: false, reason: 'host_mismatch' };
-    }
-  }
-  const cleanPath = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : url.pathname;
-  if (cleanPath !== '' && cleanPath.toLowerCase() !== '/api/v2') {
-    return { ok: false, reason: 'invalid' };
-  }
-  const baseUrl = url.origin;
+  if (hasUnsafeStatuspageRawUrl(baseUrlInput)) return { ok: false, reason: 'invalid' };
+  const baseUrl = `https://${pageId.toLowerCase()}.statuspage.io`;
+  if (new URL(baseUrlInput).origin !== baseUrl) return { ok: false, reason: 'host_mismatch' };
   return { ok: true, baseUrl, apiBase: `${baseUrl}/api/v2` };
 }
 
@@ -158,7 +65,7 @@ export const statuspageOptionsSchema = z
         message:
           result.reason === 'host_mismatch'
             ? 'Statuspage baseUrl host does not match the configured pageId.'
-            : 'Invalid Statuspage baseUrl. Use a public HTTPS domain without credentials, port, query, fragment, or path traversal.',
+            : 'Invalid Statuspage baseUrl. Use https://<pageId>.statuspage.io with an optional /api/v2 path.',
       });
     }
   });
