@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-label="RAG Precision@5 Stratification and NULL Timeout P95 Latency Audit">
+<defs>
+  <style>
+    .bg { fill: #f8fafc; }
+    .card { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.2; rx: 10; }
+    .title { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 16px; font-weight: 700; fill: #0f172a; }
+    .subtitle { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 12px; fill: #475569; }
+    .axis { stroke: #cbd5e1; stroke-width: 1; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 3,3; }
+    .tick { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 11px; fill: #64748b; }
+    .label { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #1e293b; }
+    .val { font-family: Consolas, "Segoe UI", monospace; font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+    .sla { stroke: #dc2626; stroke-width: 1.8; stroke-dasharray: 6,4; }
+    .sla-text { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 700; fill: #dc2626; }
+  </style>
+</defs>
+<rect class="bg" x="0" y="0" width="1120" height="470"/>
+<rect class="card" x="16" y="16" width="536" height="438" rx="10"/>
+<text class="title" x="34" y="44">A. Precision@5 by query type</text>
+<text class="subtitle" x="34" y="64">Paired 1,200 queries (512 Baseline vs 256+Rerank vs Hybrid Router)</text>
+<rect x="34" y="76" width="12" height="10" rx="2" fill="#64748b"/>
+<text class="tick" x="51" y="85">512_no_rerank</text>
+<rect x="148" y="76" width="12" height="10" rx="2" fill="#ea580c"/>
+<text class="tick" x="165" y="85">256_rerank</text>
+<rect x="248" y="76" width="12" height="10" rx="2" fill="#0d9488"/>
+<text class="tick" x="265" y="85">hybrid_router_oracle</text>
+<line class="grid" x1="66" y1="380.0" x2="530" y2="380.0"/>
+<text class="tick" x="58" y="384.0" text-anchor="end">0.0</text>
+<line class="grid" x1="66" y1="325.6" x2="530" y2="325.6"/>
+<text class="tick" x="58" y="329.6" text-anchor="end">0.2</text>
+<line class="grid" x1="66" y1="271.2" x2="530" y2="271.2"/>
+<text class="tick" x="58" y="275.2" text-anchor="end">0.4</text>
+<line class="grid" x1="66" y1="216.8" x2="530" y2="216.8"/>
+<text class="tick" x="58" y="220.8" text-anchor="end">0.6</text>
+<line class="grid" x1="66" y1="162.4" x2="530" y2="162.4"/>
+<text class="tick" x="58" y="166.4" text-anchor="end">0.8</text>
+<line class="grid" x1="66" y1="108.0" x2="530" y2="108.0"/>
+<text class="tick" x="58" y="112.0" text-anchor="end">1.0</text>
+<line class="axis" x1="66" y1="380" x2="530" y2="380"/>
+<rect x="76.0" y="196.0" width="28" height="184.0" rx="3" fill="#64748b"/>
+<text class="val" x="90.0" y="191.0" text-anchor="middle">0.676</text>
+<rect x="110.0" y="191.7" width="28" height="188.3" rx="3" fill="#ea580c"/>
+<text class="val" x="124.0" y="186.7" text-anchor="middle">0.692</text>
+<rect x="144.0" y="166.3" width="28" height="213.7" rx="3" fill="#0d9488"/>
+<text class="val" x="158.0" y="161.3" text-anchor="middle">0.786</text>
+<text class="label" x="124.0" y="400" text-anchor="middle">ALL</text>
+<text class="tick" x="124.0" y="416" text-anchor="middle" style="fill:#15803d;font-weight:700">Δ +0.0157</text>
+<rect x="192.0" y="200.6" width="28" height="179.4" rx="3" fill="#64748b"/>
+<text class="val" x="206.0" y="195.6" text-anchor="middle">0.659</text>
+<rect x="226.0" y="149.7" width="28" height="230.3" rx="3" fill="#ea580c"/>
+<text class="val" x="240.0" y="144.7" text-anchor="middle">0.847</text>
+<rect x="260.0" y="149.7" width="28" height="230.3" rx="3" fill="#0d9488"/>
+<text class="val" x="274.0" y="144.7" text-anchor="middle">0.847</text>
+<text class="label" x="240.0" y="400" text-anchor="middle">short_fact</text>
+<text class="tick" x="240.0" y="416" text-anchor="middle" style="fill:#15803d;font-weight:700">Δ +0.1872</text>
+<rect x="308.0" y="188.8" width="28" height="191.2" rx="3" fill="#64748b"/>
+<text class="val" x="322.0" y="183.8" text-anchor="middle">0.703</text>
+<rect x="342.0" y="240.1" width="28" height="139.9" rx="3" fill="#ea580c"/>
+<text class="val" x="356.0" y="235.1" text-anchor="middle">0.514</text>
+<rect x="376.0" y="188.8" width="28" height="191.2" rx="3" fill="#0d9488"/>
+<text class="val" x="390.0" y="183.8" text-anchor="middle">0.703</text>
+<text class="label" x="356.0" y="400" text-anchor="middle">multi_hop_long</text>
+<text class="tick" x="356.0" y="416" text-anchor="middle" style="fill:#dc2626;font-weight:700">Δ −0.1886</text>
+<rect x="424.0" y="190.3" width="28" height="189.7" rx="3" fill="#64748b"/>
+<text class="val" x="438.0" y="185.3" text-anchor="middle">0.697</text>
+<rect x="458.0" y="263.8" width="28" height="116.2" rx="3" fill="#ea580c"/>
+<text class="val" x="472.0" y="258.8" text-anchor="middle">0.427</text>
+<rect x="492.0" y="190.3" width="28" height="189.7" rx="3" fill="#0d9488"/>
+<text class="val" x="506.0" y="185.3" text-anchor="middle">0.697</text>
+<text class="label" x="472.0" y="400" text-anchor="middle">table_code</text>
+<text class="tick" x="472.0" y="416" text-anchor="middle" style="fill:#dc2626;font-weight:700">Δ −0.2700</text>
+<rect class="card" x="568" y="16" width="536" height="438" rx="10"/>
+<text class="title" x="586" y="44">B. P95 latency depends on how timeouts are counted</text>
+<text class="subtitle" x="586" y="64">Ignoring NULL or filling 0 hides 800 ms circuit-breaker timeout tail</text>
+<line class="grid" x1="762.0" y1="102" x2="762.0" y2="394"/>
+<text class="tick" x="762.0" y="412" text-anchor="middle">0</text>
+<line class="grid" x1="813.1" y1="102" x2="813.1" y2="394"/>
+<text class="tick" x="813.1" y="412" text-anchor="middle">200</text>
+<line class="grid" x1="864.2" y1="102" x2="864.2" y2="394"/>
+<text class="tick" x="864.2" y="412" text-anchor="middle">400</text>
+<line class="grid" x1="915.3" y1="102" x2="915.3" y2="394"/>
+<text class="tick" x="915.3" y="412" text-anchor="middle">600</text>
+<line class="grid" x1="966.4" y1="102" x2="966.4" y2="394"/>
+<text class="tick" x="966.4" y="412" text-anchor="middle">800</text>
+<line class="grid" x1="1017.6" y1="102" x2="1017.6" y2="394"/>
+<text class="tick" x="1017.6" y="412" text-anchor="middle">1000</text>
+<text class="tick" x="900.0" y="430" text-anchor="middle">P95 End-to-End Latency (ms)</text>
+<line class="axis" x1="762" y1="102" x2="762" y2="394"/>
+<text class="label" x="752" y="130.3" text-anchor="end">512_no_rerank (baseline)</text>
+<rect x="762" y="113.3" width="24.3" height="26" rx="4" fill="#64748b"/>
+<text class="val" x="1084" y="130.3" text-anchor="end">95.2 ms</text>
+<text class="label" x="752" y="179.0" text-anchor="end">256_rerank (Ignore NULL)</text>
+<rect x="762" y="162.0" width="121.3" height="26" rx="4" fill="#f59e0b"/>
+<text class="val" x="1084" y="179.0" text-anchor="end">474.7 ms</text>
+<text class="label" x="752" y="227.7" text-anchor="end">256_rerank (Fill NULL=0)</text>
+<rect x="762" y="210.7" width="121.0" height="26" rx="4" fill="#fb923c"/>
+<text class="val" x="1084" y="227.7" text-anchor="end">473.5 ms</text>
+<text class="label" x="752" y="276.3" text-anchor="end">256_rerank (800 ms timeout)</text>
+<rect x="762" y="259.3" width="229.7" height="26" rx="4" fill="#dc2626"/>
+<text class="val" x="1084" y="276.3" text-anchor="end">899.0 ms</text>
+<text class="label" x="752" y="325.0" text-anchor="end">hybrid_router (0% error)</text>
+<rect x="762" y="308.0" width="115.4" height="26" rx="4" fill="#0d9488"/>
+<text class="val" x="1084" y="325.0" text-anchor="end">451.6 ms</text>
+<text class="label" x="752" y="373.7" text-anchor="end">hybrid_router (10% error)</text>
+<rect x="762" y="356.7" width="122.6" height="26" rx="4" fill="#0284c7"/>
+<text class="val" x="1084" y="373.7" text-anchor="end">479.8 ms</text>
+<line class="sla" x1="915.3" y1="94" x2="915.3" y2="394"/>
+<text class="sla-text" x="915.3" y="88" text-anchor="middle">600 ms SLA</text>
+</svg>
