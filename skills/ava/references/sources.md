@@ -256,3 +256,16 @@ The source exposes `file_info`, `pages`, `nodes`, `components`, `component_sets`
 Options: `includeComments` and `includeVersions` default true; `maxNodes` 50,000, `maxComments` 10,000, `maxVersions` 500, `timeoutMs` 60,000 and `maxRetries` 2. Limits fail instead of truncating. Tier 1 file reads are heavily limited for Viewer/Collaborator seats (about 20 per month), so use a Dev or Full seat for repeated work. Only the file, comment and version GET endpoints are called; there are no writes or synchronization.
 
 See [examples/figma](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, offline fixture mode, and two business examples. v1 targets one small file and one Starter-scale session: one snapshot plus one comments/version read; repeated reloads and files above the limits are outside the target. A Starter-scale live session on 2026-12-09 verified the file/component/version path, live comment conversion, and both natural-language `analyze()` cases against direct SQL.
+
+## Atlassian Statuspage
+
+Load a public Atlassian Statuspage status page snapshot into DuckDB (read-only, no API key required) via the official Statuspage API v2 (`/api/v2/incidents.json`, `/api/v2/components.json`, and `/api/v2/scheduled-maintenances.json`):
+
+```json
+{
+  "type": "statuspage",
+  "options": { "pageId": "kctbh9vrtdwd" }
+}
+```
+
+Accepts an 8–24 ASCII alphanumeric `pageId` (e.g. `kctbh9vrtdwd` for GitHub Status) or an HTTPS `https://<pageId>.statuspage.io` link in the CLI. `pageId` and optional HTTPS `baseUrl` reject `.`/`..`, percent-encoded dot segments, backslashes, ASCII control characters, userinfo, queries, and fragments before URL normalization. Exposes up to three normalized tables — `incidents`, `components`, and `scheduled_maintenances` (select a subset with `resources`, optionally prefix names with `tablePrefix`). Missing `resolved_at`, unresolved or backdated (`resolved_at < start`) `duration_minutes`, missing `planned_duration_minutes`, and missing `position` stay `NULL`; boolean columns (`is_group`, `only_show_if_degraded`) accept only JSON booleans; status/impact enums reject unrecognized values; timestamps preserve UTC millisecond precision. All GET requests use `redirect: 'manual'` (3xx rejected), bounded retries for 429/5xx/network errors within `timeoutMs` (default 15,000 ms), and fail-closed limits (`maxIncidents` default 50, `maxMaintenances` default 50, `maxBytes` default 16 MiB). See [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage).

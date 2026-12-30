@@ -7,6 +7,7 @@ import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
 import { isHuggingFaceAuthorUrl, isTrustedHuggingFaceTarget } from '../../duckdb/loaders/huggingface/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
+import { isStatuspageUrl, parseStatuspageUrl } from '../../duckdb/loaders/statuspage/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
@@ -62,6 +63,13 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   } else if (isFigmaFileUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Figma file link.');
     input = { type: 'figma', options: { file: dataset } };
+  } else if (isStatuspageUrl(dataset)) {
+    if (options.type !== undefined) throw new Error('--type cannot be combined with a Statuspage link.');
+    input = { type: 'statuspage', options: { pageId: parseStatuspageUrl(dataset) } };
+  } else if (options.type === undefined && /^https?:\/\/[^/?#]*\.?statuspage\.io(\/|$|\?|#)/i.test(dataset)) {
+    throw new Error(
+      'Only HTTPS Statuspage links of the form https://<pageId>.statuspage.io (8-24 alphanumeric pageId, without query or sub-path) are supported.'
+    );
   } else {
     const type = option(options, 'type') ?? inferFileSourceType(dataset);
     if (!type) {
@@ -96,6 +104,8 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
         ? { type, options: { author: dataset } }
         : type === 'figma'
         ? { type, options: { file: dataset } }
+        : type === 'statuspage'
+        ? { type, options: { pageId: dataset } }
         : { type, options: { path: dataset } };
   }
 
@@ -170,6 +180,10 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
     throw new Error('Langfuse sources require the duckdb engine.');
   }
 
+  if (config.type === 'statuspage' && engine !== undefined && engine !== 'duckdb') {
+    throw new Error('Statuspage sources require the duckdb engine.');
+  }
+
   if (
     'path' in config.options &&
     typeof config.options.path === 'string' &&
@@ -241,14 +255,14 @@ Arguments:
 
 Options:
   -t, --type <type>  Override the type inferred from the file extension.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, huggingface, figma.
-                    With github, dataset is owner/name; with gitlab, dataset is group/project or a numeric ID; with huggingface, dataset is an author/org handle; with figma, dataset is a file key.
-                    Cannot be used with @file, stdin configs, Feishu or GitHub/GitLab/Hugging Face/Figma links.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, gitlab, huggingface, figma, statuspage.
+                    With github, dataset is owner/name; with gitlab, dataset is group/project or a numeric ID; with huggingface, dataset is an author/org handle; with figma, dataset is a file key; with statuspage, dataset is an 8-24 alphanumeric pageId.
+                    Cannot be used with @file, stdin configs, Feishu or GitHub/GitLab/Hugging Face/Figma/Statuspage links.
   --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
                     Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session; source support depends on the engine.
                     feishu-bitable uses duckdb. The loaded view is named data.
-                    dingtalk-aitable, github, gitlab, huggingface, notion, tencent-smartsheet, figma, sentry and langfuse also require duckdb.
+                    dingtalk-aitable, github, gitlab, huggingface, notion, tencent-smartsheet, figma, sentry, langfuse and statuspage also require duckdb.
   -h, --help         Show help.
 
 Feishu Bitable:
@@ -319,6 +333,9 @@ Examples:
   ava source https://gitlab.com/gitlab-org/cli
   ava source https://huggingface.co/inclusionAI
   ava source "https://www.figma.com/design/<key>/<name>"
+  ava source https://kctbh9vrtdwd.statuspage.io
+  ava source kctbh9vrtdwd --type statuspage
+  ava source @examples/statuspage/source.json
 
 SQL Server:
   Pass a "sqlserver" config via @file or stdin; its engine is selected automatically.
@@ -450,4 +467,14 @@ Langfuse (Node.js / DuckDB):
   Use only when all reported usageDetails.total values in the window count tokens.
   AVA copies them to total_tokens without detecting or converting units.
   A load exceeding maxRecords (default 10000) fails without returning partial data.
+
+Atlassian Statuspage (Node.js / DuckDB):
+  An HTTPS https://<pageId>.statuspage.io link is detected automatically; an 8-24
+  alphanumeric pageId works with --type statuspage, or pass a config via @file or stdin:
+    { "type": "statuspage", "options": { "pageId": "kctbh9vrtdwd" } }
+  Reads public Statuspage API v2 endpoints (no API key required) into up to three
+  DuckDB tables: incidents, components, and scheduled_maintenances (optionally
+  prefixed by tablePrefix). Optional resources, maxIncidents (1-100, default 50),
+  maxMaintenances (1-100, default 50), maxBytes (default 16 MiB), timeoutMs
+  (default 15000), and HTTPS baseUrl. Redirects are refused and limits fail closed.
 `;

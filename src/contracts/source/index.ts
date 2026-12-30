@@ -28,6 +28,7 @@ import { figmaSourceSchema } from './figma';
 import { langfuseSourceSchema } from './langfuse';
 import { sentrySourceSchema } from './sentry';
 import { thingSpeakSourceSchema } from './thingspeak';
+import { statuspageSourceSchema } from './statuspage';
 
 /** Engines reuse these shapes and narrow only the options they can execute. */
 export const sourceSchemas = {
@@ -58,6 +59,7 @@ export const sourceSchemas = {
   langfuse: langfuseSourceSchema,
   sentry: sentrySourceSchema,
   thingspeak: thingSpeakSourceSchema,
+  statuspage: statuspageSourceSchema,
 };
 
 /** Shared runtime contract for built-in source configurations. */
@@ -89,4 +91,5 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   sourceSchemas.langfuse,
   sourceSchemas.sentry,
   sourceSchemas.thingspeak,
+  sourceSchemas.statuspage,
 ]);

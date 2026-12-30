@@ -836,3 +836,39 @@ await ava.source({
 | --- | --- |
 | `models` | `id`、`author`、`pipeline_tag`、`library_name`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`tags`、`sha`、`created_at`、`last_modified` |
 | `datasets` | `id`、`author`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`size_category`、`tags`、`sha`、`created_at`、`last_modified` |
+
+## Atlassian Statuspage
+
+通过公开的 [Atlassian Statuspage API v2](https://developer.statuspage.io/)（`GET /api/v2/incidents.json`、`GET /api/v2/components.json`、`GET /api/v2/scheduled-maintenances.json`）只读拉取状态页快照并写入 DuckDB。公开状态页免密钥即可访问。该数据源需在 Node.js SDK 或 CLI 中配合 DuckDB 引擎使用。
+
+```typescript
+await ava.source({
+  type: 'statuspage',
+  options: { pageId: 'kctbh9vrtdwd' },
+});
+```
+
+在构造任何 URL 之前，`pageId` 会严格校验 `/^[a-z0-9]{8,24}$/i`。可选的 `baseUrl` 仅允许 HTTPS，并在归一化前拒绝嵌入凭据、查询参数、片段、反斜杠、`.`/`..`（含 `%2e` 百分号编码变体）、ASCII 控制字符、尾随 DNS 点号以及与 `pageId` 不匹配的 `*.statuspage.io` 域名。所有请求均为只读 GET 并设置 `redirect: 'manual'`（拒绝所有 3xx 重定向），对单次及累计响应实施流式 `maxBytes` 上限（超限立即报错，不静默截断），对 HTTP 429（遵循 `Retry-After`）、5xx 与瞬态网络错误在统一 `timeoutMs` 期限内执行有限重试，并在错误消息中剥离查询参数与凭据类字段。
+
+### 连接参数
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `pageId` | `string` | 必填。8–24 位 ASCII 字母数字状态页 ID（例如 GitHub 官方状态页 `kctbh9vrtdwd`）。 |
+| `resources` | `('incidents' \| 'components' \| 'scheduled_maintenances')[]` | 可选，非空且不重复的资源子集，默认加载全部三张表。 |
+| `tablePrefix` | `string` | 可选，安全小写 SQL 标识符前缀（`/^[a-z][a-z0-9_]{0,31}$/`），附加于加载的表名前。 |
+| `maxIncidents` | `number` | 故障条数硬上限（1–100，默认 `50`），超限直接失败。 |
+| `maxMaintenances` | `number` | 计划维护条数硬上限（1–100，默认 `50`），超限直接失败。 |
+| `maxBytes` | `number` | 单响应及整次加载累计 UTF-8 字节上限（1,024–67,108,864，默认 16 MiB）。 |
+| `timeoutMs` | `number` | 整体读取超时含重试（1,000–110,000 毫秒，默认 `15000`）。 |
+| `baseUrl` | `string` | 可选 HTTPS 源覆盖（例如自定义状态页域名 `https://www.githubstatus.com`）。 |
+
+### 数据表
+
+| 表名 | 列 |
+| --- | --- |
+| `incidents` | `id`、`name`、`status`（`investigating` / `identified` / `monitoring` / `resolved` / `postmortem`）、`impact`（`none` / `minor` / `major` / `critical` / `maintenance`）、`created_at`、`updated_at`、`started_at`、`resolved_at`、`duration_minutes`、`update_count`、`affected_component_count`、`shortlink`、`page_id` |
+| `components` | `id`、`name`、`status`（`operational` / `degraded_performance` / `partial_outage` / `major_outage` / `under_maintenance`）、`position`、`is_group`、`group_id`、`only_show_if_degraded`、`created_at`、`updated_at`、`page_id` |
+| `scheduled_maintenances` | `id`、`name`、`status`（`scheduled` / `in_progress` / `verifying` / `completed`）、`impact`、`scheduled_for`、`scheduled_until`、`planned_duration_minutes`、`created_at`、`updated_at`、`resolved_at`、`update_count`、`shortlink`、`page_id` |
+
+时间戳保留 UTC 毫秒精度；缺失的 `resolved_at`、未解决或回溯（`resolved_at < COALESCE(started_at, created_at)`）的 `duration_minutes`、缺失的 `planned_duration_minutes` 和 `position` 均保持 `NULL`（严禁静默转为 `0`）；布尔字段（`is_group`、`only_show_if_degraded`）仅接受真实 JSON 布尔值（拒绝 `"false"` 等字符串）。完整示例与验证脚本见 [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage)。

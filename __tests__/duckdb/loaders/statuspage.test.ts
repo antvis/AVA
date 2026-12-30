@@ -1,0 +1,578 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { DuckDBEngine } from '../../../src/duckdb';
+import { loadStatuspage } from '../../../src/duckdb/loaders/statuspage';
+import { StatuspageClient, StatuspageError } from '../../../src/duckdb/loaders/statuspage/client';
+import {
+  isStatuspageUrl,
+  parseStatuspageBaseUrl,
+  parseStatuspagePageId,
+  parseStatuspageTablePrefix,
+  parseStatuspageTarget,
+  parseStatuspageUrl,
+  redactStatuspageText,
+} from '../../../src/duckdb/loaders/statuspage/config';
+import {
+  convertComponent,
+  convertIncident,
+  convertScheduledMaintenance,
+  utc,
+} from '../../../src/duckdb/loaders/statuspage/convert';
+
+const PAGE_ID = 'kctbh9vrtdwd';
+
+const pageMeta = (id = PAGE_ID) => ({
+  id,
+  name: 'GitHub',
+  url: 'https://www.githubstatus.com',
+  time_zone: 'Etc/UTC',
+  updated_at: '2026-12-30T07:00:00.000Z',
+});
+
+const jsonResponse = (body: unknown, init: { status?: number; headers?: Record<string, string> } = {}) =>
+  new Response(JSON.stringify(body), {
+    status: init.status ?? 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', ...(init.headers ?? {}) },
+  });
+
+const incidentItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 'inc_001',
+  name: 'API elevated error rate',
+  status: 'resolved',
+  impact: 'critical',
+  created_at: '2026-12-22T16:30:56.522Z',
+  updated_at: '2026-12-22T16:43:37.480Z',
+  started_at: '2026-12-22T16:30:56.515Z',
+  resolved_at: '2026-12-22T16:43:37.452Z',
+  shortlink: 'https://stspg.io/demo1',
+  page_id: PAGE_ID,
+  incident_updates: [{ id: 'u1' }, { id: 'u2' }],
+  components: [{ id: 'c1' }],
+  ...overrides,
+});
+
+const componentItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 'comp_001',
+  name: 'Git Operations',
+  status: 'operational',
+  position: 1,
+  group: false,
+  group_id: null,
+  only_show_if_degraded: false,
+  created_at: '2017-01-31T20:05:05.370Z',
+  updated_at: '2026-11-25T16:25:34.166Z',
+  page_id: PAGE_ID,
+  ...overrides,
+});
+
+const maintenanceItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 'maint_001',
+  name: 'Codespaces Scheduled Maintenance',
+  status: 'completed',
+  impact: 'maintenance',
+  scheduled_for: '2025-05-29T21:30:00.000Z',
+  scheduled_until: '2025-05-31T04:30:00.000Z',
+  created_at: '2025-05-29T21:01:34.877Z',
+  updated_at: '2025-05-31T04:30:21.150Z',
+  resolved_at: '2025-05-31T04:30:21.135Z',
+  shortlink: 'https://stspg.io/m1',
+  page_id: PAGE_ID,
+  incident_updates: [{ id: 'mu1' }, { id: 'mu2' }, { id: 'mu3' }],
+  ...overrides,
+});
+
+const stubAllThree = (
+  incidents: unknown[] = [incidentItem()],
+  components: unknown[] = [componentItem()],
+  maintenances: unknown[] = [maintenanceItem()],
+  pageId = PAGE_ID
+) => {
+  const fetchMock = vi.fn(async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.pathname === '/api/v2/incidents.json') {
+      return jsonResponse({ page: pageMeta(pageId), incidents });
+    }
+    if (url.pathname === '/api/v2/components.json') {
+      return jsonResponse({ page: pageMeta(pageId), components });
+    }
+    if (url.pathname === '/api/v2/scheduled-maintenances.json') {
+      return jsonResponse({ page: pageMeta(pageId), scheduled_maintenances: maintenances });
+    }
+    return jsonResponse({ error: 'not found' }, { status: 404 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
+describe('statuspage config & URL security', () => {
+  it('validates and normalizes pageId, baseUrl, and tablePrefix', () => {
+    expect(parseStatuspageTarget('KCTBH9VRTDWD')).toEqual({
+      pageId: 'kctbh9vrtdwd',
+      baseUrl: 'https://kctbh9vrtdwd.statuspage.io',
+      apiBase: 'https://kctbh9vrtdwd.statuspage.io/api/v2',
+    });
+    expect(parseStatuspageTarget(PAGE_ID, 'https://www.githubstatus.com')).toEqual({
+      pageId: PAGE_ID,
+      baseUrl: 'https://www.githubstatus.com',
+      apiBase: 'https://www.githubstatus.com/api/v2',
+    });
+    expect(parseStatuspageTarget(PAGE_ID, 'https://kctbh9vrtdwd.statuspage.io/api/v2/')).toEqual({
+      pageId: PAGE_ID,
+      baseUrl: 'https://kctbh9vrtdwd.statuspage.io',
+      apiBase: 'https://kctbh9vrtdwd.statuspage.io/api/v2',
+    });
+    expect(parseStatuspageTablePrefix(undefined)).toBe('');
+    expect(parseStatuspageTablePrefix('gh_')).toBe('gh_');
+  });
+
+  it('rejects traversal, dot segments, backslashes, control chars, and invalid lengths in pageId before URL creation', () => {
+    for (const bad of [
+      '',
+      'short12',
+      'a'.repeat(25),
+      '.',
+      '..',
+      '%2e%2e123456',
+      'kctbh9vr.tdwd',
+      'kctbh9vr/tdwd',
+      'kctbh9vr\\tdwd',
+      'kctbh9vr\ttdwd',
+      'kctbh9vr\rtdwd',
+      'kctbh9vr\ntdwd',
+      'kctbh9vr\x00tdwd',
+      ' kctbh9vrtdwd',
+      'kctbh9vrtdwd?secret=1',
+    ]) {
+      expect(() => parseStatuspagePageId(bad), `expected ${JSON.stringify(bad)} to throw`).toThrow(
+        /Invalid Statuspage pageId/
+      );
+      try {
+        parseStatuspagePageId(bad);
+      } catch (error) {
+        expect(String(error)).not.toContain('secret=1');
+      }
+    }
+  });
+
+  it('rejects non-HTTPS, credentials, query, hash, path traversal, trailing dot, and mismatched statuspage.io baseUrl', () => {
+    for (const badBase of [
+      'http://kctbh9vrtdwd.statuspage.io',
+      'https://user:secretpass@kctbh9vrtdwd.statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io?api_key=leak123',
+      'https://kctbh9vrtdwd.statuspage.io#frag',
+      'https://kctbh9vrtdwd.statuspage.io/api/../v2',
+      'https://kctbh9vrtdwd.statuspage.io/api/%2e%2e/v2',
+      'https://kctbh9vrtdwd.statuspage.io/api/.\t./v2',
+      'https://kctbh9vrtdwd.statuspage.io/api\\v2',
+      'https://kctbh9vrtdwd.statuspage.io/other',
+      'https://kctbh9vrtdwd.statuspage.io.',
+      'https://otherpage1234.statuspage.io',
+      'https://statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io:8443',
+    ]) {
+      expect(() => parseStatuspageBaseUrl(PAGE_ID, badBase), `expected ${JSON.stringify(badBase)} to throw`).toThrow();
+      try {
+        parseStatuspageBaseUrl(PAGE_ID, badBase);
+      } catch (error) {
+        expect(String(error)).not.toContain('secretpass');
+        expect(String(error)).not.toContain('leak123');
+      }
+    }
+  });
+
+  it('parses canonical HTTPS statuspage.io CLI URLs and rejects unsafe variants', () => {
+    expect(isStatuspageUrl('https://kctbh9vrtdwd.statuspage.io')).toBe(true);
+    expect(isStatuspageUrl('https://KCTBH9VRTDWD.statuspage.io/')).toBe(true);
+    expect(parseStatuspageUrl('https://KCTBH9VRTDWD.statuspage.io')).toBe(PAGE_ID);
+
+    for (const badUrl of [
+      'http://kctbh9vrtdwd.statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io?foo=bar',
+      'https://kctbh9vrtdwd.statuspage.io#top',
+      'https://user:pass@kctbh9vrtdwd.statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io:443',
+      'https://short.statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io/../other',
+    ]) {
+      expect(isStatuspageUrl(badUrl), `expected ${JSON.stringify(badUrl)} to be rejected`).toBe(false);
+    }
+  });
+
+  it('redacts query strings, userinfo, credentials, and control characters from diagnostic text', () => {
+    const out = redactStatuspageText(
+      'GET https://alice:pw123@kctbh9vrtdwd.statuspage.io/api/v2/incidents.json?token=tok_abc&x=1\nBearer secret_hdr api_key=key_xyz'
+    );
+    expect(out).not.toContain('pw123');
+    expect(out).not.toContain('tok_abc');
+    expect(out).not.toContain('?token=');
+    expect(out).not.toContain('secret_hdr');
+    expect(out).not.toContain('key_xyz');
+    expect(out).not.toContain('\n');
+    expect(out).toContain('[REDACTED]');
+  });
+});
+
+describe('statuspage HTTP client security & resilience', () => {
+  it('passes redirect: manual and rejects 3xx redirects explicitly', async () => {
+    for (const status of [301, 302, 307, 308]) {
+      const fetchMock = vi.fn(
+        async () => new Response(null, { status, headers: { location: 'https://evil.example/steal' } })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000);
+        await expect(client.getJson('/incidents.json')).rejects.toThrow(/redirects are not followed/);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'GET', redirect: 'manual' });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
+  it('enforces maxBytes via Content-Length, streaming body, and cumulatively without silent truncation', async () => {
+    // 1. Oversized Content-Length header
+    const headerFetch = vi.fn(
+      async () => new Response('{}', { status: 200, headers: { 'content-length': '2048' } })
+    );
+    vi.stubGlobal('fetch', headerFetch);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
+      await expect(client.getJson('/incidents.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // 2. Streaming chunked response exceeding maxBytes (no Content-Length)
+    const bigBody = JSON.stringify({ page: pageMeta(), incidents: [{ pad: 'x'.repeat(1500) }] });
+    const streamFetch = vi.fn(async () => new Response(bigBody, { status: 200 }));
+    vi.stubGlobal('fetch', streamFetch);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
+      await expect(client.getJson('/incidents.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+      expect(streamFetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // 3. Cumulative maxBytes across multiple endpoints
+    const partBody = JSON.stringify({ page: pageMeta(), incidents: [], pad: 'a'.repeat(600) });
+    const multiFetch = vi.fn(async () => new Response(partBody, { status: 200 }));
+    vi.stubGlobal('fetch', multiFetch);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
+      await expect(client.getJson('/incidents.json')).resolves.toBeDefined();
+      await expect(client.getJson('/components.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('retries 429 with Retry-After and 5xx with backoff, and stops on deadline overflow', async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    let now = 0;
+    const clock = {
+      now: () => now,
+      sleep: async (ms: number) => {
+        waits.push(ms);
+        now += ms;
+      },
+    };
+    const fetchMock = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response('rate limited', { status: 429, headers: { 'retry-after': '1' } });
+      }
+      if (calls === 2) {
+        return jsonResponse({ error: 'upstream 503' }, { status: 503 });
+      }
+      return jsonResponse({ page: pageMeta(), incidents: [] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 10_000, 1024 * 1024, clock);
+      const data = await client.getJson('/incidents.json');
+      expect(data).toEqual({ page: pageMeta(), incidents: [] });
+      expect(calls).toBe(3);
+      expect(waits).toEqual([1000, 500]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // Retry-After exceeding remaining deadline fails immediately without sleeping
+    const longRetryFetch = vi.fn(
+      async () => new Response('slow down', { status: 429, headers: { 'retry-after': '60' } })
+    );
+    vi.stubGlobal('fetch', longRetryFetch);
+    try {
+      const sleep = vi.fn(async () => {});
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024 * 1024, {
+        now: () => 0,
+        sleep,
+      });
+      await expect(client.getJson('/incidents.json')).rejects.toThrow(/HTTP 429/);
+      expect(sleep).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('redacts query strings and credentials on HTTP and network errors and rejects 206/invalid UTF-8/invalid JSON', async () => {
+    const netFetch = vi.fn(async () => {
+      throw new Error('ECONNRESET https://kctbh9vrtdwd.statuspage.io/api/v2/incidents.json?token=secret123 Bearer leak');
+    });
+    vi.stubGlobal('fetch', netFetch);
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 100, 1024 * 1024, {
+        now: () => 0,
+        sleep: async () => {
+          throw new Error('should not sleep');
+        },
+      });
+      try {
+        await client.getJson('/incidents.json');
+        expect.unreachable('should have thrown');
+      } catch (error) {
+        expect(error).toBeInstanceOf(StatuspageError);
+        expect(String(error)).not.toContain('secret123');
+        expect(String(error)).not.toContain('?token=');
+        expect(String(error)).not.toContain('Bearer leak');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    for (const badResponse of [
+      () => new Response('partial', { status: 206 }),
+      () => new Response('{not json', { status: 200 }),
+      () => new Response(new Uint8Array([0xff, 0xfe]), { status: 200 }),
+      () => new Response(null, { status: 200 }),
+      () => jsonResponse({ error: 'secret ?api_key=leak456' }, { status: 404 }),
+    ]) {
+      vi.stubGlobal('fetch', vi.fn(async () => badResponse()));
+      try {
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000);
+        try {
+          await client.getJson('/incidents.json');
+          expect.unreachable('should have thrown');
+        } catch (error) {
+          expect(error).toBeInstanceOf(StatuspageError);
+          expect(String(error)).not.toContain('leak456');
+        }
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+});
+
+describe('statuspage strict conversion (NULL vs 0, booleans, enums, ms timestamps)', () => {
+  it('preserves UTC millisecond precision, NULL unresolved/backdated durations, and real zeros', () => {
+    expect(utc('2026-12-22T16:30:56.522Z')).toBe('2026-12-22 16:30:56.522');
+    expect(utc('2026-12-22T18:30:56.522+02:00')).toBe('2026-12-22 16:30:56.522');
+    expect(utc(null)).toBeNull();
+
+    const resolved = convertIncident(incidentItem(), PAGE_ID);
+    expect(resolved.created_at).toBe('2026-12-22 16:30:56.522');
+    expect(resolved.started_at).toBe('2026-12-22 16:30:56.515');
+    expect(resolved.resolved_at).toBe('2026-12-22 16:43:37.452');
+    expect(resolved.duration_minutes).toBeCloseTo((760_937) / 60_000, 12);
+    expect(resolved.update_count).toBe(2);
+    expect(resolved.affected_component_count).toBe(1);
+
+    // Unresolved incident -> resolved_at & duration_minutes MUST be NULL (never 0)
+    const unresolved = convertIncident(incidentItem({ status: 'investigating', resolved_at: null }), PAGE_ID);
+    expect(unresolved.resolved_at).toBeNull();
+    expect(unresolved.duration_minutes).toBeNull();
+
+    // Backdated incident (resolved_at < started_at) -> duration_minutes MUST be NULL (never negative or 0)
+    const backdated = convertIncident(
+      incidentItem({
+        started_at: '2026-12-18T20:39:28.778Z',
+        resolved_at: '2026-12-18T20:30:00.000Z',
+      }),
+      PAGE_ID
+    );
+    expect(backdated.duration_minutes).toBeNull();
+
+    // Instantaneous resolution (resolved_at === started_at) -> legitimate 0
+    const instant = convertIncident(
+      incidentItem({
+        started_at: '2026-12-17T16:00:00.000Z',
+        resolved_at: '2026-12-17T16:00:00.000Z',
+      }),
+      PAGE_ID
+    );
+    expect(instant.duration_minutes).toBe(0);
+
+    // Fallback to created_at when started_at is null
+    const fallbackStart = convertIncident(
+      incidentItem({
+        started_at: null,
+        created_at: '2026-12-22T16:00:00.000Z',
+        resolved_at: '2026-12-22T16:30:00.000Z',
+      }),
+      PAGE_ID
+    );
+    expect(fallbackStart.duration_minutes).toBe(30);
+
+    // Component position: null stays null, 0 stays 0
+    expect(convertComponent(componentItem({ position: null }), PAGE_ID).position).toBeNull();
+    expect(convertComponent(componentItem({ position: undefined }), PAGE_ID).position).toBeNull();
+    expect(convertComponent(componentItem({ position: 0 }), PAGE_ID).position).toBe(0);
+
+    // Maintenance planned_duration_minutes: missing scheduled_until stays null
+    expect(
+      convertScheduledMaintenance(maintenanceItem({ scheduled_until: null }), PAGE_ID).planned_duration_minutes
+    ).toBeNull();
+    expect(convertScheduledMaintenance(maintenanceItem(), PAGE_ID).planned_duration_minutes).toBe(1860);
+  });
+
+  it('rejects string/numeric/null booleans (no Boolean(val)), unknown enums, bad timestamps, and page_id mismatches', () => {
+    for (const badBool of ['false', 'true', 0, 1, null, undefined, {}]) {
+      expect(() => convertComponent(componentItem({ group: badBool }), PAGE_ID)).toThrow(StatuspageError);
+      expect(() => convertComponent(componentItem({ only_show_if_degraded: badBool }), PAGE_ID)).toThrow(
+        StatuspageError
+      );
+    }
+
+    expect(() => convertIncident(incidentItem({ status: 'closed' }), PAGE_ID)).toThrow(StatuspageError);
+    expect(() => convertIncident(incidentItem({ impact: 'severe' }), PAGE_ID)).toThrow(StatuspageError);
+    expect(() => convertComponent(componentItem({ status: 'down' }), PAGE_ID)).toThrow(StatuspageError);
+    expect(() => convertScheduledMaintenance(maintenanceItem({ status: 'resolved' }), PAGE_ID)).toThrow(
+      StatuspageError
+    );
+    expect(() => convertScheduledMaintenance(maintenanceItem({ impact: 'urgent' }), PAGE_ID)).toThrow(StatuspageError);
+
+    for (const badPosition of [-1, 1.5, '1', Number.MAX_SAFE_INTEGER]) {
+      expect(() => convertComponent(componentItem({ position: badPosition }), PAGE_ID)).toThrow(StatuspageError);
+    }
+
+    for (const badTs of [
+      '',
+      '2026-12-22 16:30:56',
+      '2026-12-22T16:30:56',
+      '2026-02-30T00:00:00.000Z',
+      '2026-12-22T16:30:56.1234Z',
+      1700000000000,
+    ]) {
+      expect(() => convertIncident(incidentItem({ created_at: badTs }), PAGE_ID)).toThrow(StatuspageError);
+    }
+
+    expect(() => convertIncident(incidentItem({ incident_updates: null }), PAGE_ID)).toThrow(StatuspageError);
+    expect(() => convertIncident(incidentItem({ components: 'none' }), PAGE_ID)).toThrow(StatuspageError);
+    expect(() => convertIncident(incidentItem({ page_id: 'otherpage123' }), PAGE_ID)).toThrow(StatuspageError);
+  });
+});
+
+describe('statuspage DuckDB integration', () => {
+  it('loads all 3 tables into DuckDB, preserves NULL vs 0 in AVG, and keeps millisecond precision', async () => {
+    stubAllThree(
+      [
+        incidentItem({
+          id: 'i1',
+          started_at: '2026-12-22T10:00:00.000Z',
+          resolved_at: '2026-12-22T11:00:00.000Z',
+        }),
+        incidentItem({
+          id: 'i2',
+          status: 'investigating',
+          started_at: '2026-12-22T12:00:00.000Z',
+          resolved_at: null,
+        }),
+        incidentItem({
+          id: 'i3',
+          started_at: '2026-12-22T13:00:00.500Z',
+          resolved_at: '2026-12-22T13:00:00.500Z',
+        }),
+      ],
+      [
+        componentItem({ id: 'c1', position: 0 }),
+        componentItem({ id: 'c2', position: null }),
+      ],
+      [maintenanceItem({ id: 'm1' })]
+    );
+    const engine = new DuckDBEngine({ model: 'offline' });
+    try {
+      await engine.load({ type: 'statuspage', options: { pageId: PAGE_ID } });
+      const schema = await engine.schema();
+      expect(schema.models.map((m) => m.name).sort()).toEqual(['components', 'incidents', 'scheduled_maintenances']);
+
+      // AVG over [60, NULL, 0] MUST be 30 (NULL ignored, real 0 included)
+      const agg = await engine.execute(
+        'SELECT COUNT(*)::INTEGER AS total, COUNT(duration_minutes)::INTEGER AS non_null_dur, AVG(duration_minutes) AS avg_dur FROM incidents'
+      );
+      expect(agg.data).toEqual([{ total: 3, non_null_dur: 2, avg_dur: 30 }]);
+
+      // Component position NULL vs 0 preserved
+      const comp = await engine.execute(
+        'SELECT COUNT(*)::INTEGER AS total, COUNT(position)::INTEGER AS non_null_pos, MIN(position)::INTEGER AS min_pos FROM components'
+      );
+      expect(comp.data).toEqual([{ total: 2, non_null_pos: 1, min_pos: 0 }]);
+
+      // Millisecond precision preserved
+      const ms = await engine.execute("SELECT epoch_ms(started_at)::BIGINT AS ms FROM incidents WHERE id = 'i3'");
+      expect(Number(ms.data[0].ms)).toBe(Date.parse('2026-12-22T13:00:00.500Z'));
+    } finally {
+      await engine.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('supports empty tables, resources subset, and tablePrefix', async () => {
+    const fetchMock = stubAllThree([], [], []);
+    const engine = new DuckDBEngine({ model: 'offline' });
+    try {
+      await engine.load({
+        type: 'statuspage',
+        options: {
+          pageId: PAGE_ID,
+          resources: ['incidents', 'components'],
+          tablePrefix: 'gh_',
+        },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const schema = await engine.schema();
+      expect(schema.models.map((m) => m.name).sort()).toEqual(['gh_components', 'gh_incidents']);
+      const res = await engine.execute('SELECT COUNT(*)::INTEGER AS cnt FROM gh_incidents');
+      expect(res.data).toEqual([{ cnt: 0 }]);
+    } finally {
+      await engine.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fails closed on maxIncidents/maxMaintenances overflow, duplicate IDs, and envelope page.id mismatch', async () => {
+    stubAllThree([incidentItem({ id: 'i1' }), incidentItem({ id: 'i2' })], [], []);
+    try {
+      await expect(loadStatuspage({ pageId: PAGE_ID, maxIncidents: 1 })).rejects.toThrow(/exceeding maxIncidents/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    stubAllThree([], [], [maintenanceItem({ id: 'm1' }), maintenanceItem({ id: 'm2' })]);
+    try {
+      await expect(loadStatuspage({ pageId: PAGE_ID, maxMaintenances: 1 })).rejects.toThrow(
+        /exceeding maxMaintenances/
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    stubAllThree([incidentItem({ id: 'dup' }), incidentItem({ id: 'dup' })], [], []);
+    try {
+      await expect(loadStatuspage({ pageId: PAGE_ID })).rejects.toThrow(/duplicate incidents id/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    stubAllThree([incidentItem({ page_id: 'otherpage123' })], [], [], 'otherpage123');
+    try {
+      await expect(loadStatuspage({ pageId: PAGE_ID })).rejects.toThrow(/page\.id does not match/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

@@ -84,6 +84,7 @@ export type {
   LangfuseSourceOptions,
   SentrySourceOptions,
   ThingSpeakSourceOptions,
+  StatuspageSourceOptions,
   SchemaOptions,
   SemanticOptions,
   JSONReadOptions,

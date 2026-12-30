@@ -1125,3 +1125,41 @@ Two natural-language examples are verified offline with a checked-in fixture:
 2. Comment health: count root comments, resolution rate, average resolution duration, and the authors who comment most.
 
 See the [reproducible Figma example](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, fixture mode, two business queries, and the known limitations. On 2026-12-09 a Starter-scale live session against a read-only template verified the file/component/version path, live comment conversion, and both natural-language `analyze()` cases against their direct SQL results.
+
+## Atlassian Statuspage
+
+Load one public [Atlassian Statuspage](https://developer.statuspage.io/) status page as a read-only snapshot via the public Statuspage API v2 (`GET /api/v2/incidents.json`, `GET /api/v2/components.json`, and `GET /api/v2/scheduled-maintenances.json`), then analyze it with DuckDB. No API key is required for public status pages. This source requires the Node.js SDK or CLI with the DuckDB engine.
+
+```typescript
+await ava.source({
+  type: 'statuspage',
+  options: { pageId: 'kctbh9vrtdwd' },
+});
+```
+
+`pageId` is validated strictly against `/^[a-z0-9]{8,24}$/i` before constructing any URL. Optional `baseUrl` requires HTTPS and rejects embedded credentials, query strings, fragments, backslashes, `.`/`..` (including percent-encoded variants), ASCII control characters, trailing DNS dots, and mismatched `*.statuspage.io` hostnames. All requests use read-only GET with `redirect: 'manual'` (3xx redirects are rejected), enforce `maxBytes` across streaming reads without silent truncation, apply bounded retries for HTTP 429 (`Retry-After`), 5xx, and transient network failures within a single `timeoutMs` deadline, and strip query strings and credential-like fields from diagnostics.
+
+### Connection options
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `pageId` | `string` | Required. 8–24 ASCII alphanumeric Statuspage identifier (for example `kctbh9vrtdwd` for GitHub Status). |
+| `resources` | `('incidents' \| 'components' \| 'scheduled_maintenances')[]` | Optional unique non-empty subset of resources to load. Defaults to all three. |
+| `tablePrefix` | `string` | Optional safe lowercase SQL identifier prefix (`/^[a-z][a-z0-9_]{0,31}$/`) prepended to loaded table names. |
+| `maxIncidents` | `number` | Fail-closed limit on incidents returned (1–100, default `50`). |
+| `maxMaintenances` | `number` | Fail-closed limit on scheduled maintenances returned (1–100, default `50`). |
+| `maxBytes` | `number` | Per-response and cumulative UTF-8 byte budget (1,024–67,108,864, default `16777216` / 16 MiB). |
+| `timeoutMs` | `number` | Whole-load deadline including retries (1,000–110,000 ms, default `15000`). |
+| `baseUrl` | `string` | Optional HTTPS origin override (for example a custom Statuspage domain such as `https://www.githubstatus.com`). |
+
+### Tables
+
+| Table | Columns |
+| --- | --- |
+| `incidents` | `id`, `name`, `status` (`investigating` / `identified` / `monitoring` / `resolved` / `postmortem`), `impact` (`none` / `minor` / `major` / `critical` / `maintenance`), `created_at`, `updated_at`, `started_at`, `resolved_at`, `duration_minutes`, `update_count`, `affected_component_count`, `shortlink`, `page_id` |
+| `components` | `id`, `name`, `status` (`operational` / `degraded_performance` / `partial_outage` / `major_outage` / `under_maintenance`), `position`, `is_group`, `group_id`, `only_show_if_degraded`, `created_at`, `updated_at`, `page_id` |
+| `scheduled_maintenances` | `id`, `name`, `status` (`scheduled` / `in_progress` / `verifying` / `completed`), `impact`, `scheduled_for`, `scheduled_until`, `planned_duration_minutes`, `created_at`, `updated_at`, `resolved_at`, `update_count`, `shortlink`, `page_id` |
+
+Timestamps preserve UTC millisecond precision. Missing `resolved_at`, unresolved or backdated (`resolved_at < COALESCE(started_at, created_at)`) `duration_minutes`, missing `planned_duration_minutes`, and missing `position` remain `NULL` (never coerced to `0`). Boolean fields (`is_group`, `only_show_if_degraded`) reject non-boolean values such as `"false"`. Response `page.id`, record `page_id`, and ID uniqueness are verified before registering tables.
+
+See [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage) for offline and live GitHub Statuspage (`kctbh9vrtdwd`) verification scripts covering incident SLA/MTTR, monthly scheduled maintenance trends, and component health.

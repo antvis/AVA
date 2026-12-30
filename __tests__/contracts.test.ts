@@ -348,4 +348,69 @@ describe('API input and output contracts', () => {
       sourceInputSchema.parse({ type: 'huggingface', options: { author: 'inclusionAI', maxRecords: 20001 } })
     ).toThrow(z.ZodError);
   });
+
+  it('validates statuspage source contract options strictly', () => {
+    const valid = {
+      type: 'statuspage',
+      options: {
+        pageId: 'kctbh9vrtdwd',
+        resources: ['incidents', 'components', 'scheduled_maintenances'],
+        tablePrefix: 'gh_',
+        maxIncidents: 50,
+        maxMaintenances: 50,
+        maxBytes: 16 * 1024 * 1024,
+        timeoutMs: 15000,
+        baseUrl: 'https://kctbh9vrtdwd.statuspage.io',
+      },
+    };
+    expect(sourceInputSchema.parse(valid)).toEqual(valid);
+    expect(startupSchema.parse({ source: valid, llm: { model: 'offline' } }).source).toEqual(valid);
+
+    for (const badPageId of [
+      '',
+      'short',
+      'a'.repeat(25),
+      '.',
+      '..',
+      '%2e%2e1234',
+      'kctbh9vr/tdwd',
+      'kctbh9vr\\tdwd',
+      'kctbh9vrtdwd\n',
+      ' kctbh9vrtdwd',
+      'kctbh9vrtdwd?x=1',
+    ]) {
+      expect(
+        sourceInputSchema.safeParse({ type: 'statuspage', options: { pageId: badPageId } }).success,
+        `expected pageId ${JSON.stringify(badPageId)} to fail`
+      ).toBe(false);
+    }
+
+    for (const badOptions of [
+      { pageId: 'kctbh9vrtdwd', extraField: true },
+      { pageId: 'kctbh9vrtdwd', resources: [] },
+      { pageId: 'kctbh9vrtdwd', resources: ['incidents', 'incidents'] },
+      { pageId: 'kctbh9vrtdwd', resources: ['summary'] },
+      { pageId: 'kctbh9vrtdwd', tablePrefix: '1bad' },
+      { pageId: 'kctbh9vrtdwd', tablePrefix: 'BadPrefix' },
+      { pageId: 'kctbh9vrtdwd', tablePrefix: 'gh;drop' },
+      { pageId: 'kctbh9vrtdwd', maxIncidents: 0 },
+      { pageId: 'kctbh9vrtdwd', maxIncidents: 101 },
+      { pageId: 'kctbh9vrtdwd', maxMaintenances: 0 },
+      { pageId: 'kctbh9vrtdwd', maxMaintenances: 101 },
+      { pageId: 'kctbh9vrtdwd', maxBytes: 1023 },
+      { pageId: 'kctbh9vrtdwd', timeoutMs: 999 },
+      { pageId: 'kctbh9vrtdwd', timeoutMs: 110001 },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'http://kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://user:pass@kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io?token=abc' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/../v2' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/%2e%2e/v2' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io.' },
+    ]) {
+      expect(
+        sourceInputSchema.safeParse({ type: 'statuspage', options: badOptions }).success,
+        `expected options ${JSON.stringify(badOptions)} to fail`
+      ).toBe(false);
+    }
+  });
 });
