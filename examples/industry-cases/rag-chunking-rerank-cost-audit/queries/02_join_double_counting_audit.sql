@@ -1,7 +1,7 @@
 -- Q2: 追问②（难点一）— 1 对 N 关联重复计数陷阱 vs 先预聚合再关联的精确费用核对
 -- 口径说明：
 --   1. 错误做法（naive JOIN）：直接 JOIN query_runs 与 retrieved_chunks 后 SUM(total_cost_usd) / SUM(rerank_cost_usd)，
---      会将每次查询的费用按召回分块数 K 放大 K 倍；
+--      会将每次查询的费用按候选分块数 K 放大 K 倍；
 --   2. 正确做法（pre-aggregated）：先按 (query_id, strategy) 聚合 retrieved_chunks 再 1 对 1 回连 query_runs；
 --   3. 由于两策略及不同 doc_length_bucket 的 K 不均匀（512 为 5/6/7，256 为 8/12/16），直接 JOIN 不仅虚增绝对总额，
 --      还会把 256_rerank 相对 512_no_rerank 的成本倍数扭曲放大 2 倍以上。

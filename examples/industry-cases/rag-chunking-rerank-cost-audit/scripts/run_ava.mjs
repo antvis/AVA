@@ -29,7 +29,7 @@ const defaultSqlite = resolve(caseDir, 'data', 'rag_audit.sqlite');
 const defaultResultsDir = resolve(caseDir, 'results');
 
 const ALL_QUERIES = [
-  '01_overall_vs_stratified_recall.sql',
+  '01_overall_vs_stratified_precision.sql',
   '02_join_double_counting_audit.sql',
   '03_null_timeout_latency_bias.sql',
   '04_hybrid_routing_evaluation.sql',
@@ -96,7 +96,7 @@ async function runViaSdk(opts, queryFiles) {
       resolve(repoRoot, 'lib', 'index.js'),
       resolve(caseDir, 'node_modules', '@antv', 'ava', 'lib', 'index.js'),
     ],
-    'Built AVA CJS entry not found. Run `npm run build:cjs` at the repository root.'
+    'Built AVA CJS entry not found. Run `npm install --legacy-peer-deps` then `npm run build:cjs` at the repository root.'
   );
   const require = createRequire(import.meta.url);
   const { AVA } = require(sdkPath);
@@ -133,7 +133,7 @@ function runViaCli(opts, queryFiles) {
       resolve(repoRoot, 'lib', 'cli', 'index.js'),
       resolve(caseDir, 'node_modules', '@antv', 'ava', 'lib', 'cli', 'index.js'),
     ],
-    'Built AVA CLI not found. Run `npm run build:cjs` at the repository root or set AVA_CLI.'
+    'Built AVA CLI not found. Run `npm install --legacy-peer-deps` then `npm run build:cjs` at the repository root or set AVA_CLI.'
   );
 
   const isoHome = mkdtempSync(join(tmpdir(), 'ava-rag-audit-'));

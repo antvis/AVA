@@ -11,10 +11,10 @@ WITH paired AS (
     q512.query_id,
     CAST(SUBSTR(q512.query_id, 2) AS INTEGER) AS qnum,
     q512.query_type,
-    q512.recall_at_5 AS r512,
+    q512.precision_at_5 AS p512,
     q512.retrieve_latency_ms AS lat512,
     q512.total_cost_usd AS cost512,
-    q256.recall_at_5 AS r256,
+    q256.precision_at_5 AS p256,
     q256.retrieve_latency_ms + CASE WHEN q256.fallback_triggered = 1 THEN 800.0 ELSE q256.rerank_latency_ms END AS lat256,
     q256.fallback_triggered AS fb256,
     q256.total_cost_usd AS cost256
@@ -28,7 +28,7 @@ policy_rows AS (
   SELECT
     '512_no_rerank' AS policy,
     query_type,
-    r512 AS recall_at_5,
+    p512 AS precision_at_5,
     lat512 AS e2e_sla_ms,
     0 AS fallback_triggered,
     cost512 AS total_cost_usd
@@ -39,7 +39,7 @@ policy_rows AS (
   SELECT
     '256_rerank' AS policy,
     query_type,
-    r256 AS recall_at_5,
+    p256 AS precision_at_5,
     lat256 AS e2e_sla_ms,
     fb256 AS fallback_triggered,
     cost256 AS total_cost_usd
@@ -50,7 +50,7 @@ policy_rows AS (
   SELECT
     'hybrid_router_oracle' AS policy,
     query_type,
-    CASE WHEN query_type = 'short_fact' THEN r256 ELSE r512 END AS recall_at_5,
+    CASE WHEN query_type = 'short_fact' THEN p256 ELSE p512 END AS precision_at_5,
     CASE WHEN query_type = 'short_fact' THEN lat256 ELSE lat512 END AS e2e_sla_ms,
     CASE WHEN query_type = 'short_fact' THEN fb256 ELSE 0 END AS fallback_triggered,
     CASE WHEN query_type = 'short_fact' THEN cost256 ELSE cost512 END AS total_cost_usd
@@ -64,8 +64,8 @@ policy_rows AS (
     query_type,
     CASE
       WHEN (query_type = 'short_fact' AND qnum % 10 != 0) OR (query_type != 'short_fact' AND qnum % 10 = 0)
-      THEN r256 ELSE r512
-    END AS recall_at_5,
+      THEN p256 ELSE p512
+    END AS precision_at_5,
     15.0 + CASE
       WHEN (query_type = 'short_fact' AND qnum % 10 != 0) OR (query_type != 'short_fact' AND qnum % 10 = 0)
       THEN lat256 ELSE lat512
@@ -88,8 +88,8 @@ policy_rows AS (
     query_type,
     CASE
       WHEN (query_type = 'short_fact' AND qnum % 5 != 0) OR (query_type != 'short_fact' AND qnum % 5 = 0)
-      THEN r256 ELSE r512
-    END AS recall_at_5,
+      THEN p256 ELSE p512
+    END AS precision_at_5,
     15.0 + CASE
       WHEN (query_type = 'short_fact' AND qnum % 5 != 0) OR (query_type != 'short_fact' AND qnum % 5 = 0)
       THEN lat256 ELSE lat512
@@ -107,10 +107,10 @@ policy_rows AS (
 SELECT
   policy,
   COUNT(*) AS query_count,
-  ROUND(AVG(recall_at_5), 4) AS avg_recall_at_5,
-  ROUND(AVG(CASE WHEN query_type = 'short_fact' THEN recall_at_5 END), 4) AS short_fact_recall_at_5,
-  ROUND(AVG(CASE WHEN query_type = 'multi_hop_long' THEN recall_at_5 END), 4) AS multi_hop_recall_at_5,
-  ROUND(AVG(CASE WHEN query_type = 'table_code' THEN recall_at_5 END), 4) AS table_code_recall_at_5,
+  ROUND(AVG(precision_at_5), 4) AS avg_precision_at_5,
+  ROUND(AVG(CASE WHEN query_type = 'short_fact' THEN precision_at_5 END), 4) AS short_fact_precision_at_5,
+  ROUND(AVG(CASE WHEN query_type = 'multi_hop_long' THEN precision_at_5 END), 4) AS multi_hop_precision_at_5,
+  ROUND(AVG(CASE WHEN query_type = 'table_code' THEN precision_at_5 END), 4) AS table_code_precision_at_5,
   ROUND(QUANTILE_CONT(e2e_sla_ms, 0.50), 2) AS sla_e2e_p50_ms,
   ROUND(QUANTILE_CONT(e2e_sla_ms, 0.95), 2) AS sla_e2e_p95_ms,
   ROUND(100.0 * SUM(fallback_triggered) / COUNT(*), 2) AS fallback_rate_pct,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent pure-Python reconciliation + 8 single-cell tampering negative tests.
+"""Independent pure-Python reconciliation and 10 regression tests.
 
 Zero external dependencies (Python 3 standard library only).
 
@@ -9,22 +9,24 @@ Positive verification checks:
   3. Exact field-set equality and per-precision rounding tolerances:
        - Integers / counts: 0 (exact)
        - 2-decimal metrics (ms, %, inflation_x, monthly USD): 0.006
-       - 4-decimal metrics (Recall@5, query-set USD):         0.00006
+       - 4-decimal metrics (Precision@5, query-set USD):      0.00006
        - 6-decimal metrics (per-query USD):                   0.0000006
   4. Row-for-row & column-for-column CSV <-> SQLite parity (including NULLs).
-  5. Q5 defensive reconciliation gate: all 10 checks strictly PASS.
+  5. Q5: match row counts, nine-decimal errors, thresholds and verdicts exactly. All checks must pass.
   6. Rendered artifacts (`results/summary.md`, `README.md`, and both SVGs) match dynamic render
-     from `results/reference_results.json` byte-for-byte (zero hardcoded number drift).
+     from `results/reference_results.json` after normalizing line endings.
 
 Negative self-tests (all executed on isolated temp copies; asserts checked-in SHA-256 unchanged):
-  N1: Empty `recall_at_5` on 1 row in query_runs.csv           -> AVA Q5 fails 01, 09, 10
-  N2: Empty `rerank_latency_ms` on 1 fallback=0 row            -> AVA Q5 fails 03
-  N3: Perturb `total_cost_usd` by +$0.010000 on 1 row          -> AVA Q5 fails 07
-  N4: Perturb `chunk_tokens` by +50 on 1 top-5 chunk           -> AVA Q5 fails 08
-  N5: Swap `query_type` between 2 rows within 256_rerank       -> AVA Q5 fails 04
-  N6: Equal-row-count group key overwrite in results JSON      -> Python verifier rejects dup/missing keys
-  N7: Tolerance boundary perturbation (+0.02 ms) in Q3 JSON    -> Python verifier rejects value drift
-  N8: Reversed Q1-Q4 row arrays passed to render_outputs.py    -> Key-based render byte-identical
+  N1: Empty `precision_at_5` on 1 row in query_runs.csv        -> AVA Q5 fails 01, 09, 10
+  N2: Empty `rerank_latency_ms` on a successful rerank         -> AVA Q5 fails 03
+  N3: Zero `rerank_latency_ms` on a successful rerank           -> AVA Q5 fails 10
+  N4: Perturb `total_cost_usd` by +$0.010000 on 1 row          -> AVA Q5 fails 07
+  N5: Perturb `chunk_tokens` by +50 on 1 top-5 chunk           -> AVA Q5 fails 08
+  N6: Swap `query_type` between 2 rows within 256_rerank       -> AVA Q5 fails 04
+  N7: Equal-row-count group key overwrite in results JSON      -> Python verifier rejects dup/missing keys
+  N8: Tolerance boundary perturbation (+0.02 ms) in Q3 JSON    -> Python verifier rejects value drift
+  N9: Reverse Q1-Q4/Q6 rows before rendering                   -> Key-based render byte-identical
+  N10: Alter Q5 check 07 error, keep PASS, rerender artifacts   -> Python verifier rejects false PASS
 """
 
 from __future__ import annotations
@@ -62,22 +64,9 @@ TOL_2DEC = 0.006
 TOL_4DEC = 0.00006
 TOL_6DEC = 0.0000006
 
-EXPECTED_Q5_CHECKS = (
-    "01_query_runs_not_null",
-    "02_retrieved_chunks_not_null",
-    "03_rerank_latency_null_invariant",
-    "04_paired_structure_and_strata",
-    "05_one_to_many_referential_and_dedup",
-    "06_bucket_sum_equals_total",
-    "07_cost_accounting_identity",
-    "08_token_cross_table_identity",
-    "09_recall_cross_table_identity",
-    "10_domain_bounds_check",
-)
-
 Q1_TOLERANCES: dict[str, float] = {
     "query_count": TOL_INT,
-    "avg_recall_at_5": TOL_4DEC,
+    "avg_precision_at_5": TOL_4DEC,
     "top5_truncation_rate_pct": TOL_2DEC,
     "avg_candidate_chunks": TOL_2DEC,
     "fallback_rate_pct": TOL_2DEC,
@@ -114,10 +103,10 @@ Q3_TOLERANCES: dict[str, float] = {
 
 Q4_TOLERANCES: dict[str, float] = {
     "query_count": TOL_INT,
-    "avg_recall_at_5": TOL_4DEC,
-    "short_fact_recall_at_5": TOL_4DEC,
-    "multi_hop_recall_at_5": TOL_4DEC,
-    "table_code_recall_at_5": TOL_4DEC,
+    "avg_precision_at_5": TOL_4DEC,
+    "short_fact_precision_at_5": TOL_4DEC,
+    "multi_hop_precision_at_5": TOL_4DEC,
+    "table_code_precision_at_5": TOL_4DEC,
     "sla_e2e_p50_ms": TOL_2DEC,
     "sla_e2e_p95_ms": TOL_2DEC,
     "fallback_rate_pct": TOL_2DEC,
@@ -126,13 +115,17 @@ Q4_TOLERANCES: dict[str, float] = {
     "monthly_cost_1m_usd": TOL_2DEC,
 }
 
+# Q5 publishes its error rounded to nine decimals. The check's own tolerance
+# is part of the output to verify, never a comparison allowance for that output.
+Q5_TOLERANCES = {"n_rows": 0, "max_abs_err": 0, "tolerance": 0}
+
 Q6_TOLERANCES: dict[str, float] = {
     "k_chunks": TOL_INT,
     "top5_chunk_tokens": TOL_INT,
     "llm_input_tokens": TOL_INT,
     "top5_truncated_chunks": TOL_INT,
     "top5_relevant_chunks": TOL_INT,
-    "recall_at_5": TOL_4DEC,
+    "precision_at_5": TOL_4DEC,
     "retrieve_latency_ms": TOL_2DEC,
     "rerank_latency_ms": TOL_2DEC,
     "fallback_triggered": TOL_INT,
@@ -167,7 +160,7 @@ def parse_runs_csv(path: Path) -> list[dict[str, Any]]:
                     "strategy": raw["strategy"],
                     "query_type": raw["query_type"],
                     "doc_length_bucket": raw["doc_length_bucket"],
-                    "recall_at_5": None if raw["recall_at_5"] == "" else float(raw["recall_at_5"]),
+                    "precision_at_5": None if raw["precision_at_5"] == "" else float(raw["precision_at_5"]),
                     "retrieve_latency_ms": None if raw["retrieve_latency_ms"] == "" else float(raw["retrieve_latency_ms"]),
                     "rerank_latency_ms": None if raw["rerank_latency_ms"] == "" else float(raw["rerank_latency_ms"]),
                     "fallback_triggered": None if raw["fallback_triggered"] == "" else int(raw["fallback_triggered"]),
@@ -228,25 +221,153 @@ def verify_sqlite_parity(data_dir: Path, runs: list[dict[str, Any]], chunks: lis
         conn.close()
 
 
+def group_chunks(chunks: list[dict[str, Any]]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    grouped = defaultdict(list)
+    for c in chunks:
+        grouped[(c["query_id"], c["strategy"])].append(c)
+    return grouped
+
+
+def recompute_q5(
+    runs: list[dict[str, Any]],
+    chunks: list[dict[str, Any]],
+    chunks_by_run: dict[tuple[str, str], list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    """Rebuild the ten SQL checks from CSV values and the case's published rules."""
+
+    def check(name: str, count: int, error: float, tolerance: float = 0.0) -> dict[str, Any]:
+        # DuckDB decides the verdict before rounding the displayed error.
+        return {
+            "check_name": name,
+            "n_rows": count,
+            "max_abs_err": round(error, 9),
+            "tolerance": tolerance,
+            "status": "PASS" if error <= tolerance else "FAIL",
+        }
+
+    def invalid_latency(r: dict[str, Any]) -> bool:
+        fb, latency, cost = r["fallback_triggered"], r["rerank_latency_ms"], r["rerank_cost_usd"]
+        if fb is None or (fb == 1 and latency is not None) or (fb == 0 and latency is None):
+            return True
+        if r["strategy"] == "512_no_rerank":
+            return fb != 0 or abs(latency) > 1e-9 or cost is None or abs(cost) > 1e-9
+        return fb == 1 and (r["strategy"] != "256_rerank" or cost is None or abs(cost) > 1e-9)
+
+    def invalid_run(r: dict[str, Any]) -> bool:
+        latency = r["rerank_latency_ms"]
+        success = r["strategy"] == "256_rerank" and r["fallback_triggered"] == 0
+        return (
+            r["precision_at_5"] is None or not 0 <= r["precision_at_5"] <= 1
+            or r["retrieve_latency_ms"] is None or r["retrieve_latency_ms"] <= 0
+            or (latency is not None and (not 0 <= latency < 800 or (success and latency == 0)))
+            or r["fallback_triggered"] not in (0, 1)
+            or r["rerank_cost_usd"] is None or r["rerank_cost_usd"] < 0
+            or r["total_cost_usd"] is None or r["total_cost_usd"] <= 0
+        )
+
+    # 01–03: count missing mandatory cells separately from conditional NULLs.
+    n, m = len(runs), len(chunks)
+    missing_runs = sum(r[k] is None for r in runs for k in gen.QUERY_RUNS_COLUMNS if k != "rerank_latency_ms")
+    missing_chunks = sum(c[k] is None for c in chunks for k in gen.RETRIEVED_CHUNKS_COLUMNS)
+
+    # 04: check each pair as well as the per-strategy cohort sizes.
+    pairs = defaultdict(list)
+    strata = defaultdict(list)
+    by_strategy = defaultdict(list)
+    for r in runs:
+        pairs[r["query_id"]].append(r)
+        strata[(r["strategy"], r["query_type"])].append(r)
+        by_strategy[r["strategy"]].append(r)
+    cohort = {(s, qt): size for s in ren.STRATEGIES_ORDERED for qt, size in gen.QUERY_TYPE_COUNTS}
+    expected_n = sum(cohort.values())
+    pair_err = abs(n - expected_n) + abs(len(pairs) - sum(size for _, size in gen.QUERY_TYPE_COUNTS))
+    pair_err += sum(abs(len(strata.get(key, [])) - cohort.get(key, 0)) for key in strata.keys() | cohort.keys())
+    pair_err += sum(
+        len(pair) != 2 or len({r["strategy"] for r in pair}) != 2
+        or len({(r["query_type"], r["doc_length_bucket"]) for r in pair}) != 1
+        or any(r[k] is None for r in pair for k in ("strategy", "query_type", "doc_length_bucket"))
+        for pair in pairs.values()
+    )
+
+    # 05: unmatched groups and invalid candidate counts/rank sequences.
+    run_keys = {(r["query_id"], r["strategy"]) for r in runs}
+    group_err = abs(len(chunks_by_run) - expected_n) + len(chunks_by_run.keys() - run_keys)
+
+    # 06: roll up the strata and independently total each strategy.
+    def totals(rows: list[dict[str, Any]]) -> tuple[int, float, float, float]:
+        return (
+            len(rows),
+            sum(r["fallback_triggered"] or 0 for r in rows),
+            sum(r["total_cost_usd"] or 0 for r in rows),
+            sum(r["rerank_cost_usd"] or 0 for r in rows),
+        )
+
+    bucket_errors = []
+    for strategy, rows in by_strategy.items():
+        buckets = [totals(group) for (s, _), group in strata.items() if s == strategy]
+        rolled_up = [sum(column) for column in zip(*buckets)]
+        bucket_errors.append(sum(abs(a - b) for a, b in zip(rolled_up, totals(rows))))
+
+    # 07–09: reproduce the missing-input penalty and otherwise measure the largest residual.
+    cost_err = token_err = precision_err = 0.0
+    for r in runs:
+        strategy = r["strategy"]
+        items = chunks_by_run.get((r["query_id"], strategy), [])
+        k = len(items)
+        expected_k = gen.CANDIDATE_K.get(strategy, {}).get(r["doc_length_bucket"])
+        if k != expected_k or k < 5 or {c["chunk_rank"] for c in items} != set(range(1, k + 1)):
+            group_err += 1
+
+        fee, total = r["rerank_cost_usd"], r["total_cost_usd"]
+        tokens, fb = r["llm_input_tokens"], r["fallback_triggered"]
+        if not items or None in (fee, total, tokens, fb):
+            cost_err = max(cost_err, 999.0)
+        else:
+            expected_fee = round(k * 0.000320, 6) if strategy == "256_rerank" and fb == 0 else 0.0
+            expected_total = round(0.000600 + fee + tokens * 0.0000008, 6)
+            cost_err = max(cost_err, abs(total - expected_total), abs(fee - expected_fee))
+
+        top5 = [c for c in items if c["chunk_rank"] is not None and c["chunk_rank"] <= 5]
+        sizes = [c["chunk_tokens"] for c in top5 if c["chunk_tokens"] is not None]
+        flags = [c["is_relevant"] for c in top5 if c["is_relevant"] is not None]
+        precision = r["precision_at_5"]
+        token_delta = 999.0 if tokens is None or not sizes or len(top5) != 5 else abs(tokens - (120 + sum(sizes)))
+        precision_delta = (
+            999.0 if precision is None or not flags or len(top5) != 5 else abs(precision - sum(flags) / 5)
+        )
+        token_err = max(token_err, token_delta)
+        precision_err = max(precision_err, precision_delta)
+
+    # 10 counts invalid rows, even if several fields on one row are out of bounds.
+    domain_err = sum(invalid_run(r) for r in runs) + sum(
+        c["chunk_tokens"] is None or c["chunk_tokens"] <= 0
+        or c["is_relevant"] not in (0, 1) or c["is_truncated"] not in (0, 1)
+        for c in chunks
+    )
+    return [
+        check("01_query_runs_not_null", n, missing_runs + (n == 0)),
+        check("02_retrieved_chunks_not_null", m, missing_chunks + (m == 0)),
+        check("03_rerank_latency_null_invariant", n, sum(invalid_latency(r) for r in runs)),
+        check("04_paired_structure_and_strata", n, pair_err),
+        check("05_one_to_many_referential_and_dedup", m, group_err),
+        check("06_bucket_sum_equals_total", n, max(bucket_errors, default=1.0), 1e-9),
+        check("07_cost_accounting_identity", n, cost_err if n else 999.0, 1e-6),
+        check("08_token_cross_table_identity", n, token_err if n else 999.0),
+        check("09_precision_cross_table_identity", n, precision_err if n else 999.0, 1e-9),
+        check("10_domain_bounds_check", n + m, domain_err),
+    ]
+
+
 def recompute_all_from_csv(
     runs: list[dict[str, Any]],
     chunks: list[dict[str, Any]],
 ) -> dict[str, list[dict[str, Any]]]:
-    """Pure-Python independent recomputation of Q1, Q2, Q3, Q4, Q6 from raw CSVs."""
-    chunks_by_run: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for c in chunks:
-        chunks_by_run[(c["query_id"], c["strategy"])].append(c)
-
-    # Sanity guard on CSV completeness before computing aggregates
-    for r in runs:
-        for col in gen.QUERY_RUNS_COLUMNS:
-            if col == "rerank_latency_ms":
-                if r["fallback_triggered"] == 1 and r[col] is not None:
-                    raise AssertionError(f"Expected NULL rerank_latency_ms on fallback row {r['query_id']}")
-                if r["fallback_triggered"] == 0 and r[col] is None:
-                    raise AssertionError(f"Unexpected NULL rerank_latency_ms on normal row {r['query_id']}")
-            elif r[col] is None:
-                raise AssertionError(f"Unexpected NULL in query_runs.{col} on {r['query_id']}")
+    """Pure-Python independent recomputation of Q1–Q6 from raw CSVs."""
+    chunks_by_run = group_chunks(chunks)
+    q5_rows = recompute_q5(runs, chunks, chunks_by_run)
+    failed = [row for row in q5_rows if row["status"] != "PASS"]
+    if failed:
+        raise AssertionError(f"[Q5] CSV reconciliation failed: {failed}")
 
     # Pre-aggregated chunk metrics per (query_id, strategy)
     chunk_meta: dict[tuple[str, str], dict[str, int]] = {}
@@ -272,7 +393,7 @@ def recompute_all_from_csv(
                     "segment": seg,
                     "strategy": strat,
                     "query_count": n,
-                    "avg_recall_at_5": sum(r["recall_at_5"] for r in sub) / n,
+                    "avg_precision_at_5": sum(r["precision_at_5"] for r in sub) / n,
                     "top5_truncation_rate_pct": 100.0 * sum(m["top5_trunc"] for m in metas) / sum(m["top5_cnt"] for m in metas),
                     "avg_candidate_chunks": sum(m["k_chunks"] for m in metas) / n,
                     "fallback_rate_pct": 100.0 * sum(r["fallback_triggered"] for r in sub) / n,
@@ -346,7 +467,7 @@ def recompute_all_from_csv(
         by_qid[r["query_id"]][r["strategy"]] = r
 
     def eval_policy(policy: str) -> dict[str, Any]:
-        recalls: list[float] = []
+        precision_scores: list[float] = []
         by_type: dict[str, list[float]] = defaultdict(list)
         slas: list[float] = []
         fbs: list[int] = []
@@ -377,21 +498,21 @@ def recompute_all_from_csv(
             lat = overhead + chosen["retrieve_latency_ms"] + (
                 800.0 if chosen["fallback_triggered"] == 1 else chosen["rerank_latency_ms"]
             )
-            recalls.append(chosen["recall_at_5"])
-            by_type[qt].append(chosen["recall_at_5"])
+            precision_scores.append(chosen["precision_at_5"])
+            by_type[qt].append(chosen["precision_at_5"])
             slas.append(lat)
             fbs.append(chosen["fallback_triggered"])
             costs.append(chosen["total_cost_usd"])
 
-        n = len(recalls)
+        n = len(precision_scores)
         avg_cost = sum(costs) / n
         return {
             "policy": policy,
             "query_count": n,
-            "avg_recall_at_5": sum(recalls) / n,
-            "short_fact_recall_at_5": sum(by_type["short_fact"]) / len(by_type["short_fact"]),
-            "multi_hop_recall_at_5": sum(by_type["multi_hop_long"]) / len(by_type["multi_hop_long"]),
-            "table_code_recall_at_5": sum(by_type["table_code"]) / len(by_type["table_code"]),
+            "avg_precision_at_5": sum(precision_scores) / n,
+            "short_fact_precision_at_5": sum(by_type["short_fact"]) / len(by_type["short_fact"]),
+            "multi_hop_precision_at_5": sum(by_type["multi_hop_long"]) / len(by_type["multi_hop_long"]),
+            "table_code_precision_at_5": sum(by_type["table_code"]) / len(by_type["table_code"]),
             "sla_e2e_p50_ms": quantile_cont(slas, 0.50),
             "sla_e2e_p95_ms": quantile_cont(slas, 0.95),
             "fallback_rate_pct": 100.0 * sum(fbs) / n,
@@ -409,7 +530,7 @@ def recompute_all_from_csv(
         if pair["512_no_rerank"]["query_type"] == "multi_hop_long"
         and pair["512_no_rerank"]["doc_length_bucket"] == "long_>8k"
         and pair["256_rerank"]["fallback_triggered"] == 0
-        and pair["256_rerank"]["recall_at_5"] < pair["512_no_rerank"]["recall_at_5"]
+        and pair["256_rerank"]["precision_at_5"] < pair["512_no_rerank"]["precision_at_5"]
     )
     sample_to_qid = next(
         qid
@@ -436,7 +557,7 @@ def recompute_all_from_csv(
                     "llm_input_tokens": r["llm_input_tokens"],
                     "top5_truncated_chunks": m["top5_trunc"],
                     "top5_relevant_chunks": m["top5_rel"],
-                    "recall_at_5": r["recall_at_5"],
+                    "precision_at_5": r["precision_at_5"],
                     "retrieve_latency_ms": r["retrieve_latency_ms"],
                     "rerank_latency_ms": r["rerank_latency_ms"],
                     "fallback_triggered": r["fallback_triggered"],
@@ -453,6 +574,7 @@ def recompute_all_from_csv(
         ren.Q2_FILE: q2_rows,
         ren.Q3_FILE: q3_rows,
         ren.Q4_FILE: q4_rows,
+        ren.Q5_FILE: q5_rows,
         ren.Q6_FILE: q6_rows,
     }
 
@@ -469,9 +591,11 @@ def compare_keyed_table(
     actual_keys = [tuple(r.get(k) for k in key_fields) for r in actual_rows]
     expected_keys = [tuple(r[k] for k in key_fields) for r in expected_rows]
 
-    dup_keys = [k for k, cnt in Counter(actual_keys).items() if cnt > 1]
-    missing_keys = [k for k in expected_keys if k not in set(actual_keys)]
-    extra_keys = [k for k in actual_keys if k not in set(expected_keys)]
+    key_counts = Counter(actual_keys)
+    expected_set = set(expected_keys)
+    dup_keys = [k for k, cnt in key_counts.items() if cnt > 1]
+    missing_keys = [k for k in expected_keys if k not in key_counts]
+    extra_keys = [k for k in actual_keys if k not in expected_set]
     if dup_keys or missing_keys or extra_keys:
         raise AssertionError(
             f"[{label}] Key mismatch: duplicate_keys={dup_keys}, missing_keys={missing_keys}, extra_keys={extra_keys}"
@@ -479,30 +603,34 @@ def compare_keyed_table(
     if actual_keys != expected_keys:
         raise AssertionError(f"[{label}] Ordering mismatch: actual={actual_keys} != expected={expected_keys}")
 
-    expected_cols = set(expected_rows[0].keys())
+    expected_cols = set(expected_rows[0])
+    if expected_cols != set(key_fields) | set(exact_str_fields) | set(tolerances):
+        raise AssertionError(f"[{label}] Comparison rules do not cover exactly the expected fields")
     checked_cells = 0
-    for act, exp in zip(actual_rows, expected_rows):
-        if set(act.keys()) != expected_cols:
-            raise AssertionError(f"[{label}] Field set mismatch on {tuple(exp[k] for k in key_fields)}: {set(act.keys())} != {expected_cols}")
+    for key, act, exp in zip(expected_keys, actual_rows, expected_rows):
+        if set(act) != expected_cols:
+            raise AssertionError(f"[{label}] Field set mismatch on {key}: {set(act)} != {expected_cols}")
         for col in exact_str_fields:
             if act[col] != exp[col]:
-                raise AssertionError(f"[{label}] String mismatch on {col}: actual={act[col]!r}, expected={exp[col]!r}")
+                raise AssertionError(f"[{label}] String mismatch on {col} for {key}: actual={act[col]!r}, expected={exp[col]!r}")
             checked_cells += 1
         for col, tol in tolerances.items():
             av = act[col]
             ev = exp[col]
             if ev is None:
                 if av is not None:
-                    raise AssertionError(f"[{label}] Expected NULL for {col} on {tuple(exp[k] for k in key_fields)}, got {av!r}")
+                    raise AssertionError(f"[{label}] Expected NULL for {col} on {key}, got {av!r}")
                 checked_cells += 1
                 continue
             if av is None:
-                raise AssertionError(f"[{label}] Unexpected NULL for {col} on {tuple(exp[k] for k in key_fields)}, expected {ev!r}")
-            diff = abs(float(av) - float(ev))
+                raise AssertionError(f"[{label}] Unexpected NULL for {col} on {key}, expected {ev!r}")
+            if type(av) not in (int, float) or not math.isfinite(av):
+                raise AssertionError(f"[{label}] Expected finite number for {col} on {key}, got {av!r}")
+            diff = abs(av - ev)
             if diff > tol:
                 raise AssertionError(
-                    f"[{label}] Value mismatch on key={tuple(exp[k] for k in key_fields)} col={col}: "
-                    f"actual={av}, expected={ev:.8f}, abs_diff={diff:.8f} > tol={tol}"
+                    f"[{label}] Value mismatch on key={key} col={col}: "
+                    f"actual={av}, expected={ev:.12g}, abs_diff={diff:.12g} > tol={tol}"
                 )
             checked_cells += 1
     return checked_cells
@@ -513,6 +641,7 @@ def verify_positive(
     data_dir: Path = DATA_DIR,
     check_rendered_files: bool = True,
     quiet: bool = False,
+    rendered_dir: Path = CASE_DIR,
 ) -> dict[str, int]:
     if not results_path.exists():
         raise AssertionError(f"Missing reference results file: {results_path}")
@@ -531,6 +660,9 @@ def verify_positive(
     cells += compare_keyed_table("Q3", queries[ren.Q3_FILE], expected[ren.Q3_FILE], ("segment", "strategy"), Q3_TOLERANCES)
     cells += compare_keyed_table("Q4", queries[ren.Q4_FILE], expected[ren.Q4_FILE], ("policy",), Q4_TOLERANCES)
     cells += compare_keyed_table(
+        "Q5", queries[ren.Q5_FILE], expected[ren.Q5_FILE], ("check_name",), Q5_TOLERANCES, ("status",)
+    )
+    cells += compare_keyed_table(
         "Q6",
         queries[ren.Q6_FILE],
         expected[ren.Q6_FILE],
@@ -539,20 +671,11 @@ def verify_positive(
         exact_str_fields=("query_id", "query_type", "doc_length_bucket"),
     )
 
-    # Check Q5 defensive gate (all 10 checks must be PASS)
-    q5_rows = queries[ren.Q5_FILE]
-    q5_names = tuple(r["check_name"] for r in q5_rows)
-    if q5_names != EXPECTED_Q5_CHECKS:
-        raise AssertionError(f"[Q5] Check names mismatch: actual={q5_names} != expected={EXPECTED_Q5_CHECKS}")
-    failed_q5 = [r for r in q5_rows if r["status"] != "PASS"]
-    if failed_q5:
-        raise AssertionError(f"[Q5] Reconciliation gate failed: {failed_q5}")
-
-    # Verify rendered files (summary.md, README.md, SVGs) match dynamic render byte-for-byte
+    # Verify generated files against a fresh render, allowing checkout line endings.
     if check_rendered_files:
         expected_files = ren.render_all(results_path=results_path, data_dir=data_dir)
         for rel_path, expected_content in expected_files.items():
-            disk_path = CASE_DIR / rel_path
+            disk_path = rendered_dir / rel_path
             if not disk_path.exists():
                 raise AssertionError(f"Missing rendered artifact: {rel_path}")
             disk_content = disk_path.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -563,10 +686,11 @@ def verify_positive(
 
     if not quiet:
         print(
-            f"[PASS] Positive verification succeeded: 2,400 query_runs + {len(chunks):,} retrieved_chunks "
-            f"(CSV==SQLite), {cells} cells matched across Q1/Q2/Q3/Q4/Q6, Q5 10/10 PASS, rendered docs/SVGs in sync."
+            f"[PASS] Positive verification succeeded: {len(runs):,} query_runs + {len(chunks):,} retrieved_chunks "
+            f"(CSV==SQLite), {cells} cells matched across Q1-Q6, Q5 10/10 PASS."
+            + (" Rendered docs/SVGs in sync." if check_rendered_files else "")
         )
-    return {"checked_cells": cells, "q5_checks": len(q5_rows), "chunks": len(chunks)}
+    return {"checked_cells": cells, "q5_checks": len(expected[ren.Q5_FILE]), "chunks": len(chunks)}
 
 
 def run_ava_q5_on_mutated_data(
@@ -598,7 +722,12 @@ def run_ava_q5_on_mutated_data(
     if proc.returncode != 0:
         raise RuntimeError(f"run_ava.mjs failed during negative test: {proc.stderr or proc.stdout}")
     payload = json.loads(out_path.read_text(encoding="utf-8"))
-    return {row["check_name"]: row["status"] for row in payload["queries"][ren.Q5_FILE]}
+    rows = payload["queries"][ren.Q5_FILE]
+    # Check the independent error calculations on non-zero inputs too.
+    compare_keyed_table(
+        "Q5", rows, recompute_q5(runs, chunks, group_chunks(chunks)), ("check_name",), Q5_TOLERANCES, ("status",)
+    )
+    return {row["check_name"]: row["status"] for row in rows}
 
 
 def sha256_map(paths: list[Path]) -> dict[str, str]:
@@ -606,14 +735,16 @@ def sha256_map(paths: list[Path]) -> dict[str, str]:
 
 
 def run_negative_self_tests() -> None:
-    """Execute 8 single-cell tampering & anti-pattern negative tests on isolated temp copies."""
+    """Run the regression tests on isolated temp copies."""
     guarded_files = [
         DATA_DIR / "query_runs.csv",
         DATA_DIR / "retrieved_chunks.csv",
         DATA_DIR / "rag_audit.sqlite",
         RESULTS_DIR / "reference_results.json",
+        RESULTS_DIR / "ava_schema.json",
         RESULTS_DIR / "summary.md",
         CASE_DIR / "README.md",
+        *sorted((CASE_DIR / "charts").glob("*.svg")),
     ]
     before_hashes = sha256_map(guarded_files)
 
@@ -624,92 +755,128 @@ def run_negative_self_tests() -> None:
     with tempfile.TemporaryDirectory(prefix="rag-audit-neg-") as tmp:
         tmp_root = Path(tmp)
 
-        # N1: Empty recall_at_5 on a single row
+        # N1: Empty precision_at_5 on a single row
         runs_n1 = copy.deepcopy(base_runs)
-        runs_n1[0]["recall_at_5"] = None
+        runs_n1[0]["precision_at_5"] = None
         st_n1 = run_ava_q5_on_mutated_data(runs_n1, base_chunks, tmp_root / "n1")
-        for req in ("01_query_runs_not_null", "09_recall_cross_table_identity", "10_domain_bounds_check"):
+        for req in ("01_query_runs_not_null", "09_precision_cross_table_identity", "10_domain_bounds_check"):
             assert st_n1[req] == "FAIL", f"N1 expected {req}=FAIL, got {st_n1}"
-        print("[PASS][NEG N1] Single-cell empty recall_at_5 -> AVA Q5 caught FAIL on 01, 09, 10")
+        print("[PASS][NEG N1] Single-cell empty precision_at_5 -> AVA Q5 caught FAIL on 01, 09, 10")
 
-        # N2: Empty rerank_latency_ms on a single normal (fallback_triggered=0) 256_rerank row
-        runs_n2 = copy.deepcopy(base_runs)
-        target_n2 = next(r for r in runs_n2 if r["strategy"] == "256_rerank" and r["fallback_triggered"] == 0)
-        target_n2["rerank_latency_ms"] = None
-        st_n2 = run_ava_q5_on_mutated_data(runs_n2, base_chunks, tmp_root / "n2")
-        assert st_n2["03_rerank_latency_null_invariant"] == "FAIL", f"N2 expected 03=FAIL, got {st_n2}"
-        print("[PASS][NEG N2] Single-cell invalid NULL rerank_latency_ms (fallback=0) -> AVA Q5 caught FAIL on 03")
+        # N2/N3: a successful rerank must have a measured latency strictly between 0 and 800 ms.
+        for label, latency, expected_failure in (
+            ("N2", None, "03_rerank_latency_null_invariant"),
+            ("N3", 0.0, "10_domain_bounds_check"),
+        ):
+            runs_latency = copy.deepcopy(base_runs)
+            target = next(r for r in runs_latency if r["query_id"] == "Q0001" and r["strategy"] == "256_rerank")
+            assert target["fallback_triggered"] == 0 and target["rerank_latency_ms"] > 0
+            target["rerank_latency_ms"] = latency
+            statuses = run_ava_q5_on_mutated_data(runs_latency, base_chunks, tmp_root / label)
+            failures = {key for key, status in statuses.items() if status == "FAIL"}
+            if failures != {expected_failure}:
+                raise AssertionError(f"{label} expected only {expected_failure} to fail, got {failures}")
+            print(f"[PASS][NEG {label}] Successful rerank latency {latency} -> AVA Q5 caught {expected_failure}")
 
-        # N3: Perturb total_cost_usd by +$0.010000 on a single row
-        runs_n3 = copy.deepcopy(base_runs)
-        runs_n3[5]["total_cost_usd"] = round(float(runs_n3[5]["total_cost_usd"]) + 0.01, 6)
-        st_n3 = run_ava_q5_on_mutated_data(runs_n3, base_chunks, tmp_root / "n3")
-        assert st_n3["07_cost_accounting_identity"] == "FAIL", f"N3 expected 07=FAIL, got {st_n3}"
-        print("[PASS][NEG N3] Single-cell total_cost_usd +$0.010000 tamper -> AVA Q5 caught FAIL on 07")
+        # N4: Perturb total_cost_usd by +$0.010000 on a single row
+        runs_n4 = copy.deepcopy(base_runs)
+        runs_n4[5]["total_cost_usd"] = round(float(runs_n4[5]["total_cost_usd"]) + 0.01, 6)
+        st_n4 = run_ava_q5_on_mutated_data(runs_n4, base_chunks, tmp_root / "n4")
+        assert st_n4["07_cost_accounting_identity"] == "FAIL", f"N4 expected 07=FAIL, got {st_n4}"
+        print("[PASS][NEG N4] Single-cell total_cost_usd +$0.010000 tamper -> AVA Q5 caught FAIL on 07")
 
-        # N4: Perturb chunk_tokens by +50 on a single top-5 chunk
-        chunks_n4 = copy.deepcopy(base_chunks)
-        target_n4 = next(c for c in chunks_n4 if c["chunk_rank"] == 1)
-        target_n4["chunk_tokens"] = int(target_n4["chunk_tokens"]) + 50
-        st_n4 = run_ava_q5_on_mutated_data(base_runs, chunks_n4, tmp_root / "n4")
-        assert st_n4["08_token_cross_table_identity"] == "FAIL", f"N4 expected 08=FAIL, got {st_n4}"
-        print("[PASS][NEG N4] Single-cell chunk_tokens +50 tamper -> AVA Q5 caught FAIL on 08")
+        # N5: Perturb chunk_tokens by +50 on a single top-5 chunk
+        chunks_n5 = copy.deepcopy(base_chunks)
+        target_n5 = next(c for c in chunks_n5 if c["chunk_rank"] == 1)
+        target_n5["chunk_tokens"] = int(target_n5["chunk_tokens"]) + 50
+        st_n5 = run_ava_q5_on_mutated_data(base_runs, chunks_n5, tmp_root / "n5")
+        assert st_n5["08_token_cross_table_identity"] == "FAIL", f"N5 expected 08=FAIL, got {st_n5}"
+        print("[PASS][NEG N5] Single-cell chunk_tokens +50 tamper -> AVA Q5 caught FAIL on 08")
 
-        # N5: Swap query_type between 2 rows within 256_rerank (preserving exact group totals 700/280/220!)
-        runs_n5 = copy.deepcopy(base_runs)
-        r_sf = next(r for r in runs_n5 if r["strategy"] == "256_rerank" and r["query_type"] == "short_fact")
-        r_mh = next(r for r in runs_n5 if r["strategy"] == "256_rerank" and r["query_type"] == "multi_hop_long")
+        # N6: Swap query_type between 2 rows within 256_rerank (preserving exact group totals 700/280/220!)
+        runs_n6 = copy.deepcopy(base_runs)
+        r_sf = next(r for r in runs_n6 if r["strategy"] == "256_rerank" and r["query_type"] == "short_fact")
+        r_mh = next(r for r in runs_n6 if r["strategy"] == "256_rerank" and r["query_type"] == "multi_hop_long")
         r_sf["query_type"], r_mh["query_type"] = r_mh["query_type"], r_sf["query_type"]
-        st_n5 = run_ava_q5_on_mutated_data(runs_n5, base_chunks, tmp_root / "n5")
-        assert st_n5["04_paired_structure_and_strata"] == "FAIL", f"N5 expected 04=FAIL, got {st_n5}"
-        print("[PASS][NEG N5] Same-strategy strata label swap (exact totals preserved) -> AVA Q5 caught FAIL on 04")
+        st_n6 = run_ava_q5_on_mutated_data(runs_n6, base_chunks, tmp_root / "n6")
+        assert st_n6["04_paired_structure_and_strata"] == "FAIL", f"N6 expected 04=FAIL, got {st_n6}"
+        print("[PASS][NEG N6] Same-strategy strata label swap (exact totals preserved) -> AVA Q5 caught FAIL on 04")
 
-        # N6: Equal-row-count group key overwrite in results JSON
-        ref_n6 = copy.deepcopy(base_ref)
-        q1_list = ref_n6["queries"][ren.Q1_FILE]
+        # N7: Equal-row-count group key overwrite in results JSON
+        ref_n7 = copy.deepcopy(base_ref)
+        q1_list = ref_n7["queries"][ren.Q1_FILE]
         sf_256 = copy.deepcopy(next(r for r in q1_list if r["segment"] == "short_fact" and r["strategy"] == "256_rerank"))
         idx_tc = next(i for i, r in enumerate(q1_list) if r["segment"] == "table_code" and r["strategy"] == "256_rerank")
         q1_list[idx_tc] = sf_256
-        ref_n6_path = tmp_root / "ref_n6.json"
-        ref_n6_path.write_text(json.dumps(ref_n6, indent=2), encoding="utf-8")
-        try:
-            verify_positive(results_path=ref_n6_path, check_rendered_files=False, quiet=True)
-            raise RuntimeError("N6 unexpectedly passed!")
-        except AssertionError as exc:
-            msg = str(exc)
-            assert "duplicate_keys" in msg and "missing_keys" in msg, f"N6 message missing dup/missing keys: {msg}"
-            print("[PASS][NEG N6] Equal-row-count key overwrite in Q1 -> verify.py caught duplicate & missing keys")
-
-        # N7: Tolerance boundary perturbation (+0.02 ms on Q3 sla_e2e_p95_ms)
-        ref_n7 = copy.deepcopy(base_ref)
-        target_n7 = next(
-            r for r in ref_n7["queries"][ren.Q3_FILE] if r["segment"] == "ALL" and r["strategy"] == "256_rerank"
-        )
-        target_n7["sla_e2e_p95_ms"] = round(float(target_n7["sla_e2e_p95_ms"]) + 0.02, 2)
         ref_n7_path = tmp_root / "ref_n7.json"
         ref_n7_path.write_text(json.dumps(ref_n7, indent=2), encoding="utf-8")
         try:
             verify_positive(results_path=ref_n7_path, check_rendered_files=False, quiet=True)
             raise RuntimeError("N7 unexpectedly passed!")
         except AssertionError as exc:
-            assert "sla_e2e_p95_ms" in str(exc), f"N7 unexpected error: {exc}"
-            print("[PASS][NEG N7] Single-cell +0.02 ms rounding drift in Q3 -> verify.py caught tolerance violation")
+            msg = str(exc)
+            assert "duplicate_keys" in msg and "missing_keys" in msg, f"N7 message missing dup/missing keys: {msg}"
+            print("[PASS][NEG N7] Equal-row-count key overwrite in Q1 -> verify.py caught duplicate & missing keys")
 
-        # N8: Reversed Q1-Q4 arrays passed to key-based render_outputs.py
+        # N8: Tolerance boundary perturbation (+0.02 ms on Q3 sla_e2e_p95_ms)
         ref_n8 = copy.deepcopy(base_ref)
-        for qfile in (ren.Q1_FILE, ren.Q2_FILE, ren.Q3_FILE, ren.Q4_FILE, ren.Q6_FILE):
-            ref_n8["queries"][qfile] = list(reversed(ref_n8["queries"][qfile]))
+        target_n8 = next(
+            r for r in ref_n8["queries"][ren.Q3_FILE] if r["segment"] == "ALL" and r["strategy"] == "256_rerank"
+        )
+        target_n8["sla_e2e_p95_ms"] = round(float(target_n8["sla_e2e_p95_ms"]) + 0.02, 2)
         ref_n8_path = tmp_root / "ref_n8.json"
         ref_n8_path.write_text(json.dumps(ref_n8, indent=2), encoding="utf-8")
+        try:
+            verify_positive(results_path=ref_n8_path, check_rendered_files=False, quiet=True)
+            raise RuntimeError("N8 unexpectedly passed!")
+        except AssertionError as exc:
+            assert "sla_e2e_p95_ms" in str(exc), f"N8 unexpected error: {exc}"
+            print("[PASS][NEG N8] Single-cell +0.02 ms rounding drift in Q3 -> verify.py caught tolerance violation")
+
+        # N9: Reversed Q1-Q4/Q6 arrays passed to key-based render_outputs.py
+        ref_n9 = copy.deepcopy(base_ref)
+        for qfile in (ren.Q1_FILE, ren.Q2_FILE, ren.Q3_FILE, ren.Q4_FILE, ren.Q6_FILE):
+            ref_n9["queries"][qfile] = list(reversed(ref_n9["queries"][qfile]))
+        ref_n9_path = tmp_root / "ref_n9.json"
+        ref_n9_path.write_text(json.dumps(ref_n9, indent=2), encoding="utf-8")
         orig_render = ren.render_all(results_path=RESULTS_DIR / "reference_results.json", data_dir=DATA_DIR)
-        rev_render = ren.render_all(results_path=ref_n8_path, data_dir=DATA_DIR)
-        assert orig_render == rev_render, "N8 failed: reversed input rows altered rendered artifacts!"
-        print("[PASS][NEG N8] Reversed Q1-Q4/Q6 row arrays -> key-based renderer produced byte-identical outputs")
+        rev_render = ren.render_all(results_path=ref_n9_path, data_dir=DATA_DIR)
+        assert orig_render == rev_render, "N9 failed: reversed input rows altered rendered artifacts!"
+        print("[PASS][NEG N9] Reversed Q1-Q4/Q6 row arrays -> key-based renderer produced byte-identical outputs")
+
+        # N10: a matching summary must not hide a fabricated PASS in the reference JSON.
+        ref_n10 = copy.deepcopy(base_ref)
+        check07 = next(r for r in ref_n10["queries"][ren.Q5_FILE] if r["check_name"] == "07_cost_accounting_identity")
+        assert check07["status"] == "PASS" and check07["tolerance"] == 1e-6
+        check07["max_abs_err"] = 1
+        ref_n10_path = tmp_root / "results/reference_results.json"
+        ref_n10_path.parent.mkdir()
+        ref_n10_path.write_text(json.dumps(ref_n10), encoding="utf-8")
+        subprocess.run(
+            [
+                sys.executable, str(SCRIPTS_DIR / "render_outputs.py"),
+                "--results", str(ref_n10_path), "--out-dir", str(tmp_root),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        summary = (tmp_root / "results/summary.md").read_text(encoding="utf-8")
+        row07 = next(line for line in summary.splitlines() if check07["check_name"] in line)
+        if "1.000000000" not in row07 or "PASS" not in row07:
+            raise AssertionError("N10 did not regenerate the summary with the changed error and PASS")
+        try:
+            verify_positive(results_path=ref_n10_path, rendered_dir=tmp_root, quiet=True)
+        except AssertionError as exc:
+            if "07_cost_accounting_identity" not in str(exc) or "max_abs_err" not in str(exc):
+                raise
+        else:
+            raise AssertionError("N10 accepted a fabricated Q5 error with PASS and a matching summary")
+        print("[PASS][NEG N10] Rerendered Q5 check 07 with error=1 and PASS -> verifier rejected max_abs_err")
 
     after_hashes = sha256_map(guarded_files)
     if before_hashes != after_hashes:
         raise AssertionError("Negative self-tests mutated checked-in repository files!")
-    print("[PASS] All 8 negative tampering tests passed and checked-in file SHA-256 hashes are untouched.")
+    print("[PASS] All 10 regression tests passed and checked-in file SHA-256 hashes are untouched.")
 
 
 def main() -> None:

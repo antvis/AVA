@@ -1,5 +1,5 @@
 -- Q5: 防御性 SQL 对账验收门槛（10 项全量校验，必须全部 PASS）
--- 任何非空列缺值、非法 NULL、同策略内分层标签互换、1 对 N 孤儿/重复分块、跨表 Token/Recall 失配或单笔费用篡改
+-- 任何非空列缺值、非法 NULL、同策略内分层标签互换、1 对 N 孤儿/重复分块、跨表 Token/Precision 失配或单笔费用篡改
 -- 均会在此处触发 FAIL，防止脏数据污染 Q1–Q4 的结论。
 
 WITH
@@ -12,7 +12,7 @@ c01 AS (
       + (COUNT(*) - COUNT(strategy))
       + (COUNT(*) - COUNT(query_type))
       + (COUNT(*) - COUNT(doc_length_bucket))
-      + (COUNT(*) - COUNT(recall_at_5))
+      + (COUNT(*) - COUNT(precision_at_5))
       + (COUNT(*) - COUNT(retrieve_latency_ms))
       + (COUNT(*) - COUNT(fallback_triggered))
       + (COUNT(*) - COUNT(rerank_cost_usd))
@@ -280,13 +280,13 @@ c08 AS (
 ),
 c09 AS (
   SELECT
-    '09_recall_cross_table_identity' AS check_name,
+    '09_precision_cross_table_identity' AS check_name,
     COUNT(*) AS n_rows,
     COALESCE(
       MAX(
         CASE
-          WHEN q.recall_at_5 IS NULL OR t.top5_rel IS NULL OR t.top5_cnt != 5 THEN 999.0
-          ELSE ABS(q.recall_at_5 - (CAST(t.top5_rel AS DOUBLE) / 5.0))
+          WHEN q.precision_at_5 IS NULL OR t.top5_rel IS NULL OR t.top5_cnt != 5 THEN 999.0
+          ELSE ABS(q.precision_at_5 - (CAST(t.top5_rel AS DOUBLE) / 5.0))
         END
       ),
       999.0
@@ -304,9 +304,11 @@ c10 AS (
       (
         SELECT SUM(
           CASE
-            WHEN recall_at_5 IS NULL OR recall_at_5 < 0.0 OR recall_at_5 > 1.0 THEN 1
+            WHEN precision_at_5 IS NULL OR precision_at_5 < 0.0 OR precision_at_5 > 1.0 THEN 1
             WHEN retrieve_latency_ms IS NULL OR retrieve_latency_ms <= 0.0 THEN 1
-            WHEN rerank_latency_ms IS NOT NULL AND (rerank_latency_ms < 0.0 OR rerank_latency_ms >= 800.0) THEN 1
+            -- 空值由 03 校验。只有不重排的基线可以记录 0 ms。
+            WHEN rerank_latency_ms < 0.0 OR rerank_latency_ms >= 800.0 THEN 1
+            WHEN strategy = '256_rerank' AND fallback_triggered = 0 AND rerank_latency_ms = 0.0 THEN 1
             WHEN fallback_triggered IS NULL OR fallback_triggered NOT IN (0, 1) THEN 1
             WHEN rerank_cost_usd IS NULL OR rerank_cost_usd < 0.0 THEN 1
             WHEN total_cost_usd IS NULL OR total_cost_usd <= 0.0 THEN 1

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-label="1-to-N JOIN Cost Inflation and Monthly Cost vs Recall@5 Pareto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-label="1-to-N JOIN Cost Inflation and Monthly Cost vs Precision@5">
 <defs>
   <style>
     .bg { fill: #f8fafc; }
@@ -46,8 +46,8 @@
 <text class="badge" x="399.4" y="406" text-anchor="middle">Inflated 11.97x</text>
 <text class="subtitle" x="300.0" y="432" text-anchor="middle">Relative Cost Ratio (256/512): True = 1.89x  |  Naive JOIN = 3.85x</text>
 <rect class="card" x="568" y="16" width="536" height="438" rx="10"/>
-<text class="title" x="586" y="44">B. Monthly Cost (1M Queries) vs Recall@5 Pareto</text>
-<text class="subtitle" x="586" y="64">Hybrid routing beats full 256+Rerank on BOTH cost and Recall@5</text>
+<text class="title" x="586" y="44">B. Monthly cost vs Precision@5</text>
+<text class="subtitle" x="586" y="64">Hybrid routing costs less and raises Precision@5 vs full reranking</text>
 <line class="grid" x1="640" y1="378.0" x2="1074" y2="378.0"/>
 <text class="tick" x="632" y="382.0" text-anchor="end">0.640</text>
 <line class="grid" x1="640" y1="309.0" x2="1074" y2="309.0"/>
@@ -71,21 +71,20 @@
 <line class="axis" x1="640" y1="378" x2="1074" y2="378"/>
 <line class="axis" x1="640" y1="102" x2="640" y2="378"/>
 <text class="tick" x="857.0" y="416" text-anchor="middle">Monthly Cost at 1M Queries (USD)</text>
-<text class="tick" x="594" y="240.0" text-anchor="middle" transform="rotate(-90 594 240.0)">Overall Recall@5</text>
-<polyline fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" points="680.5,325.0 872.0,166.4 1013.8,302.2"/>
+<text class="tick" x="594" y="240.0" text-anchor="middle" transform="rotate(-90 594 240.0)">Overall Precision@5</text>
 <circle cx="680.5" cy="325.0" r="7" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
 <text class="label" x="692.5" y="341.0" text-anchor="start" style="fill:#64748b">512 Baseline</text>
-<text class="tick" x="692.5" y="354.0" text-anchor="start">R@5=0.6765, $2,580/mo</text>
+<text class="tick" x="692.5" y="354.0" text-anchor="start">P@5=0.6765, $2,580/mo</text>
 <circle cx="1013.8" cy="302.2" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
 <text class="label" x="1005.8" y="320.2" text-anchor="end" style="fill:#dc2626">256 Full Rerank</text>
-<text class="tick" x="1005.8" y="333.2" text-anchor="end">R@5=0.6922, $4,884/mo</text>
+<text class="tick" x="1005.8" y="333.2" text-anchor="end">P@5=0.6922, $4,884/mo</text>
 <circle cx="872.0" cy="166.4" r="7" fill="#0d9488" stroke="#ffffff" stroke-width="2"/>
 <text class="label" x="882.0" y="156.4" text-anchor="start" style="fill:#0d9488">Hybrid (0% err)</text>
-<text class="tick" x="882.0" y="169.4" text-anchor="start">R@5=0.7857, $3,904/mo</text>
+<text class="tick" x="882.0" y="169.4" text-anchor="start">P@5=0.7857, $3,904/mo</text>
 <circle cx="875.2" cy="193.1" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
 <text class="label" x="885.2" y="197.1" text-anchor="start" style="fill:#0284c7">Hybrid (10% err)</text>
-<text class="tick" x="885.2" y="210.1" text-anchor="start">R@5=0.7673, $3,926/mo</text>
+<text class="tick" x="885.2" y="210.1" text-anchor="start">P@5=0.7673, $3,926/mo</text>
 <circle cx="875.2" cy="222.1" r="7" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/>
 <text class="label" x="885.2" y="236.1" text-anchor="start" style="fill:#7c3aed">Hybrid (20% err)</text>
-<text class="tick" x="885.2" y="249.1" text-anchor="start">R@5=0.7473, $3,926/mo</text>
+<text class="tick" x="885.2" y="249.1" text-anchor="start">P@5=0.7473, $3,926/mo</text>
 </svg>

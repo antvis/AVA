@@ -4,7 +4,7 @@
 Reads ONLY ``results/reference_results.json`` and the raw CSVs (for sample top-5 chunk breakdowns),
 and renders:
   - results/summary.md
-  - charts/recall_and_latency_audit.svg
+  - charts/precision_and_latency_audit.svg
   - charts/cost_join_trap_and_routing.svg
   - README.md
 
@@ -30,7 +30,7 @@ DATA_DIR = CASE_DIR / "data"
 RESULTS_DIR = CASE_DIR / "results"
 CHARTS_DIR = CASE_DIR / "charts"
 
-Q1_FILE = "01_overall_vs_stratified_recall.sql"
+Q1_FILE = "01_overall_vs_stratified_precision.sql"
 Q2_FILE = "02_join_double_counting_audit.sql"
 Q3_FILE = "03_null_timeout_latency_bias.sql"
 Q4_FILE = "04_hybrid_routing_evaluation.sql"
@@ -48,6 +48,7 @@ POLICIES_ORDERED = (
     "hybrid_router_20pct_err",
 )
 SAMPLE_CASES_ORDERED = ("sample_join_trap_normal", "sample_timeout_fallback")
+PRECISION_EXAMPLE = ("Q0008", "256_rerank")
 
 SEGMENT_ZH = {
     "ALL": "全量合计 (ALL)",
@@ -117,15 +118,15 @@ def fmt_usd(val: float, decimals: int = 4) -> str:
     return f"${val:,.{decimals}f}"
 
 
-def build_svg_recall_and_latency(
+def build_svg_precision_and_latency(
     q1: dict[tuple[Any, ...], dict[str, Any]],
     q3: dict[tuple[Any, ...], dict[str, Any]],
     q4: dict[tuple[Any, ...], dict[str, Any]],
 ) -> str:
-    """Render Panel A (Stratified Recall@5) + Panel B (NULL Handling vs SLA P95 Latency) SVG."""
+    """Render Panel A (Stratified Precision@5) + Panel B (NULL Handling vs SLA P95 Latency) SVG."""
     width, height = 1120, 470
     lines: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="RAG Recall@5 Stratification and NULL Timeout P95 Latency Audit">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="RAG Precision@5 Stratification and NULL Timeout P95 Latency Audit">',
         "<defs>",
         '  <style>',
         '    .bg { fill: #f8fafc; }',
@@ -142,9 +143,9 @@ def build_svg_recall_and_latency(
         '  </style>',
         "</defs>",
         f'<rect class="bg" x="0" y="0" width="{width}" height="{height}"/>',
-        # Left Card: Panel A (Recall@5)
+        # Left Card: Panel A (Precision@5)
         '<rect class="card" x="16" y="16" width="536" height="438" rx="10"/>',
-        '<text class="title" x="34" y="44">A. Recall@5: Overall Mean Masks Subgroup Degradation</text>',
+        '<text class="title" x="34" y="44">A. Precision@5 by query type</text>',
         '<text class="subtitle" x="34" y="64">Paired 1,200 queries (512 Baseline vs 256+Rerank vs Hybrid Router)</text>',
         # Legend A
         '<rect x="34" y="76" width="12" height="10" rx="2" fill="#64748b"/>',
@@ -165,10 +166,10 @@ def build_svg_recall_and_latency(
 
     hybrid_row = q4[("hybrid_router_oracle",)]
     hybrid_map = {
-        "ALL": float(hybrid_row["avg_recall_at_5"]),
-        "short_fact": float(hybrid_row["short_fact_recall_at_5"]),
-        "multi_hop_long": float(hybrid_row["multi_hop_recall_at_5"]),
-        "table_code": float(hybrid_row["table_code_recall_at_5"]),
+        "ALL": float(hybrid_row["avg_precision_at_5"]),
+        "short_fact": float(hybrid_row["short_fact_precision_at_5"]),
+        "multi_hop_long": float(hybrid_row["multi_hop_precision_at_5"]),
+        "table_code": float(hybrid_row["table_code_precision_at_5"]),
     }
 
     group_w = aw / len(SEGMENTS_ORDERED)
@@ -178,8 +179,8 @@ def build_svg_recall_and_latency(
 
     for i, seg in enumerate(SEGMENTS_ORDERED):
         cx = ax0 + group_w * (i + 0.5)
-        v512 = float(q1[(seg, "512_no_rerank")]["avg_recall_at_5"])
-        v256 = float(q1[(seg, "256_rerank")]["avg_recall_at_5"])
+        v512 = float(q1[(seg, "512_no_rerank")]["avg_precision_at_5"])
+        v256 = float(q1[(seg, "256_rerank")]["avg_precision_at_5"])
         vhyb = hybrid_map[seg]
         vals = (v512, v256, vhyb)
         start_x = cx - (3 * bar_w + 2 * bar_gap) / 2.0
@@ -204,7 +205,7 @@ def build_svg_recall_and_latency(
     lines.extend(
         [
             '<rect class="card" x="568" y="16" width="536" height="438" rx="10"/>',
-            '<text class="title" x="586" y="44">B. P95 Latency: NULL Handling Flips 600 ms SLA Verdict</text>',
+            '<text class="title" x="586" y="44">B. P95 latency depends on how timeouts are counted</text>',
             '<text class="subtitle" x="586" y="64">Ignoring NULL or filling 0 hides 800 ms circuit-breaker timeout tail</text>',
         ]
     )
@@ -215,12 +216,12 @@ def build_svg_recall_and_latency(
     q4_10 = q4[("hybrid_router_10pct_err",)]
 
     bars_b = [
-        ("512_no_rerank (True SLA)", float(q3_512["sla_e2e_p95_ms"]), "#64748b"),
+        ("512_no_rerank (baseline)", float(q3_512["sla_e2e_p95_ms"]), "#64748b"),
         ("256_rerank (Ignore NULL)", float(q3_256["ignore_null_p95_ms"]), "#f59e0b"),
         ("256_rerank (Fill NULL=0)", float(q3_256["fill_zero_p95_ms"]), "#fb923c"),
-        ("256_rerank (True SLA 800ms)", float(q3_256["sla_e2e_p95_ms"]), "#dc2626"),
-        ("hybrid_router (Oracle SLA)", float(q4_ora["sla_e2e_p95_ms"]), "#0d9488"),
-        ("hybrid_router (10% Err SLA)", float(q4_10["sla_e2e_p95_ms"]), "#0284c7"),
+        ("256_rerank (800 ms timeout)", float(q3_256["sla_e2e_p95_ms"]), "#dc2626"),
+        ("hybrid_router (0% error)", float(q4_ora["sla_e2e_p95_ms"]), "#0d9488"),
+        ("hybrid_router (10% error)", float(q4_10["sla_e2e_p95_ms"]), "#0284c7"),
     ]
 
     max_ms = max(1080.0, max(v for _, v, _ in bars_b) * 1.18)
@@ -242,7 +243,7 @@ def build_svg_recall_and_latency(
         )
         lines.append(f'<rect x="{bx0}" y="{ry:.1f}" width="{rw:.1f}" height="{hbar_h}" rx="4" fill="{color}"/>')
         lines.append(
-            f'<text class="val" x="{bx0 + rw + 6:.1f}" y="{ry + hbar_h / 2 + 4:.1f}">{ms_val:.1f} ms</text>'
+            f'<text class="val" x="1084" y="{ry + hbar_h / 2 + 4:.1f}" text-anchor="end">{ms_val:.1f} ms</text>'
         )
 
     # 600 ms SLA threshold line
@@ -258,10 +259,10 @@ def build_svg_cost_and_routing(
     q2: dict[tuple[Any, ...], dict[str, Any]],
     q4: dict[tuple[Any, ...], dict[str, Any]],
 ) -> str:
-    """Render Panel A (1-to-N JOIN Cost Inflation Trap) + Panel B (Cost vs Recall Pareto) SVG."""
+    """Render Panel A (1-to-N JOIN Cost Inflation Trap) + Panel B (Cost vs Precision@5) SVG."""
     width, height = 1120, 470
     lines: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="1-to-N JOIN Cost Inflation and Monthly Cost vs Recall@5 Pareto">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="1-to-N JOIN Cost Inflation and Monthly Cost vs Precision@5">',
         "<defs>",
         '  <style>',
         '    .bg { fill: #f8fafc; }',
@@ -333,12 +334,12 @@ def build_svg_cost_and_routing(
         f'Relative Cost Ratio (256/512): True = {true_ratio:.2f}x  |  Naive JOIN = {naive_ratio:.2f}x</text>'
     )
 
-    # Right Card: Panel B (Cost vs Recall Pareto for 1M monthly queries)
+    # Right Card: Panel B (Cost vs Precision@5 for 1M monthly queries)
     lines.extend(
         [
             '<rect class="card" x="568" y="16" width="536" height="438" rx="10"/>',
-            '<text class="title" x="586" y="44">B. Monthly Cost (1M Queries) vs Recall@5 Pareto</text>',
-            '<text class="subtitle" x="586" y="64">Hybrid routing beats full 256+Rerank on BOTH cost and Recall@5</text>',
+            '<text class="title" x="586" y="44">B. Monthly cost vs Precision@5</text>',
+            '<text class="subtitle" x="586" y="64">Hybrid routing costs less and raises Precision@5 vs full reranking</text>',
         ]
     )
 
@@ -351,7 +352,7 @@ def build_svg_cost_and_routing(
         ("hybrid_router_20pct_err", "Hybrid (20% err)", "#7c3aed", 10, 14),
     ]
     xs = [float(q4[(p,)]["monthly_cost_1m_usd"]) for p, *_ in pts]
-    ys = [float(q4[(p,)]["avg_recall_at_5"]) for p, *_ in pts]
+    ys = [float(q4[(p,)]["avg_precision_at_5"]) for p, *_ in pts]
     xmin = max(0.0, (min(xs) // 500) * 500 - 200)
     xmax = ((max(xs) // 500) + 1) * 500 + 300
     ymin = max(0.0, round(min(ys) - 0.04, 2))
@@ -373,31 +374,22 @@ def build_svg_cost_and_routing(
     lines.append(f'<line class="axis" x1="{px0}" y1="{py0}" x2="{px0}" y2="{py0 + ph}"/>')
     lines.append(f'<text class="tick" x="{px0 + pw / 2:.1f}" y="{py0 + ph + 38}" text-anchor="middle">Monthly Cost at 1M Queries (USD)</text>')
     lines.append(
-        f'<text class="tick" x="594" y="{py0 + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 594 {py0 + ph / 2:.1f})">Overall Recall@5</text>'
+        f'<text class="tick" x="594" y="{py0 + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 594 {py0 + ph / 2:.1f})">Overall Precision@5</text>'
     )
 
-    # Connect baseline -> hybrid_oracle -> 256_rerank guide dashed line
     def map_pt(policy: str) -> tuple[float, float]:
         row = q4[(policy,)]
         xv = float(row["monthly_cost_1m_usd"])
-        yv = float(row["avg_recall_at_5"])
+        yv = float(row["avg_precision_at_5"])
         sx = px0 + pw * ((xv - xmin) / (xmax - xmin))
         sy = py0 + ph * (1.0 - (yv - ymin) / (ymax - ymin))
         return sx, sy
-
-    b_sx, b_sy = map_pt("512_no_rerank")
-    h_sx, h_sy = map_pt("hybrid_router_oracle")
-    f_sx, f_sy = map_pt("256_rerank")
-    lines.append(
-        f'<polyline fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" '
-        f'points="{b_sx:.1f},{b_sy:.1f} {h_sx:.1f},{h_sy:.1f} {f_sx:.1f},{f_sy:.1f}"/>'
-    )
 
     for policy, title_lbl, color, dx, dy in pts:
         row = q4[(policy,)]
         sx, sy = map_pt(policy)
         mc = float(row["monthly_cost_1m_usd"])
-        rc = float(row["avg_recall_at_5"])
+        precision = float(row["avg_precision_at_5"])
         anchor = "end" if dx < 0 else "start"
         lines.append(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="7" fill="{color}" stroke="#ffffff" stroke-width="2"/>')
         lines.append(
@@ -405,7 +397,7 @@ def build_svg_cost_and_routing(
         )
         lines.append(
             f'<text class="tick" x="{sx + dx:.1f}" y="{sy + dy + 13:.1f}" text-anchor="{anchor}">'
-            f'R@5={rc:.4f}, ${mc:,.0f}/mo</text>'
+            f'P@5={precision:.4f}, ${mc:,.0f}/mo</text>'
         )
 
     lines.append("</svg>")
@@ -413,27 +405,27 @@ def build_svg_cost_and_routing(
 
 
 def load_exact_csv_aggregates(data_dir: Path) -> dict[str, Any]:
-    """Load exact unrounded stratum Recall@5 and total cost sums from query_runs.csv.
+    """Load exact unrounded stratum Precision@5 and total cost sums from query_runs.csv.
 
     Used strictly to avoid 1-ULP display rounding drift in weighting sensitivity and bucket
     reconciliation notes, while keeping all primary tables bound to AVA SQL JSON outputs.
     """
-    recall_by_key: dict[tuple[str, str], list[float]] = {}
+    precision_by_key: dict[tuple[str, str], list[float]] = {}
     cost_by_key: dict[tuple[str, str], float] = {}
     with (data_dir / "query_runs.csv").open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             key = (row["query_type"], row["strategy"])
-            recall_by_key.setdefault(key, []).append(float(row["recall_at_5"]))
+            precision_by_key.setdefault(key, []).append(float(row["precision_at_5"]))
             cost_by_key[key] = cost_by_key.get(key, 0.0) + float(row["total_cost_usd"])
     return {
-        "recall_mean": {k: sum(v) / len(v) for k, v in recall_by_key.items()},
+        "precision_mean": {k: sum(v) / len(v) for k, v in precision_by_key.items()},
         "cost_sum": cost_by_key,
     }
 
 
 def compute_weighting_sensitivity(csv_agg: dict[str, Any]) -> dict[str, dict[str, float]]:
-    """Compute Recall@5 under traffic weights, equal weights, and long-doc-heavy weights using exact CSV means."""
-    recall_mean = csv_agg["recall_mean"]
+    """Compute Precision@5 under traffic weights, equal weights, and long-doc-heavy weights using exact CSV means."""
+    precision_mean = csv_agg["precision_mean"]
     schemes = {
         "traffic_weighted": {"short_fact": 700 / 1200, "multi_hop_long": 280 / 1200, "table_code": 220 / 1200},
         "equal_weighted": {"short_fact": 1 / 3, "multi_hop_long": 1 / 3, "table_code": 1 / 3},
@@ -441,12 +433,12 @@ def compute_weighting_sensitivity(csv_agg: dict[str, Any]) -> dict[str, dict[str
     }
     out: dict[str, dict[str, float]] = {}
     for name, weights in schemes.items():
-        r512 = sum(weights[s] * recall_mean[(s, "512_no_rerank")] for s in STRATA_ONLY)
-        r256 = sum(weights[s] * recall_mean[(s, "256_rerank")] for s in STRATA_ONLY)
+        p512 = sum(weights[s] * precision_mean[(s, "512_no_rerank")] for s in STRATA_ONLY)
+        p256 = sum(weights[s] * precision_mean[(s, "256_rerank")] for s in STRATA_ONLY)
         out[name] = {
-            "r512": round(r512, 4),
-            "r256": round(r256, 4),
-            "delta": round(r256 - r512, 4),
+            "p512": round(p512, 4),
+            "p256": round(p256, 4),
+            "delta": round(p256 - p512, 4),
         }
     return out
 
@@ -495,12 +487,12 @@ def build_summary_md(
         return (
             f"Top-5 分块 tokens = `{tok_expr} = {sum(c['chunk_tokens'] for c in top5)}`，"
             f"加 120 提示词 = `{120 + sum(c['chunk_tokens'] for c in top5)}`；"
-            f"Top-5 相关性 = `({rel_expr}) / 5 = {sum(c['is_relevant'] for c in top5) / 5:.4f}`（其中截断块 `{tr_cnt}/5`）"
+            f"Precision@5 = `({rel_expr}) / 5 = {sum(c['is_relevant'] for c in top5) / 5:.4f}`（其中截断块 `{tr_cnt}/5`）"
         )
 
     q1_rows_md = "\n".join(
         f"| `{seg}` | `{strat}` | {int(q1[(seg, strat)]['query_count'])} | "
-        f"{float(q1[(seg, strat)]['avg_recall_at_5']):.4f} | {float(q1[(seg, strat)]['top5_truncation_rate_pct']):.2f}% | "
+        f"{float(q1[(seg, strat)]['avg_precision_at_5']):.4f} | {float(q1[(seg, strat)]['top5_truncation_rate_pct']):.2f}% | "
         f"{float(q1[(seg, strat)]['avg_candidate_chunks']):.2f} | {float(q1[(seg, strat)]['fallback_rate_pct']):.2f}% | "
         f"{fmt_usd(float(q1[(seg, strat)]['avg_cost_per_query_usd']), 6)} | {fmt_usd(float(q1[(seg, strat)]['total_cost_usd']), 4)} |"
         for seg in SEGMENTS_ORDERED
@@ -527,9 +519,9 @@ def build_summary_md(
     )
 
     q4_rows_md = "\n".join(
-        f"| `{pol}` | {int(q4[(pol,)]['query_count'])} | {float(q4[(pol,)]['avg_recall_at_5']):.4f} | "
-        f"{float(q4[(pol,)]['short_fact_recall_at_5']):.4f} | {float(q4[(pol,)]['multi_hop_recall_at_5']):.4f} | "
-        f"{float(q4[(pol,)]['table_code_recall_at_5']):.4f} | {float(q4[(pol,)]['sla_e2e_p50_ms']):.2f} | "
+        f"| `{pol}` | {int(q4[(pol,)]['query_count'])} | {float(q4[(pol,)]['avg_precision_at_5']):.4f} | "
+        f"{float(q4[(pol,)]['short_fact_precision_at_5']):.4f} | {float(q4[(pol,)]['multi_hop_precision_at_5']):.4f} | "
+        f"{float(q4[(pol,)]['table_code_precision_at_5']):.4f} | {float(q4[(pol,)]['sla_e2e_p50_ms']):.2f} | "
         f"{float(q4[(pol,)]['sla_e2e_p95_ms']):.2f} | {float(q4[(pol,)]['fallback_rate_pct']):.2f}% | "
         f"{float(q4[(pol,)]['sla_breach_600ms_pct']):.2f}% | {fmt_usd(float(q4[(pol,)]['monthly_cost_1m_usd']), 2)} |"
         for pol in POLICIES_ORDERED
@@ -545,19 +537,21 @@ def build_summary_md(
 
 > 本文档由 `scripts/render_outputs.py` 直接从 `results/reference_results.json`（AVA `{payload.get('ava_version', 'unknown')}` / DuckDB 引擎实跑产出）与原始 CSV 动态渲染，不含任何手工硬编码汇总数字。
 
-## Q1. 全量均值 vs 按查询类型分层拆解（`01_overall_vs_stratified_recall.sql`）
+## Q1. 全量均值 vs 按查询类型分层拆解（`01_overall_vs_stratified_precision.sql`）
 
-| 分层 (`segment`) | 策略 (`strategy`) | 查询数 | 平均 Recall@5 | Top-5 截断率 | 平均候选分块 K | 降级率 | 单次均价 | 分组总费用 |
+Precision@5 是每次运行前五个分块中相关分块的占比。表内按运行取平均，第六位及以后的分块不参与计算。
+
+| 分层 (`segment`) | 策略 (`strategy`) | 查询数 | 平均 Precision@5 | Top-5 截断率 | 平均候选分块 K | 降级率 | 单次均价 | 分组总费用 |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {q1_rows_md}
 
 ### 权重敏感性对照（业务流量占比如何翻转宏观方向）
 
-| 权重方案 | `512_no_rerank` 加权 Recall@5 | `256_rerank` 加权 Recall@5 | 差值 (`256 − 512`) |
+| 权重方案 | `512_no_rerank` 加权 Precision@5 | `256_rerank` 加权 Precision@5 | 差值 (`256 − 512`) |
 | :--- | ---: | ---: | ---: |
-| 当前流量加权（58.33% / 23.33% / 18.33%） | {weights['traffic_weighted']['r512']:.4f} | {weights['traffic_weighted']['r256']:.4f} | **{fmt_signed(weights['traffic_weighted']['delta'], 4)}** |
-| 三类等权（33.33% / 33.33% / 33.33%） | {weights['equal_weighted']['r512']:.4f} | {weights['equal_weighted']['r256']:.4f} | **{fmt_signed(weights['equal_weighted']['delta'], 4)}** |
-| 企业长文档偏重（25% / 45% / 30%） | {weights['enterprise_long_heavy']['r512']:.4f} | {weights['enterprise_long_heavy']['r256']:.4f} | **{fmt_signed(weights['enterprise_long_heavy']['delta'], 4)}** |
+| 当前流量加权（58.33% / 23.33% / 18.33%） | {weights['traffic_weighted']['p512']:.4f} | {weights['traffic_weighted']['p256']:.4f} | **{fmt_signed(weights['traffic_weighted']['delta'], 4)}** |
+| 三类等权（33.33% / 33.33% / 33.33%） | {weights['equal_weighted']['p512']:.4f} | {weights['equal_weighted']['p256']:.4f} | **{fmt_signed(weights['equal_weighted']['delta'], 4)}** |
+| 企业长文档偏重（25% / 45% / 30%） | {weights['enterprise_long_heavy']['p512']:.4f} | {weights['enterprise_long_heavy']['p256']:.4f} | **{fmt_signed(weights['enterprise_long_heavy']['delta'], 4)}** |
 
 ## Q2. 1 对 N 关联重复计数陷阱（`02_join_double_counting_audit.sql`）
 
@@ -573,7 +567,7 @@ def build_summary_md(
 
 ## Q4. 混合路由策略对比与误判率敏感性（`04_hybrid_routing_evaluation.sql`）
 
-| 策略 (`policy`) | 配对查询数 | 全量 Recall@5 | 短事实 Recall@5 | 多跳长文档 Recall@5 | 表格代码 Recall@5 | SLA P50 (ms) | SLA P95 (ms) | 降级率 | >600ms 违约率 | 月度成本 (100万次) |
+| 策略 (`policy`) | 配对查询数 | 全量 Precision@5 | 短事实 Precision@5 | 多跳长文档 Precision@5 | 表格代码 Precision@5 | SLA P50 (ms) | SLA P95 (ms) | 降级率 | >600ms 违约率 | 月度成本 (100万次) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {q4_rows_md}
 
@@ -603,7 +597,7 @@ def build_summary_md(
 
 ### 样本二：超时降级空值（`rerank_latency_ms IS NULL`）延迟偏差对照（`{s_to_256['query_id']}`，`{s_to_256['query_type']}` / `{s_to_256['doc_length_bucket']}`）
 
-- **`512_no_rerank`**：`retrieve_latency_ms = {float(s_to_512['retrieve_latency_ms']):.2f} ms`，`rerank_latency_ms = {float(s_to_512['rerank_latency_ms']):.2f} ms`，端到端 = `{float(s_to_512['e2e_sla_ms']):.2f} ms`，Recall@5 = `{float(s_to_512['recall_at_5']):.4f}`。
+- **`512_no_rerank`**：`retrieve_latency_ms = {float(s_to_512['retrieve_latency_ms']):.2f} ms`，`rerank_latency_ms = {float(s_to_512['rerank_latency_ms']):.2f} ms`，端到端 = `{float(s_to_512['e2e_sla_ms']):.2f} ms`，Precision@5 = `{float(s_to_512['precision_at_5']):.4f}`。
 - **`256_rerank`**（`fallback_triggered = 1`，`rerank_latency_ms = NULL`，超时未计重排费 `rerank_cost_usd = $0.000000`）：
   - {format_top5_tokens(str(s_to_256['query_id']), '256_rerank')}；
   - **忽略 NULL 口径**：该条慢查询被整行丢弃，不计入均值、P95 与违约率；
@@ -612,10 +606,10 @@ def build_summary_md(
 
 ## 数值校验容差口径
 
-独立验证脚本 `scripts/verify.py` 直接读取原始 CSV 全量重算（无 SQL）并与本表逐字段比对，容差按 SQL 输出小数位严格对应半步舍入边界（`0.5 × 10^-d` + IEEE754 浮点余量）：
+`scripts/verify.py` 直接读取两张 CSV 重算 Q1–Q6。Q5 用未舍入的误差与规定容差判断状态，再将误差舍入到 9 位小数。行数、输出误差、容差和状态都必须与参考结果完全一致。其余查询按输出精度使用以下容差。
 - 整数 / 行数计数：精确匹配（容差 `0`）；
 - 2 位小数指标（延迟 ms、百分比 %、放大倍数、月度美元成本）：容差 `0.006`；
-- 4 位小数指标（Recall@5、分组汇总美元）：容差 `0.00006`；
+- 4 位小数指标（Precision@5、分组汇总美元）：容差 `0.00006`；
 - 6 位小数指标（单次查询美元单价）：容差 `0.0000006`。
 """
 
@@ -635,15 +629,15 @@ def build_readme_md(
     ava_ver = payload.get("ava_version", "4.0.2")
     weights = compute_weighting_sensitivity(csv_agg)
 
-    r_all_512 = float(q1[("ALL", "512_no_rerank")]["avg_recall_at_5"])
-    r_all_256 = float(q1[("ALL", "256_rerank")]["avg_recall_at_5"])
-    r_all_delta = weights["traffic_weighted"]["delta"]
-    r_sf_512 = float(q1[("short_fact", "512_no_rerank")]["avg_recall_at_5"])
-    r_sf_256 = float(q1[("short_fact", "256_rerank")]["avg_recall_at_5"])
-    r_mh_512 = float(q1[("multi_hop_long", "512_no_rerank")]["avg_recall_at_5"])
-    r_mh_256 = float(q1[("multi_hop_long", "256_rerank")]["avg_recall_at_5"])
-    r_tc_512 = float(q1[("table_code", "512_no_rerank")]["avg_recall_at_5"])
-    r_tc_256 = float(q1[("table_code", "256_rerank")]["avg_recall_at_5"])
+    p_all_512 = float(q1[("ALL", "512_no_rerank")]["avg_precision_at_5"])
+    p_all_256 = float(q1[("ALL", "256_rerank")]["avg_precision_at_5"])
+    p_all_delta = weights["traffic_weighted"]["delta"]
+    p_sf_512 = float(q1[("short_fact", "512_no_rerank")]["avg_precision_at_5"])
+    p_sf_256 = float(q1[("short_fact", "256_rerank")]["avg_precision_at_5"])
+    p_mh_512 = float(q1[("multi_hop_long", "512_no_rerank")]["avg_precision_at_5"])
+    p_mh_256 = float(q1[("multi_hop_long", "256_rerank")]["avg_precision_at_5"])
+    p_tc_512 = float(q1[("table_code", "512_no_rerank")]["avg_precision_at_5"])
+    p_tc_256 = float(q1[("table_code", "256_rerank")]["avg_precision_at_5"])
 
     tr_mh_512 = float(q1[("multi_hop_long", "512_no_rerank")]["top5_truncation_rate_pct"])
     tr_mh_256 = float(q1[("multi_hop_long", "256_rerank")]["top5_truncation_rate_pct"])
@@ -687,6 +681,8 @@ def build_readme_md(
 
     total_chunks_all = int(q2_all_512["naive_joined_rows"]) + int(q2_all_256["naive_joined_rows"])
     q5_pass_cnt = sum(1 for row in q5.values() if row["status"] == "PASS")
+    relevant_ranks = [c["chunk_rank"] for c in sample_chunks[PRECISION_EXAMPLE] if c["is_relevant"]]
+    top5_hits = sum(rank <= 5 for rank in relevant_ranks)
 
     return f"""# RAG 检索分块与 Cross-Encoder 重排的精度-延迟-成本多口径审计
 
@@ -696,22 +692,22 @@ def build_readme_md(
 
 ## 1. 主问题与三个递进追问
 
-- **主问题**：团队将企业 RAG 系统从 `512-token 无重排`（`512_no_rerank`）升级为 `256-token 细粒度分块 + Cross-Encoder 重排`（`256_rerank`）后，全量平均 Recall@5 从 **{r_all_512:.4f}** 上升至 **{r_all_256:.4f}**（**{fmt_signed(r_all_delta, 4)}**，按未舍入原值算差），但月度百万查询估算成本从 **{fmt_usd(float(p_512['monthly_cost_1m_usd']), 2)}** 增至 **{fmt_usd(float(p_256['monthly_cost_1m_usd']), 2)}**，且长文档用户差评上升——**到底应该全量上线、彻底回滚，还是按查询类型动态路由？**
+- **主问题**：团队将企业 RAG 系统从 `512-token 无重排`（`512_no_rerank`）升级为 `256-token 细粒度分块 + Cross-Encoder 重排`（`256_rerank`）后，全量平均 Precision@5 从 **{p_all_512:.4f}** 上升至 **{p_all_256:.4f}**（**{fmt_signed(p_all_delta, 4)}**，按未舍入原值算差），但月度百万查询估算成本从 **{fmt_usd(float(p_512['monthly_cost_1m_usd']), 2)}** 增至 **{fmt_usd(float(p_256['monthly_cost_1m_usd']), 2)}**，且长文档查询的查准率下降——**到底应该全量上线、彻底回滚，还是按查询类型动态路由？**
 - **三个环环相扣的追问**：
-  1. **追问①（均值掩盖分层退化）**：全量 Recall@5 上升是否掩盖了特定查询类型的退化？按 `short_fact`、`multi_hop_long`、`table_code` 拆解后，分块截断率与 Recall@5 如何变化？当业务流量权重向长文档倾斜时，宏观结论是否发生反转？
+  1. **追问①（均值掩盖分层退化）**：全量 Precision@5 上升是否掩盖了特定查询类型的退化？按 `short_fact`、`multi_hop_long`、`table_code` 拆解后，分块截断率与 Precision@5 如何变化？当业务流量权重向长文档倾斜时，宏观结论是否发生反转？
   2. **追问②（难点一：1 对 N 关联重复计数陷阱）**：直接把查询级表 `query_runs` 与分块级表 `retrieved_chunks` 做 `JOIN` 后汇总成本，会造成多大偏差？为什么非均匀候选分块数 `K` 不仅放大绝对金额，还会扭曲两套策略之间的相对成本倍数？
   3. **追问③（难点二：超时降级空值偏差与混合路由收益）**：Cross-Encoder 触发 800 ms 熔断降级时日志写入 `rerank_latency_ms = NULL`。直接忽略空值或填 0 与按 800 ms SLA 计入端到端耗时，对 P95 延迟与 600 ms SLA 达标判定会产生什么影响？改为按查询类型路由后，在 0% / 10% / 20% 分类器误判率下的收益边界在哪里？
 
 ### 核心发现速览
 
-- **分层退化被均值掩盖（非全分层一致提升）**：`256_rerank` 将占流量 58.33% 的 `short_fact` 的 Recall@5 从 `{r_sf_512:.4f}` 提升至 `{r_sf_256:.4f}`（**{fmt_signed(r_sf_256 - r_sf_512, 4)}**），却因 256-token 窗口切碎跨段上下文、表格表头与代码块，导致 `multi_hop_long` 截断率从 `{tr_mh_512:.2f}%` 升至 `{tr_mh_256:.2f}%`（Recall@5 `{r_mh_512:.4f} → {r_mh_256:.4f}`，**{fmt_signed(r_mh_256 - r_mh_512, 4)}**），`table_code` 截断率从 `{tr_tc_512:.2f}%` 升至 `{tr_tc_256:.2f}%`（Recall@5 `{r_tc_512:.4f} → {r_tc_256:.4f}`，**{fmt_signed(r_tc_256 - r_tc_512, 4)}**）。若业务改为三类等权，宏观差值立即由正转负（**{fmt_signed(weights['equal_weighted']['delta'], 4)}**）；企业长文档偏重（25%/45%/30%）下更降至 **{fmt_signed(weights['enterprise_long_heavy']['delta'], 4)}**。
+- **分层退化被均值掩盖（非全分层一致提升）**：`256_rerank` 将占流量 58.33% 的 `short_fact` 的 Precision@5 从 `{p_sf_512:.4f}` 提升至 `{p_sf_256:.4f}`（**{fmt_signed(p_sf_256 - p_sf_512, 4)}**），却因 256-token 窗口切碎跨段上下文、表格表头与代码块，导致 `multi_hop_long` 截断率从 `{tr_mh_512:.2f}%` 升至 `{tr_mh_256:.2f}%`（Precision@5 `{p_mh_512:.4f} → {p_mh_256:.4f}`，**{fmt_signed(p_mh_256 - p_mh_512, 4)}**），`table_code` 截断率从 `{tr_tc_512:.2f}%` 升至 `{tr_tc_256:.2f}%`（Precision@5 `{p_tc_512:.4f} → {p_tc_256:.4f}`，**{fmt_signed(p_tc_256 - p_tc_512, 4)}**）。若业务改为三类等权，宏观差值立即由正转负（**{fmt_signed(weights['equal_weighted']['delta'], 4)}**）；企业长文档偏重（25%/45%/30%）下更降至 **{fmt_signed(weights['enterprise_long_heavy']['delta'], 4)}**。
 - **1 对 N 直接 JOIN 严重扭曲成本账单**：直接 `JOIN` 将 `512_no_rerank` 总费用从 `{fmt_usd(float(q2_all_512['true_total_cost_usd']), 4)}` 虚增至 `{fmt_usd(float(q2_all_512['naive_total_cost_usd']), 4)}`（**{float(q2_all_512['total_cost_inflation_x']):.2f}×**），将 `256_rerank` 总费用从 `{fmt_usd(float(q2_all_256['true_total_cost_usd']), 4)}` 虚增至 `{fmt_usd(float(q2_all_256['naive_total_cost_usd']), 4)}`（**{float(q2_all_256['total_cost_inflation_x']):.2f}×**），把两策略的相对成本倍数从真实 **{true_cost_ratio:.2f}×** 错算为 **{naive_cost_ratio:.2f}×**。
 - **忽略 NULL / 填 0 导致 600 ms SLA 判定翻转**：`256_rerank` 共有 **{int(q3_all_256['fallback_runs'])}** 次（**{float(q3_all_256['fallback_rate_pct']):.2f}%**）熔断超时降级。忽略 NULL 时全量 P95 仅 `{ign_p95:.2f} ms`，填 0 时为 `{fz_p95:.2f} ms`——{sla_verdict_phrase}；按真实 800 ms 熔断等待计入后，全量 P95 跃升至 **`{sla_p95:.2f} ms`**（>600 ms 违约率从 `{float(q3_all_256['ignore_null_breach_600ms_pct']):.2f}%` 跳升至 **`{float(q3_all_256['sla_e2e_breach_600ms_pct']):.2f}%`**），实际**严重违约**。
-- **决策建议（受控灰度验证动态路由）**：在离线配对回放中，将 `short_fact` 路由至 `256_rerank`、将 `multi_hop_long` 与 `table_code` 路由至 `512_no_rerank`（`hybrid_router_oracle`），全量 Recall@5 提升至 **`{float(p_ora['avg_recall_at_5']):.4f}`**（高于任一单一策略），真实 SLA P95 降至 **`{float(p_ora['sla_e2e_p95_ms']):.2f} ms`**（稳居 600 ms SLA 内），百万查询月度成本为 **`{fmt_usd(float(p_ora['monthly_cost_1m_usd']), 2)}`**（较全量 `256_rerank` 节省 **{fmt_usd(monthly_save_vs_256, 2)}/月**，即降低总成本 **{monthly_save_pct:.2f}%**、削减升级增量成本 **{inc_save_pct:.2f}%**）。即使分类器存在 **10% 误判**且叠加 **15 ms** 路由耗时（`hybrid_router_10pct_err`），Recall@5 仍达 `{float(p_e10['avg_recall_at_5']):.4f}`、P95 为 `{float(p_e10['sla_e2e_p95_ms']):.2f} ms`；即使误判率放宽至 **20%**（`hybrid_router_20pct_err`），Recall@5 仍达 `{float(p_e20['avg_recall_at_5']):.4f}`、P95 为 `{float(p_e20['sla_e2e_p95_ms']):.2f} ms`、月成本 `{fmt_usd(float(p_e20['monthly_cost_1m_usd']), 2)}`，在精度、延迟与成本三维度上仍全面优于全量 `256_rerank`。建议线上先开展小流量灰度 A/B 实验，同步观测路由器真实分类准确率、索引双写存储开销与生产尾延迟。
+- **决策建议（受控灰度验证动态路由）**：在离线配对回放中，将 `short_fact` 路由至 `256_rerank`、将 `multi_hop_long` 与 `table_code` 路由至 `512_no_rerank`（`hybrid_router_oracle`），全量 Precision@5 提升至 **`{float(p_ora['avg_precision_at_5']):.4f}`**（高于任一单一策略），真实 SLA P95 降至 **`{float(p_ora['sla_e2e_p95_ms']):.2f} ms`**（稳居 600 ms SLA 内），百万查询月度成本为 **`{fmt_usd(float(p_ora['monthly_cost_1m_usd']), 2)}`**（较全量 `256_rerank` 节省 **{fmt_usd(monthly_save_vs_256, 2)}/月**，即降低总成本 **{monthly_save_pct:.2f}%**、削减升级增量成本 **{inc_save_pct:.2f}%**）。即使分类器存在 **10% 误判**且叠加 **15 ms** 路由耗时（`hybrid_router_10pct_err`），Precision@5 仍达 `{float(p_e10['avg_precision_at_5']):.4f}`、P95 为 `{float(p_e10['sla_e2e_p95_ms']):.2f} ms`；即使误判率放宽至 **20%**（`hybrid_router_20pct_err`），Precision@5 仍达 `{float(p_e20['avg_precision_at_5']):.4f}`、P95 为 `{float(p_e20['sla_e2e_p95_ms']):.2f} ms`、月成本 `{fmt_usd(float(p_e20['monthly_cost_1m_usd']), 2)}`，在精度、延迟与成本三维度上仍全面优于全量 `256_rerank`。建议线上先开展小流量灰度 A/B 实验，同步观测路由器真实分类准确率、索引双写存储开销与生产尾延迟。
 
-![Recall@5 分层与 NULL 延迟口径对比](charts/recall_and_latency_audit.svg)
+![Precision@5 分层与 NULL 延迟口径对比](charts/precision_and_latency_audit.svg)
 
-![1 对 N JOIN 费用放大与月度成本-召回率前沿](charts/cost_join_trap_and_routing.svg)
+![1 对 N JOIN 的费用放大效应及各路由策略的月度成本和查准率](charts/cost_join_trap_and_routing.svg)
 
 ---
 
@@ -722,10 +718,10 @@ def build_readme_md(
 1. **[`data/query_runs.csv`](data/query_runs.csv)**（**2,400 行** = 1,200 个配对查询 `Q0001`–`Q1200` × 2 种策略，主键 `(query_id, strategy)`）：
    - `query_type`：按 `short_fact`（700 条，58.33%）、`multi_hop_long`（280 条，23.33%）、`table_code`（220 条，18.33%）配对采样；
    - `doc_length_bucket`：`short_<2k` / `medium_2k_8k` / `long_>8k`，与 `query_type` 呈现实相关而非硬绑定；
-   - `recall_at_5`：**严格由分块表派生** `SUM(is_relevant WHERE chunk_rank <= 5) / 5.0`（假设每条查询对应 5 个标准相关证据槽位）；
+   - `precision_at_5` 表示前五位的查准率（Precision@5）。按 `(query_id, strategy)` 取 `chunk_rank` 为 1–5 的分块，将 `is_relevant` 之和除以 5。
    - `retrieve_latency_ms`：向量检索耗时（ms，恒 > 0）；
-   - `rerank_latency_ms`：重排耗时（ms）。`512_no_rerank` 恒为 `0.0`；`256_rerank` 采用统一的双分量模型（随候选数 `K` 与文档长度增长的正常前向耗时 + 随 `K` 与查询复杂度升高的队列拥塞尾峰，三类查询均有非零超时概率），仅在触发 800 ms 熔断超时降级（`fallback_triggered = 1`）时为 **`NULL`**（CSV 中为空字符串），其余行均严格满足 `0 < rerank_latency_ms < 800`；
-   - `fallback_triggered`：`0` 或 `1`（仅 `256_rerank` 超过 800 ms 阈值时触发）；
+   - `rerank_latency_ms`：重排耗时（ms）。`512_no_rerank` 固定记录 `0`。`256_rerank` 的耗时由正常计算时间和可能发生的排队等待组成。候选数和文档长度影响计算时间，候选数和查询复杂度影响拥塞概率。成功时 `0 < rerank_latency_ms < 800`，触发 800 ms 超时降级时记录 `NULL`（CSV 中为空字符串）。
+   - `fallback_triggered`：`0` 或 `1`（仅 `256_rerank` 达到 800 ms 阈值时触发）；
    - `rerank_cost_usd`：`256_rerank` 且未超时时按 `$0.000320 × K` 计费（超时失败 RPC 不计费，为 `$0.000000`）；`512_no_rerank` 为 `$0.000000`；
    - `llm_input_tokens`：**严格由分块表派生** `120 + SUM(chunk_tokens WHERE chunk_rank <= 5)`（120 为系统与查询提示词固定开销）；
    - `total_cost_usd`：**严格核算恒等式** `ROUND(0.000600 + rerank_cost_usd + llm_input_tokens * 0.0000008, 6)`（固定向量检索与输出预算 `$0.000600` + 重排费 + LLM 输入 `$0.80 / 1M tokens`）。
@@ -733,6 +729,10 @@ def build_readme_md(
    - 候选池规模 `K` 随策略与文档长度分桶变化：`512_no_rerank` 为 `5 / 6 / 7`，`256_rerank` 为 `8 / 12 / 16`；
    - `chunk_tokens`：`512_no_rerank` 为 `430–512`，`256_rerank` 为 `205–256`；
    - `is_truncated` / `is_relevant`：256-token 切分在长文档与表格/代码上触发更高截断概率，截断后证据完整性受损从而压低 Top-5 相关性；超时降级回退至原始向量排序，相关性亦按 `0.78×` 衰减。
+
+**用一条查询核对查准率**
+
+`{PRECISION_EXAMPLE[0]}` 在 `{PRECISION_EXAMPLE[1]}` 下有 {len(relevant_ranks)} 个相关分块，排名为 `{", ".join(map(str, relevant_ranks))}`。只有前五位参与计算，所以 `Precision@5 = {top5_hits}/5 = {top5_hits / 5:.1f}`。数据只标记分块是否相关，没有完整的标准证据清单及分块到证据 ID 的映射，无法据此计算召回率或断言所有证据都已覆盖。
 
 > **模拟边界与局限声明**：数据分布、截断概率、队列尾峰概率、超时阈值（800 ms）与单价均为透明预设的合成参数，用于复现与量化 RAG 评估中的三类真实统计/工程陷阱，不代表特定线上业务或某厂商 Reranker 的实测性能；Q4 动态路由结果属于基于同一批配对查询的**离线反事实回放**，未计入双套分块索引的额外存储与写入成本。
 
@@ -742,11 +742,12 @@ def build_readme_md(
 
 - **实测环境**：Node.js `>= 22.13`（本机实测 `v24.20.0`）、Python `3.10+`（仅用标准库，本机实测 `3.14.7`）、AVA `@antv/ava@{ava_ver}`（DuckDB 引擎，**全程无需配置任何大模型 API Key**）。
 
-### 方式一：一键端到端复现（推荐，默认 AVA SDK 模式，跨平台免守护进程权限问题）
+### 方式一　使用 AVA SDK 复现完整分析
 
-在仓库根目录先确保已构建 CJS 产物（只需运行一次）：
+在仓库根目录安装依赖并构建 AVA。SDK 和 CLI 共用这一步，构建会使用项目本地的 TypeScript 编译器。首次加载 SQLite 数据时，DuckDB 可能需要联网下载 `sqlite_scanner` 扩展。若系统的 Python 3 命令是 `python3`，请将下文中的 `python` 替换为 `python3`。
 
 ```bash
+npm install --legacy-peer-deps
 npm run build:cjs
 ```
 
@@ -760,15 +761,15 @@ python scripts/render_outputs.py
 python scripts/verify.py
 ```
 
-### 方式二：手工分步调用 AVA CLI
+### 方式二　使用 AVA CLI 逐条执行查询
 
-如需绕过封装脚本直接用 AVA CLI 逐条执行 SQL（`REPO_ROOT` 为仓库根目录）：
+完成上面的安装和构建后，进入案例目录，使用随附的 SQLite 文件执行以下 Bash 命令。
 
 ```bash
 AVA_BIN="node ../../../lib/cli/index.js"
 DATASET_ID=$($AVA_BIN source data/rag_audit.sqlite | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).datasetId)")
 $AVA_BIN schema "$DATASET_ID"
-$AVA_BIN query "$DATASET_ID" --dsl @queries/01_overall_vs_stratified_recall.sql --max-rows 200
+$AVA_BIN query "$DATASET_ID" --dsl @queries/01_overall_vs_stratified_precision.sql --max-rows 200
 $AVA_BIN query "$DATASET_ID" --dsl @queries/02_join_double_counting_audit.sql --max-rows 200
 $AVA_BIN query "$DATASET_ID" --dsl @queries/03_null_timeout_latency_bias.sql --max-rows 200
 $AVA_BIN query "$DATASET_ID" --dsl @queries/04_hybrid_routing_evaluation.sql --max-rows 200
@@ -785,17 +786,17 @@ $AVA_BIN dispose "$DATASET_ID"
 
 ### 4.1 难点一（1 对 N 关联重复计数）：样本 `{s_join_256['query_id']}`（`{s_join_256['query_type']}` / `{s_join_256['doc_length_bucket']}`）
 
-| 策略 | 候选块数 `K` | Top-5 分块 tokens 之和 | `llm_input_tokens` (`+120`) | Top-5 截断/相关 | `recall_at_5` | `rerank_cost_usd` | 真实单次总费用 | 直接 JOIN 误算费用 |
+| 策略 | 候选块数 `K` | Top-5 分块 tokens 之和 | `llm_input_tokens` (`+120`) | Top-5 截断/相关 | `precision_at_5` | `rerank_cost_usd` | 真实单次总费用 | 直接 JOIN 误算费用 |
 | :--- | ---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: |
-| `512_no_rerank` | {int(s_join_512['k_chunks'])} | {int(s_join_512['top5_chunk_tokens'])} | {int(s_join_512['llm_input_tokens'])} | {int(s_join_512['top5_truncated_chunks'])}/5 · {int(s_join_512['top5_relevant_chunks'])}/5 | {float(s_join_512['recall_at_5']):.4f} | {fmt_usd(float(s_join_512['rerank_cost_usd']), 6)} | {fmt_usd(float(s_join_512['true_total_cost_usd']), 6)} | {fmt_usd(float(s_join_512['naive_joined_total_cost_usd']), 6)} |
-| `256_rerank` | {int(s_join_256['k_chunks'])} | {int(s_join_256['top5_chunk_tokens'])} | {int(s_join_256['llm_input_tokens'])} | {int(s_join_256['top5_truncated_chunks'])}/5 · {int(s_join_256['top5_relevant_chunks'])}/5 | {float(s_join_256['recall_at_5']):.4f} | {fmt_usd(float(s_join_256['rerank_cost_usd']), 6)} | {fmt_usd(float(s_join_256['true_total_cost_usd']), 6)} | {fmt_usd(float(s_join_256['naive_joined_total_cost_usd']), 6)} |
+| `512_no_rerank` | {int(s_join_512['k_chunks'])} | {int(s_join_512['top5_chunk_tokens'])} | {int(s_join_512['llm_input_tokens'])} | {int(s_join_512['top5_truncated_chunks'])}/5 · {int(s_join_512['top5_relevant_chunks'])}/5 | {float(s_join_512['precision_at_5']):.4f} | {fmt_usd(float(s_join_512['rerank_cost_usd']), 6)} | {fmt_usd(float(s_join_512['true_total_cost_usd']), 6)} | {fmt_usd(float(s_join_512['naive_joined_total_cost_usd']), 6)} |
+| `256_rerank` | {int(s_join_256['k_chunks'])} | {int(s_join_256['top5_chunk_tokens'])} | {int(s_join_256['llm_input_tokens'])} | {int(s_join_256['top5_truncated_chunks'])}/5 · {int(s_join_256['top5_relevant_chunks'])}/5 | {float(s_join_256['precision_at_5']):.4f} | {fmt_usd(float(s_join_256['rerank_cost_usd']), 6)} | {fmt_usd(float(s_join_256['true_total_cost_usd']), 6)} | {fmt_usd(float(s_join_256['naive_joined_total_cost_usd']), 6)} |
 
 - **手算核对（`512_no_rerank`）**：Top-5 分块 tokens 为 `{' + '.join(str(c['chunk_tokens']) for c in top5_join_512)} = {int(s_join_512['top5_chunk_tokens'])}`，加上 120 提示词得 `{int(s_join_512['llm_input_tokens'])}`；单次费用 `0.000600 + 0 + {int(s_join_512['llm_input_tokens'])} × 0.0000008 = {fmt_usd(float(s_join_512['true_total_cost_usd']), 6)}`；直接 JOIN 乘以 `K = {int(s_join_512['k_chunks'])}` 错算为 `{fmt_usd(float(s_join_512['naive_joined_total_cost_usd']), 6)}`。
-- **手算核对（`256_rerank`）**：Top-5 分块 tokens 为 `{' + '.join(str(c['chunk_tokens']) for c in top5_join_256)} = {int(s_join_256['top5_chunk_tokens'])}`，加上 120 得 `{int(s_join_256['llm_input_tokens'])}`；重排费 `{int(s_join_256['k_chunks'])} × $0.000320 = {fmt_usd(float(s_join_256['rerank_cost_usd']), 6)}`；真实单次费用 `0.000600 + {float(s_join_256['rerank_cost_usd']):.6f} + {int(s_join_256['llm_input_tokens'])} × 0.0000008 = {fmt_usd(float(s_join_256['true_total_cost_usd']), 6)}`；直接 JOIN 乘以 `K = {int(s_join_256['k_chunks'])}` 错算为 **`{fmt_usd(float(s_join_256['naive_joined_total_cost_usd']), 6)}`**（单条费用被虚增 **{int(s_join_256['k_chunks'])} 倍**），同时 Top-5 截断数从 `{int(s_join_512['top5_truncated_chunks'])}/5` 升至 `{int(s_join_256['top5_truncated_chunks'])}/5`，Recall@5 从 `{float(s_join_512['recall_at_5']):.4f}` 跌至 `{float(s_join_256['recall_at_5']):.4f}`。
+- **手算核对（`256_rerank`）**：Top-5 分块 tokens 为 `{' + '.join(str(c['chunk_tokens']) for c in top5_join_256)} = {int(s_join_256['top5_chunk_tokens'])}`，加上 120 得 `{int(s_join_256['llm_input_tokens'])}`；重排费 `{int(s_join_256['k_chunks'])} × $0.000320 = {fmt_usd(float(s_join_256['rerank_cost_usd']), 6)}`；真实单次费用 `0.000600 + {float(s_join_256['rerank_cost_usd']):.6f} + {int(s_join_256['llm_input_tokens'])} × 0.0000008 = {fmt_usd(float(s_join_256['true_total_cost_usd']), 6)}`；直接 JOIN 乘以 `K = {int(s_join_256['k_chunks'])}` 错算为 **`{fmt_usd(float(s_join_256['naive_joined_total_cost_usd']), 6)}`**（单条费用被虚增 **{int(s_join_256['k_chunks'])} 倍**），同时 Top-5 截断数从 `{int(s_join_512['top5_truncated_chunks'])}/5` 升至 `{int(s_join_256['top5_truncated_chunks'])}/5`，Precision@5 从 `{float(s_join_512['precision_at_5']):.4f}` 跌至 `{float(s_join_256['precision_at_5']):.4f}`。
 
 ### 4.2 难点二（超时降级空值偏差）：样本 `{s_to_256['query_id']}`（`{s_to_256['query_type']}` / `{s_to_256['doc_length_bucket']}`）
 
-- `512_no_rerank`：`retrieve_latency_ms = {float(s_to_512['retrieve_latency_ms']):.2f} ms`，`rerank_latency_ms = 0.00 ms`，端到端 = **`{float(s_to_512['e2e_sla_ms']):.2f} ms`**，Recall@5 = `{float(s_to_512['recall_at_5']):.4f}`。
+- `512_no_rerank`：`retrieve_latency_ms = {float(s_to_512['retrieve_latency_ms']):.2f} ms`，`rerank_latency_ms = 0.00 ms`，端到端 = **`{float(s_to_512['e2e_sla_ms']):.2f} ms`**，Precision@5 = `{float(s_to_512['precision_at_5']):.4f}`。
 - `256_rerank`：`fallback_triggered = 1`，`rerank_latency_ms = NULL`，`retrieve_latency_ms = {float(s_to_256['retrieve_latency_ms']):.2f} ms`：
   - 忽略 NULL：整行被 `WHERE rerank_latency_ms IS NOT NULL` 静默丢弃；
   - 填 0 口径：`{float(s_to_256['retrieve_latency_ms']):.2f} + 0.00 = {float(s_to_256['e2e_fill_zero_ms']):.2f} ms`（严重低估）；
@@ -805,24 +806,29 @@ $AVA_BIN dispose "$DATASET_ID"
 
 ## 5. 防御性对账门槛与单格篡改负向自检
 
-1. **10 项 SQL 防御性门槛**（[`queries/05_reconciliation.sql`](queries/05_reconciliation.sql)）：原表实跑 **{q5_pass_cnt}/10 PASS**，覆盖全列非空、`rerank_latency_ms` 仅在 `fallback_triggered = 1` 时为空、配对结构与同策略内分层一致性、1 对 N 引用完整性与连续 `chunk_rank` 去重、分桶合计与总量恒等、费用公式恒等、跨表 Token 恒等、跨表 Recall 恒等与字段域边界。
-2. **独立纯 Python 重算与 8 项单格篡改负向自检**（[`scripts/verify.py`](scripts/verify.py)）：
-   - **正向核验**：无 SQL 直接读原始 CSV 全量重算 Q1–Q6 全部字段，校验分组键集合全等（无缺组/重键/多组）、字段集合全等、排序一致、CSV ↔ SQLite 逐行全等，以及 `results/summary.md`、`README.md`、两张 SVG 与 `reference_results.json` 零漂移。容差按小数位精确设置：整数 `0`、2 位小数 `0.006`、4 位小数 `0.00006`、6 位小数 `0.0000006`。
-   - **负向自检（全部在临时副本执行，不改动仓库已提交文件，前后校验 SHA-256 不变）**：
-     1. `N1`：清空 `query_runs.csv` 单行 `recall_at_5` → AVA DuckDB 实跑 Q5 精准检出 `01` / `09` / `10` **FAIL**；
-     2. `N2`：清空正常行（`fallback_triggered = 0`）单格 `rerank_latency_ms` → AVA DuckDB 实跑 Q5 精准检出 `03` **FAIL**；
-     3. `N3`：将单行 `total_cost_usd` 篡改 `+$0.010000` → AVA DuckDB 实跑 Q5 精准检出 `07` **FAIL**；
-     4. `N4`：将 `retrieved_chunks.csv` 单条 Top-5 分块 `chunk_tokens` 篡改 `+50` → AVA DuckDB 实跑 Q5 精准检出 `08` **FAIL**；
-     5. `N5`：在 `256_rerank` 策略内部互换 2 行 `query_type`（保持总行数 2,400 与每组 700/280/220 不变）→ AVA DuckDB 实跑 Q5 精准检出 `04` **FAIL**；
-     6. `N6`：在参考 JSON 副本中用同策略另一组覆盖 `table_code`（总行数不变）→ `verify.py` 精准报出重复键与缺失键并失败；
-     7. `N7`：将 Q3 某项 2 位小数指标篡改 `+0.02` → `verify.py` 精准触发容差失败；
-     8. `N8`：倒序打乱 Q1–Q4/Q6 参考 JSON 行顺序 → `render_outputs.py` 按键渲染出的摘要与 SVG 字节级一致，免疫下标错位。
+1. **10 项 SQL 防御性门槛**（[`queries/05_reconciliation.sql`](queries/05_reconciliation.sql)）：原表实跑 **{q5_pass_cnt}/10 PASS**，覆盖全列非空、`rerank_latency_ms` 仅在 `fallback_triggered = 1` 时为空、配对结构与同策略内分层一致性、1 对 N 引用完整性与连续 `chunk_rank` 去重、分桶合计与总量恒等、费用公式恒等、跨表 Token 恒等、跨表 Precision@5 恒等与字段域边界。
+2. **独立 Python 核验**（[`scripts/verify.py`](scripts/verify.py)）直接从两张 CSV 重算 Q1–Q6，检查键、行序和字段集合，逐行对比 SQLite，并检查摘要、README 和两张 SVG 是否同步。Q5 每项的 `n_rows`、`max_abs_err`（保留 9 位小数）、`tolerance` 和 `status` 均须精确匹配。脚本用未舍入的误差和独立规定的容差判断是否通过。其余查询中，整数精确匹配，2、4、6 位小数的容差分别为 `0.006`、`0.00006`、`0.0000006`。
+
+下列 10 项回归测试使用临时副本，并在测试前后核对原文件的 SHA-256。N1–N6 通过 AVA 实跑 Q5，同时对照 Python 重算的每个字段。
+
+| 用例 | 修改 | 预期结果 |
+| --- | --- | --- |
+| N1 | 清空一行 `precision_at_5` | 01、09、10 失败 |
+| N2 | 清空 `Q0001` 成功重排的 `rerank_latency_ms` | 03 失败 |
+| N3 | 将同一行的重排耗时改为 `0` | 10 失败。基线耗时 `0` 和超时行的 `NULL` 仍然有效 |
+| N4 | 一行 `total_cost_usd` 增加 `$0.010000` | 07 失败 |
+| N5 | 一个 Top-5 分块的 `chunk_tokens` 增加 50 | 08 失败 |
+| N6 | 在 `256_rerank` 内互换两行 `query_type`，保持各组总数不变 | 04 失败 |
+| N7 | 用 Q1 的另一组覆盖 `table_code` | 报告重复键和缺失键 |
+| N8 | 将 Q3 的一项 P95 增加 `0.02 ms` | 报告超出容差 |
+| N9 | 倒序排列 Q1–Q4、Q6 的参考结果 | 按键渲染的文档和图表保持一致 |
+| N10 | 将 Q5 第 07 项的 `max_abs_err` 改为 `1`，保留 `PASS` 和 `0.000001` 容差并重新渲染摘要 | 即使摘要与 JSON 一致，仍能检出误差不符 |
 
 ---
 
 ## 6. AI 使用说明
 
-本案例包的实验机制设计、DuckDB SQL 编写、零密钥 AVA 执行器、动态图表与文档渲染器以及独立 Python 校验/负向自检脚本均在 AI 编程助手协助下完成；所有核心统计结论均通过以下人工与自动化双路径核验：（1）独立于 SQL 的纯 Python 原始 CSV 全量重算与分组键完备性校验；（2）基于具体配对样本 `{s_join_256['query_id']}` 与 `{s_to_256['query_id']}` 的逐分块手工算术复核；（3）5 项真实经由 AVA DuckDB 引擎实跑的单格/换标篡改反例与 3 项结果集/渲染器负向回归测试，确认异常必定触发非零退出码拦截。
+使用 Antigravity 辅助设计模拟数据、编写查询和生成首版文档，使用 Codex 修订 Precision@5 的定义、补充 Q5 独立重算和回归测试。核验依据包括原始 CSV、`{s_join_256['query_id']}` 和 `{s_to_256['query_id']}` 的逐分块算式，以及上述 10 项回归测试。
 """
 
 
@@ -870,12 +876,13 @@ def render_all(
     )
 
     sample_qids = {str(row["query_id"]) for row in q6.values()}
+    sample_qids.add(PRECISION_EXAMPLE[0])
     sample_chunks = load_sample_chunks(data_dir, sample_qids)
     csv_agg = load_exact_csv_aggregates(data_dir)
 
     return {
         "results/summary.md": build_summary_md(payload, q1, q2, q3, q4, q5, q6, sample_chunks, csv_agg),
-        "charts/recall_and_latency_audit.svg": build_svg_recall_and_latency(q1, q3, q4),
+        "charts/precision_and_latency_audit.svg": build_svg_precision_and_latency(q1, q3, q4),
         "charts/cost_join_trap_and_routing.svg": build_svg_cost_and_routing(q2, q4),
         "README.md": build_readme_md(payload, q1, q2, q3, q4, q5, q6, sample_chunks, csv_agg),
     }

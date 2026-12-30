@@ -2,8 +2,8 @@
 -- 口径说明：
 --   1. 分块级指标（top5 截断率、候选分块数）先按 (query_id, strategy) 预聚合，避免 1 对 N 关联放大查询级指标；
 --   2. 对比 'ALL' 全量与 3 类 query_type（short_fact / multi_hop_long / table_code），暴露 256_rerank 在
---      multi_hop_long 与 table_code 上因 256-token 切碎段落/表格/代码导致截断率飙升、Recall@5 反而下降；
---   3. 同步输出两种策略在各分层的差值与总体等权（equal_weight）对照。
+--      multi_hop_long 与 table_code 上因 256-token 切碎段落/表格/代码导致截断率飙升、Precision@5 反而下降；
+--   3. 每次运行的 Precision@5 为前五位中相关分块数除以 5。第六位及之后的相关块不参与计算。
 
 WITH chunk_per_run AS (
   SELECT
@@ -20,7 +20,7 @@ paired AS (
     q.query_id,
     q.strategy,
     q.query_type,
-    q.recall_at_5,
+    q.precision_at_5,
     q.total_cost_usd,
     q.fallback_triggered,
     c.candidate_chunks,
@@ -35,7 +35,7 @@ stratified AS (
     query_type AS segment,
     strategy,
     COUNT(*) AS query_count,
-    ROUND(AVG(recall_at_5), 4) AS avg_recall_at_5,
+    ROUND(AVG(precision_at_5), 4) AS avg_precision_at_5,
     ROUND(100.0 * SUM(top5_truncated_chunks) / SUM(top5_chunk_count), 2) AS top5_truncation_rate_pct,
     ROUND(AVG(candidate_chunks), 2) AS avg_candidate_chunks,
     ROUND(100.0 * SUM(fallback_triggered) / COUNT(*), 2) AS fallback_rate_pct,
@@ -49,7 +49,7 @@ overall AS (
     'ALL' AS segment,
     strategy,
     COUNT(*) AS query_count,
-    ROUND(AVG(recall_at_5), 4) AS avg_recall_at_5,
+    ROUND(AVG(precision_at_5), 4) AS avg_precision_at_5,
     ROUND(100.0 * SUM(top5_truncated_chunks) / SUM(top5_chunk_count), 2) AS top5_truncation_rate_pct,
     ROUND(AVG(candidate_chunks), 2) AS avg_candidate_chunks,
     ROUND(100.0 * SUM(fallback_triggered) / COUNT(*), 2) AS fallback_rate_pct,
@@ -67,7 +67,7 @@ SELECT
   segment,
   strategy,
   query_count,
-  avg_recall_at_5,
+  avg_precision_at_5,
   top5_truncation_rate_pct,
   avg_candidate_chunks,
   fallback_rate_pct,

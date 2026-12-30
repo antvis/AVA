@@ -102,7 +102,7 @@ QUERY_RUNS_COLUMNS = (
     "strategy",
     "query_type",
     "doc_length_bucket",
-    "recall_at_5",
+    "precision_at_5",
     "retrieve_latency_ms",
     "rerank_latency_ms",
     "fallback_triggered",
@@ -178,9 +178,11 @@ def simulate_rerank_latency(
     else:
         raw = base_ms
 
-    if raw >= RERANK_TIMEOUT_SLA_MS:
+    # Apply the timeout to the logged value so rounding cannot produce a successful 800.00 ms run.
+    latency_ms = round(raw, 2)
+    if latency_ms >= RERANK_TIMEOUT_SLA_MS:
         return None, 1
-    return round(raw, 2), 0
+    return latency_ms, 0
 
 
 def simulate_chunks(
@@ -255,7 +257,7 @@ def build_sqlite(
                 strategy TEXT{nn},
                 query_type TEXT{nn},
                 doc_length_bucket TEXT{nn},
-                recall_at_5 REAL{nn},
+                precision_at_5 REAL{nn},
                 retrieve_latency_ms REAL{nn},
                 rerank_latency_ms REAL,
                 fallback_triggered INTEGER{nn},
@@ -291,7 +293,7 @@ def build_sqlite(
 
 def write_csv(path: Path, columns: tuple[str, ...], rows: list[dict[str, object]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(columns)
         for row in rows:
             writer.writerow(["" if row[col] is None else row[col] for col in columns])
@@ -329,7 +331,8 @@ def generate(output_dir: Path = DATA_DIR) -> dict[str, int]:
             chunk_rows.extend(chunks)
 
             top5 = [c for c in chunks if int(c["chunk_rank"]) <= 5]
-            recall_at_5 = round(sum(int(c["is_relevant"]) for c in top5) / 5.0, 4)
+            # Precision@5 counts relevant positions. A relevant chunk can also occur below rank 5.
+            precision_at_5 = sum(int(c["is_relevant"]) for c in top5) / 5.0
             llm_input_tokens = PROMPT_OVERHEAD_TOKENS + sum(int(c["chunk_tokens"]) for c in top5)
             total_cost = round(
                 BASE_QUERY_COST_USD + rerank_cost + llm_input_tokens * LLM_INPUT_USD_PER_TOKEN,
@@ -342,7 +345,7 @@ def generate(output_dir: Path = DATA_DIR) -> dict[str, int]:
                     "strategy": strategy,
                     "query_type": qtype,
                     "doc_length_bucket": doc_bucket,
-                    "recall_at_5": recall_at_5,
+                    "precision_at_5": precision_at_5,
                     "retrieve_latency_ms": retrieve_ms,
                     "rerank_latency_ms": rerank_ms,
                     "fallback_triggered": fallback_triggered,

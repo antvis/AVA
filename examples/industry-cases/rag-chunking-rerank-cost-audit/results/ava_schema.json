@@ -27,7 +27,7 @@
           "notNull": false
         },
         {
-          "name": "recall_at_5",
+          "name": "precision_at_5",
           "type": "REAL",
           "notNull": false
         },

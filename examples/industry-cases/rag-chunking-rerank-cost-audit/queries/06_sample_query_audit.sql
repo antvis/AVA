@@ -1,6 +1,6 @@
 -- Q6: 具体样本行手算对照 — 抽取 2 条典型配对 query_id 供人工逐格复算
---   1. sample_join_trap_normal：第一条 multi_hop_long + long_>8k 且 256_rerank 未超时但 Recall@5 退化的查询，
---      用于手算 1 对 N 直接 JOIN（K=7 vs K=16）对费用的非均匀放大与分块截断对 Recall@5 的影响；
+--   1. sample_join_trap_normal：第一条 multi_hop_long + long_>8k 且 256_rerank 未超时但 Precision@5 退化的查询，
+--      用于手算 1 对 N 直接 JOIN（K=7 vs K=16）对费用的非均匀放大与分块截断对 Precision@5 的影响；
 --   2. sample_timeout_fallback：第一条 table_code + long_>8k 且 256_rerank 触发 800 ms 超时降级
 --      （rerank_latency_ms IS NULL）的查询，用于手算忽略 NULL / 填 0 vs 800 ms SLA 端到端耗时的偏差。
 
@@ -9,8 +9,8 @@ WITH paired_candidates AS (
     q512.query_id,
     q512.query_type,
     q512.doc_length_bucket,
-    q512.recall_at_5 AS r512,
-    q256.recall_at_5 AS r256,
+    q512.precision_at_5 AS p512,
+    q256.precision_at_5 AS p256,
     q256.fallback_triggered AS fb256
   FROM query_runs q512
   JOIN query_runs q256
@@ -26,7 +26,7 @@ picked AS (
     WHERE query_type = 'multi_hop_long'
       AND doc_length_bucket = 'long_>8k'
       AND fb256 = 0
-      AND r256 < r512
+      AND p256 < p512
     ORDER BY query_id
     LIMIT 1
   )
@@ -64,7 +64,7 @@ SELECT
   q.llm_input_tokens,
   c.top5_truncated_chunks,
   c.top5_relevant_chunks,
-  q.recall_at_5,
+  q.precision_at_5,
   q.retrieve_latency_ms,
   q.rerank_latency_ms,
   q.fallback_triggered,

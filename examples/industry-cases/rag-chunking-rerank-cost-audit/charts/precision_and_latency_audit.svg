@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-label="RAG Recall@5 Stratification and NULL Timeout P95 Latency Audit">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-label="RAG Precision@5 Stratification and NULL Timeout P95 Latency Audit">
 <defs>
   <style>
     .bg { fill: #f8fafc; }
@@ -16,7 +16,7 @@
 </defs>
 <rect class="bg" x="0" y="0" width="1120" height="470"/>
 <rect class="card" x="16" y="16" width="536" height="438" rx="10"/>
-<text class="title" x="34" y="44">A. Recall@5: Overall Mean Masks Subgroup Degradation</text>
+<text class="title" x="34" y="44">A. Precision@5 by query type</text>
 <text class="subtitle" x="34" y="64">Paired 1,200 queries (512 Baseline vs 256+Rerank vs Hybrid Router)</text>
 <rect x="34" y="76" width="12" height="10" rx="2" fill="#64748b"/>
 <text class="tick" x="51" y="85">512_no_rerank</text>
@@ -70,7 +70,7 @@
 <text class="label" x="472.0" y="400" text-anchor="middle">table_code</text>
 <text class="tick" x="472.0" y="416" text-anchor="middle" style="fill:#dc2626;font-weight:700">Δ −0.2700</text>
 <rect class="card" x="568" y="16" width="536" height="438" rx="10"/>
-<text class="title" x="586" y="44">B. P95 Latency: NULL Handling Flips 600 ms SLA Verdict</text>
+<text class="title" x="586" y="44">B. P95 latency depends on how timeouts are counted</text>
 <text class="subtitle" x="586" y="64">Ignoring NULL or filling 0 hides 800 ms circuit-breaker timeout tail</text>
 <line class="grid" x1="762.0" y1="102" x2="762.0" y2="394"/>
 <text class="tick" x="762.0" y="412" text-anchor="middle">0</text>
@@ -86,24 +86,24 @@
 <text class="tick" x="1017.6" y="412" text-anchor="middle">1000</text>
 <text class="tick" x="900.0" y="430" text-anchor="middle">P95 End-to-End Latency (ms)</text>
 <line class="axis" x1="762" y1="102" x2="762" y2="394"/>
-<text class="label" x="752" y="130.3" text-anchor="end">512_no_rerank (True SLA)</text>
+<text class="label" x="752" y="130.3" text-anchor="end">512_no_rerank (baseline)</text>
 <rect x="762" y="113.3" width="24.3" height="26" rx="4" fill="#64748b"/>
-<text class="val" x="792.3" y="130.3">95.2 ms</text>
+<text class="val" x="1084" y="130.3" text-anchor="end">95.2 ms</text>
 <text class="label" x="752" y="179.0" text-anchor="end">256_rerank (Ignore NULL)</text>
 <rect x="762" y="162.0" width="121.3" height="26" rx="4" fill="#f59e0b"/>
-<text class="val" x="889.3" y="179.0">474.7 ms</text>
+<text class="val" x="1084" y="179.0" text-anchor="end">474.7 ms</text>
 <text class="label" x="752" y="227.7" text-anchor="end">256_rerank (Fill NULL=0)</text>
 <rect x="762" y="210.7" width="121.0" height="26" rx="4" fill="#fb923c"/>
-<text class="val" x="889.0" y="227.7">473.5 ms</text>
-<text class="label" x="752" y="276.3" text-anchor="end">256_rerank (True SLA 800ms)</text>
+<text class="val" x="1084" y="227.7" text-anchor="end">473.5 ms</text>
+<text class="label" x="752" y="276.3" text-anchor="end">256_rerank (800 ms timeout)</text>
 <rect x="762" y="259.3" width="229.7" height="26" rx="4" fill="#dc2626"/>
-<text class="val" x="997.7" y="276.3">899.0 ms</text>
-<text class="label" x="752" y="325.0" text-anchor="end">hybrid_router (Oracle SLA)</text>
+<text class="val" x="1084" y="276.3" text-anchor="end">899.0 ms</text>
+<text class="label" x="752" y="325.0" text-anchor="end">hybrid_router (0% error)</text>
 <rect x="762" y="308.0" width="115.4" height="26" rx="4" fill="#0d9488"/>
-<text class="val" x="883.4" y="325.0">451.6 ms</text>
-<text class="label" x="752" y="373.7" text-anchor="end">hybrid_router (10% Err SLA)</text>
+<text class="val" x="1084" y="325.0" text-anchor="end">451.6 ms</text>
+<text class="label" x="752" y="373.7" text-anchor="end">hybrid_router (10% error)</text>
 <rect x="762" y="356.7" width="122.6" height="26" rx="4" fill="#0284c7"/>
-<text class="val" x="890.6" y="373.7">479.8 ms</text>
+<text class="val" x="1084" y="373.7" text-anchor="end">479.8 ms</text>
 <line class="sla" x1="915.3" y1="94" x2="915.3" y2="394"/>
 <text class="sla-text" x="915.3" y="88" text-anchor="middle">600 ms SLA</text>
 </svg>
