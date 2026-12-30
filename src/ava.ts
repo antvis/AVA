@@ -6,7 +6,13 @@ import EventEmitter from '@antv/event-emitter';
 import { schemaOutputSchema, profileOutputSchema, semanticOutputSchema, vizInputSchema } from './contracts';
 import { getEngineClass } from './engines';
 import { buildDataModel } from './util/data-model';
-import { adviseChartType, generateVisualizationConfig, wrapConfigInHTML } from './visualization';
+import {
+  adviseChart,
+  bindVisualization,
+  summarizeData,
+  generateVisualizationConfig,
+  wrapConfigInHTML,
+} from './visualization';
 import { generateSuggestions } from './suggest';
 import { analyze } from './analysis';
 import { LifecycleEventType, LifecycleEvent, AnalysisEventType, AnalysisEvent, emit } from './event';
@@ -344,9 +350,7 @@ export class AVA extends EventEmitter {
     let result: ExecutionResult;
     try {
       // Keep the two-argument call shape when no signal is supplied.
-      result = signal
-        ? await this.engine.execute(dsl, options, signal)
-        : await this.engine.execute(dsl, options);
+      result = signal ? await this.engine.execute(dsl, options, signal) : await this.engine.execute(dsl, options);
     } catch (error) {
       emit(this, new AnalysisEvent(AnalysisEventType.QUERY_END, { error: serializeError(error) }));
 
@@ -399,11 +403,24 @@ export class AVA extends EventEmitter {
     if (!hasData(data)) return null;
 
     throwIfAborted(signal);
-    const chartType = await adviseChartType(query, data, this.llmConfig, signal);
-    if (!chartType) return null;
+    const summary = summarizeData(data, query);
+    const advice = await adviseChart(query, summary, this.llmConfig, signal);
+    throwIfAborted(signal);
+    if (!advice) return null;
+    const { chartType, direct } = advice;
+    if (direct) {
+      try {
+        return bindVisualization(data, direct);
+      } catch (error) {
+        // A structurally valid hint may name a missing field or map an incompatible value.
+        if (!(error instanceof Error && (error.name === 'ZodError' || error.message.startsWith('encode.'))))
+          throw error;
+      }
+    }
 
-    const config = await generateVisualizationConfig(chartType, data, query, this.llmConfig, signal);
-    return vizInputSchema.parse({ chartType, config });
+    const declaration = await generateVisualizationConfig(chartType, summary, query, this.llmConfig, signal);
+    throwIfAborted(signal);
+    return bindVisualization(data, declaration);
   }
 
   /**

@@ -4,11 +4,13 @@
 
 import { generateText } from 'ai';
 
+import { declarationSchema, isHierarchyChart } from '../contracts/visualization-declaration';
 import { languageModel } from '../util/model';
-import { extractDataSchema } from '../util/schema';
 
 import { chartDefinitions } from './vis';
 
+import type { DataSummary } from './summary';
+import type { Declaration } from '../contracts/visualization-declaration';
 import type { ChartType, ChartTypeDefinition, LLMConfig } from '../types';
 
 /** Build the prompt and the response lookup from the same chart definitions. */
@@ -16,115 +18,129 @@ function buildChartCatalog(definitions: readonly ChartTypeDefinition[]) {
   const typesByName = new Map<string, ChartType>();
   const entries: string[] = [];
 
-  for (const { type, name, useCases, dataRequirements } of definitions) {
+  for (const { type, name } of definitions) {
     typesByName.set(type, type);
     typesByName.set(name.toLowerCase(), type);
-    entries.push(`"${type}" ${name}｜${useCases.join('、')}｜${dataRequirements.join('、')}`);
+    entries.push(`"${type}" ${name}`);
   }
 
   return { text: entries.join('\n'), typesByName };
 }
 
 const catalog = buildChartCatalog(chartDefinitions);
-const distinctLimit = 100;
 
-/** Count observations in one pass. Keep the set bounded and return no raw values. */
-function summarizeColumn(rows: Record<string, unknown>[], name: string) {
-  const distinct = new Set<unknown>();
-  const itemTypes = new Set<string>();
-  let nullCount = 0;
-  let maxLength = 0;
-  let arrayCount = 0;
-  let itemCount = 0;
-
-  for (const row of rows) {
-    const value = row[name];
-    if (value == null) {
-      nullCount++;
-      continue;
-    }
-    if (Array.isArray(value)) {
-      arrayCount++;
-      itemCount += value.length;
-      for (const item of value) itemTypes.add(item === null ? 'null' : typeof item);
-      continue;
-    }
-    if (typeof value === 'object') continue;
-    if (distinct.size < distinctLimit) distinct.add(value);
-    if (typeof value === 'string') maxLength = Math.max(maxLength, value.length);
-  }
-
-  return { distinctCount: distinct.size, nullCount, maxLength, arrayCount, itemCount, itemTypes };
+// Mentioning a chart only enables a shortcut, it never determines the recommendation.
+// Analytical questions without an explicit mark still need the full chart contract.
+function namedMark(query: string) {
+  const matches = chartDefinitions.filter(({ name, type }) => {
+    if (query.includes(name)) return true;
+    if (type === 'line' && query.includes('折线')) return true;
+    if (type === 'column' && query.includes('柱状图')) return true;
+    const suffix = type === 'histogram' ? '' : '\\s*(?:chart|plot|graph)';
+    return new RegExp(`\\b${type}${suffix}\\b`, 'i').test(query);
+  });
+  const simple = ['line', 'area', 'column', 'bar', 'scatter', 'histogram'];
+  return matches.length === 1 && simple.includes(matches[0].type) ? matches[0].type : undefined;
 }
 
-function describeColumn(rows: Record<string, unknown>[], name: string, type: string): string {
-  const { distinctCount, nullCount, maxLength, arrayCount, itemCount, itemTypes } = summarizeColumn(rows, name);
-  const facts: string[] = [];
-  if (distinctCount) {
-    const count = distinctCount === distinctLimit ? `${distinctLimit}+` : distinctCount;
-    facts.push(`${count} distinct`);
-  }
-  if (nullCount) facts.push(`${nullCount} null`);
-  if (maxLength) facts.push(`max length ${maxLength}`);
+function buildAdvisorPrompt(query: string, summary: DataSummary, mark?: ChartType): string {
+  const expanded = summary.nested || summary.arrays;
+  const intervals =
+    summary.temporal >= 2 || expanded
+      ? '时间列可本地计算相对时距。比较各组相同时距的比率或观测，用 heatmap 按组和时距对齐；核对区间交集用 table。'
+      : '';
+  const progress =
+    summary.numeric >= 2 || expanded
+      ? '一行中的实际量和目标量即可计算。已知超额、负值或目标为零时改用 table 保留原值。'
+      : '须有有效的完成比例。';
+  const hierarchy = expanded
+    ? '已有嵌套子节点和权重的层级占比用 treemap。'
+    : '当前是平表。同时比较分组总量与组内明细时用堆叠 bar 保留两个维度，pie 会丢失一级。缺少嵌套子节点，不能用 treemap 表示多级。';
+  const flow =
+    summary.numeric || expanded
+      ? '比较带权流向用 sankey。'
+      : '无数值权重，不能用行数虚构流量。仅明确统计事件频次时可用计数作权重。';
+  const simple = mark
+    ? `若只需按原顺序绘制 ${mark}，无须计算、排序、布局、标注或样式，直接返回 {"type":"${mark}","encode":${
+        mark === 'histogram' ? '{"x":"数值列"}' : '{"x":"横轴列","y":"纵轴列"}'
+      }}，替换为实际列名。\n`
+    : '';
+  const tree = summary.nativeTree
+    ? '输入已是原生树。原样展示层级只需返回 {"type":"所选树图英文标识"}。若需布局、标题或样式则只输出标识。\n'
+    : '';
+  return `根据最终需要展示的维度和度量选图，尊重用户指定的可行图型。数据摘要省略原值，可在本地分组、排序、计算比率与时距。
+- 输出约束优先：明确只要文字或拒绝所有图表时返回 none，即使问题需要比较。若允许表格，可选 table。其余情况按指定键读取现成值或缺少主问题的必要证据时返回 none。
+- 极值、排名、差额需要比较。无标准时仍可比较实测值，省略参考线。只问是否达标却缺标准才选 none。能展示部分可靠证据且允许出图时，保留证据。
+- 单时点不能证明趋势，同组不能证明依赖。部分数据能逐项比较，不能重新归一化推断整体覆盖率。合计为 1 不证明来源完整。
+- 单个目标的进度或缺口用 liquid。${progress}
+- 单组原始数值看分布、峰或尾部用 histogram 分箱，已有频数按类别比较。多组样本比较中位数或异常值用 boxplot，比较密度形态用 violin。样本数组的每个元素都是观测。
+- 分类比较、排名或突出指定项用 column 或 bar，长标签用 bar。只有查看单层完整构成的份额时才用 pie，精确比较用 bar。完整份额的累计覆盖用支持 pareto 的 column。${hierarchy}
+- 有序变化、拐点、首次越界或随时间变化的上下界用 line。定位越界须比较多行，不能当成单值查询。时间序列中各部分对总量的贡献用堆叠 area，量纲不同用 dual-axes。
+- 两个维度交叉或网格位置上的度量用 heatmap，保留缺格、零与位置关系。需判断邻接时先保留位置和可计算度量。两个连续量联合比较用 scatter，第三个数量映射 size；多个独立指标不能压成单轴排名。重合坐标可按位置计数。有序阶段的转化或流失用 funnel。
+- 多个同量纲指标的轮廓用 radar，累计增减用 waterfall，真实集合交集用 venn，词频用 word-cloud。
+- 步骤、条件分支用 flow-diagram，多对多关联、依赖用 network-graph。${flow}
+- 树形关系按用途选择，原因假设用 fishbone-diagram，目录用 indented-tree，汇报用 organization-chart，概念分支用 mindmap。
+- 独立类别的点估计与置信区间用 table 并列保留估计、下界、上界。明细核对也用 table。${intervals}多项结论和行动用 summary。
 
-  const quotedName = JSON.stringify(name);
-  const column = `- ${quotedName.slice(1, -1)} (${type}) ${facts.join(', ')}`;
-  if (!arrayCount) return column;
-
-  const types = [...itemTypes].join(', ');
-  return `${column}\n  ${quotedName}: ${arrayCount} arrays, ${itemCount} items (${types})`;
-}
-
-function describeData(data: unknown): string {
-  if (!Array.isArray(data)) return JSON.stringify(data);
-
-  const { columns } = extractDataSchema(data).models[0];
-  const descriptions = columns.map(({ name, type }) => describeColumn(data, name, type));
-  return ['# Data Model', `Rows: ${data.length}`, ...descriptions].join('\n');
-}
-
-function buildAdvisorPrompt(query: string, dataDescription: string): string {
-  return `为用户选择一种最能展示回答依据的表达。只返回目录中的一个英文标识或 none，不加解释、引号或代码块。
-
-## 判断方法
-1. 先看要完成的任务。明确只要文字、直接读取单个现成值，或缺少回答所需的结构时，返回 none。比较、定位、排序、梳理关系和概括多项信息通常值得展示。即使只有一行，也要区分直接查值和依据多个字段计算差距、比例或进度。
-2. 根据字段和观测粒度判断可行性。Rows 是外层记录数，数值数组里的每个元素也是观测，嵌套子项可以形成层级。一个时点无法支持趋势。字段统计没有展示原值，不代表原值缺失。不要假定存在未给出的关系或指标。
-3. 优先保留问题需要的结构。明确指定且可行的类型优先；必要时按以下区别选择。
-- 时间顺序用 line，可加总的多系列构成用 area，量纲不同用 dual-axes。无序排名用 bar 或 column，长标签优先 bar。
-- 有明确基准且能计算完成比例时，可用 liquid 展示进度。若重点是比较多个对象或绝对差距，优先保留原始量级。
-- 原始样本看频数用 histogram，比较组间中位数或离群点用 boxplot，比较密度形态用 violin。保留多维度量时可用 scatter。
-- 分类交叉的单元格用 heatmap，父子类别的份额用 treemap。按贡献排序看累计覆盖用 column，按业务顺序累加有符号变动用 waterfall。
-- 有权重的流向用 sankey，有向步骤用 flow-diagram，多对多依赖用 network-graph。汇报、目录、概念、原因等树形结构按关系含义区分，不能仅凭同组或同名推断连边。
-- 需要逐条核对记录时用 table，提炼多项结论与行动用 summary。
-
-## 目录（英文标识、用途、所需数据）
+## 可选图型
 ${catalog.text}
 
 ## 数据结构
-${dataDescription}
+${summary.description}
 
 ## 用户问题
 ${query}
 
-只输出一个英文标识或 none。`;
+## 输出
+${simple}${tree}${
+    simple || tree ? '其余情况' : ''
+  }只输出目录的一个英文标识或 none，由下一步生成配置。需要定位重点、比较阈值等也只输出标识。不要返回数据、代码块或解释。`;
 }
 
-function parseChartType(text: string): ChartType | null {
-  const name = text
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .toLowerCase();
-  return catalog.typesByName.get(name) ?? null;
+type Advice = { chartType: ChartType; direct?: Declaration };
+
+// A direct encoding is optional. Let the normal generator handle all other plans;
+// never forward extra keys, generated rows or unvalidated model output.
+function parseAdvice(text: string, nativeTree: boolean, mark?: ChartType): Advice | null {
+  const raw = text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+  if (!raw.startsWith('{')) {
+    const chartType = catalog.typesByName.get(raw.replace(/^["']|["']$/g, '').toLowerCase());
+    return chartType ? { chartType } : null;
+  }
+  let hint;
+  try {
+    hint = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const chartType = catalog.typesByName.get(hint.type);
+  if (!chartType) return null;
+  if (nativeTree && Object.keys(hint).length === 1 && isHierarchyChart(chartType)) {
+    return { chartType, direct: declarationSchema(chartType).parse({ type: chartType }) };
+  }
+  const axes = chartType === 'histogram' ? ['x'] : ['x', 'y'];
+  if (
+    chartType === mark &&
+    Object.keys(hint).length === 2 &&
+    hint.encode &&
+    Object.keys(hint.encode).length === axes.length &&
+    axes.every((axis) => typeof hint.encode[axis] === 'string')
+  ) {
+    const result = declarationSchema(chartType).safeParse(hint);
+    if (result.success) return { chartType, direct: result.data };
+  }
+  return { chartType };
 }
 
 /** Return null for "none" and unrecognized model responses. */
-export async function adviseChartType(
+export async function adviseChart(
   query: string,
-  data: unknown,
+  summary: DataSummary,
   llmConfig: LLMConfig,
   signal?: AbortSignal
-): Promise<ChartType | null> {
-  const prompt = buildAdvisorPrompt(query, describeData(data));
+): Promise<Advice | null> {
+  const mark = namedMark(query);
+  const prompt = buildAdvisorPrompt(query, summary, mark);
 
   const { text } = await generateText({
     model: languageModel(llmConfig),
@@ -133,5 +149,5 @@ export async function adviseChartType(
     prompt,
   });
 
-  return parseChartType(text);
+  return parseAdvice(text, summary.nativeTree, mark);
 }

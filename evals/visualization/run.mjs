@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { evaluateVisualization } from './evaluate.mjs';
+import { evaluateCase } from './evaluate.mjs';
 
 const [mode, outputDir, ...ids] = process.argv.slice(2);
 if (!['--reference', '--live'].includes(mode) || !outputDir) {
@@ -48,7 +48,7 @@ for (const { id, question, data, expected, referenceConfig } of selected) {
     record.status = result ? 'html-generated' : 'no-visualization';
     record.chartType = result?.chartType ?? null;
     record.config = result?.config ?? null;
-    Object.assign(record, evaluateVisualization(record, expected));
+    Object.assign(record, evaluateCase(record, { id, data, expected }));
     if (result) {
       record.html = `${id}.html`;
       await writeFile(resolve(directory, record.html), result.html, { flag: 'wx' });
