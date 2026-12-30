@@ -1,0 +1,114 @@
+{
+  "models": [
+    {
+      "name": "query_runs",
+      "tableReference": {
+        "table": "query_runs"
+      },
+      "columns": [
+        {
+          "name": "query_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "query_type",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "doc_length_bucket",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "recall_at_5",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "retrieve_latency_ms",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "rerank_latency_ms",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "fallback_triggered",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "rerank_cost_usd",
+          "type": "REAL",
+          "notNull": false
+        },
+        {
+          "name": "llm_input_tokens",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "total_cost_usd",
+          "type": "REAL",
+          "notNull": false
+        }
+      ],
+      "primaryKey": [
+        "query_id",
+        "strategy"
+      ]
+    },
+    {
+      "name": "retrieved_chunks",
+      "tableReference": {
+        "table": "retrieved_chunks"
+      },
+      "columns": [
+        {
+          "name": "query_id",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "notNull": false
+        },
+        {
+          "name": "chunk_rank",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "chunk_tokens",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "is_relevant",
+          "type": "INTEGER",
+          "notNull": false
+        },
+        {
+          "name": "is_truncated",
+          "type": "INTEGER",
+          "notNull": false
+        }
+      ],
+      "primaryKey": [
+        "query_id",
+        "strategy",
+        "chunk_rank"
+      ]
+    }
+  ]
+}
