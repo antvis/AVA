@@ -41,12 +41,19 @@ describe('statuspage example cases and verifier', () => {
         verifyResult(result, expected, testCase);
       }
 
-      // Confirm reference SQL exposes BIGINT for SUM(...) columns to prevent 32-bit overflow
+      // Confirm every SUM(...) in reference SQL casts to BIGINT to prevent 32-bit overflow
+      for (const testCase of cases) {
+        const sums = testCase.reference.match(/SUM\s*\([^)]*\)/gi) ?? [];
+        const bigintSums = testCase.reference.match(/CAST\s*\(\s*SUM\s*\([^)]*\)\s+AS\s+BIGINT\s*\)/gi) ?? [];
+        expect(bigintSums).toHaveLength(sums.length);
+      }
       const sla = await engine.execute(cases[0].reference);
       const updatesCol = sla.schema.find((col) => col.name === 'total_updates');
       const affectedCol = sla.schema.find((col) => col.name === 'total_affected_components');
       expect(updatesCol?.type).toBe('BIGINT');
       expect(affectedCol?.type).toBe('BIGINT');
+      const maint = await engine.execute(cases[1].reference);
+      expect(maint.schema.find((col) => col.name === 'total_updates')?.type).toBe('BIGINT');
     } finally {
       await engine.dispose();
       vi.unstubAllGlobals();

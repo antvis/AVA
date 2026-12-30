@@ -107,14 +107,54 @@ export function isStatuspageUrl(input: string): boolean {
   }
 }
 
+function stripControlChars(value: string): string {
+  let result = '';
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code > 0x1f && code !== 0x7f) result += value[index];
+  }
+  return result;
+}
+
+function matchesStatuspageHost(hostname: string): boolean {
+  const host = hostname.replace(/\.+$/, '').toLowerCase();
+  return host === 'statuspage.io' || host.endsWith('.statuspage.io');
+}
+
+function normalizeStatuspageHostCandidate(rawHost: string): string {
+  let decoded = rawHost;
+  try {
+    decoded = decodeURIComponent(rawHost);
+  } catch {
+    decoded = rawHost.replace(/(?:%[0-9a-f]{2})+/gi, (seq) => {
+      try {
+        return decodeURIComponent(seq);
+      } catch {
+        return seq;
+      }
+    });
+  }
+  return stripControlChars(decoded).replace(/[\u3002\uFF0E\uFF61]/g, '.');
+}
+
 /**
  * Whether an HTTP(S) CLI input targets `statuspage.io` or one of its subdomains
- * (regardless of port, trailing DNS dot, credentials, backslash, or sub-path),
- * without matching unrelated domains such as `mystatuspage.io`.
+ * (regardless of port, trailing DNS dot, percent-encoded or Unicode domain
+ * separators, credentials, backslash, or sub-path), without matching unrelated
+ * domains such as `mystatuspage.io`.
  */
 export function isStatuspageHostUrl(input: string): boolean {
   if (typeof input !== 'string') return false;
-  const match = /^https?:\/\/([^/?#\\]+)/i.exec(input);
+  try {
+    const parsed = new URL(input);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return matchesStatuspageHost(parsed.hostname);
+    }
+    return false;
+  } catch {
+    // Fall through to raw authority inspection when port/control chars/escapes fail URL parsing.
+  }
+  const match = /^https?:\/\/([^/?#\\]+)/i.exec(input.trim());
   if (!match) return false;
   let authority = match[1];
   const atIndex = authority.lastIndexOf('@');
@@ -123,13 +163,13 @@ export function isStatuspageHostUrl(input: string): boolean {
     const colonIndex = authority.indexOf(':');
     if (colonIndex !== -1) authority = authority.slice(0, colonIndex);
   }
-  let stripped = '';
-  for (let index = 0; index < authority.length; index += 1) {
-    const code = authority.charCodeAt(index);
-    if (code > 0x1f && code !== 0x7f) stripped += authority[index];
+  const stripped = stripControlChars(authority);
+  if (!stripped) return false;
+  try {
+    return matchesStatuspageHost(new URL(`https://${stripped}`).hostname);
+  } catch {
+    return matchesStatuspageHost(normalizeStatuspageHostCandidate(stripped));
   }
-  const host = stripped.replace(/\.+$/, '').toLowerCase();
-  return host === 'statuspage.io' || host.endsWith('.statuspage.io');
 }
 
 /** Strip URL query/fragments, control characters, and credential-looking fields from diagnostics. */

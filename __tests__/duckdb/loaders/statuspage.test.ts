@@ -171,6 +171,16 @@ describe('statuspage config & URL security', () => {
       'https://kctbh9vrtdwd.statuspage.io///',
       'https://kctbh9vrtdwd.statuspage.io/other',
       'https://kctbh9vrtdwd.statuspage.io.',
+      'https://.kctbh9vrtdwd.statuspage.io',
+      'https://kctbh9vrtdwd..statuspage.io',
+      'https://-bad.statuspage.io',
+      'https://bad-.example.com',
+      'https://kctbh9vrtdwd%2estatuspage.io',
+      'https://www.githubstatus%2ecom',
+      'https://kctbh9vrtdwd\u3002statuspage.io',
+      'https://kctbh9vrtdwd\uFF0Estatuspage.io',
+      'https://kctbh9vrtdwd\uFF61statuspage.io',
+      'https://kctbh9vrtdwd.\uFF53tatuspage.io',
       'https://otherpage1234.statuspage.io',
       'https://statuspage.io',
       'https://kctbh9vrtdwd.statuspage.io:443',
@@ -208,6 +218,13 @@ describe('statuspage config & URL security', () => {
       'https://kctbh9vrtdwd.statuspage.io:443',
       'https://short.statuspage.io',
       'https://kctbh9vrtdwd.statuspage.io/../other',
+      'https://kctbh9vrtdwd%2estatuspage.io',
+      'https://kctbh9vrtdwd\u3002statuspage.io',
+      'https://kctbh9vrtdwd\uFF0Estatuspage.io',
+      'https://kctbh9vrtdwd\uFF61statuspage.io',
+      'https://kctbh9vrtdwd..statuspage.io',
+      'https://.kctbh9vrtdwd.statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io.',
     ]) {
       expect(isStatuspageUrl(badUrl), `expected ${JSON.stringify(badUrl)} to be rejected`).toBe(false);
     }
@@ -219,13 +236,26 @@ describe('statuspage config & URL security', () => {
       'https://kctbh9vrtdwd.statuspage.io:443',
       'https://@kctbh9vrtdwd.statuspage.io',
       'https://statuspage.io/incidents.json',
+      'https://kctbh9vrtdwd%2estatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd%2Estatuspage%2Eio/api/v2/incidents.json',
+      'https://kctbh9vrtdwd\u3002statuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd\uFF0Estatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd\uFF61statuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd%e3%80%82statuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.\uFF53tatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd%2estatuspage.io:99999/api/v2/incidents.json',
+      'https://kctbh9vrtdwd%ZZ%2estatuspage.io/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io%00/api/v2/incidents.json',
+      'https://statuspage%2eio/api/v2/incidents.json',
     ]) {
       expect(isStatuspageHostUrl(statuspageHost), `expected ${statuspageHost} to match statuspage.io`).toBe(true);
     }
     for (const unrelatedHost of [
       'https://mystatuspage.io/data.json',
+      'https://mystatuspage%2eio/data.json',
       'https://evil-statuspage.io/report.csv',
       'https://www.githubstatus.com/api/v2/incidents.json',
+      'https://statuspage.io@evil.com/data.json',
     ]) {
       expect(isStatuspageHostUrl(unrelatedHost), `expected ${unrelatedHost} not to match statuspage.io`).toBe(false);
     }
@@ -266,16 +296,38 @@ describe('statuspage HTTP client security & resilience', () => {
   });
 
   it('enforces maxBytes via Content-Length, streaming body, and cumulatively without silent truncation', async () => {
-    // 1. Oversized Content-Length header
-    const headerFetch = vi.fn(
-      async () => new Response('{}', { status: 200, headers: { 'content-length': '2048' } })
-    );
-    vi.stubGlobal('fetch', headerFetch);
-    try {
-      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
-      await expect(client.getJson('/incidents.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
-    } finally {
-      vi.unstubAllGlobals();
+    // 1. Oversized Content-Length header (including overflowing numeric values rejected before streaming)
+    for (const contentLength of ['2048', String(Number.MAX_SAFE_INTEGER + 1), '9'.repeat(40), '9'.repeat(400)]) {
+      let bodyPulled = false;
+      let bodyCanceled = false;
+      const headerFetch = vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream(
+              {
+                pull(controller) {
+                  bodyPulled = true;
+                  controller.enqueue(new TextEncoder().encode('{}'));
+                  controller.close();
+                },
+                cancel() {
+                  bodyCanceled = true;
+                },
+              },
+              { highWaterMark: 0 }
+            ),
+            { status: 200, headers: { 'content-length': contentLength } }
+          )
+      );
+      vi.stubGlobal('fetch', headerFetch);
+      try {
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024);
+        await expect(client.getJson('/incidents.json')).rejects.toThrow(/exceeds the 1024-byte limit/);
+        expect(bodyPulled).toBe(false);
+        expect(bodyCanceled).toBe(true);
+      } finally {
+        vi.unstubAllGlobals();
+      }
     }
 
     // 2. Streaming chunked response exceeding maxBytes (no Content-Length)

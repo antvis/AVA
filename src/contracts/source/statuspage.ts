@@ -16,10 +16,13 @@ function hasControlChars(value: string): boolean {
   return false;
 }
 
+const ASCII_DOMAIN_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+
 /**
  * Inspect the raw HTTPS URL string before `new URL()` can strip ASCII control
- * characters, normalize away `.`/`..` segments or backslashes, or erase empty
- * `@` userinfo and default `:443` ports.
+ * characters, normalize away `.`/`..` segments or backslashes, percent-decode
+ * or IDNA-normalize authority labels/dots, or erase empty `@` userinfo and
+ * default `:443` ports.
  */
 export function hasUnsafeStatuspageRawUrl(input: string): boolean {
   if (!input || /\s/.test(input) || hasControlChars(input)) return true;
@@ -27,7 +30,22 @@ export function hasUnsafeStatuspageRawUrl(input: string): boolean {
   const match = /^https:\/\/([^/?#]+)(\/[^?#]*)?$/i.exec(input);
   if (!match) return true;
   const authority = match[1];
-  if (authority.includes('@') || authority.includes(':')) return true;
+  if (
+    authority.length > 253 ||
+    authority.includes('@') ||
+    authority.includes(':') ||
+    authority.includes('%') ||
+    authority.startsWith('.') ||
+    authority.endsWith('.') ||
+    authority.includes('..') ||
+    !/^[a-z0-9.-]+$/i.test(authority)
+  ) {
+    return true;
+  }
+  const labels = authority.split('.');
+  if (labels.length < 2 || labels.some((label) => !ASCII_DOMAIN_LABEL_PATTERN.test(label))) {
+    return true;
+  }
   const rawPath = match[2] ?? '';
   if (rawPath.includes('//')) return true;
   for (const segment of rawPath.split('/')) {

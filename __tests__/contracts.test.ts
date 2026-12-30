@@ -420,6 +420,15 @@ describe('API input and output contracts', () => {
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/../v2' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/%2e%2e/v2' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io.' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://.kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd..statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://-kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd%2estatuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus%2ecom' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd\u3002statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd\uFF0Estatuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd\uFF61statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.\uFF53tatuspage.io' },
     ]) {
       expect(
         sourceInputSchema.safeParse({ type: 'statuspage', options: badOptions }).success,

@@ -20,7 +20,7 @@ export const cases = [
     reference: `SELECT
       CAST(impact AS VARCHAR) AS impact,
       CAST(COUNT(*) AS INTEGER) AS incident_count,
-      CAST(SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS INTEGER) AS resolved_count,
+      CAST(COUNT(*) FILTER (WHERE status = 'resolved') AS INTEGER) AS resolved_count,
       CAST(SUM(update_count) AS BIGINT) AS total_updates,
       CAST(SUM(affected_component_count) AS BIGINT) AS total_affected_components,
       AVG(duration_minutes) AS avg_duration_minutes,
@@ -119,8 +119,8 @@ export const cases = [
     reference: `SELECT
       CAST(status AS VARCHAR) AS status,
       CAST(COUNT(*) AS INTEGER) AS component_count,
-      CAST(SUM(CASE WHEN is_group THEN 1 ELSE 0 END) AS INTEGER) AS group_count,
-      CAST(SUM(CASE WHEN only_show_if_degraded THEN 1 ELSE 0 END) AS INTEGER) AS degraded_only_count
+      CAST(COUNT(*) FILTER (WHERE is_group) AS INTEGER) AS group_count,
+      CAST(COUNT(*) FILTER (WHERE only_show_if_degraded) AS INTEGER) AS degraded_only_count
     FROM components
     GROUP BY status
     ORDER BY component_count DESC, status ASC`,

@@ -54,7 +54,7 @@ function parseContentLength(header: string | null): number | undefined {
   const trimmed = header.trim();
   if (!/^\d+$/.test(trimmed)) return undefined;
   const value = Number(trimmed);
-  return Number.isSafeInteger(value) ? value : undefined;
+  return Number.isSafeInteger(value) ? value : Infinity;
 }
 
 async function readErrorSummary(response: Response, maxBytes: number): Promise<string> {

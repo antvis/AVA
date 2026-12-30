@@ -73,6 +73,13 @@ describe('Statuspage CLI', () => {
     ['https://kctbh9vrtdwd.statuspage.io:443', {}],
     ['https://@kctbh9vrtdwd.statuspage.io', {}],
     ['https://kctbh9vrtdwd.statuspage.io?token=abc', {}],
+    ['https://kctbh9vrtdwd%2estatuspage.io', {}],
+    ['https://kctbh9vrtdwd%2estatuspage.io/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd\u3002statuspage.io', {}],
+    ['https://kctbh9vrtdwd\uFF0Estatuspage.io/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd\uFF61statuspage.io/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd%2estatuspage.io:99999/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd.statuspage.io%00/api/v2/incidents.json', {}],
     ['../evil1234', { type: 'statuspage' }],
     ['short', { type: 'statuspage' }],
   ])('rejects invalid CLI input %s', async (dataset, opts) => {
@@ -95,6 +102,9 @@ describe('Statuspage CLI', () => {
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://otherpage1234.statuspage.io' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://169.254.169.254' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://@kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd%2estatuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus%2ecom' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd\u3002statuspage.io' },
     ]) {
       vi.mocked(readJSON).mockResolvedValue({ type: 'statuspage', options: badOptions });
       await expect(run(['-'], {})).rejects.toThrow();
