@@ -1,0 +1,23 @@
+[
+  {
+    "band": "above",
+    "starts": 321,
+    "paired": 312,
+    "cheaper_later": 97,
+    "extra_cents": 145025
+  },
+  {
+    "band": "below",
+    "starts": 232,
+    "paired": 223,
+    "cheaper_later": 55,
+    "extra_cents": 136977
+  },
+  {
+    "band": "equal",
+    "starts": 461,
+    "paired": 441,
+    "cheaper_later": 21,
+    "extra_cents": 460603
+  }
+]

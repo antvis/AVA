@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="405" viewBox="0 0 900 405" role="img">
+<title>票价省下的钱，够不够抵消改期成本？</title><desc>仅在票价差严格超过成本时改期   ·   当天比较   ·   47,460 组计划   ·   横轴为改期成本（美元）</desc>
+<rect width="900" height="405" fill="#ffffff"/>
+<g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="28.00" y="40.00" fill="#122f43" font-size="26" font-weight="700" text-anchor="start">票价省下的钱，够不够抵消改期成本？</text>
+<text x="28.00" y="70.00" fill="#476174" font-size="16" font-weight="400" text-anchor="start">仅在票价差严格超过成本时改期   ·   当天比较   ·   47,460 组计划   ·   横轴为改期成本（美元）</text>
+<line x1="28.00" y1="357.00" x2="872.00" y2="357.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="28.00" y="387.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">Dillon Wong  /  Flight Prices   ·   CC BY 4.0   ·   2022 年美国国内单程报价，筛选与聚合后回放</text>
+<text x="72.00" y="111.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">值得改期的计划占比</text>
+<line x1="72.00" y1="301.00" x2="422.00" y2="301.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="63.00" y="306.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">0%</text>
+<line x1="72.00" y1="252.00" x2="422.00" y2="252.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="63.00" y="257.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">20%</text>
+<line x1="72.00" y1="203.00" x2="422.00" y2="203.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="63.00" y="208.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">40%</text>
+<line x1="72.00" y1="154.00" x2="422.00" y2="154.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="63.00" y="159.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">60%</text>
+<text x="72.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">0</text>
+<text x="142.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">20</text>
+<text x="212.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">40</text>
+<text x="282.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">60</text>
+<text x="352.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">80</text>
+<text x="422.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">100</text>
+<polyline points="72.00,151.56 89.50,155.69 107.00,164.23 124.50,171.23 142.00,185.20 159.50,195.05 177.00,206.75 194.50,212.28 212.00,221.69 229.50,227.49 247.00,236.23 264.50,241.16 282.00,247.03 299.50,250.58 317.00,257.45 334.50,260.68 352.00,265.98 369.50,268.30 387.00,272.54 404.50,275.02 422.00,278.14" fill="none" stroke="#007568" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="72.00" cy="151.56" r="3.7" fill="#007568"/>
+<circle cx="89.50" cy="155.69" r="3.7" fill="#007568"/>
+<circle cx="107.00" cy="164.23" r="3.7" fill="#007568"/>
+<circle cx="124.50" cy="171.23" r="3.7" fill="#007568"/>
+<circle cx="142.00" cy="185.20" r="3.7" fill="#007568"/>
+<circle cx="159.50" cy="195.05" r="3.7" fill="#007568"/>
+<circle cx="177.00" cy="206.75" r="3.7" fill="#007568"/>
+<circle cx="194.50" cy="212.28" r="3.7" fill="#007568"/>
+<circle cx="212.00" cy="221.69" r="3.7" fill="#007568"/>
+<circle cx="229.50" cy="227.49" r="3.7" fill="#007568"/>
+<circle cx="247.00" cy="236.23" r="3.7" fill="#007568"/>
+<circle cx="264.50" cy="241.16" r="3.7" fill="#007568"/>
+<circle cx="282.00" cy="247.03" r="3.7" fill="#007568"/>
+<circle cx="299.50" cy="250.58" r="3.7" fill="#007568"/>
+<circle cx="317.00" cy="257.45" r="3.7" fill="#007568"/>
+<circle cx="334.50" cy="260.68" r="3.7" fill="#007568"/>
+<circle cx="352.00" cy="265.98" r="3.7" fill="#007568"/>
+<circle cx="369.50" cy="268.30" r="3.7" fill="#007568"/>
+<circle cx="387.00" cy="272.54" r="3.7" fill="#007568"/>
+<circle cx="404.50" cy="275.02" r="3.7" fill="#007568"/>
+<circle cx="422.00" cy="278.14" r="3.7" fill="#007568"/>
+<text x="506.00" y="111.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">平均净节省（美元）</text>
+<line x1="506.00" y1="301.00" x2="856.00" y2="301.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="497.00" y="306.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">0</text>
+<line x1="506.00" y1="252.00" x2="856.00" y2="252.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="497.00" y="257.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">20</text>
+<line x1="506.00" y1="203.00" x2="856.00" y2="203.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="497.00" y="208.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">40</text>
+<line x1="506.00" y1="154.00" x2="856.00" y2="154.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="497.00" y="159.00" fill="#476174" font-size="14" font-weight="400" text-anchor="end">60</text>
+<text x="506.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">0</text>
+<text x="576.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">20</text>
+<text x="646.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">40</text>
+<text x="716.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">60</text>
+<text x="786.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">80</text>
+<text x="856.00" y="325.00" fill="#476174" font-size="14" font-weight="400" text-anchor="middle">100</text>
+<polyline points="506.00,214.29 523.50,221.71 541.00,228.90 558.50,235.55 576.00,241.92 593.50,247.42 611.00,252.57 628.50,257.20 646.00,261.50 663.50,265.38 681.00,268.98 698.50,272.06 716.00,274.99 733.50,277.62 751.00,280.03 768.50,282.13 786.00,284.05 803.50,285.73 821.00,287.32 838.50,288.70 856.00,289.95" fill="none" stroke="#385db3" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="506.00" cy="214.29" r="3.7" fill="#385db3"/>
+<circle cx="523.50" cy="221.71" r="3.7" fill="#385db3"/>
+<circle cx="541.00" cy="228.90" r="3.7" fill="#385db3"/>
+<circle cx="558.50" cy="235.55" r="3.7" fill="#385db3"/>
+<circle cx="576.00" cy="241.92" r="3.7" fill="#385db3"/>
+<circle cx="593.50" cy="247.42" r="3.7" fill="#385db3"/>
+<circle cx="611.00" cy="252.57" r="3.7" fill="#385db3"/>
+<circle cx="628.50" cy="257.20" r="3.7" fill="#385db3"/>
+<circle cx="646.00" cy="261.50" r="3.7" fill="#385db3"/>
+<circle cx="663.50" cy="265.38" r="3.7" fill="#385db3"/>
+<circle cx="681.00" cy="268.98" r="3.7" fill="#385db3"/>
+<circle cx="698.50" cy="272.06" r="3.7" fill="#385db3"/>
+<circle cx="716.00" cy="274.99" r="3.7" fill="#385db3"/>
+<circle cx="733.50" cy="277.62" r="3.7" fill="#385db3"/>
+<circle cx="751.00" cy="280.03" r="3.7" fill="#385db3"/>
+<circle cx="768.50" cy="282.13" r="3.7" fill="#385db3"/>
+<circle cx="786.00" cy="284.05" r="3.7" fill="#385db3"/>
+<circle cx="803.50" cy="285.73" r="3.7" fill="#385db3"/>
+<circle cx="821.00" cy="287.32" r="3.7" fill="#385db3"/>
+<circle cx="838.50" cy="288.70" r="3.7" fill="#385db3"/>
+<circle cx="856.00" cy="289.95" r="3.7" fill="#385db3"/>
+<polyline points="506.00,158.84 523.50,167.31 541.00,171.84 558.50,177.44 576.00,176.00 593.50,177.11 611.00,175.11 628.50,180.05 646.00,178.99 663.50,182.28 681.00,179.90 698.50,182.53 716.00,182.90 733.50,187.39 751.00,183.03 768.50,186.33 786.00,182.39 803.50,186.59 821.00,183.22 838.50,185.00 856.00,182.55" fill="none" stroke="#007568" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="506.00" cy="158.84" r="3.7" fill="#007568"/>
+<circle cx="523.50" cy="167.31" r="3.7" fill="#007568"/>
+<circle cx="541.00" cy="171.84" r="3.7" fill="#007568"/>
+<circle cx="558.50" cy="177.44" r="3.7" fill="#007568"/>
+<circle cx="576.00" cy="176.00" r="3.7" fill="#007568"/>
+<circle cx="593.50" cy="177.11" r="3.7" fill="#007568"/>
+<circle cx="611.00" cy="175.11" r="3.7" fill="#007568"/>
+<circle cx="628.50" cy="180.05" r="3.7" fill="#007568"/>
+<circle cx="646.00" cy="178.99" r="3.7" fill="#007568"/>
+<circle cx="663.50" cy="182.28" r="3.7" fill="#007568"/>
+<circle cx="681.00" cy="179.90" r="3.7" fill="#007568"/>
+<circle cx="698.50" cy="182.53" r="3.7" fill="#007568"/>
+<circle cx="716.00" cy="182.90" r="3.7" fill="#007568"/>
+<circle cx="733.50" cy="187.39" r="3.7" fill="#007568"/>
+<circle cx="751.00" cy="183.03" r="3.7" fill="#007568"/>
+<circle cx="768.50" cy="186.33" r="3.7" fill="#007568"/>
+<circle cx="786.00" cy="182.39" r="3.7" fill="#007568"/>
+<circle cx="803.50" cy="186.59" r="3.7" fill="#007568"/>
+<circle cx="821.00" cy="183.22" r="3.7" fill="#007568"/>
+<circle cx="838.50" cy="185.00" r="3.7" fill="#007568"/>
+<circle cx="856.00" cy="182.55" r="3.7" fill="#007568"/>
+<text x="708.00" y="111.00" fill="#385db3" font-size="15" font-weight="600" text-anchor="start">全部计划</text>
+<text x="790.00" y="111.00" fill="#007568" font-size="15" font-weight="600" text-anchor="start">改期者</text>
+</g></svg>

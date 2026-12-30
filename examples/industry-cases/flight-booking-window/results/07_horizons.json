@@ -1,0 +1,35 @@
+[
+  {
+    "days_waited": 3,
+    "baseline": 41547,
+    "missing_fixed": 3274,
+    "up": 11062,
+    "flat": 17364,
+    "down": 9847,
+    "all_horizons": 33173,
+    "wait_saves_cents": 79426,
+    "wait_wins": 7651
+  },
+  {
+    "days_waited": 7,
+    "baseline": 41547,
+    "missing_fixed": 2336,
+    "up": 16282,
+    "flat": 10955,
+    "down": 11974,
+    "all_horizons": 33173,
+    "wait_saves_cents": -4465219,
+    "wait_wins": 9693
+  },
+  {
+    "days_waited": 14,
+    "baseline": 41547,
+    "missing_fixed": 1723,
+    "up": 23037,
+    "flat": 5398,
+    "down": 11389,
+    "all_horizons": 33173,
+    "wait_saves_cents": -43858194,
+    "wait_wins": 9156
+  }
+]

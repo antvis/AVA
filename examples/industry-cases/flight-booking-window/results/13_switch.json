@@ -1,0 +1,13 @@
+[
+  {
+    "starts": 52880,
+    "matched": 48620,
+    "other_only": 1537,
+    "date_missing": 2723,
+    "reversals": 3595,
+    "invalid_minima": 0,
+    "original_extra": 131842959,
+    "switch_value": 109995915,
+    "flexible_extra": 21847044
+  }
+]

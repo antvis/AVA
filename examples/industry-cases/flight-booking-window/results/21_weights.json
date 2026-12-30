@@ -1,0 +1,1362 @@
+[
+  {
+    "unit": "day",
+    "q": 0,
+    "origin": null,
+    "dest": null,
+    "n": 267,
+    "cost_cents": 400651
+  },
+  {
+    "unit": "day",
+    "q": 1,
+    "origin": null,
+    "dest": null,
+    "n": 342,
+    "cost_cents": 815611
+  },
+  {
+    "unit": "day",
+    "q": 2,
+    "origin": null,
+    "dest": null,
+    "n": 337,
+    "cost_cents": 924600
+  },
+  {
+    "unit": "day",
+    "q": 3,
+    "origin": null,
+    "dest": null,
+    "n": 346,
+    "cost_cents": 144272
+  },
+  {
+    "unit": "day",
+    "q": 4,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 504858
+  },
+  {
+    "unit": "day",
+    "q": 5,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 376096
+  },
+  {
+    "unit": "day",
+    "q": 6,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 234191
+  },
+  {
+    "unit": "day",
+    "q": 7,
+    "origin": null,
+    "dest": null,
+    "n": 155,
+    "cost_cents": 163381
+  },
+  {
+    "unit": "day",
+    "q": 8,
+    "origin": null,
+    "dest": null,
+    "n": 350,
+    "cost_cents": 159530
+  },
+  {
+    "unit": "day",
+    "q": 9,
+    "origin": null,
+    "dest": null,
+    "n": 294,
+    "cost_cents": 168882
+  },
+  {
+    "unit": "day",
+    "q": 10,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 318144
+  },
+  {
+    "unit": "day",
+    "q": 11,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 508195
+  },
+  {
+    "unit": "day",
+    "q": 12,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 316448
+  },
+  {
+    "unit": "day",
+    "q": 13,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 448787
+  },
+  {
+    "unit": "day",
+    "q": 14,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 651980
+  },
+  {
+    "unit": "day",
+    "q": 15,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 583116
+  },
+  {
+    "unit": "day",
+    "q": 16,
+    "origin": null,
+    "dest": null,
+    "n": 143,
+    "cost_cents": 246786
+  },
+  {
+    "unit": "day",
+    "q": 17,
+    "origin": null,
+    "dest": null,
+    "n": 78,
+    "cost_cents": 239918
+  },
+  {
+    "unit": "day",
+    "q": 18,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -107195
+  },
+  {
+    "unit": "day",
+    "q": 19,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -71622
+  },
+  {
+    "unit": "day",
+    "q": 20,
+    "origin": null,
+    "dest": null,
+    "n": 176,
+    "cost_cents": 78862
+  },
+  {
+    "unit": "day",
+    "q": 25,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 541988
+  },
+  {
+    "unit": "day",
+    "q": 26,
+    "origin": null,
+    "dest": null,
+    "n": 337,
+    "cost_cents": 687429
+  },
+  {
+    "unit": "day",
+    "q": 27,
+    "origin": null,
+    "dest": null,
+    "n": 64,
+    "cost_cents": -45374
+  },
+  {
+    "unit": "day",
+    "q": 31,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -130321
+  },
+  {
+    "unit": "day",
+    "q": 32,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -83294
+  },
+  {
+    "unit": "day",
+    "q": 33,
+    "origin": null,
+    "dest": null,
+    "n": 327,
+    "cost_cents": -235969
+  },
+  {
+    "unit": "day",
+    "q": 34,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 174807
+  },
+  {
+    "unit": "day",
+    "q": 35,
+    "origin": null,
+    "dest": null,
+    "n": 297,
+    "cost_cents": 227031
+  },
+  {
+    "unit": "day",
+    "q": 36,
+    "origin": null,
+    "dest": null,
+    "n": 24,
+    "cost_cents": 47938
+  },
+  {
+    "unit": "day",
+    "q": 37,
+    "origin": null,
+    "dest": null,
+    "n": 32,
+    "cost_cents": 114471
+  },
+  {
+    "unit": "day",
+    "q": 38,
+    "origin": null,
+    "dest": null,
+    "n": 270,
+    "cost_cents": 101046
+  },
+  {
+    "unit": "day",
+    "q": 39,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -53094
+  },
+  {
+    "unit": "day",
+    "q": 40,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -310585
+  },
+  {
+    "unit": "day",
+    "q": 41,
+    "origin": null,
+    "dest": null,
+    "n": 351,
+    "cost_cents": -104391
+  },
+  {
+    "unit": "day",
+    "q": 42,
+    "origin": null,
+    "dest": null,
+    "n": 176,
+    "cost_cents": -150537
+  },
+  {
+    "unit": "day",
+    "q": 43,
+    "origin": null,
+    "dest": null,
+    "n": 175,
+    "cost_cents": -133809
+  },
+  {
+    "unit": "day",
+    "q": 44,
+    "origin": null,
+    "dest": null,
+    "n": 86,
+    "cost_cents": -40951
+  },
+  {
+    "unit": "day",
+    "q": 45,
+    "origin": null,
+    "dest": null,
+    "n": 160,
+    "cost_cents": 556
+  },
+  {
+    "unit": "day",
+    "q": 46,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -653131
+  },
+  {
+    "unit": "day",
+    "q": 47,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 70483
+  },
+  {
+    "unit": "day",
+    "q": 48,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -487539
+  },
+  {
+    "unit": "day",
+    "q": 49,
+    "origin": null,
+    "dest": null,
+    "n": 119,
+    "cost_cents": -114825
+  },
+  {
+    "unit": "day",
+    "q": 50,
+    "origin": null,
+    "dest": null,
+    "n": 63,
+    "cost_cents": -79695
+  },
+  {
+    "unit": "day",
+    "q": 51,
+    "origin": null,
+    "dest": null,
+    "n": 316,
+    "cost_cents": -381278
+  },
+  {
+    "unit": "day",
+    "q": 52,
+    "origin": null,
+    "dest": null,
+    "n": 172,
+    "cost_cents": -125950
+  },
+  {
+    "unit": "day",
+    "q": 53,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -39587
+  },
+  {
+    "unit": "day",
+    "q": 54,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -353147
+  },
+  {
+    "unit": "day",
+    "q": 55,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -434948
+  },
+  {
+    "unit": "day",
+    "q": 56,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": -353900
+  },
+  {
+    "unit": "day",
+    "q": 57,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -493111
+  },
+  {
+    "unit": "day",
+    "q": 58,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": -138159
+  },
+  {
+    "unit": "day",
+    "q": 59,
+    "origin": null,
+    "dest": null,
+    "n": 294,
+    "cost_cents": 124291
+  },
+  {
+    "unit": "day",
+    "q": 60,
+    "origin": null,
+    "dest": null,
+    "n": 342,
+    "cost_cents": -26154
+  },
+  {
+    "unit": "day",
+    "q": 61,
+    "origin": null,
+    "dest": null,
+    "n": 297,
+    "cost_cents": -30189
+  },
+  {
+    "unit": "day",
+    "q": 62,
+    "origin": null,
+    "dest": null,
+    "n": 337,
+    "cost_cents": 259609
+  },
+  {
+    "unit": "day",
+    "q": 63,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 61455
+  },
+  {
+    "unit": "day",
+    "q": 64,
+    "origin": null,
+    "dest": null,
+    "n": 319,
+    "cost_cents": 138321
+  },
+  {
+    "unit": "day",
+    "q": 65,
+    "origin": null,
+    "dest": null,
+    "n": 276,
+    "cost_cents": 122130
+  },
+  {
+    "unit": "day",
+    "q": 66,
+    "origin": null,
+    "dest": null,
+    "n": 294,
+    "cost_cents": -45353
+  },
+  {
+    "unit": "day",
+    "q": 67,
+    "origin": null,
+    "dest": null,
+    "n": 337,
+    "cost_cents": 55301
+  },
+  {
+    "unit": "day",
+    "q": 68,
+    "origin": null,
+    "dest": null,
+    "n": 292,
+    "cost_cents": -165209
+  },
+  {
+    "unit": "day",
+    "q": 69,
+    "origin": null,
+    "dest": null,
+    "n": 342,
+    "cost_cents": 128058
+  },
+  {
+    "unit": "day",
+    "q": 70,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 190100
+  },
+  {
+    "unit": "day",
+    "q": 71,
+    "origin": null,
+    "dest": null,
+    "n": 302,
+    "cost_cents": 96827
+  },
+  {
+    "unit": "day",
+    "q": 72,
+    "origin": null,
+    "dest": null,
+    "n": 348,
+    "cost_cents": -382308
+  },
+  {
+    "unit": "day",
+    "q": 73,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -77243
+  },
+  {
+    "unit": "day",
+    "q": 74,
+    "origin": null,
+    "dest": null,
+    "n": 346,
+    "cost_cents": -97294
+  },
+  {
+    "unit": "day",
+    "q": 75,
+    "origin": null,
+    "dest": null,
+    "n": 342,
+    "cost_cents": 124234
+  },
+  {
+    "unit": "day",
+    "q": 76,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -16876
+  },
+  {
+    "unit": "day",
+    "q": 77,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 5602
+  },
+  {
+    "unit": "day",
+    "q": 78,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -23827
+  },
+  {
+    "unit": "day",
+    "q": 79,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 89553
+  },
+  {
+    "unit": "day",
+    "q": 80,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 108191
+  },
+  {
+    "unit": "day",
+    "q": 81,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 77574
+  },
+  {
+    "unit": "day",
+    "q": 82,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": 97214
+  },
+  {
+    "unit": "day",
+    "q": 83,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -113631
+  },
+  {
+    "unit": "day",
+    "q": 84,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -317189
+  },
+  {
+    "unit": "day",
+    "q": 85,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -307546
+  },
+  {
+    "unit": "day",
+    "q": 86,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -141660
+  },
+  {
+    "unit": "day",
+    "q": 87,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -229827
+  },
+  {
+    "unit": "day",
+    "q": 88,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -359836
+  },
+  {
+    "unit": "day",
+    "q": 89,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -335663
+  },
+  {
+    "unit": "day",
+    "q": 90,
+    "origin": null,
+    "dest": null,
+    "n": 352,
+    "cost_cents": -241859
+  },
+  {
+    "unit": "day",
+    "q": 91,
+    "origin": null,
+    "dest": null,
+    "n": 351,
+    "cost_cents": -145810
+  },
+  {
+    "unit": "day",
+    "q": 92,
+    "origin": null,
+    "dest": null,
+    "n": 350,
+    "cost_cents": -232929
+  },
+  {
+    "unit": "day",
+    "q": 93,
+    "origin": null,
+    "dest": null,
+    "n": 349,
+    "cost_cents": -197925
+  },
+  {
+    "unit": "day",
+    "q": 94,
+    "origin": null,
+    "dest": null,
+    "n": 348,
+    "cost_cents": -136299
+  },
+  {
+    "unit": "day",
+    "q": 95,
+    "origin": null,
+    "dest": null,
+    "n": 347,
+    "cost_cents": 112093
+  },
+  {
+    "unit": "day",
+    "q": 96,
+    "origin": null,
+    "dest": null,
+    "n": 343,
+    "cost_cents": 17348
+  },
+  {
+    "unit": "day",
+    "q": 97,
+    "origin": null,
+    "dest": null,
+    "n": 345,
+    "cost_cents": -8042
+  },
+  {
+    "unit": "day",
+    "q": 98,
+    "origin": null,
+    "dest": null,
+    "n": 344,
+    "cost_cents": 38546
+  },
+  {
+    "unit": "day",
+    "q": 99,
+    "origin": null,
+    "dest": null,
+    "n": 343,
+    "cost_cents": -22115
+  },
+  {
+    "unit": "day",
+    "q": 100,
+    "origin": null,
+    "dest": null,
+    "n": 335,
+    "cost_cents": 4647
+  },
+  {
+    "unit": "day",
+    "q": 101,
+    "origin": null,
+    "dest": null,
+    "n": 336,
+    "cost_cents": 59324
+  },
+  {
+    "unit": "day",
+    "q": 102,
+    "origin": null,
+    "dest": null,
+    "n": 330,
+    "cost_cents": -26259
+  },
+  {
+    "unit": "day",
+    "q": 103,
+    "origin": null,
+    "dest": null,
+    "n": 290,
+    "cost_cents": 247772
+  },
+  {
+    "unit": "day",
+    "q": 104,
+    "origin": null,
+    "dest": null,
+    "n": 298,
+    "cost_cents": 233350
+  },
+  {
+    "unit": "day",
+    "q": 105,
+    "origin": null,
+    "dest": null,
+    "n": 332,
+    "cost_cents": 163188
+  },
+  {
+    "unit": "day",
+    "q": 106,
+    "origin": null,
+    "dest": null,
+    "n": 330,
+    "cost_cents": 168203
+  },
+  {
+    "unit": "day",
+    "q": 107,
+    "origin": null,
+    "dest": null,
+    "n": 300,
+    "cost_cents": 57507
+  },
+  {
+    "unit": "day",
+    "q": 108,
+    "origin": null,
+    "dest": null,
+    "n": 322,
+    "cost_cents": 177418
+  },
+  {
+    "unit": "day",
+    "q": 109,
+    "origin": null,
+    "dest": null,
+    "n": 325,
+    "cost_cents": 261398
+  },
+  {
+    "unit": "day",
+    "q": 110,
+    "origin": null,
+    "dest": null,
+    "n": 232,
+    "cost_cents": 310708
+  },
+  {
+    "unit": "day",
+    "q": 111,
+    "origin": null,
+    "dest": null,
+    "n": 280,
+    "cost_cents": 247977
+  },
+  {
+    "unit": "day",
+    "q": 112,
+    "origin": null,
+    "dest": null,
+    "n": 319,
+    "cost_cents": 248114
+  },
+  {
+    "unit": "day",
+    "q": 113,
+    "origin": null,
+    "dest": null,
+    "n": 310,
+    "cost_cents": 128508
+  },
+  {
+    "unit": "day",
+    "q": 114,
+    "origin": null,
+    "dest": null,
+    "n": 284,
+    "cost_cents": 292103
+  },
+  {
+    "unit": "day",
+    "q": 115,
+    "origin": null,
+    "dest": null,
+    "n": 289,
+    "cost_cents": 285189
+  },
+  {
+    "unit": "day",
+    "q": 116,
+    "origin": null,
+    "dest": null,
+    "n": 329,
+    "cost_cents": 388942
+  },
+  {
+    "unit": "day",
+    "q": 117,
+    "origin": null,
+    "dest": null,
+    "n": 191,
+    "cost_cents": 277703
+  },
+  {
+    "unit": "day",
+    "q": 118,
+    "origin": null,
+    "dest": null,
+    "n": 309,
+    "cost_cents": 259305
+  },
+  {
+    "unit": "day",
+    "q": 119,
+    "origin": null,
+    "dest": null,
+    "n": 312,
+    "cost_cents": 238105
+  },
+  {
+    "unit": "day",
+    "q": 120,
+    "origin": null,
+    "dest": null,
+    "n": 313,
+    "cost_cents": 232952
+  },
+  {
+    "unit": "day",
+    "q": 121,
+    "origin": null,
+    "dest": null,
+    "n": 312,
+    "cost_cents": 212475
+  },
+  {
+    "unit": "day",
+    "q": 122,
+    "origin": null,
+    "dest": null,
+    "n": 308,
+    "cost_cents": 150403
+  },
+  {
+    "unit": "day",
+    "q": 123,
+    "origin": null,
+    "dest": null,
+    "n": 336,
+    "cost_cents": 229997
+  },
+  {
+    "unit": "day",
+    "q": 124,
+    "origin": null,
+    "dest": null,
+    "n": 87,
+    "cost_cents": 170061
+  },
+  {
+    "unit": "day",
+    "q": 125,
+    "origin": null,
+    "dest": null,
+    "n": 328,
+    "cost_cents": 251475
+  },
+  {
+    "unit": "day",
+    "q": 126,
+    "origin": null,
+    "dest": null,
+    "n": 334,
+    "cost_cents": 298806
+  },
+  {
+    "unit": "day",
+    "q": 128,
+    "origin": null,
+    "dest": null,
+    "n": 318,
+    "cost_cents": 258693
+  },
+  {
+    "unit": "day",
+    "q": 129,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": 436158
+  },
+  {
+    "unit": "day",
+    "q": 130,
+    "origin": null,
+    "dest": null,
+    "n": 332,
+    "cost_cents": 460990
+  },
+  {
+    "unit": "day",
+    "q": 131,
+    "origin": null,
+    "dest": null,
+    "n": 330,
+    "cost_cents": 386292
+  },
+  {
+    "unit": "day",
+    "q": 132,
+    "origin": null,
+    "dest": null,
+    "n": 325,
+    "cost_cents": 351850
+  },
+  {
+    "unit": "day",
+    "q": 133,
+    "origin": null,
+    "dest": null,
+    "n": 296,
+    "cost_cents": 403851
+  },
+  {
+    "unit": "day",
+    "q": 135,
+    "origin": null,
+    "dest": null,
+    "n": 319,
+    "cost_cents": 309791
+  },
+  {
+    "unit": "day",
+    "q": 136,
+    "origin": null,
+    "dest": null,
+    "n": 297,
+    "cost_cents": 254087
+  },
+  {
+    "unit": "day",
+    "q": 137,
+    "origin": null,
+    "dest": null,
+    "n": 323,
+    "cost_cents": 345100
+  },
+  {
+    "unit": "day",
+    "q": 138,
+    "origin": null,
+    "dest": null,
+    "n": 323,
+    "cost_cents": 321250
+  },
+  {
+    "unit": "day",
+    "q": 139,
+    "origin": null,
+    "dest": null,
+    "n": 329,
+    "cost_cents": 273087
+  },
+  {
+    "unit": "day",
+    "q": 140,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": 354267
+  },
+  {
+    "unit": "day",
+    "q": 141,
+    "origin": null,
+    "dest": null,
+    "n": 320,
+    "cost_cents": 347530
+  },
+  {
+    "unit": "day",
+    "q": 142,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": 244059
+  },
+  {
+    "unit": "day",
+    "q": 143,
+    "origin": null,
+    "dest": null,
+    "n": 327,
+    "cost_cents": 469182
+  },
+  {
+    "unit": "day",
+    "q": 144,
+    "origin": null,
+    "dest": null,
+    "n": 314,
+    "cost_cents": 504716
+  },
+  {
+    "unit": "day",
+    "q": 145,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": 495110
+  },
+  {
+    "unit": "day",
+    "q": 146,
+    "origin": null,
+    "dest": null,
+    "n": 322,
+    "cost_cents": 438702
+  },
+  {
+    "unit": "day",
+    "q": 147,
+    "origin": null,
+    "dest": null,
+    "n": 322,
+    "cost_cents": 434012
+  },
+  {
+    "unit": "day",
+    "q": 148,
+    "origin": null,
+    "dest": null,
+    "n": 315,
+    "cost_cents": 402818
+  },
+  {
+    "unit": "day",
+    "q": 150,
+    "origin": null,
+    "dest": null,
+    "n": 319,
+    "cost_cents": 378184
+  },
+  {
+    "unit": "day",
+    "q": 151,
+    "origin": null,
+    "dest": null,
+    "n": 312,
+    "cost_cents": 284078
+  },
+  {
+    "unit": "day",
+    "q": 152,
+    "origin": null,
+    "dest": null,
+    "n": 325,
+    "cost_cents": 360257
+  },
+  {
+    "unit": "day",
+    "q": 153,
+    "origin": null,
+    "dest": null,
+    "n": 321,
+    "cost_cents": 382136
+  },
+  {
+    "unit": "day",
+    "q": 154,
+    "origin": null,
+    "dest": null,
+    "n": 323,
+    "cost_cents": 379300
+  },
+  {
+    "unit": "day",
+    "q": 155,
+    "origin": null,
+    "dest": null,
+    "n": 317,
+    "cost_cents": 363077
+  },
+  {
+    "unit": "day",
+    "q": 157,
+    "origin": null,
+    "dest": null,
+    "n": 320,
+    "cost_cents": 375635
+  },
+  {
+    "unit": "day",
+    "q": 158,
+    "origin": null,
+    "dest": null,
+    "n": 329,
+    "cost_cents": 428198
+  },
+  {
+    "unit": "day",
+    "q": 159,
+    "origin": null,
+    "dest": null,
+    "n": 327,
+    "cost_cents": 485498
+  },
+  {
+    "unit": "day",
+    "q": 160,
+    "origin": null,
+    "dest": null,
+    "n": 325,
+    "cost_cents": 374521
+  },
+  {
+    "unit": "day",
+    "q": 161,
+    "origin": null,
+    "dest": null,
+    "n": 325,
+    "cost_cents": 376668
+  },
+  {
+    "unit": "day",
+    "q": 162,
+    "origin": null,
+    "dest": null,
+    "n": 318,
+    "cost_cents": 278528
+  },
+  {
+    "unit": "day",
+    "q": 163,
+    "origin": null,
+    "dest": null,
+    "n": 321,
+    "cost_cents": 391794
+  },
+  {
+    "unit": "day",
+    "q": 164,
+    "origin": null,
+    "dest": null,
+    "n": 324,
+    "cost_cents": 434470
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "ATL",
+    "dest": "BOS",
+    "n": 3111,
+    "cost_cents": 2548394
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "ATL",
+    "dest": "EWR",
+    "n": 3129,
+    "cost_cents": 1556809
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "BOS",
+    "dest": "ATL",
+    "n": 3025,
+    "cost_cents": 3041531
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "BOS",
+    "dest": "SFO",
+    "n": 3009,
+    "cost_cents": -957183
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "DEN",
+    "dest": "DFW",
+    "n": 3097,
+    "cost_cents": 1458803
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "DEN",
+    "dest": "SFO",
+    "n": 3105,
+    "cost_cents": 1946016
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "DFW",
+    "dest": "DEN",
+    "n": 3122,
+    "cost_cents": 1298441
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "EWR",
+    "dest": "ATL",
+    "n": 3054,
+    "cost_cents": 2416312
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "IAD",
+    "dest": "LAX",
+    "n": 1952,
+    "cost_cents": 292841
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "JFK",
+    "dest": "LAX",
+    "n": 3044,
+    "cost_cents": 1659534
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "LAX",
+    "dest": "IAD",
+    "n": 2627,
+    "cost_cents": -223275
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "LAX",
+    "dest": "JFK",
+    "n": 3064,
+    "cost_cents": 1760952
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "MIA",
+    "dest": "ORD",
+    "n": 3002,
+    "cost_cents": 1332254
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "ORD",
+    "dest": "MIA",
+    "n": 3037,
+    "cost_cents": 1464285
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "SFO",
+    "dest": "BOS",
+    "n": 3037,
+    "cost_cents": -588469
+  },
+  {
+    "unit": "route",
+    "q": null,
+    "origin": "SFO",
+    "dest": "DEN",
+    "n": 3045,
+    "cost_cents": 1665323
+  }
+]

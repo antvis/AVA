@@ -1,0 +1,34 @@
+{
+  "airport_or_date_mismatch": 27457,
+  "date_cells": 135040,
+  "days": 172,
+  "duplicate_keys": 106,
+  "expected_cells": 165120,
+  "missing_days": [
+    "2022-05-15",
+    "2022-05-16"
+  ],
+  "price_conflicts": 82,
+  "product_rows": 1881198,
+  "routes": [
+    "ATL-BOS",
+    "ATL-EWR",
+    "BOS-ATL",
+    "BOS-SFO",
+    "DEN-DFW",
+    "DEN-SFO",
+    "DFW-DEN",
+    "EWR-ATL",
+    "IAD-LAX",
+    "JFK-LAX",
+    "LAX-IAD",
+    "LAX-JFK",
+    "MIA-ORD",
+    "ORD-MIA",
+    "SFO-BOS",
+    "SFO-DEN"
+  ],
+  "sha256": "70ead67a6f3319d77f7278aa9e041d569a5f8a226b33159febc32c24913676e7",
+  "start": "2022-04-17",
+  "unique_flight_observations": 1853635
+}

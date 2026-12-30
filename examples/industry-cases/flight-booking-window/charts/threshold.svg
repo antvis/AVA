@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="589" viewBox="0 0 900 589" role="img">
+<title>同一套阈值，三个时段的结果差多少？</title><desc>相对立即购买的平均节省（美元）   ·   分时段使用共同终点   ·   各行纵轴刻度不同</desc>
+<rect width="900" height="589" fill="#ffffff"/>
+<g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="28.00" y="40.00" fill="#122f43" font-size="26" font-weight="700" text-anchor="start">同一套阈值，三个时段的结果差多少？</text>
+<text x="28.00" y="70.00" fill="#476174" font-size="16" font-weight="400" text-anchor="start">相对立即购买的平均节省（美元）   ·   分时段使用共同终点   ·   各行纵轴刻度不同</text>
+<line x1="28.00" y1="541.00" x2="872.00" y2="541.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="28.00" y="571.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">Dillon Wong  /  Flight Prices   ·   CC BY 4.0   ·   2022 年美国国内单程报价，筛选与聚合后回放</text>
+<line x1="108.00" y1="99.00" x2="134.00" y2="99.00" stroke="#476174" stroke-width="3"/>
+<text x="142.00" y="104.00" fill="#476174" font-size="14" font-weight="600" text-anchor="start">回看 14 天，至少 7 条</text>
+<line x1="304.00" y1="99.00" x2="330.00" y2="99.00" stroke="#007568" stroke-width="3"/>
+<text x="338.00" y="104.00" fill="#007568" font-size="14" font-weight="600" text-anchor="start">回看 28 天，至少 14 条</text>
+<line x1="500.00" y1="99.00" x2="526.00" y2="99.00" stroke="#385db3" stroke-width="3"/>
+<text x="534.00" y="104.00" fill="#385db3" font-size="14" font-weight="600" text-anchor="start">回看 42 天，至少 21 条</text>
+<text x="24.00" y="170.00" fill="#122f43" font-size="16" font-weight="600" text-anchor="start">探索期</text>
+<text x="24.00" y="195.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">n=241</text>
+<line x1="124.00" y1="225.00" x2="677.00" y2="225.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="230.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">0</text>
+<line x1="124.00" y1="180.00" x2="677.00" y2="180.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="185.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">11</text>
+<line x1="124.00" y1="135.00" x2="677.00" y2="135.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="140.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">22</text>
+<polyline points="124.00,156.68 154.70,156.52 185.40,154.48 216.10,152.62 246.80,159.81 277.50,157.80 308.20,170.25 338.90,171.78 369.60,174.76 400.30,175.92 431.00,175.02 461.70,175.11 492.40,189.90 523.10,191.80 553.80,197.30 584.50,199.42 615.20,200.79 645.90,207.21 676.60,209.19" fill="none" stroke="#476174" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,196.55 154.70,184.49 185.40,182.04 216.10,177.51 246.80,165.31 277.50,163.47 308.20,159.30 338.90,156.93 369.60,153.99 400.30,150.84 431.00,149.63 461.70,145.89 492.40,141.63 523.10,151.93 553.80,156.50 584.50,178.47 615.20,186.14 645.90,201.83 676.60,209.49" fill="none" stroke="#385db3" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,190.93 154.70,176.45 185.40,162.50 216.10,156.58 246.80,152.61 277.50,149.68 308.20,149.71 338.90,145.89 369.60,147.63 400.30,146.72 431.00,144.88 461.70,154.98 492.40,170.37 523.10,174.85 553.80,182.36 584.50,188.44 615.20,201.59 645.90,207.69 676.60,211.10" fill="none" stroke="#007568" stroke-width="3" stroke-linejoin="round"/>
+<text x="706.00" y="160.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">当段最高均值</text>
+<text x="706.00" y="187.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">42 天  /  P65</text>
+<text x="706.00" y="213.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">20.38 美元</text>
+<text x="24.00" y="301.00" fill="#122f43" font-size="16" font-weight="600" text-anchor="start">过渡期</text>
+<text x="24.00" y="326.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">n=645</text>
+<line x1="124.00" y1="356.00" x2="677.00" y2="356.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="361.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">0</text>
+<line x1="124.00" y1="311.00" x2="677.00" y2="311.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="316.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">8</text>
+<line x1="124.00" y1="266.00" x2="677.00" y2="266.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="271.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">16</text>
+<polyline points="124.00,269.68 154.70,270.64 185.40,272.12 216.10,280.83 246.80,281.74 277.50,284.75 308.20,289.50 338.90,292.38 369.60,298.69 400.30,303.78 431.00,311.05 461.70,315.20 492.40,322.39 523.10,326.72 553.80,332.45 584.50,338.43 615.20,345.05 645.90,346.92 676.60,351.03" fill="none" stroke="#476174" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,276.73 154.70,273.81 185.40,270.64 216.10,270.35 246.80,280.38 277.50,280.91 308.20,287.00 338.90,291.22 369.60,296.78 400.30,302.41 431.00,307.93 461.70,315.69 492.40,321.26 523.10,325.57 553.80,332.68 584.50,339.13 615.20,344.05 645.90,350.58 676.60,353.52" fill="none" stroke="#385db3" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,270.61 154.70,275.12 185.40,266.21 216.10,271.60 246.80,275.00 277.50,286.59 308.20,293.54 338.90,297.01 369.60,301.36 400.30,308.79 431.00,315.06 461.70,319.04 492.40,322.57 523.10,328.02 553.80,328.90 584.50,333.29 615.20,346.19 645.90,348.67 676.60,350.68" fill="none" stroke="#007568" stroke-width="3" stroke-linejoin="round"/>
+<text x="706.00" y="291.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">当段最高均值</text>
+<text x="706.00" y="318.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">28 天  /  P15</text>
+<text x="706.00" y="344.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">15.96 美元</text>
+<text x="24.00" y="432.00" fill="#122f43" font-size="16" font-weight="600" text-anchor="start">后段</text>
+<text x="24.00" y="457.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">n=989</text>
+<line x1="124.00" y1="487.00" x2="677.00" y2="487.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="492.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">0</text>
+<line x1="124.00" y1="442.00" x2="677.00" y2="442.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="447.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">1</text>
+<line x1="124.00" y1="397.00" x2="677.00" y2="397.00" stroke="#d8e1e6" stroke-width="1"/>
+<text x="114.00" y="402.00" fill="#476174" font-size="13" font-weight="400" text-anchor="end">2</text>
+<polyline points="124.00,457.55 154.70,439.25 185.40,417.30 216.10,410.73 246.80,421.26 277.50,429.06 308.20,432.65 338.90,430.54 369.60,425.34 400.30,415.70 431.00,415.12 461.70,419.26 492.40,411.23 523.10,420.06 553.80,426.07 584.50,431.00 615.20,431.61 645.90,438.14 676.60,456.19" fill="none" stroke="#476174" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,476.10 154.70,468.32 185.40,475.79 216.10,448.70 246.80,452.59 277.50,440.26 308.20,437.80 338.90,442.18 369.60,444.51 400.30,439.95 431.00,449.21 461.70,458.41 492.40,473.79 523.10,475.69 553.80,484.48 584.50,474.45 615.20,472.56 645.90,461.77 676.60,465.89" fill="none" stroke="#385db3" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="124.00,486.46 154.70,457.61 185.40,467.45 216.10,468.95 246.80,465.53 277.50,436.87 308.20,428.87 338.90,429.65 369.60,429.81 400.30,430.86 431.00,441.64 461.70,444.58 492.40,459.12 523.10,451.51 553.80,450.87 584.50,452.57 615.20,450.18 645.90,451.79 676.60,459.71" fill="none" stroke="#007568" stroke-width="3" stroke-linejoin="round"/>
+<text x="706.00" y="422.00" fill="#476174" font-size="14" font-weight="400" text-anchor="start">当段最高均值</text>
+<text x="706.00" y="449.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">14 天  /  P20</text>
+<text x="706.00" y="475.00" fill="#122f43" font-size="17" font-weight="600" text-anchor="start">1.69 美元</text>
+<text x="124.00" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P5</text>
+<text x="185.40" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P15</text>
+<text x="246.80" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P25</text>
+<text x="308.20" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P35</text>
+<text x="369.60" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P45</text>
+<text x="431.00" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P55</text>
+<text x="492.40" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P65</text>
+<text x="553.80" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P75</text>
+<text x="615.20" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P85</text>
+<text x="676.60" y="515.00" fill="#122f43" font-size="14" font-weight="500" text-anchor="middle">P95</text>
+</g></svg>

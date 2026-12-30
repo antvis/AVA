@@ -1,0 +1,191 @@
+[
+  {
+    "cost": 0,
+    "n": 47460,
+    "move_n": 28948,
+    "net_cents": 167968850,
+    "median_cents": 1999,
+    "all_mean_cents": 3539.1667,
+    "mover_mean_cents": 5802.4337
+  },
+  {
+    "cost": 500,
+    "n": 47460,
+    "move_n": 28149,
+    "net_cents": 153598365,
+    "median_cents": 1499,
+    "all_mean_cents": 3236.3752,
+    "mover_mean_cents": 5456.6189
+  },
+  {
+    "cost": 1000,
+    "n": 47460,
+    "move_n": 26495,
+    "net_cents": 139675262,
+    "median_cents": 999,
+    "all_mean_cents": 2943.0102,
+    "mover_mean_cents": 5271.7593
+  },
+  {
+    "cost": 1500,
+    "n": 47460,
+    "move_n": 25139,
+    "net_cents": 126778458,
+    "median_cents": 499,
+    "all_mean_cents": 2671.2697,
+    "mover_mean_cents": 5043.0987
+  },
+  {
+    "cost": 2000,
+    "n": 47460,
+    "move_n": 22432,
+    "net_cents": 114445588,
+    "median_cents": 0,
+    "all_mean_cents": 2411.4115,
+    "mover_mean_cents": 5101.8896
+  },
+  {
+    "cost": 2500,
+    "n": 47460,
+    "move_n": 20524,
+    "net_cents": 103783664,
+    "median_cents": 0,
+    "all_mean_cents": 2186.7607,
+    "mover_mean_cents": 5056.6977
+  },
+  {
+    "cost": 3000,
+    "n": 47460,
+    "move_n": 18257,
+    "net_cents": 93807531,
+    "median_cents": 0,
+    "all_mean_cents": 1976.5599,
+    "mover_mean_cents": 5138.1679
+  },
+  {
+    "cost": 3500,
+    "n": 47460,
+    "move_n": 17187,
+    "net_cents": 84848908,
+    "median_cents": 0,
+    "all_mean_cents": 1787.7983,
+    "mover_mean_cents": 4936.8074
+  },
+  {
+    "cost": 4000,
+    "n": 47460,
+    "move_n": 15364,
+    "net_cents": 76509651,
+    "median_cents": 0,
+    "all_mean_cents": 1612.087,
+    "mover_mean_cents": 4979.8002
+  },
+  {
+    "cost": 4500,
+    "n": 47460,
+    "move_n": 14240,
+    "net_cents": 69000362,
+    "median_cents": 0,
+    "all_mean_cents": 1453.8635,
+    "mover_mean_cents": 4845.531
+  },
+  {
+    "cost": 5000,
+    "n": 47460,
+    "move_n": 12547,
+    "net_cents": 62019960,
+    "median_cents": 0,
+    "all_mean_cents": 1306.7838,
+    "mover_mean_cents": 4943.0111
+  },
+  {
+    "cost": 5500,
+    "n": 47460,
+    "move_n": 11592,
+    "net_cents": 56053481,
+    "median_cents": 0,
+    "all_mean_cents": 1181.0679,
+    "mover_mean_cents": 4835.5315
+  },
+  {
+    "cost": 6000,
+    "n": 47460,
+    "move_n": 10454,
+    "net_cents": 50391066,
+    "median_cents": 0,
+    "all_mean_cents": 1061.7587,
+    "mover_mean_cents": 4820.2665
+  },
+  {
+    "cost": 6500,
+    "n": 47460,
+    "move_n": 9768,
+    "net_cents": 45297167,
+    "median_cents": 0,
+    "all_mean_cents": 954.4283,
+    "mover_mean_cents": 4637.3021
+  },
+  {
+    "cost": 7000,
+    "n": 47460,
+    "move_n": 8436,
+    "net_cents": 40619056,
+    "median_cents": 0,
+    "all_mean_cents": 855.8587,
+    "mover_mean_cents": 4814.9663
+  },
+  {
+    "cost": 7500,
+    "n": 47460,
+    "move_n": 7810,
+    "net_cents": 36553853,
+    "median_cents": 0,
+    "all_mean_cents": 770.2034,
+    "mover_mean_cents": 4680.3909
+  },
+  {
+    "cost": 8000,
+    "n": 47460,
+    "move_n": 6783,
+    "net_cents": 32837737,
+    "median_cents": 0,
+    "all_mean_cents": 691.9034,
+    "mover_mean_cents": 4841.1819
+  },
+  {
+    "cost": 8500,
+    "n": 47460,
+    "move_n": 6334,
+    "net_cents": 29578238,
+    "median_cents": 0,
+    "all_mean_cents": 623.2246,
+    "mover_mean_cents": 4669.7566
+  },
+  {
+    "cost": 9000,
+    "n": 47460,
+    "move_n": 5513,
+    "net_cents": 26503684,
+    "median_cents": 0,
+    "all_mean_cents": 558.4426,
+    "mover_mean_cents": 4807.4885
+  },
+  {
+    "cost": 9500,
+    "n": 47460,
+    "move_n": 5032,
+    "net_cents": 23824135,
+    "median_cents": 0,
+    "all_mean_cents": 501.9835,
+    "mover_mean_cents": 4734.526
+  },
+  {
+    "cost": 10000,
+    "n": 47460,
+    "move_n": 4428,
+    "net_cents": 21407135,
+    "median_cents": 0,
+    "all_mean_cents": 451.0564,
+    "mover_mean_cents": 4834.493
+  }
+]

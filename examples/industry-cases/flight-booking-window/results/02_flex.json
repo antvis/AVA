@@ -1,0 +1,58 @@
+[
+  {
+    "radius": 1,
+    "n": 49649,
+    "cheaper": 26020,
+    "saved_cents": 132838212,
+    "median_cents": 700,
+    "mean_pct": 14.1985
+  },
+  {
+    "radius": 2,
+    "n": 49649,
+    "cheaper": 30235,
+    "saved_cents": 175968522,
+    "median_cents": 1999,
+    "mean_pct": 18.3826
+  },
+  {
+    "radius": 3,
+    "n": 49649,
+    "cheaper": 32848,
+    "saved_cents": 199896783,
+    "median_cents": 2062,
+    "mean_pct": 20.8439
+  },
+  {
+    "radius": 4,
+    "n": 49649,
+    "cheaper": 34274,
+    "saved_cents": 215116766,
+    "median_cents": 2500,
+    "mean_pct": 22.3173
+  },
+  {
+    "radius": 5,
+    "n": 49649,
+    "cheaper": 35351,
+    "saved_cents": 228268270,
+    "median_cents": 2799,
+    "mean_pct": 23.5906
+  },
+  {
+    "radius": 6,
+    "n": 49649,
+    "cheaper": 36603,
+    "saved_cents": 239654916,
+    "median_cents": 3000,
+    "mean_pct": 24.7346
+  },
+  {
+    "radius": 7,
+    "n": 49649,
+    "cheaper": 37712,
+    "saved_cents": 249289621,
+    "median_cents": 3128,
+    "mean_pct": 25.7264
+  }
+]
