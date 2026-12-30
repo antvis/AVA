@@ -25,6 +25,7 @@ import { loadFigma } from './figma';
 import { loadLangfuse } from './langfuse';
 import { loadSentry } from './sentry';
 import { loadThingSpeak } from './thingspeak';
+import { loadStatuspage } from './statuspage';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
 
@@ -96,5 +97,7 @@ export async function loadSource(config: DataSourceConfig, llmConfig: LLMConfig)
       return loadSentry(config.options);
     case 'thingspeak':
       return loadThingSpeak(config.options);
+    case 'statuspage':
+      return loadStatuspage(config.options);
   }
 }

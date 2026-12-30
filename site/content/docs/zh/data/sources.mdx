@@ -836,3 +836,43 @@ await ava.source({
 | --- | --- |
 | `models` | `id`、`author`、`pipeline_tag`、`library_name`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`tags`、`sha`、`created_at`、`last_modified` |
 | `datasets` | `id`、`author`、`downloads`、`likes`、`trending_score`、`gated`（`auto` / `false` / `manual`）、`is_private`、`is_disabled`、`license`、`size_category`、`tags`、`sha`、`created_at`、`last_modified` |
+
+## Atlassian Statuspage
+
+通过公开的 [Atlassian Statuspage API v2](https://developer.statuspage.io/)（`GET /api/v2/incidents.json`、`GET /api/v2/components.json`、`GET /api/v2/scheduled-maintenances.json`）只读拉取状态页快照并写入 DuckDB。公开状态页免密钥即可访问。该数据源需在 Node.js SDK 或 CLI 中配合 DuckDB 引擎使用。
+
+```typescript
+await ava.source({
+  type: 'statuspage',
+  options: { pageId: 'kctbh9vrtdwd' },
+});
+```
+
+加载器根据校验过的 `pageId` 构造 `https://<pageId>.statuspage.io`。如需指定 `baseUrl`，它必须与该地址匹配，可附加 `/api/v2` 和末尾斜杠。契约和加载器均会在发出请求前拒绝自定义域名、IP 地址、嵌入凭据、显式端口、查询参数和片段。对于使用自定义域名的状态页，请从页面元数据中获取 `pageId`。
+
+加载器拒绝重定向，读取响应体前会先检查 `Content-Length`。所有接口共用同一个 `maxBytes` 上限，每次读取的数据块都会计入，包括中断前已读取的数据和 HTTP 错误摘要。HTTP 429、5xx 和瞬时网络错误会在同一 `timeoutMs` 期限内有限重试。加载器遵循 `Retry-After`，并在错误消息中移除查询参数和凭据。
+
+### 连接参数
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `pageId` | `string` | 必填。8–24 位 ASCII 字母数字状态页 ID（例如 GitHub 官方状态页 `kctbh9vrtdwd`）。 |
+| `resources` | `('incidents' \| 'components' \| 'scheduled_maintenances')[]` | 可选，非空且不重复的资源子集，默认加载全部三张表。 |
+| `tablePrefix` | `string` | 可选，安全小写 SQL 标识符前缀（`/^[a-z][a-z0-9_]{0,31}$/`），附加于加载的表名前。 |
+| `maxIncidents` | `number` | 故障条数硬上限（1–100，默认 `50`），超限直接失败。 |
+| `maxMaintenances` | `number` | 计划维护条数硬上限（1–100，默认 `50`），超限直接失败。 |
+| `maxBytes` | `number` | 所有接口和重试累计读取的字节上限（1,024–67,108,864，默认 16 MiB）。 |
+| `timeoutMs` | `number` | 整体读取超时含重试（1,000–110,000 毫秒，默认 `15000`）。 |
+| `baseUrl` | `string` | 可选，仅接受 `https://<pageId>.statuspage.io` 或该地址下的 `/api/v2`。 |
+
+### 数据表
+
+| 表名 | 列 |
+| --- | --- |
+| `incidents` | `id`、`name`、`status`（`investigating` / `identified` / `monitoring` / `resolved` / `postmortem`）、`impact`（`none` / `minor` / `major` / `critical` / `maintenance`）、`created_at`、`updated_at`、`started_at`、`resolved_at`、`duration_minutes`、`update_count`、`affected_component_count`、`shortlink`、`page_id` |
+| `components` | `id`、`name`、`status`（`operational` / `degraded_performance` / `partial_outage` / `major_outage` / `under_maintenance`）、`position`、`is_group`、`group_id`、`only_show_if_degraded`、`created_at`、`updated_at`、`page_id` |
+| `scheduled_maintenances` | `id`、`name`、`status`（`scheduled` / `in_progress` / `verifying` / `completed`）、`impact`、`scheduled_for`、`scheduled_until`、`planned_duration_minutes`、`created_at`、`updated_at`、`resolved_at`、`update_count`、`shortlink`、`page_id` |
+
+只有状态为 `resolved` 或 `postmortem` 且起止时间有效的故障才参与 MTTR 计算。其他状态即使已有 `resolved_at`，`duration_minutes` 仍为 `NULL`。起止时间缺失或解决时间早于 `COALESCE(started_at, created_at)` 时也返回 `NULL`，实际耗时为零时保留 `0`。
+
+时间戳保留 UTC 毫秒精度。缺失的 `resolved_at`、`planned_duration_minutes` 和 `position` 保持 `NULL`。布尔字段（`is_group`、`only_show_if_degraded`）仅接受 JSON 布尔值。注册表前会校验页面 ID 和记录唯一性。重复记录的报错只标出资源名和行号（从 1 开始），不输出远端 ID。完整示例与验证脚本见 [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage)。

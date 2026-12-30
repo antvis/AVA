@@ -256,3 +256,18 @@ The source exposes `file_info`, `pages`, `nodes`, `components`, `component_sets`
 Options: `includeComments` and `includeVersions` default true; `maxNodes` 50,000, `maxComments` 10,000, `maxVersions` 500, `timeoutMs` 60,000 and `maxRetries` 2. Limits fail instead of truncating. Tier 1 file reads are heavily limited for Viewer/Collaborator seats (about 20 per month), so use a Dev or Full seat for repeated work. Only the file, comment and version GET endpoints are called; there are no writes or synchronization.
 
 See [examples/figma](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, offline fixture mode, and two business examples. v1 targets one small file and one Starter-scale session: one snapshot plus one comments/version read; repeated reloads and files above the limits are outside the target. A Starter-scale live session on 2026-12-09 verified the file/component/version path, live comment conversion, and both natural-language `analyze()` cases against direct SQL.
+
+## Atlassian Statuspage
+
+Load a public Atlassian Statuspage status page snapshot into DuckDB (read-only, no API key required) via the official Statuspage API v2 (`/api/v2/incidents.json`, `/api/v2/components.json`, and `/api/v2/scheduled-maintenances.json`):
+
+```json
+{
+  "type": "statuspage",
+  "options": { "pageId": "kctbh9vrtdwd" }
+}
+```
+
+Use an 8–24 character ASCII alphanumeric `pageId` (e.g. `kctbh9vrtdwd` for GitHub Status) or a canonical HTTPS link in the CLI. The optional `baseUrl` must match `https://<pageId>.statuspage.io` with an optional `/api/v2` path. Custom domains and redirects are rejected. The loader exposes `incidents`, `components` and `scheduled_maintenances`. Select a subset with `resources` or prefix table names with `tablePrefix`.
+
+Only resolved and postmortem incidents with valid time ranges contribute to `duration_minutes`. Open incidents retain `NULL` durations even when `resolved_at` is present. Missing `planned_duration_minutes` and `position` stay `NULL`. The loader checks JSON booleans and enums and preserves UTC milliseconds. It limits incidents and maintenances to 50 each by default. All endpoints and retries share `timeoutMs` (default 15,000 ms) and `maxBytes` (default 16 MiB), including interrupted reads and error summaries. See [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage).

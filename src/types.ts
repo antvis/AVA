@@ -153,6 +153,7 @@ export type LangfuseSourceOptions = Extract<SourceConfigInput, { type: 'langfuse
 /** Sentry Cloud issues for one numeric project ID. Requires a token with event:read. */
 export type SentrySourceOptions = Extract<SourceConfigInput, { type: 'sentry' }>['options'];
 export type ThingSpeakSourceOptions = Extract<SourceConfigInput, { type: 'thingspeak' }>['options'];
+export type StatuspageSourceOptions = Extract<SourceConfigInput, { type: 'statuspage' }>['options'];
 export type CSVReadOptions = z.input<typeof csvReadOptionsSchema>;
 export type JSONReadOptions = z.input<typeof jsonReadOptionsSchema>;
 export type ExcelSheetOptions = z.input<typeof excelSheetSchema>;

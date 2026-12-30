@@ -1125,3 +1125,45 @@ Two natural-language examples are verified offline with a checked-in fixture:
 2. Comment health: count root comments, resolution rate, average resolution duration, and the authors who comment most.
 
 See the [reproducible Figma example](https://github.com/antvis/AVA/tree/oss-camp2026/examples/figma) for the eight-table schema, fixture mode, two business queries, and the known limitations. On 2026-12-09 a Starter-scale live session against a read-only template verified the file/component/version path, live comment conversion, and both natural-language `analyze()` cases against their direct SQL results.
+
+## Atlassian Statuspage
+
+Load one public [Atlassian Statuspage](https://developer.statuspage.io/) status page as a read-only snapshot via the public Statuspage API v2 (`GET /api/v2/incidents.json`, `GET /api/v2/components.json`, and `GET /api/v2/scheduled-maintenances.json`), then analyze it with DuckDB. No API key is required for public status pages. This source requires the Node.js SDK or CLI with the DuckDB engine.
+
+```typescript
+await ava.source({
+  type: 'statuspage',
+  options: { pageId: 'kctbh9vrtdwd' },
+});
+```
+
+The loader builds `https://<pageId>.statuspage.io` from the validated page ID. An explicit `baseUrl` must match that origin, optionally followed by `/api/v2` and a trailing slash. The contract and loader reject custom domains, IP addresses, credentials, ports, query strings and fragments before any request. For a branded status page, use the ID from its page metadata.
+
+The loader refuses redirects. It checks `Content-Length` before reading the body and counts each chunk against one `maxBytes` budget, including interrupted attempts and HTTP error summaries. HTTP 429, 5xx and transient network errors have bounded retries within the same `timeoutMs` deadline. The loader honors `Retry-After` and omits query strings and credentials from diagnostics.
+
+### Connection options
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `pageId` | `string` | Required. 8–24 ASCII alphanumeric Statuspage identifier (for example `kctbh9vrtdwd` for GitHub Status). |
+| `resources` | `('incidents' \| 'components' \| 'scheduled_maintenances')[]` | Optional unique non-empty subset of resources to load. Defaults to all three. |
+| `tablePrefix` | `string` | Optional safe lowercase SQL identifier prefix (`/^[a-z][a-z0-9_]{0,31}$/`) prepended to loaded table names. |
+| `maxIncidents` | `number` | Fail-closed limit on incidents returned (1–100, default `50`). |
+| `maxMaintenances` | `number` | Fail-closed limit on scheduled maintenances returned (1–100, default `50`). |
+| `maxBytes` | `number` | Total bytes read across all endpoints and attempts (1,024–67,108,864, default 16 MiB). |
+| `timeoutMs` | `number` | Whole-load deadline including retries (1,000–110,000 ms, default `15000`). |
+| `baseUrl` | `string` | Optional. Only `https://<pageId>.statuspage.io` or its `/api/v2` URL is accepted. |
+
+### Tables
+
+| Table | Columns |
+| --- | --- |
+| `incidents` | `id`, `name`, `status` (`investigating` / `identified` / `monitoring` / `resolved` / `postmortem`), `impact` (`none` / `minor` / `major` / `critical` / `maintenance`), `created_at`, `updated_at`, `started_at`, `resolved_at`, `duration_minutes`, `update_count`, `affected_component_count`, `shortlink`, `page_id` |
+| `components` | `id`, `name`, `status` (`operational` / `degraded_performance` / `partial_outage` / `major_outage` / `under_maintenance`), `position`, `is_group`, `group_id`, `only_show_if_degraded`, `created_at`, `updated_at`, `page_id` |
+| `scheduled_maintenances` | `id`, `name`, `status` (`scheduled` / `in_progress` / `verifying` / `completed`), `impact`, `scheduled_for`, `scheduled_until`, `planned_duration_minutes`, `created_at`, `updated_at`, `resolved_at`, `update_count`, `shortlink`, `page_id` |
+
+Only `resolved` and `postmortem` incidents with a valid time range contribute to MTTR. Open incidents keep `duration_minutes` as `NULL` even if `resolved_at` is populated. Missing times and resolutions earlier than `COALESCE(started_at, created_at)` also yield `NULL`. A genuine zero-minute duration stays zero.
+
+Timestamps preserve UTC millisecond precision. Missing `resolved_at`, `planned_duration_minutes` and `position` stay `NULL`. Boolean fields (`is_group`, `only_show_if_degraded`) reject non-boolean values such as `"false"`. The loader verifies page IDs and row uniqueness before registering tables. Duplicate errors identify the resource and the one-based row number without printing the remote ID.
+
+See [examples/statuspage](https://github.com/antvis/AVA/tree/oss-camp2026/examples/statuspage) for offline and live GitHub Statuspage (`kctbh9vrtdwd`) verification scripts covering incident SLA/MTTR, monthly scheduled maintenance trends, and component health.
