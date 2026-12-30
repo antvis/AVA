@@ -223,6 +223,11 @@ describe('interpreter/javascript/engine', () => {
         stddev: null,
       });
       expect(empty.columns[1].metrics.top_values).toEqual([]);
+      expect(empty.columns[1].metrics).toMatchObject({ min_length: null, max_length: null });
+      const lengths = memoryProfile([{ s: '😀a' }, { s: 'e\u0301👩‍💻' }, { s: '\ud800z' }, { s: null }], local, {
+        metrics: [{ id: 'max_length' }, { id: 'min_length' }],
+      });
+      expect(lengths.models[0].columns[1].metrics).toEqual({ min_length: 2, max_length: 5 });
       const result = memoryProfile(
         [
           { n: Infinity, s: '😀' },

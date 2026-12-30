@@ -7,6 +7,7 @@ interface Context {
   rowCount: number;
   values: unknown[];
   numbers: number[];
+  lengths: ReturnType<typeof stringLengthRange>;
   distinct: Map<unknown, number>;
   metric: ParsedProfileOptions['metrics'][number];
 }
@@ -15,6 +16,23 @@ type InterpreterMetric = Metric<(context: Context) => JsonValue | undefined>;
 
 function range(values: number[], compare: (a: number, b: number) => number): number | null {
   return values.length ? values.reduce((a, b) => compare(a, b)) : null;
+}
+
+function stringLengthRange(values: unknown[]) {
+  if (!values.length) return { min: null, max: null };
+  let min = Infinity;
+  let max = 0;
+  for (const value of values) {
+    const text = String(value);
+    let length = 0;
+    // Count Unicode code points like Array.from(text), without materializing them.
+    for (let offset = 0; offset < text.length; length++) {
+      offset += text.codePointAt(offset)! > 0xffff ? 2 : 1;
+    }
+    min = Math.min(min, length);
+    max = Math.max(max, length);
+  }
+  return { min, max };
 }
 
 export const BUILTIN_METRICS: InterpreterMetric[] = [
@@ -41,24 +59,8 @@ export const BUILTIN_METRICS: InterpreterMetric[] = [
   },
   { id: 'min', enable: logicalTypes('numeric', 'date'), expression: ({ numbers }) => range(numbers, Math.min) },
   { id: 'max', enable: logicalTypes('numeric', 'date'), expression: ({ numbers }) => range(numbers, Math.max) },
-  {
-    id: 'min_length',
-    enable: logicalTypes('string'),
-    expression: ({ values }) =>
-      range(
-        values.map((v) => Array.from(String(v)).length),
-        Math.min
-      ),
-  },
-  {
-    id: 'max_length',
-    enable: logicalTypes('string'),
-    expression: ({ values }) =>
-      range(
-        values.map((v) => Array.from(String(v)).length),
-        Math.max
-      ),
-  },
+  { id: 'min_length', enable: logicalTypes('string'), expression: ({ lengths }) => lengths.min },
+  { id: 'max_length', enable: logicalTypes('string'), expression: ({ lengths }) => lengths.max },
   {
     id: 'mean',
     enable: logicalTypes('numeric'),
@@ -115,6 +117,7 @@ export function profileTables(data: Record<string, unknown>[], schema: Schema, o
     if (!applicable.length) return output;
     let values: unknown[] | undefined;
     let numbers: number[] | undefined;
+    let lengths: Context['lengths'] | undefined;
     let distinct: Map<unknown, number> | undefined;
     // Each intermediate is computed once, only when a requested metric reads it.
     const context: Context = {
@@ -136,6 +139,9 @@ export function profileTables(data: Record<string, unknown>[], schema: Schema, o
       },
       get numbers() {
         return (numbers ??= this.values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)));
+      },
+      get lengths() {
+        return (lengths ??= stringLengthRange(this.values));
       },
       get distinct() {
         if (!distinct) {
