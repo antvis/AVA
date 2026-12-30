@@ -402,6 +402,20 @@ describe('API input and output contracts', () => {
       { pageId: 'kctbh9vrtdwd', timeoutMs: 110001 },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'http://kctbh9vrtdwd.statuspage.io' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://user:pass@kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://@kctbh9vrtdwd.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://:@www.githubstatus.com' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io:443' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus.com:8443' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://otherpage1234.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://127.0.0.1' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://169.254.169.254' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://0x7f000001' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://[::1]' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://localhost' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://metadata.google.internal' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io///' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/%00/v2' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io?token=abc' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/../v2' },
       { pageId: 'kctbh9vrtdwd', baseUrl: 'https://kctbh9vrtdwd.statuspage.io/api/%2e%2e/v2' },
@@ -412,5 +426,12 @@ describe('API input and output contracts', () => {
         `expected options ${JSON.stringify(badOptions)} to fail`
       ).toBe(false);
     }
+
+    expect(
+      sourceInputSchema.safeParse({
+        type: 'statuspage',
+        options: { pageId: 'kctbh9vrtdwd', baseUrl: 'https://www.githubstatus.com' },
+      }).success
+    ).toBe(true);
   });
 });

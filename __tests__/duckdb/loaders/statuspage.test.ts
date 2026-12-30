@@ -4,6 +4,7 @@ import { DuckDBEngine } from '../../../src/duckdb';
 import { loadStatuspage } from '../../../src/duckdb/loaders/statuspage';
 import { StatuspageClient, StatuspageError } from '../../../src/duckdb/loaders/statuspage/client';
 import {
+  isStatuspageHostUrl,
   isStatuspageUrl,
   parseStatuspageBaseUrl,
   parseStatuspagePageId,
@@ -158,17 +159,29 @@ describe('statuspage config & URL security', () => {
     for (const badBase of [
       'http://kctbh9vrtdwd.statuspage.io',
       'https://user:secretpass@kctbh9vrtdwd.statuspage.io',
+      'https://@kctbh9vrtdwd.statuspage.io',
+      'https://:@www.githubstatus.com',
       'https://kctbh9vrtdwd.statuspage.io?api_key=leak123',
       'https://kctbh9vrtdwd.statuspage.io#frag',
       'https://kctbh9vrtdwd.statuspage.io/api/../v2',
       'https://kctbh9vrtdwd.statuspage.io/api/%2e%2e/v2',
+      'https://kctbh9vrtdwd.statuspage.io/api/%00/v2',
       'https://kctbh9vrtdwd.statuspage.io/api/.\t./v2',
       'https://kctbh9vrtdwd.statuspage.io/api\\v2',
+      'https://kctbh9vrtdwd.statuspage.io///',
       'https://kctbh9vrtdwd.statuspage.io/other',
       'https://kctbh9vrtdwd.statuspage.io.',
       'https://otherpage1234.statuspage.io',
       'https://statuspage.io',
+      'https://kctbh9vrtdwd.statuspage.io:443',
       'https://kctbh9vrtdwd.statuspage.io:8443',
+      'https://www.githubstatus.com:8443',
+      'https://127.0.0.1',
+      'https://169.254.169.254',
+      'https://0x7f000001',
+      'https://[::1]',
+      'https://localhost',
+      'https://metadata.google.internal',
     ]) {
       expect(() => parseStatuspageBaseUrl(PAGE_ID, badBase), `expected ${JSON.stringify(badBase)} to throw`).toThrow();
       try {
@@ -191,22 +204,43 @@ describe('statuspage config & URL security', () => {
       'https://kctbh9vrtdwd.statuspage.io?foo=bar',
       'https://kctbh9vrtdwd.statuspage.io#top',
       'https://user:pass@kctbh9vrtdwd.statuspage.io',
+      'https://@kctbh9vrtdwd.statuspage.io',
       'https://kctbh9vrtdwd.statuspage.io:443',
       'https://short.statuspage.io',
       'https://kctbh9vrtdwd.statuspage.io/../other',
     ]) {
       expect(isStatuspageUrl(badUrl), `expected ${JSON.stringify(badUrl)} to be rejected`).toBe(false);
     }
+
+    for (const statuspageHost of [
+      'https://kctbh9vrtdwd.statuspage.io:8443/api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io./api/v2/incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io\\incidents.json',
+      'https://kctbh9vrtdwd.statuspage.io:443',
+      'https://@kctbh9vrtdwd.statuspage.io',
+      'https://statuspage.io/incidents.json',
+    ]) {
+      expect(isStatuspageHostUrl(statuspageHost), `expected ${statuspageHost} to match statuspage.io`).toBe(true);
+    }
+    for (const unrelatedHost of [
+      'https://mystatuspage.io/data.json',
+      'https://evil-statuspage.io/report.csv',
+      'https://www.githubstatus.com/api/v2/incidents.json',
+    ]) {
+      expect(isStatuspageHostUrl(unrelatedHost), `expected ${unrelatedHost} not to match statuspage.io`).toBe(false);
+    }
   });
 
   it('redacts query strings, userinfo, credentials, and control characters from diagnostic text', () => {
     const out = redactStatuspageText(
-      'GET https://alice:pw123@kctbh9vrtdwd.statuspage.io/api/v2/incidents.json?token=tok_abc&x=1\nBearer secret_hdr api_key=key_xyz'
+      'GET https://alice:p@ss123@kctbh9vrtdwd.statuspage.io/api/v2/incidents.json?token=tok_abc&x=1\nBearer secret_hdr Basic dXNlcjpwYXNz api_key=key_xyz'
     );
-    expect(out).not.toContain('pw123');
+    expect(out).not.toContain('p@ss123');
+    expect(out).not.toContain('ss123');
     expect(out).not.toContain('tok_abc');
     expect(out).not.toContain('?token=');
     expect(out).not.toContain('secret_hdr');
+    expect(out).not.toContain('dXNlcjpwYXNz');
     expect(out).not.toContain('key_xyz');
     expect(out).not.toContain('\n');
     expect(out).toContain('[REDACTED]');
@@ -301,19 +335,54 @@ describe('statuspage HTTP client security & resilience', () => {
       vi.unstubAllGlobals();
     }
 
-    // Retry-After exceeding remaining deadline fails immediately without sleeping
-    const longRetryFetch = vi.fn(
-      async () => new Response('slow down', { status: 429, headers: { 'retry-after': '60' } })
-    );
-    vi.stubGlobal('fetch', longRetryFetch);
+    // Retry-After exceeding remaining deadline (or overflowing numeric value) fails immediately without sleeping
+    for (const retryAfter of ['60', '9'.repeat(400)]) {
+      const longRetryFetch = vi.fn(
+        async () => new Response('slow down', { status: 429, headers: { 'retry-after': retryAfter } })
+      );
+      vi.stubGlobal('fetch', longRetryFetch);
+      try {
+        const sleep = vi.fn(async () => {});
+        const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024 * 1024, {
+          now: () => 0,
+          sleep,
+        });
+        await expect(client.getJson('/incidents.json')).rejects.toThrow(/HTTP 429/);
+        expect(longRetryFetch).toHaveBeenCalledTimes(1);
+        expect(sleep).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+
+    // Mid-stream interruption retries cleanly without double-counting failed attempt's bytes against maxBytes
+    let streamAttempt = 0;
+    const retryStreamFetch = vi.fn(async () => {
+      streamAttempt += 1;
+      if (streamAttempt === 1) {
+        let sent = false;
+        const stream = new ReadableStream({
+          pull(controller) {
+            if (!sent) {
+              sent = true;
+              controller.enqueue(new TextEncoder().encode('x'.repeat(700)));
+            } else {
+              controller.error(new Error('socket reset'));
+            }
+          },
+        });
+        return new Response(stream, { status: 200 });
+      }
+      return jsonResponse({ page: pageMeta(), incidents: [], pad: 'y'.repeat(500) });
+    });
+    vi.stubGlobal('fetch', retryStreamFetch);
     try {
-      const sleep = vi.fn(async () => {});
-      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 5000, 1024 * 1024, {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 10_000, 1024, {
         now: () => 0,
-        sleep,
+        sleep: async () => {},
       });
-      await expect(client.getJson('/incidents.json')).rejects.toThrow(/HTTP 429/);
-      expect(sleep).not.toHaveBeenCalled();
+      await expect(client.getJson('/incidents.json')).resolves.toMatchObject({ incidents: [] });
+      expect(retryStreamFetch).toHaveBeenCalledTimes(2);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -344,11 +413,31 @@ describe('statuspage HTTP client security & resilience', () => {
       vi.unstubAllGlobals();
     }
 
+    // Abort while reading a hanging 503 error body throws timeout rather than HTTP 503
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string | URL, init?: { signal?: AbortSignal }) => {
+        const stream = new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener('abort', () => controller.error(new Error('aborted')));
+          },
+        });
+        return new Response(stream, { status: 503 });
+      })
+    );
+    try {
+      const client = new StatuspageClient(`https://${PAGE_ID}.statuspage.io/api/v2`, 30);
+      await expect(client.getJson('/incidents.json')).rejects.toThrow(/timed out/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
     for (const badResponse of [
       () => new Response('partial', { status: 206 }),
       () => new Response('{not json', { status: 200 }),
       () => new Response(new Uint8Array([0xff, 0xfe]), { status: 200 }),
       () => new Response(null, { status: 200 }),
+      () => new Response('', { status: 400, statusText: 'Bad token=leak456' }),
       () => jsonResponse({ error: 'secret ?api_key=leak456' }, { status: 404 }),
     ]) {
       vi.stubGlobal('fetch', vi.fn(async () => badResponse()));
@@ -455,11 +544,15 @@ describe('statuspage strict conversion (NULL vs 0, booleans, enums, ms timestamp
       '2026-12-22 16:30:56',
       '2026-12-22T16:30:56',
       '2026-02-30T00:00:00.000Z',
+      '0050-02-29T00:00:00.000Z',
+      '9999-12-31T23:59:59.999-01:00',
+      '0000-01-01T00:00:00.000+01:00',
       '2026-12-22T16:30:56.1234Z',
       1700000000000,
     ]) {
       expect(() => convertIncident(incidentItem({ created_at: badTs }), PAGE_ID)).toThrow(StatuspageError);
     }
+    expect(utc('0050-02-28T00:00:00.000Z')).toBe('0050-02-28 00:00:00.000');
 
     expect(() => convertIncident(incidentItem({ incident_updates: null }), PAGE_ID)).toThrow(StatuspageError);
     expect(() => convertIncident(incidentItem({ components: 'none' }), PAGE_ID)).toThrow(StatuspageError);

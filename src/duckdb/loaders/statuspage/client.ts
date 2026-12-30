@@ -38,7 +38,11 @@ function parseRetryAfter(header: string | null, nowMs: number): number | undefin
   const trimmed = header.trim();
   if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
     const seconds = Number(trimmed);
-    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1000);
+    if (!Number.isFinite(seconds)) return Infinity;
+    if (seconds >= 0) {
+      const ms = Math.ceil(seconds * 1000);
+      return Number.isFinite(ms) ? ms : Infinity;
+    }
   }
   const dateMs = Date.parse(trimmed);
   if (!Number.isNaN(dateMs)) return Math.max(0, dateMs - nowMs);
@@ -54,7 +58,8 @@ function parseContentLength(header: string | null): number | undefined {
 }
 
 async function readErrorSummary(response: Response, maxBytes: number): Promise<string> {
-  const fallback = response.statusText || `HTTP ${response.status}`;
+  const fallback =
+    redactStatuspageText(response.statusText || `HTTP ${response.status}`) || `HTTP ${response.status}`;
   if (!response.body) return fallback;
   const limit = Math.min(maxBytes, ERROR_SUMMARY_MAX_BYTES);
   const reader = response.body.getReader();
@@ -174,6 +179,9 @@ export class StatuspageClient {
 
       if (response.status >= 500 && response.status < 600) {
         const summary = await readErrorSummary(response, this.maxBytes);
+        if (this.signal.aborted) {
+          throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
+        }
         const serverError = new StatuspageError(
           `Statuspage returned HTTP ${response.status} for ${describe(url)}: ${summary}`,
           response.status
@@ -192,6 +200,9 @@ export class StatuspageClient {
           throw new StatuspageError(`Statuspage returned incomplete HTTP 206 response for ${describe(url)}.`, 206);
         }
         const summary = await readErrorSummary(response, this.maxBytes);
+        if (this.signal.aborted) {
+          throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
+        }
         if (response.status === 404) {
           throw new StatuspageError(
             `Statuspage page or endpoint not found for ${describe(url)} (${summary}).`,
@@ -247,14 +258,15 @@ export class StatuspageClient {
         const { value, done } = await reader.read();
         if (done) {
           try {
-            return text + decoder.decode();
+            const finalText = text + decoder.decode();
+            this.readBytes += responseBytes;
+            return finalText;
           } catch {
             throw new StatuspageError(`Statuspage returned invalid UTF-8 for ${describe(url)}.`);
           }
         }
         responseBytes += value.byteLength;
-        this.readBytes += value.byteLength;
-        if (responseBytes > this.maxBytes || this.readBytes > this.maxBytes) {
+        if (responseBytes > this.maxBytes || this.readBytes + responseBytes > this.maxBytes) {
           await reader.cancel().catch(() => undefined);
           throw new StatuspageError(
             `Statuspage response exceeds the ${this.maxBytes}-byte limit for ${describe(url)}.`
@@ -269,6 +281,7 @@ export class StatuspageClient {
       }
     } catch (error) {
       if (error instanceof StatuspageError) throw error;
+      await reader.cancel().catch(() => undefined);
       if (this.signal.aborted) {
         throw new StatuspageError(`Statuspage request timed out after ${this.timeoutMs} ms for ${describe(url)}.`);
       }

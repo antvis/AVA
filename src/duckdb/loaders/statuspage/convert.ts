@@ -194,7 +194,8 @@ export function parseTimestamp(value: unknown, field: string): ParsedTimestamp |
   if (hour > 23 || minute > 59 || second > 59 || offsetHour > 23 || offsetMinute > 59) {
     invalid(`out-of-range timestamp component for "${field}"`);
   }
-  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
+  const calendarCheck = new Date(0);
+  calendarCheck.setUTCFullYear(year, month - 1, day);
   if (
     calendarCheck.getUTCFullYear() !== year ||
     calendarCheck.getUTCMonth() !== month - 1 ||
@@ -206,8 +207,12 @@ export function parseTimestamp(value: unknown, field: string): ParsedTimestamp |
   if (!Number.isFinite(ms)) {
     invalid(`unparseable timestamp for "${field}"`);
   }
+  const iso = new Date(ms).toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(iso)) {
+    invalid(`timestamp out of supported UTC range for "${field}"`);
+  }
   return {
-    formatted: new Date(ms).toISOString().replace('T', ' ').slice(0, 23),
+    formatted: iso.replace('T', ' ').slice(0, 23),
     ms,
   };
 }

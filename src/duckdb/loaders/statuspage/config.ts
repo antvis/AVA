@@ -1,4 +1,9 @@
-import { STATUSPAGE_PAGE_ID_PATTERN, STATUSPAGE_TABLE_PREFIX_PATTERN } from '../../../contracts/source/statuspage';
+import {
+  hasUnsafeStatuspageRawUrl,
+  STATUSPAGE_PAGE_ID_PATTERN,
+  STATUSPAGE_TABLE_PREFIX_PATTERN,
+  validateStatuspageBaseUrl,
+} from '../../../contracts/source/statuspage';
 
 export interface StatuspageTarget {
   pageId: string;
@@ -16,7 +21,7 @@ function invalidPageId(): Error {
 
 function invalidBaseUrl(): Error {
   return new Error(
-    'Invalid Statuspage baseUrl. Use an HTTPS origin without embedded credentials, query, fragment, or path traversal.'
+    'Invalid Statuspage baseUrl. Use a public HTTPS domain without embedded credentials, port, query, fragment, or path traversal.'
   );
 }
 
@@ -24,33 +29,6 @@ function invalidTablePrefix(): Error {
   return new Error(
     'Invalid Statuspage tablePrefix. Use lowercase letters, digits, and underscores starting with a letter (max 32 chars).'
   );
-}
-
-/**
- * Inspect the raw URL string before `new URL()` can strip ASCII control characters
- * or normalize away `.` / `..` segments and backslashes.
- */
-function hasUnsafeRawUrl(input: string): boolean {
-  if (!input || /\s/.test(input)) return true;
-  for (let index = 0; index < input.length; index += 1) {
-    const code = input.charCodeAt(index);
-    if (code <= 0x1f || code === 0x7f) return true;
-  }
-  if (input.includes('\\') || input.includes('?') || input.includes('#')) return true;
-  const match = /^https:\/\/[^/?#]+(\/[^?#]*)?$/i.exec(input);
-  if (!match) return true;
-  for (const segment of (match[1] ?? '').split('/')) {
-    if (!segment) continue;
-    if (segment === '.' || segment === '..') return true;
-    let decoded: string;
-    try {
-      decoded = decodeURIComponent(segment);
-    } catch {
-      return true;
-    }
-    if (decoded === '.' || decoded === '..' || /[\\/]/.test(decoded)) return true;
-  }
-  return false;
 }
 
 /** Strictly validate a raw Statuspage pageId before constructing any URL. */
@@ -77,34 +55,14 @@ export function parseStatuspageBaseUrl(pageId: string, baseUrlInput?: string): {
     const baseUrl = `https://${normalizedPageId}.statuspage.io`;
     return { baseUrl, apiBase: `${baseUrl}/api/v2` };
   }
-  if (typeof baseUrlInput !== 'string' || hasUnsafeRawUrl(baseUrlInput)) {
-    throw invalidBaseUrl();
-  }
-  let url: URL;
-  try {
-    url = new URL(baseUrlInput);
-  } catch {
-    throw invalidBaseUrl();
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw invalidBaseUrl();
-  }
-  const hostname = url.hostname.toLowerCase();
-  if (!hostname || hostname.endsWith('.')) {
-    throw invalidBaseUrl();
-  }
-  const authority = /^https:\/\/([^/?#]+)/i.exec(baseUrlInput)?.[1] ?? '';
-  if (hostname === 'statuspage.io' || hostname.endsWith('.statuspage.io')) {
-    if (hostname !== `${normalizedPageId}.statuspage.io` || url.port !== '' || authority.includes(':')) {
+  const result = validateStatuspageBaseUrl(normalizedPageId, baseUrlInput);
+  if (!result.ok) {
+    if (result.reason === 'host_mismatch') {
       throw new Error('Statuspage baseUrl host does not match the configured pageId.');
     }
-  }
-  const cleanPath = url.pathname.replace(/\/+$/, '');
-  if (cleanPath !== '' && cleanPath.toLowerCase() !== '/api/v2') {
     throw invalidBaseUrl();
   }
-  const baseUrl = url.origin;
-  return { baseUrl, apiBase: `${baseUrl}/api/v2` };
+  return { baseUrl: result.baseUrl, apiBase: result.apiBase };
 }
 
 /** Resolve validated pageId and HTTPS API v2 base URL. */
@@ -116,9 +74,9 @@ export function parseStatuspageTarget(pageIdInput: string, baseUrlInput?: string
 
 /** Parse a canonical HTTPS `https://<pageId>.statuspage.io` CLI URL and extract its pageId. */
 export function parseStatuspageUrl(input: string): string {
-  if (typeof input !== 'string' || hasUnsafeRawUrl(input)) {
+  if (typeof input !== 'string' || hasUnsafeStatuspageRawUrl(input)) {
     throw new Error(
-      'Invalid Statuspage URL. Expected https://<pageId>.statuspage.io without query, fragment, or sub-path.'
+      'Invalid Statuspage URL. Expected https://<pageId>.statuspage.io without credentials, port, query, fragment, or sub-path.'
     );
   }
   let url: URL;
@@ -127,16 +85,7 @@ export function parseStatuspageUrl(input: string): string {
   } catch {
     throw new Error('Invalid Statuspage URL. Expected https://<pageId>.statuspage.io.');
   }
-  const authority = /^https:\/\/([^/?#]+)/i.exec(input)?.[1] ?? '';
-  if (
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    url.port !== '' ||
-    authority.includes(':')
-  ) {
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.port !== '') {
     throw new Error('Invalid Statuspage URL. Expected https://<pageId>.statuspage.io.');
   }
   if (url.pathname !== '' && url.pathname !== '/') {
@@ -158,6 +107,31 @@ export function isStatuspageUrl(input: string): boolean {
   }
 }
 
+/**
+ * Whether an HTTP(S) CLI input targets `statuspage.io` or one of its subdomains
+ * (regardless of port, trailing DNS dot, credentials, backslash, or sub-path),
+ * without matching unrelated domains such as `mystatuspage.io`.
+ */
+export function isStatuspageHostUrl(input: string): boolean {
+  if (typeof input !== 'string') return false;
+  const match = /^https?:\/\/([^/?#\\]+)/i.exec(input);
+  if (!match) return false;
+  let authority = match[1];
+  const atIndex = authority.lastIndexOf('@');
+  if (atIndex !== -1) authority = authority.slice(atIndex + 1);
+  if (!authority.startsWith('[')) {
+    const colonIndex = authority.indexOf(':');
+    if (colonIndex !== -1) authority = authority.slice(0, colonIndex);
+  }
+  let stripped = '';
+  for (let index = 0; index < authority.length; index += 1) {
+    const code = authority.charCodeAt(index);
+    if (code > 0x1f && code !== 0x7f) stripped += authority[index];
+  }
+  const host = stripped.replace(/\.+$/, '').toLowerCase();
+  return host === 'statuspage.io' || host.endsWith('.statuspage.io');
+}
+
 /** Strip URL query/fragments, control characters, and credential-looking fields from diagnostics. */
 export function redactStatuspageText(text: string): string {
   let cleaned = '';
@@ -166,13 +140,14 @@ export function redactStatuspageText(text: string): string {
     cleaned += code <= 0x1f || code === 0x7f ? ' ' : text[index];
   }
   return cleaned
-    .replace(/(https?:\/\/)[^/\s@]+@/gi, '$1[REDACTED]@')
+    .replace(/(https?:\/\/)[^/\s?#]+@/gi, '$1[REDACTED]@')
     .replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/gi, '$1')
     .replace(
       /((?:[?&]|\b)[^=&#\s]*(?:token|secret|password|passwd|credential|authorization|api[_-]?key|auth|key)[^=&#\s]*=)[^&#\s]*/gi,
       '$1[REDACTED]'
     )
-    .replace(/(Bearer\s+)[^\s,;]+/gi, '$1[REDACTED]')
+    .replace(/((?:Bearer|Basic|Token|Digest)\s+)[^\s,;]+/gi, '$1[REDACTED]')
+    .replace(/(authorization\s*:\s*)[^\s,;]+/gi, '$1[REDACTED]')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 256);

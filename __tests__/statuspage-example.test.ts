@@ -131,5 +131,37 @@ describe('statuspage example cases and verifier', () => {
 
     // Wrong row order fails
     expect(() => verifyResult({ truncated: false, data: [expected[1], expected[0]] }, expected, opts)).toThrow();
+
+    // Padded whitespace integer strings and non-integer SQL types fail
+    expect(() =>
+      verifyResult(
+        {
+          truncated: false,
+          data: [
+            { impact: 'critical', incident_count: ' 2 ', total_updates: '2200000000', avg_duration_minutes: 45.5 },
+            { impact: 'major', incident_count: 1, total_updates: '5', avg_duration_minutes: null },
+          ],
+        },
+        expected,
+        opts
+      )
+    ).toThrow(/Expected exact integer/);
+
+    expect(() =>
+      verifyResult(
+        {
+          truncated: false,
+          schema: [
+            { name: 'impact', type: 'VARCHAR' },
+            { name: 'incident_count', type: 'VARCHAR' },
+            { name: 'total_updates', type: 'BIGINT' },
+            { name: 'avg_duration_minutes', type: 'DOUBLE' },
+          ],
+          data: expected,
+        },
+        expected,
+        opts
+      )
+    ).toThrow(/Expected integer SQL type/);
   });
 });

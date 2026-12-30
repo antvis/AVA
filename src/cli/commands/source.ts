@@ -7,7 +7,7 @@ import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
 import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
 import { isHuggingFaceAuthorUrl, isTrustedHuggingFaceTarget } from '../../duckdb/loaders/huggingface/config';
 import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
-import { isStatuspageUrl, parseStatuspageUrl } from '../../duckdb/loaders/statuspage/config';
+import { isStatuspageHostUrl, isStatuspageUrl, parseStatuspageUrl } from '../../duckdb/loaders/statuspage/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
@@ -66,9 +66,9 @@ export async function run([dataset]: string[], options: Options): Promise<{ data
   } else if (isStatuspageUrl(dataset)) {
     if (options.type !== undefined) throw new Error('--type cannot be combined with a Statuspage link.');
     input = { type: 'statuspage', options: { pageId: parseStatuspageUrl(dataset) } };
-  } else if (options.type === undefined && /^https?:\/\/[^/?#]*\.?statuspage\.io(\/|$|\?|#)/i.test(dataset)) {
+  } else if (options.type === undefined && isStatuspageHostUrl(dataset)) {
     throw new Error(
-      'Only HTTPS Statuspage links of the form https://<pageId>.statuspage.io (8-24 alphanumeric pageId, without query or sub-path) are supported.'
+      'Only HTTPS Statuspage links of the form https://<pageId>.statuspage.io (8-24 alphanumeric pageId, without credentials, port, query, fragment, or sub-path) are supported.'
     );
   } else {
     const type = option(options, 'type') ?? inferFileSourceType(dataset);

@@ -67,6 +67,11 @@ describe('Statuspage CLI', () => {
   it.each([
     ['http://kctbh9vrtdwd.statuspage.io', {}],
     ['https://kctbh9vrtdwd.statuspage.io/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd.statuspage.io:8443/api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd.statuspage.io./api/v2/incidents.json', {}],
+    ['https://kctbh9vrtdwd.statuspage.io\\incidents.json', {}],
+    ['https://kctbh9vrtdwd.statuspage.io:443', {}],
+    ['https://@kctbh9vrtdwd.statuspage.io', {}],
     ['https://kctbh9vrtdwd.statuspage.io?token=abc', {}],
     ['../evil1234', { type: 'statuspage' }],
     ['short', { type: 'statuspage' }],
@@ -75,12 +80,25 @@ describe('Statuspage CLI', () => {
     expect(createSession).not.toHaveBeenCalled();
   });
 
-  it('rejects unknown fields in JSON config', async () => {
-    vi.mocked(readJSON).mockResolvedValue({
-      type: 'statuspage',
-      options: { pageId: 'kctbh9vrtdwd', token: 'unused' },
+  it('does not hijack unrelated domains ending in statuspage.io', async () => {
+    await run(['https://mystatuspage.io/data.json'], {});
+    const [source] = vi.mocked(createSession).mock.calls[0];
+    expect(source).toEqual({
+      type: 'json-file',
+      options: { path: 'https://mystatuspage.io/data.json' },
     });
-    await expect(run(['-'], {})).rejects.toThrow();
-    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('rejects unknown fields and unsafe baseUrl in JSON config before creating a session', async () => {
+    for (const badOptions of [
+      { pageId: 'kctbh9vrtdwd', token: 'unused' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://otherpage1234.statuspage.io' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://169.254.169.254' },
+      { pageId: 'kctbh9vrtdwd', baseUrl: 'https://@kctbh9vrtdwd.statuspage.io' },
+    ]) {
+      vi.mocked(readJSON).mockResolvedValue({ type: 'statuspage', options: badOptions });
+      await expect(run(['-'], {})).rejects.toThrow();
+      expect(createSession).not.toHaveBeenCalled();
+    }
   });
 });

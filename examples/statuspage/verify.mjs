@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 
 const FLOAT_TOLERANCE = 1e-9;
+const INTEGER_SQL_TYPE = /^(?:U?(?:TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)|INT\d*)$/i;
+const NUMERIC_SQL_TYPE = /^(?:U?(?:TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)|INT\d*|FLOAT|DOUBLE|REAL|DECIMAL(?:\(.*\))?)$/i;
 
 function parseExactInteger(value, label) {
   if (typeof value === 'bigint') return value.toString();
   if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value).toString();
-  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return BigInt(value.trim()).toString();
+  if (typeof value === 'string' && /^-?\d+$/.test(value)) return BigInt(value).toString();
   assert.fail(`Expected exact integer for ${label}, received ${JSON.stringify(value)}`);
 }
 
 /**
  * Strictly verify query/analyze results against expected rows:
  * - rejects truncated or empty results
- * - enforces exact column names, ordering, strings, IDs, integers, and BIGINTs
+ * - enforces exact column names, ordering, SQL numeric/integer types, strings, IDs, integers, and BIGINTs
  * - allows 1e-9 tolerance only for explicitly listed floating-point columns (preserving null vs 0)
  */
 export function verifyResult(result, expected, { integerColumns = [], floatColumns = [] } = {}) {
@@ -20,20 +22,35 @@ export function verifyResult(result, expected, { integerColumns = [], floatColum
   assert.ok(expected.length > 0, 'Expected at least one row to verify.');
   assert.ok(result.data.length > 0, 'The query returned no rows.');
   const expectedCols = Object.keys(expected[0]);
+  const intSet = new Set(integerColumns);
+  const floatSet = new Set(floatColumns);
   if (Array.isArray(result.schema) && result.schema.length > 0) {
     assert.deepEqual(
       result.schema.map((col) => col.name),
       expectedCols,
       'Result schema column names or order do not match expected columns.'
     );
+    for (const col of result.schema) {
+      if (intSet.has(col.name) && col.type) {
+        assert.match(
+          col.type,
+          INTEGER_SQL_TYPE,
+          `Expected integer SQL type for column "${col.name}", received "${col.type}".`
+        );
+      }
+      if (floatSet.has(col.name) && col.type) {
+        assert.match(
+          col.type,
+          NUMERIC_SQL_TYPE,
+          `Expected numeric SQL type for column "${col.name}", received "${col.type}".`
+        );
+      }
+    }
   }
   if (result.rowCount !== undefined) {
     assert.equal(result.rowCount, expected.length, 'Result rowCount does not match expected row count.');
   }
   assert.equal(result.data.length, expected.length, 'Result row count does not match expected row count.');
-
-  const intSet = new Set(integerColumns);
-  const floatSet = new Set(floatColumns);
 
   for (let rowIndex = 0; rowIndex < expected.length; rowIndex += 1) {
     const actualRow = result.data[rowIndex];
@@ -115,6 +132,24 @@ export function verifyProfile(profile, snapshot) {
   assert.equal(modelByName('incidents').metrics.row_count, incidents.length);
   assert.equal(modelByName('components').metrics.row_count, components.length);
   assert.equal(modelByName('scheduled_maintenances').metrics.row_count, maintenances.length);
+
+  assert.equal(colMetrics('incidents', 'id').distinct_count, incidents.length);
+  assert.equal(colMetrics('components', 'id').distinct_count, components.length);
+  assert.equal(colMetrics('scheduled_maintenances', 'id').distinct_count, maintenances.length);
+
+  const incidentUpdates = incidents.map((row) => row.incident_updates.length);
+  assert.equal(colMetrics('incidents', 'update_count').min, incidentUpdates.length ? Math.min(...incidentUpdates) : null);
+  assert.equal(colMetrics('incidents', 'update_count').max, incidentUpdates.length ? Math.max(...incidentUpdates) : null);
+
+  const maintUpdates = maintenances.map((row) => row.incident_updates.length);
+  assert.equal(
+    colMetrics('scheduled_maintenances', 'update_count').min,
+    maintUpdates.length ? Math.min(...maintUpdates) : null
+  );
+  assert.equal(
+    colMetrics('scheduled_maintenances', 'update_count').max,
+    maintUpdates.length ? Math.max(...maintUpdates) : null
+  );
 
   const expectedIncidentDurNulls = incidents.filter(
     (row) => durationMinutesRaw(row.started_at ?? row.created_at, row.resolved_at) === null

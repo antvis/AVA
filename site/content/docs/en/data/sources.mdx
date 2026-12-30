@@ -1137,7 +1137,7 @@ await ava.source({
 });
 ```
 
-`pageId` is validated strictly against `/^[a-z0-9]{8,24}$/i` before constructing any URL. Optional `baseUrl` requires HTTPS and rejects embedded credentials, query strings, fragments, backslashes, `.`/`..` (including percent-encoded variants), ASCII control characters, trailing DNS dots, and mismatched `*.statuspage.io` hostnames. All requests use read-only GET with `redirect: 'manual'` (3xx redirects are rejected), enforce `maxBytes` across streaming reads without silent truncation, apply bounded retries for HTTP 429 (`Retry-After`), 5xx, and transient network failures within a single `timeoutMs` deadline, and strip query strings and credential-like fields from diagnostics.
+`pageId` is validated strictly against `/^[a-z0-9]{8,24}$/i` before constructing any URL. Optional `baseUrl` is validated identically by the contract and loader: it requires a public HTTPS domain and rejects embedded credentials (including empty `@`), explicit ports, IPv4/IPv6 literals, `localhost`/internal hosts, query strings, fragments, backslashes, double slashes, `.`/`..` (including percent-encoded variants), ASCII control characters, trailing DNS dots, and mismatched `*.statuspage.io` hostnames. All requests use read-only GET with `redirect: 'manual'` (3xx redirects are rejected), enforce `maxBytes` across streaming reads without silent truncation, apply bounded retries for HTTP 429 (`Retry-After`), 5xx, and transient network failures within a single `timeoutMs` deadline, and strip query strings and credential-like fields from diagnostics.
 
 ### Connection options
 

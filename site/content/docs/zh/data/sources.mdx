@@ -848,7 +848,7 @@ await ava.source({
 });
 ```
 
-在构造任何 URL 之前，`pageId` 会严格校验 `/^[a-z0-9]{8,24}$/i`。可选的 `baseUrl` 仅允许 HTTPS，并在归一化前拒绝嵌入凭据、查询参数、片段、反斜杠、`.`/`..`（含 `%2e` 百分号编码变体）、ASCII 控制字符、尾随 DNS 点号以及与 `pageId` 不匹配的 `*.statuspage.io` 域名。所有请求均为只读 GET 并设置 `redirect: 'manual'`（拒绝所有 3xx 重定向），对单次及累计响应实施流式 `maxBytes` 上限（超限立即报错，不静默截断），对 HTTP 429（遵循 `Retry-After`）、5xx 与瞬态网络错误在统一 `timeoutMs` 期限内执行有限重试，并在错误消息中剥离查询参数与凭据类字段。
+在构造任何 URL 之前，`pageId` 会严格校验 `/^[a-z0-9]{8,24}$/i`。可选的 `baseUrl` 在契约与 loader 层执行完全一致的校验：仅允许公开 HTTPS 域名，并在归一化前拒绝嵌入凭据（含空 `@`）、显式端口、IPv4/IPv6 字面量、`localhost`/内网域名、查询参数、片段、反斜杠、双斜杠、`.`/`..`（含 `%2e` 百分号编码变体）、ASCII 控制字符、尾随 DNS 点号以及与 `pageId` 不匹配的 `*.statuspage.io` 域名。所有请求均为只读 GET 并设置 `redirect: 'manual'`（拒绝所有 3xx 重定向），对单次及累计响应实施流式 `maxBytes` 上限（超限立即报错，不静默截断），对 HTTP 429（遵循 `Retry-After`）、5xx 与瞬态网络错误在统一 `timeoutMs` 期限内执行有限重试，并在错误消息中剥离查询参数与凭据类字段。
 
 ### 连接参数
 

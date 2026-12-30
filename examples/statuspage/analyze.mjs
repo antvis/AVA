@@ -57,8 +57,14 @@ async function loadSingleSnapshot() {
     const response = await originalFetch(input, init);
     const url = new URL(String(input));
     const key = pathToKey[url.pathname];
-    if (key && response.status === 200) {
-      captured[key] = await response.clone().json();
+    if (key && response.status === 200 && response.body) {
+      const parsed = await response
+        .clone()
+        .json()
+        .catch(() => undefined);
+      if (parsed !== undefined) {
+        captured[key] = parsed;
+      }
     }
     return response;
   };
