@@ -57,11 +57,11 @@
     "interactiveDemoUsingSampleData": "Interactive demo using sample data",
     "fromRawDataTo": "From Raw Data to",
     "answersYouCanInspect": "Answers You Can Inspect",
-    "connectYourData": "Connect Your Data",
-    "joinAcrossSources": "Join Across Sources",
+    "connectYourData": "Start with the tools",
+    "joinAcrossSources": "you already use",
     "files": "Files",
     "databases": "Databases",
-    "connectMultipleSources": "Connect multiple sources",
+    "connectMultipleSources": "Explore data sources",
     "howAVAWorks": "How AVA Works",
     "whatYouNeedToStart": "What You Need to Start",
     "yourAgentSNextSkill": "Your agent’s next skill?",
@@ -74,14 +74,11 @@
     "startQuestion": "How can I get started?",
     "startAnswer": "Try the <playground>AI playground</playground>, add the <skill>Agent Skill</skill> to your agent, or follow the <sdk>TypeScript SDK quickstart</sdk>. You can also use AVA from the command line.",
     "sourcesQuestion": "Which data sources can I use?",
-    "sourcesAnswer": "AVA supports CSV, JSON, Excel, Parquet, and text, plus SQLite, MySQL, seekdb, PostgreSQL, MongoDB, SQL Server, Supabase, ClickHouse, Snowflake, StarRocks, Feishu Bitable, Tencent Docs Smartsheet, GitHub, and Langfuse Cloud. Available sources and engines depend on your runtime.",
+    "sourcesAnswer": "Start with a spreadsheet, a database or an online service. Find overdue tasks in Notion, check unpaid orders in DingTalk or compare model downloads on Hugging Face Hub.",
     "keyQuestion": "Do I need a separate model API key?",
     "keyAnswer": "The Agent Skill uses your agent’s own reasoning, so it does not need a separate model key. AI-powered analysis through the SDK or CLI requires your model configuration. Direct queries and data profiling can run without an LLM.",
     "openQuestion": "Is AVA free and open source?",
-    "openAnswer": "Yes. AVA is released under the MIT License. You can inspect the source, build with it, and contribute on GitHub. Model providers and hosted infrastructure may have their own costs.",
-    "sourceDetail": "Inline & file",
-    "feishu": "Feishu Bitable",
-    "tencentSmartsheet": "Tencent Docs Smartsheet"
+    "openAnswer": "Yes. AVA is released under the MIT License. You can inspect the source, build with it, and contribute on GitHub. Model providers and hosted infrastructure may have their own costs."
   },
   "CopyCode": {
     "copied": "Copied",
@@ -509,19 +506,43 @@
     },
     "data_online-services_feishu-bitable": {
       "title": "Lark Base",
-      "description": "Create an app, grant document access, and load data from Lark Base with an illustrated guide."
+      "description": "Which leads still need a follow-up?"
     },
     "data_online-services_tencent-smartsheet": {
       "title": "Tencent Docs SmartSheet",
-      "description": "Connect a Tencent Docs SmartSheet to AVA."
+      "description": "Which events have seats left?"
+    },
+    "data_online-services_dingtalk-aitable": {
+      "title": "DingTalk AI Table",
+      "description": "How much is unpaid in each region?"
+    },
+    "data_online-services_notion": {
+      "title": "Notion",
+      "description": "Which tasks are overdue?"
+    },
+    "data_online-services_figma": {
+      "title": "Figma",
+      "description": "Which comments are unresolved?"
     },
     "data_online-services_github": {
       "title": "GitHub",
-      "description": "Connect a GitHub repository to AVA."
+      "description": "How did stars change after release?"
+    },
+    "data_online-services_gitlab": {
+      "title": "GitLab",
+      "description": "Which merge requests are still open?"
+    },
+    "data_online-services_huggingface": {
+      "title": "Hugging Face Hub",
+      "description": "Which models get the most downloads?"
     },
     "data_online-services_langfuse": {
       "title": "Langfuse Cloud",
-      "description": "Analyze token usage and error rates by model in a Langfuse Cloud project."
+      "description": "Which model has the highest error rate?"
+    },
+    "data_online-services_thingspeak": {
+      "title": "ThingSpeak",
+      "description": "When did the sensor stop reporting?"
     },
     "data_semantic": {
       "title": "Define data semantics",

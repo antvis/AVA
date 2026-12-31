@@ -1,0 +1,17 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 找出截止日期已过、状态仍未完成的任务，按负责人分组。没有截止日期的任务单独列出。
+
+## 连接数据
+
+把任务数据库分享给有读取权限的 Notion 集成，将令牌设为 `NOTION_TOKEN`。把示例中的 `DATABASE_ID` 换成数据库 ID，页面分享链接不能直接使用。
+
+将以下内容保存为 `notion.json`，运行 `ava source @notion.json`。
+
+```json
+{"type": "notion", "options": {"databaseId": "DATABASE_ID"}}
+```
+
+## 怎么看结果
+
+每个页面对应一行。AVA 根据数据库属性读取日期、状态和负责人，不读取页面正文。一个任务可能有多位负责人，统计任务总数时按页面 ID 去重。

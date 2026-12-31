@@ -1,0 +1,15 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 列出设计稿里还没解决的评论，按等待时间从长到短排序。再统计哪些组件复用最多。
+
+## 连接数据
+
+将有权访问文件的令牌设为 `FIGMA_TOKEN`。默认需要 `file_content:read`、`file_comments:read` 和 `file_versions:read`。把设计稿或 FigJam 链接交给助手，也可以用文件 key 连接。
+
+```sh
+ava source YOURFILEKEY --type figma
+```
+
+## 怎么看结果
+
+节点链接会读取整份文件，分支链接读取对应分支。只分析组件时，可在配置中将 `includeComments` 和 `includeVersions` 设为 `false`。此时评论和版本表为空，不能据此判断评审已经结束。

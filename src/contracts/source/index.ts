@@ -19,6 +19,13 @@ import { snowflakeSourceSchema } from './snowflake';
 import { feishuBitableSourceSchema } from './feishu-bitable';
 import { tencentSmartsheetSourceSchema } from './tencent-smartsheet';
 import { githubSourceSchema } from './github';
+import { notionSourceSchema } from './notion';
+import { bigquerySourceSchema } from './bigquery';
+import { figmaSourceSchema } from './figma';
+import { dingTalkSourceSchema } from './dingtalk-aitable';
+import { gitlabSourceSchema } from './gitlab';
+import { thingSpeakSourceSchema } from './thingspeak';
+import { huggingfaceSourceSchema } from './huggingface';
 import { langfuseSourceSchema } from './langfuse';
 import { starrocksSourceSchema } from './starrocks';
 
@@ -55,6 +62,13 @@ export const sourceInputSchema = z.discriminatedUnion('type', [
   feishuBitableSourceSchema.extend(sourceFields),
   tencentSmartsheetSourceSchema.extend(sourceFields),
   githubSourceSchema.extend(sourceFields),
+  notionSourceSchema.extend(sourceFields),
+  bigquerySourceSchema.extend(sourceFields),
+  figmaSourceSchema.extend(sourceFields),
+  dingTalkSourceSchema.extend(sourceFields),
+  gitlabSourceSchema.extend(sourceFields),
+  thingSpeakSourceSchema.extend(sourceFields),
+  huggingfaceSourceSchema.extend(sourceFields),
   langfuseSourceSchema.extend(sourceFields),
   starrocksSourceSchema.extend(sourceFields),
 ]);

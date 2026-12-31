@@ -40,7 +40,12 @@ import CopyCode from '../../../components/docs/CopyCode';
 
 **Agent** 理解问题、规划分析、编写查询并解释结果； **AVA** 负责连接数据、执行查询和渲染图表。Skill 则告诉 Agent 怎样把这些工具串成完整的分析流程。
 
-你可以让它比较不同时期、探索数据集、排查变化，或基于已核实的结果生成图表。从本地 CSV、JSON、Parquet、Excel、SQLite 文件开始，也可以使用已配置的[数据库连接](/documentation/data/sources/)。
+先从[数据源目录](/zh/documentation/data/sources/)里选一个工具，提供文件、支持的链接或已保存的连接。把你想核对的结果直接告诉助手。
+
+- **项目复盘**　“分别列出 Notion 里逾期的任务和 Figma 里还没解决的评论。”
+- **销售对账**　“按地区汇总钉钉 AI 表格里的未收款。”如果销售数据在 BigQuery 里，先说明统计时段并确认查询预算。
+- **研发与 AI**　“GitLab 里哪些议题搁置得最久？”或“把这个账号在 Hugging Face Hub 上发布的模型按下载量排序。”
+- **设备巡检**　“在 ThingSpeak 最近 100 次上报中，哪两次的间隔最长？”
 
 <Callout>
   Skill 的核心流程沿用 Agent 已有的模型。加载结构化数据、查看结构、

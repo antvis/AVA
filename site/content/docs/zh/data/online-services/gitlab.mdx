@@ -1,0 +1,15 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 找出这个项目里等待时间最长的十个未合并请求，列出标题、作者和最后更新时间。
+
+## 连接数据
+
+把公开项目链接交给助手，或用下面的命令连接。私有项目可设置只读令牌 `GITLAB_TOKEN`，仅用于 HTTPS 的 gitlab.com。自建实例在私有配置中指定 `baseUrl`，需要授权时单独配置 `token`。
+
+```sh
+ava source https://gitlab.com/gitlab-org/cli
+```
+
+## 怎么看结果
+
+议题和合并请求分开统计。设置 `since` 后，会保留所有仍打开的条目和指定日期起更新过的其他条目。统计本月新建的请求时，还要按创建日期筛选。

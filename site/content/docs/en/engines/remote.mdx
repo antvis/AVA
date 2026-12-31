@@ -80,6 +80,23 @@ await ava.source({
 
 Queries run on your warehouse through the official Snowflake Node.js driver, using the role's privileges. The engine discovers one schema, accepts only statements that compile as a single query (refusing anonymous procedures and `SYSTEM$` functions), and enforces `queryTimeoutMs` in Snowflake and on the client.
 
+## BigQuery
+
+```typescript
+const ava = new AVA({ engine: { type: 'bigquery' } });
+try {
+  await ava.source({
+    type: 'bigquery',
+    options: { projectId: 'my-project', dataset: 'sales', maxBytesBilled: 1000000000 },
+  });
+  console.log(await ava.schema());
+} finally {
+  await ava.dispose();
+}
+```
+
+Use one read-only GoogleSQL query per call. Review [BigQuery credentials and query budgets](/documentation/data/databases/#bigquery) before running a profile.
+
 ## Shared workflow
 
 All remote engines support `schema()`, `profile()`, `translate()`, `query()`, and `analyze()`. Set the matching source and engine types in the JavaScript API. Release resources with `await ava.dispose()` after use.

@@ -1,0 +1,15 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> Show the ten oldest open merge requests with their title, author and last update.
+
+## Connect your data
+
+Give your agent a public project link or run the command below. Set `GITLAB_TOKEN` for private projects on HTTPS gitlab.com. For a self-hosted instance, specify `baseUrl` and any required `token` in a private configuration.
+
+```sh
+ava source https://gitlab.com/gitlab-org/cli
+```
+
+## Reading the result
+
+Issues and merge requests are separate. A `since` filter keeps every open item plus other items updated since that date. To count new requests this month, filter by creation date too.

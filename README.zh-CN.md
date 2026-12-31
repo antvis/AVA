@@ -196,36 +196,20 @@ const chart = await ava.visualize({
 
 ## 🔌 连接你的数据
 
-<table width="100%">
-  <tr>
-    <td align="center" width="20%"><a href="https://ava.antv.vision/zh/documentation/data/files/#csv"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*SEIZRJCeCuYAAAAAQBAAAAgAegfkAQ/original" width="32" height="32" alt="CSV" /><br />CSV</a></td>
-    <td align="center" width="20%"><a href="https://ava.antv.vision/zh/documentation/data/files/#json"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*VBNjQJDMvMIAAAAAHYAAAAgAegfkAQ/original" width="32" height="32" alt="JSON" /><br />JSON</a></td>
-    <td align="center" width="20%"><a href="https://ava.antv.vision/zh/documentation/data/files/#excel"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*GfCXT7Mb_5gAAAAAQCAAAAgAegfkAQ/original" width="32" height="32" alt="Excel" /><br />Excel</a></td>
-    <td align="center" width="20%"><a href="https://ava.antv.vision/zh/documentation/data/files/#parquet"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*-_h8RrPPA54AAAAAFkAAAAgAegfkAQ/original" width="32" height="32" alt="Parquet" /><br />Parquet</a></td>
-    <td align="center" width="20%"><a href="https://ava.antv.vision/zh/documentation/data/files/#text"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*XrY8SK_9fGwAAAAAEsAAAAgAegfkAQ/original" width="32" height="32" alt="Text" /><br />Text</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#sqlite"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*3xulRYi0wWkAAAAAQBAAAAgAegfkAQ/original" width="32" height="32" alt="SQLite" /><br />SQLite</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#mysql"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*8TDeSpgXAi0AAAAAQEAAAAgAegfkAQ/original" width="32" height="32" alt="MySQL" /><br />MySQL</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#seekdb"><img src="site/public/logos/seekdb.png" width="32" height="32" alt="seekdb" /><br />seekdb</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#postgresql"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*h6xsS5N0EbcAAAAAQFAAAAgAegfkAQ/original" width="32" height="32" alt="PostgreSQL" /><br />PostgreSQL</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#mongodb"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*5VYbTakXL7EAAAAAIlAAAAgAegfkAQ/original" width="32" height="32" alt="MongoDB" /><br />MongoDB</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#sql-server"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*XVBPSaYT6p0AAAAAQJAAAAgAegfkAQ/original" width="32" height="32" alt="SQL Server" /><br />SQL Server</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#supabase"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*IWbeTqNDuu4AAAAAFFAAAAgAegfkAQ/original" width="32" height="32" alt="Supabase" /><br />Supabase</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#clickhouse"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*o0VuQ5NvHZ8AAAAAELAAAAgAegfkAQ/original" width="32" height="32" alt="ClickHouse" /><br />ClickHouse</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#snowflake"><img src="site/public/logos/snowflake.svg" width="32" height="32" alt="Snowflake" /><br />Snowflake</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/databases/#starrocks"><img src="site/public/logos/starrocks.svg" width="32" height="32" alt="StarRocks" /><br />StarRocks</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*Rly3Rou8Wv8AAAAAQFAAAAgAegfkAQ/original" width="32" height="32" alt="飞书多维表格" /><br />飞书多维表格</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/"><img src="https://mdn.alipayobjects.com/huamei_aphk1k/afts/img/A*wH-PT4nF70wAAAAAMkAAAAgAegfkAQ/original" width="32" height="32" alt="腾讯文档" /><br />腾讯文档</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/online-services/github/"><img src="site/public/logos/github.svg" width="32" height="32" alt="GitHub" /><br />GitHub</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/online-services/langfuse/"><img src="site/public/logos/langfuse.svg" width="32" height="32" alt="Langfuse Cloud" /><br />Langfuse Cloud</a></td>
-    <td align="center"><a href="https://ava.antv.vision/zh/documentation/data/sources/">全部数据源 →</a></td>
-  </tr>
-</table>
+点开数据源就能看到连接方法。装好 [AVA Skill](https://ava.antv.vision/zh/documentation/agent-skill/) 后，可以直接用日常语言向助手提问。
+
+| 想知道什么？ | 数据在哪里？ |
+| --- | --- |
+| 这两份报表的数字差在哪里？ | [CSV](https://ava.antv.vision/zh/documentation/data/files/#csv) · [JSON](https://ava.antv.vision/zh/documentation/data/files/#json) · [Excel](https://ava.antv.vision/zh/documentation/data/files/#excel) · [Parquet](https://ava.antv.vision/zh/documentation/data/files/#parquet) · [文本](https://ava.antv.vision/zh/documentation/data/files/#text) |
+| 哪些客户下了第二单？ | [SQLite](https://ava.antv.vision/zh/documentation/data/databases/#sqlite) · [MySQL](https://ava.antv.vision/zh/documentation/data/databases/#mysql) · [seekdb](https://ava.antv.vision/zh/documentation/data/databases/#seekdb) · [PostgreSQL](https://ava.antv.vision/zh/documentation/data/databases/#postgresql) · [MongoDB](https://ava.antv.vision/zh/documentation/data/databases/#mongodb) · [SQL Server](https://ava.antv.vision/zh/documentation/data/databases/#sql-server) |
+| 哪些渠道带来的销售额最高？ | [Supabase](https://ava.antv.vision/zh/documentation/data/databases/#supabase) · [ClickHouse](https://ava.antv.vision/zh/documentation/data/databases/#clickhouse) · [StarRocks](https://ava.antv.vision/zh/documentation/data/databases/#starrocks) · [Snowflake](https://ava.antv.vision/zh/documentation/data/databases/#snowflake) · [BigQuery](https://ava.antv.vision/zh/documentation/data/databases/#bigquery) |
+| 哪些订单或任务还要跟进？ | [飞书多维表格](https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/) · [腾讯文档智能表格](https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/) · [钉钉 AI 表格](https://ava.antv.vision/zh/documentation/data/online-services/dingtalk-aitable/) · [Notion](https://ava.antv.vision/zh/documentation/data/online-services/notion/) |
+| 哪些设计意见还没解决？ | [Figma](https://ava.antv.vision/zh/documentation/data/online-services/figma/) |
+| 哪些问题搁置得最久？ | [GitHub](https://ava.antv.vision/zh/documentation/data/online-services/github/) · [GitLab](https://ava.antv.vision/zh/documentation/data/online-services/gitlab/) |
+| 哪些模型下载量最高，或消耗的 Token 最多？ | [Hugging Face Hub](https://ava.antv.vision/zh/documentation/data/online-services/huggingface/) · [Langfuse Cloud](https://ava.antv.vision/zh/documentation/data/online-services/langfuse/) |
+| 传感器在哪些时段缺报？ | [ThingSpeak](https://ava.antv.vision/zh/documentation/data/online-services/thingspeak/) |
+
+[浏览全部数据源 →](https://ava.antv.vision/zh/documentation/data/sources/)
 
 > [!TIP]
 > **还缺少你需要的数据源？💡🛠️**

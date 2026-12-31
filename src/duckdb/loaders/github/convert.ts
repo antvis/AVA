@@ -1,6 +1,9 @@
+import { column, category } from '../../util/snapshot';
+
 import { GitHubError } from './client';
 import { utcSecond } from './config';
 
+import type { SnapshotColumn } from '../../util/snapshot';
 import type { GitHubTableName } from '../../../contracts/source/github';
 
 type GitHubCell = string | number | boolean | string[] | null;
@@ -9,27 +12,10 @@ type IssueRow = GitHubRow & { number: number; state: 'open' | 'closed'; updated_
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface GitHubColumn {
-  name: string;
-  /** DuckDB type. */
-  type: string;
-  notNull?: boolean;
-  /** Documented values of a categorical column; it becomes an ENUM of these and any other value read. */
-  values?: readonly string[];
-}
-
 interface GitHubTable {
-  primaryKey: GitHubColumn;
-  columns: GitHubColumn[];
+  primaryKey: SnapshotColumn;
+  columns: SnapshotColumn[];
 }
-
-const column = (name: string, type: string, notNull = false): GitHubColumn => ({ name, type, notNull });
-const category = (name: string, values: readonly string[], notNull = false): GitHubColumn => ({
-  name,
-  type: 'VARCHAR',
-  notNull,
-  values,
-});
 
 const issueNumber = column('number', 'INTEGER', true);
 const resourceId = column('id', 'BIGINT', true);

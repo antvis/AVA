@@ -1,53 +1,14 @@
 import { githubOptionsSchema, githubTableSchema } from '../../contracts/source/github';
 import { serializeError } from '../../util/error';
-import { sqlIdentifier, sqlQualifiedName, sqlStringLiteral } from '../../util/sql';
-import { getDuckDBSchema } from '../util/schema';
+import { snapshotSource, typedTable } from '../util/snapshot';
 
 import { GitHubClient, GitHubError } from './github/client';
 import { githubSince, parseRepository, utcSecond } from './github/config';
 import { convertItem, convertRelease, convertRepository, convertStarWeek, githubTables } from './github/convert';
 
-import type { GitHubColumn, GitHubRow } from './github/convert';
+import type { GitHubRow } from './github/convert';
 import type { GitHubTableName } from '../../contracts/source/github';
-import type { DuckDBConnection, GitHubSourceOptions, LoadedSource } from '../../types';
-
-/** Categorical columns are ENUMs, so the schema lists the values that generated SQL can use. */
-function columnType(column: GitHubColumn, rows: GitHubRow[]): string {
-  if (!column.values) return column.type;
-  const values = new Set(column.values);
-  for (const row of rows) {
-    const value = row[column.name];
-    if (typeof value === 'string') values.add(value);
-  }
-  return `ENUM(${[...values].sort().map(sqlStringLiteral).join(', ')})`;
-}
-
-async function createTable(
-  conn: DuckDBConnection,
-  table: GitHubTableName,
-  rows: GitHubRow[],
-  namespace?: string
-): Promise<void> {
-  const name = sqlQualifiedName(table, namespace);
-  const { primaryKey, columns: fields } = githubTables[table];
-  const columns = [primaryKey, ...fields];
-  const definitions = columns.map(
-    (column) => `${sqlIdentifier(column.name)} ${columnType(column, rows)}${column.notNull ? ' NOT NULL' : ''}`
-  );
-  await conn.run(`CREATE TABLE ${name} (${definitions.join(', ')}, PRIMARY KEY (${sqlIdentifier(primaryKey.name)}))`);
-  // Bind the rows and their explicit structure as parameters: no temporary files or interpolated values.
-  // Categorical values are read as text and cast to the column's ENUM on insert.
-  const structure = Object.fromEntries(
-    columns.map((column) => [
-      column.name,
-      column.values ? 'VARCHAR' : column.type === 'VARCHAR[]' ? ['VARCHAR'] : column.type,
-    ])
-  );
-  await conn.run(`INSERT INTO ${name} SELECT item.* FROM (SELECT unnest(from_json_strict($1::JSON, $2)) AS item)`, [
-    JSON.stringify(rows),
-    JSON.stringify([structure]),
-  ]);
-}
+import type { GitHubSourceOptions, LoadedSource } from '../../types';
 
 type ActivityRows = Record<'issues' | 'pull_requests', GitHubRow[]>;
 type TableReader = (client: GitHubClient, repository: string, since?: string) => AsyncIterable<GitHubRow>;
@@ -164,14 +125,10 @@ export async function loadGitHub(input: GitHubSourceOptions): Promise<LoadedSour
     throw new GitHubError(`Could not load any GitHub tables for ${repository}.\n${details}`);
   }
 
-  const tableNames = [...data.keys()];
-  return {
-    register: async (conn, namespace) => {
-      for (const [table, rows] of data) await createTable(conn, table, rows, namespace);
-      return tableNames;
-    },
-    getSchema: (conn, namespace) => getDuckDBSchema(conn, tableNames, namespace),
-    allowedPaths: [],
-    cleanup: async () => {},
-  };
+  return snapshotSource(
+    [...data].map(([name, rows]) => {
+      const { primaryKey, columns } = githubTables[name];
+      return typedTable({ name, primaryKey: primaryKey.name, columns: [primaryKey, ...columns] }, rows);
+    })
+  );
 }

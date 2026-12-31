@@ -19,6 +19,12 @@ import { loadText } from './text';
 import { loadFeishuBitable } from './feishu-bitable';
 import { loadTencentSmartsheet } from './tencent-smartsheet';
 import { loadGitHub } from './github';
+import { loadNotion } from './notion';
+import { loadFigma } from './figma';
+import { loadDingTalk } from './dingtalk-aitable';
+import { loadGitLab } from './gitlab';
+import { loadThingSpeak } from './thingspeak';
+import { loadHuggingFace } from './huggingface';
 import { loadLangfuse } from './langfuse';
 
 import type { DataSourceConfig, LLMConfig, LoadedSource } from '../../types';
@@ -73,12 +79,28 @@ export async function loadSource(
     case 'snowflake':
       // Snowflake runs queries in its own warehouse through SnowflakeEngine.
       throw new Error('Snowflake sources are handled by SnowflakeEngine, not the DuckDB engine');
+    case 'bigquery':
+      // BigQuery is queried directly through BigQueryEngine, not through
+      // DuckDB ATTACH loaders.
+      throw new Error('BigQuery sources are handled by BigQueryEngine, not the DuckDB engine');
     case 'feishu-bitable':
       return loadFeishuBitable(config.options);
     case 'tencent-smartsheet':
       return loadTencentSmartsheet(config.options);
     case 'github':
       return loadGitHub(config.options);
+    case 'notion':
+      return loadNotion(config.options);
+    case 'figma':
+      return loadFigma(config.options);
+    case 'dingtalk-aitable':
+      return loadDingTalk(config.options);
+    case 'gitlab':
+      return loadGitLab(config.options);
+    case 'thingspeak':
+      return loadThingSpeak(config.options);
+    case 'huggingface':
+      return loadHuggingFace(config.options);
     case 'langfuse':
       return loadLangfuse(config.options);
   }

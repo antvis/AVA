@@ -5,7 +5,7 @@
 
 import { DuckDBEngine } from './duckdb';
 import { JavaScriptEngine, PythonEngine } from './interpreter';
-import { ClickHouseEngine, SnowflakeEngine, SQLServerEngine, SupabaseEngine } from './remote';
+import { BigQueryEngine, ClickHouseEngine, SnowflakeEngine, SQLServerEngine, SupabaseEngine } from './remote';
 import { registerEngine } from './engines';
 
 registerEngine('duckdb', DuckDBEngine);
@@ -13,6 +13,7 @@ registerEngine('clickhouse', ClickHouseEngine);
 registerEngine('sqlserver', SQLServerEngine);
 registerEngine('snowflake', SnowflakeEngine);
 registerEngine('supabase', SupabaseEngine);
+registerEngine('bigquery', BigQueryEngine);
 registerEngine('javascript', JavaScriptEngine);
 registerEngine('python', PythonEngine);
 
@@ -62,6 +63,12 @@ export type {
   DataSourceConfig,
   TencentSmartsheetSourceOptions,
   GitHubSourceOptions,
+  NotionSourceOptions,
+  FigmaSourceOptions,
+  DingTalkSourceOptions,
+  GitLabSourceOptions,
+  ThingSpeakSourceOptions,
+  HuggingFaceSourceOptions,
   LangfuseSourceOptions,
   SchemaOptions,
   SemanticOptions,
@@ -69,6 +76,7 @@ export type {
   ClickHouseSourceOptions,
   SQLServerSourceOptions,
   SnowflakeSourceOptions,
+  BigQuerySourceOptions,
   AnalysisEngine,
   TranslationResult,
   ExecutionOptions,

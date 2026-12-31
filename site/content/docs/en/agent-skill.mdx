@@ -38,7 +38,12 @@ Prefer shell commands? Follow the [manual installation](#manual-installation).
 
 The **agent** understands your question, plans the analysis, writes queries, and explains the results. **AVA** connects to your data, executes those queries, and renders charts. The skill teaches the agent how to use these tools together.
 
-Ask it to compare periods, explore a dataset, investigate changes, or create a chart from verified results. You can start with a local CSV, JSON, Parquet, Excel, or SQLite file, or a configured [database connection](/documentation/data/sources/).
+Start with a file, a link or a saved connection from the [data source catalog](/documentation/data/sources/). Ask for a result you can check.
+
+- **Project review** — “List overdue tasks in Notion and unresolved comments in Figma. Keep the two lists separate.”
+- **Sales** — “Show unpaid invoices by region in DingTalk AI Table.” For sales in BigQuery, specify the period and confirm the query budget first.
+- **Development and AI** — “Which GitLab issues have been open the longest?” or “Rank this publisher’s models by downloads on Hugging Face Hub.”
+- **Sensors** — “Find the longest gap between readings in the last 100 ThingSpeak reports.”
 
 <Callout>
   The skill's core workflow uses your agent's existing model. Loading structured data, inspecting schema,

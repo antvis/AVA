@@ -411,3 +411,23 @@ try {
 - 使用单条只读 `SELECT`（支持 `WITH`），按 `schema()` 列出的名称为表和列加双引号。存储过程、`SYSTEM$` 函数，以及 `IDENTIFIER(name)(...)` 形式的动态函数调用会被拒绝。
 - `maxRows` 和 `maxResultBytes` 分别限制返回结果的行数和大小。
 - `NUMBER` 在转换不损失数字位数时转为 JavaScript 数字，更大或更精确的值保留为十进制字符串；浮点数的 `NaN` 和无穷大保留为字符串。日期使用 `YYYY-MM-DD`，时间和时间戳带九位小数，时区类型附带偏移量。`VARIANT`、`OBJECT` 和 `ARRAY` 是解析后的 JSON，`BINARY` 是十六进制文本。
+
+<Heading as="h2" id="bigquery">BigQuery</Heading>
+
+<p><a className="docs-database-link" href="https://cloud.google.com/bigquery"><img src="/logos/bigquery.svg" alt="" width="18" height="18" />BigQuery</a> 可以用来比较广告投入和订单转化。试着问“上个月哪个渠道的每单广告成本最低？请同时列出花费和订单量。”</p>
+
+查询和数据剖析在 Google Cloud 里运行，可能产生费用。使用有权创建查询任务、读取目标数据集的应用默认凭证（ADC）。先确认预算，再替换项目 ID、数据集和区域，将配置保存为 `bigquery.json`。
+
+```json
+{
+  "type": "bigquery",
+  "options": {
+    "projectId": "my-project",
+    "dataset": "sales",
+    "location": "US",
+    "maxBytesBilled": 1000000000
+  }
+}
+```
+
+运行 `ava source @bigquery.json` 单独连接这个数据集。示例用 `maxBytesBilled` 将每次查询的计费上限设为 10 亿字节。使用 SDK 时请[指定 BigQuery 引擎](/zh/documentation/engines/remote/#bigquery)。

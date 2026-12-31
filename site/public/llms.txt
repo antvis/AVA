@@ -6,7 +6,7 @@ This documentation covers AVA 4.0. Install `@antv/ava@4` with Node.js 22.13.0 or
 
 The core workflow is `source()` → `analyze()` → `visualize()`. `source()` replaces the current dataset and returns no value; use `schema()` to inspect it and `profile()` for statistics. Use `suggest()` to discover questions, `translate()` and `query()` to control query execution, or `recommend()` and `viz()` to control chart generation. Always await `dispose()` when finished.
 
-DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; Python, Supabase, ClickHouse, and Snowflake provide additional Node.js execution options. Follow the linked guides for source support, configuration, and complete API signatures.
+DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; Python, Supabase, ClickHouse, SQL Server, Snowflake, and BigQuery provide additional Node.js execution options. Follow the linked guides for source support, configuration, and complete API signatures.
 
 ## Get started
 
@@ -35,12 +35,20 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [SQL Server](https://ava.antv.vision/documentation/data/databases/#sql-server): Microsoft relational database (`sqlserver`).
 - [Supabase](https://ava.antv.vision/documentation/data/databases/#supabase): PostgreSQL-based backend platform (`supabase`).
 - [ClickHouse](https://ava.antv.vision/documentation/data/databases/#clickhouse): Columnar database for real-time analytics (`clickhouse`).
+- [StarRocks](https://ava.antv.vision/documentation/data/databases/#starrocks) — Distributed analytical database (`starrocks`).
 - [Snowflake](https://ava.antv.vision/documentation/data/databases/#snowflake): Cloud data warehouse (`snowflake`).
+- [BigQuery](https://ava.antv.vision/documentation/data/databases/#bigquery) — Run GoogleSQL on a cloud dataset (`bigquery`).
 
 - [Lark Base](https://ava.antv.vision/documentation/data/online-services/feishu-bitable/): Collaborative online tables (`feishu-bitable`).
 - [Tencent Docs SmartSheet](https://ava.antv.vision/documentation/data/online-services/tencent-smartsheet/): Collaborative data tables in Tencent Docs (`tencent-smartsheet`).
+- [DingTalk AI Table](https://ava.antv.vision/documentation/data/online-services/dingtalk-aitable/) — Read fields and records from one sheet (`dingtalk-aitable`).
+- [Notion](https://ava.antv.vision/documentation/data/online-services/notion/) — Query database pages and properties (`notion`).
+- [Figma](https://ava.antv.vision/documentation/data/online-services/figma/) — Explore components, comments and versions (`figma`).
 - [GitHub](https://ava.antv.vision/documentation/data/online-services/github/): Code hosting and collaboration platform (`github`).
+- [GitLab](https://ava.antv.vision/documentation/data/online-services/gitlab/) — Track issues and merge requests (`gitlab`).
+- [Hugging Face Hub](https://ava.antv.vision/documentation/data/online-services/huggingface/) — Compare models and datasets by publisher (`huggingface`).
 - [Langfuse Cloud](https://ava.antv.vision/documentation/data/online-services/langfuse/) — Token usage and error rates by model (`langfuse`).
+- [ThingSpeak](https://ava.antv.vision/documentation/data/online-services/thingspeak/) — Analyze sensor readings over time (`thingspeak`).
 
 ## Analysis and visualization
 
@@ -103,12 +111,20 @@ DuckDB is the default Node.js engine. JavaScript supports browsers and Node.js; 
 - [SQL Server](https://ava.antv.vision/zh/documentation/data/databases/#sql-server): 微软的关系数据库（`sqlserver`）。
 - [Supabase](https://ava.antv.vision/zh/documentation/data/databases/#supabase): 基于 PostgreSQL 的后端平台（`supabase`）。
 - [ClickHouse](https://ava.antv.vision/zh/documentation/data/databases/#clickhouse): 面向实时分析的列式数据库（`clickhouse`）。
+- [StarRocks](https://ava.antv.vision/zh/documentation/data/databases/#starrocks) — 分布式分析型数据库（`starrocks`）。
 - [Snowflake](https://ava.antv.vision/zh/documentation/data/databases/#snowflake): 云数据仓库（`snowflake`）。
+- [BigQuery](https://ava.antv.vision/zh/documentation/data/databases/#bigquery) — 使用 GoogleSQL 查询云端数据集（`bigquery`）。
 
 - [飞书多维表格](https://ava.antv.vision/zh/documentation/data/online-services/feishu-bitable/): 支持协作的在线数据表（`feishu-bitable`）。
 - [腾讯文档智能表格](https://ava.antv.vision/zh/documentation/data/online-services/tencent-smartsheet/): 腾讯文档中的协作数据表（`tencent-smartsheet`）。
+- [钉钉 AI 表格](https://ava.antv.vision/zh/documentation/data/online-services/dingtalk-aitable/) — 读取指定数据表的字段和记录（`dingtalk-aitable`）。
+- [Notion](https://ava.antv.vision/zh/documentation/data/online-services/notion/) — 分析数据库中的页面和属性（`notion`）。
+- [Figma](https://ava.antv.vision/zh/documentation/data/online-services/figma/) — 查看组件、评论和版本记录（`figma`）。
 - [GitHub](https://ava.antv.vision/zh/documentation/data/online-services/github/): 代码托管与协作平台（`github`）。
+- [GitLab](https://ava.antv.vision/zh/documentation/data/online-services/gitlab/) — 统计议题和合并请求（`gitlab`）。
+- [Hugging Face Hub](https://ava.antv.vision/zh/documentation/data/online-services/huggingface/) — 比较同一发布者的模型和数据集（`huggingface`）。
 - [Langfuse Cloud](https://ava.antv.vision/zh/documentation/data/online-services/langfuse/) — 模型调用的 Token 用量与错误率（`langfuse`）。
+- [ThingSpeak](https://ava.antv.vision/zh/documentation/data/online-services/thingspeak/) — 分析传感器读数的时间变化（`thingspeak`）。
 
 ## 分析与参考（中文）
 

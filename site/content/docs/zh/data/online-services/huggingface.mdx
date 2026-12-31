@@ -1,0 +1,15 @@
+向已安装 [AVA Skill](/zh/documentation/agent-skill/) 的助手提问
+
+> 把这个组织发布的模型按下载量排出前十名，附上点赞数。数据集另列一张表。
+
+## 连接数据
+
+把用户或组织主页交给助手，或试试下面的公开账号。私有仓库需要设置 `HF_TOKEN` 或 `HUGGINGFACE_HUB_TOKEN`。环境变量中的令牌只用于 HTTPS 的 huggingface.co。
+
+```sh
+ava source https://huggingface.co/inclusionAI
+```
+
+## 怎么看结果
+
+AVA 读取仓库名称、标签、下载量和点赞数，不下载模型权重或数据集内容。下载量采用平台返回的统计值，同一人可能下载多次。

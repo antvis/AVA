@@ -52,6 +52,7 @@ export type {
   SemanticOptions,
   JSONReadOptions,
   ClickHouseSourceOptions,
+  BigQuerySourceOptions,
   AnalysisEngine,
   TranslationResult,
   ExecutionOptions,

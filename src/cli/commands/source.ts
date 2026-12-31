@@ -1,11 +1,16 @@
 import { resolve } from 'path';
 
+import { z } from 'zod';
+
 import { inferFileSourceType } from '../../util/source';
 import { isGitHubRepositoryUrl } from '../../duckdb/loaders/github/config';
+import { isGitLabProjectUrl, isTrustedGitLabTarget } from '../../duckdb/loaders/gitlab/config';
+import { isHuggingFaceAuthorUrl, isTrustedHuggingFaceTarget } from '../../duckdb/loaders/huggingface/config';
+import { isFigmaFileUrl } from '../../duckdb/loaders/figma/config';
 import { createSession } from '../session/client';
 import { engineTypeSchema } from '../session/protocol';
 import { sourceInputSchema } from '../../contracts';
-import { githubTableSchema } from '../../contracts/source/github';
+import { thingSpeakOptionsSchema } from '../../contracts/source/thingspeak';
 import { isFeishuBitableUrl, isFeishuHostUrl, feishuCredentials } from '../feishu';
 import { llmConfig } from '../config';
 import { readJSON } from '../io';
@@ -14,6 +19,34 @@ import { accent, badge, muted } from '../util';
 
 import type { Options } from '../options';
 import type { DataSourceConfig } from '../../types';
+
+const serviceLinks = [
+  { type: 'github', field: 'repository', match: isGitHubRepositoryUrl, label: 'GitHub repository' },
+  { type: 'gitlab', field: 'project', match: isGitLabProjectUrl, label: 'GitLab project' },
+  { type: 'huggingface', field: 'author', match: isHuggingFaceAuthorUrl, label: 'Hugging Face' },
+  { type: 'figma', field: 'file', match: isFigmaFileUrl, label: 'Figma file' },
+];
+
+const duckDBSources: Partial<Record<DataSourceConfig['type'], string>> = {
+  'feishu-bitable': 'Feishu Bitable',
+  'tencent-smartsheet': 'Tencent Docs SmartSheet',
+  'dingtalk-aitable': 'DingTalk AI Table',
+  notion: 'Notion',
+  figma: 'Figma',
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  huggingface: 'Hugging Face',
+  langfuse: 'Langfuse',
+  thingspeak: 'ThingSpeak',
+};
+
+const thingSpeakCLIOptions = thingSpeakOptionsSchema.omit({ readApiKey: true }).extend({
+  // A config file must not be able to forward unrelated credentials to ThingSpeak.
+  readApiKeyEnv: z
+    .string()
+    .regex(/^THINGSPEAK_[A-Za-z0-9_]+$/)
+    .optional(),
+});
 
 export const description = 'Load one or more sources and return a dataset ID';
 
@@ -38,22 +71,59 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     throw new Error(
       'Only Feishu Bitable links are supported: /base/<appToken> or /wiki/<nodeToken>, optionally with ?table=<tableId>. Docx, Sheets, and other Feishu links cannot be loaded.'
     );
-  } else if (isGitHubRepositoryUrl(dataset)) {
-    if (options.type !== undefined) throw new Error('--type cannot be combined with a GitHub repository link.');
-    input = { type: 'github', options: { repository: dataset } };
   } else {
-    const type = option(options, 'type') ?? inferFileSourceType(dataset);
+    const link = serviceLinks.find(({ match }) => match(dataset));
+    if (link && options.type !== undefined) throw new Error(`--type cannot be combined with a ${link.label} link.`);
+    const type = link?.type ?? option(options, 'type') ?? inferFileSourceType(dataset);
     if (!type) {
       if (/^https?:\/\/(www\.)?github\.com(\/|$)/i.test(dataset)) {
         throw new Error(
           'Only GitHub repository links are supported: https://github.com/<owner>/<repo>, or its /issues or /pulls page.'
         );
       }
+      if (/^https?:\/\/(www\.)?gitlab\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only GitLab project links are supported: https://gitlab.com/<group>/<project>, or its /-/issues or /-/merge_requests page.'
+        );
+      }
+      if (/^https?:\/\/(www\.)?huggingface\.co(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only HTTPS Hugging Face user or organization links are supported: https://huggingface.co/<author> or https://huggingface.co/organizations/<org>.'
+        );
+      }
+      if (/^https?:\/\/(www\.)?figma\.com(\/|$)/i.test(dataset)) {
+        throw new Error(
+          'Only Figma Design or FigJam file links are supported: https://www.figma.com/design|file|proto|board/<key>/<name>.'
+        );
+      }
       throw new Error('Cannot infer the source type. Pass --type.');
     }
-    input = type === 'github' ? { type, options: { repository: dataset } } : { type, options: { path: dataset } };
+    const field = serviceLinks.find((service) => service.type === type)?.field ?? 'path';
+    input = { type, options: { [field]: dataset } };
   }
 
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'dingtalk-aitable') {
+    if ('options' in input && input.options && typeof input.options === 'object' && !Array.isArray(input.options)) {
+      input = {
+        ...input,
+        options: {
+          baseId: process.env.DINGTALK_BASE_ID,
+          sheetId: process.env.DINGTALK_SHEET_ID,
+          operatorId: process.env.DINGTALK_UNION_ID,
+          accessToken: process.env.DINGTALK_ACCESS_TOKEN,
+          ...input.options,
+        },
+      };
+    }
+  }
+  if (input && typeof input === 'object' && 'type' in input && input.type === 'thingspeak' && 'options' in input) {
+    const { readApiKeyEnv, ...options } = thingSpeakCLIOptions.parse(input.options);
+    const readApiKey = readApiKeyEnv ? process.env[readApiKeyEnv]?.trim() : undefined;
+    if (readApiKeyEnv && !readApiKey) {
+      throw new Error('The selected ThingSpeak Read API Key environment variable is empty.');
+    }
+    input = { ...input, options: { ...options, readApiKey } };
+  }
   const config = sourceInputSchema.parse(input);
 
   if (
@@ -73,6 +143,34 @@ async function parseSourceArgument(dataset: string, options: Options): Promise<D
     if (token) config.options.token = token;
   }
 
+  // The ambient GITLAB_TOKEN is only attached to the trusted HTTPS gitlab.com
+  // SaaS instance. Self-hosted instances and plain HTTP targets must opt in
+  // with an explicit token in their config.
+  if (
+    config.type === 'gitlab' &&
+    config.options.token === undefined &&
+    isTrustedGitLabTarget(config.options.project, config.options.baseUrl)
+  ) {
+    const token = process.env.GITLAB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
+  // The ambient HF_TOKEN / HUGGINGFACE_HUB_TOKEN is only attached to trusted
+  // HTTPS huggingface.co targets. Custom mirrors must opt in with an explicit token.
+  if (
+    config.type === 'huggingface' &&
+    config.options.token === undefined &&
+    isTrustedHuggingFaceTarget(config.options.author, config.options.baseUrl)
+  ) {
+    const token = process.env.HF_TOKEN?.trim() || process.env.HUGGINGFACE_HUB_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
+  if (config.type === 'figma' && config.options.token === undefined) {
+    const token = process.env.FIGMA_TOKEN?.trim();
+    if (token) config.options.token = token;
+  }
+
   return config;
 }
 
@@ -88,10 +186,9 @@ export async function run(datasets: string[], options: Options): Promise<{ datas
   }
 
   if (engine !== undefined && engine !== 'duckdb') {
-    if (sources.some(({ type }) => type === 'github')) throw new Error('GitHub sources require the duckdb engine.');
-    if (sources.some(({ type }) => type === 'langfuse')) throw new Error('Langfuse sources require the duckdb engine.');
-    if (sources.some(({ type }) => type === 'tencent-smartsheet')) {
-      throw new Error('Tencent Docs SmartSheet sources require the duckdb engine.');
+    for (const { type } of sources) {
+      const service = duckDBSources[type];
+      if (service) throw new Error(`${service} sources require the duckdb engine.`);
     }
   }
 
@@ -120,52 +217,48 @@ Arguments:
                     Relative paths resolve from the current working directory.
 
 Options:
-  -t, --type <type>  Set the type for all file paths, file URLs, or repository names.
-                    Types: csv-file, json-file, parquet, excel, sqlite, github.
-                    With github, dataset is owner/name.
-                    Cannot be used with @file, stdin configs, Feishu or GitHub repository URLs.
-  --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, or snowflake.
-                    Default: supabase/clickhouse/sqlserver/snowflake for those sources, otherwise duckdb.
+  -t, --type <type>  Set a common type for file paths, file URLs, or service identifiers.
+                    Types: csv-file, json-file, parquet, excel, sqlite, github, huggingface, gitlab, figma.
+                    Use owner/name for github, group/project or ID for gitlab,
+                    an author handle for huggingface, or a file key for figma.
+                    Cannot be used with @file, stdin configs, or recognized service links.
+  --engine <type>    duckdb, python, javascript, supabase, clickhouse, sqlserver, snowflake, or bigquery.
+                    Default: supabase/clickhouse/sqlserver/snowflake/bigquery for those sources, otherwise duckdb.
                     Fixed for the session. Multiple sources require DuckDB.
-                    feishu-bitable uses duckdb.
-                    langfuse requires duckdb.
+                    Online services require duckdb.
   -h, --help         Show help.
 
-Feishu Bitable:
-  A /base/ or /wiki/ link from feishu.cn or larksuite.com is detected automatically:
-    ava source "https://my.feishu.cn/base/<appToken>?table=<tableId>"
-    ava source "https://my.feishu.cn/base/<appToken>"
-    ava source "https://my.feishu.cn/wiki/<nodeToken>?table=<tableId>"
-  With ?table=, that table is loaded as a table named data. Without it, every
-  table of the base is loaded under its own name, and links that hold one record
-  per row get a <field>_record_id column joined to the linked table's record_id.
-  The view in a copied link is ignored; set viewId in a config to load one view.
-  A wiki node is resolved to the Bitable it hosts, so the app also needs wiki
-  read access and membership of the wiki space.
-  Credentials, first match wins: the source config (appId and appSecret, or
-  accessToken), AVA_FEISHU_APP_ID / AVA_FEISHU_APP_SECRET, ~/.ava/feishu.json;
-  in a terminal AVA offers to bind and save app credentials.
-  Dates use the time zone of the base unless the config sets timeZone.
-  Docx and Sheets links are not supported.
+Examples:
+  ava source sales.csv customers.json costs.xlsx
+  ava source @source.json
+  ava source "https://my.feishu.cn/base/<appToken>?table=<tableId>"
+  ava source https://github.com/antvis/AVA
+  ava source https://gitlab.com/gitlab-org/cli
+  ava source https://huggingface.co/inclusionAI
+  ava source "https://www.figma.com/design/<key>/<name>"
+  echo '{"type":"thingspeak","options":{"channelId":9}}' | ava source -
 
-seekdb:
-  Pass a "seekdb" config via @file or stdin. Use read-only database credentials.
-  The default port is 2881. Queries use the DuckDB engine.
-
-Snowflake:
-  Pass a "snowflake" config via @file or stdin (see snowflake.json below).
-  Queries run in Snowflake on the given warehouse. Discovery covers one schema
-  (default PUBLIC) and lists only tables and views the role can access, so
-  connect with a read-only role. Key-pair authentication (SNOWFLAKE_JWT with
-  privateKeyPath) keeps secrets out of the config; other snowflake-sdk
-  connection options, such as PROGRAMMATIC_ACCESS_TOKEN or OAUTH with token,
-  are passed through. queryTimeoutMs (default 30000) limits each statement.
+Configuration files:
+  Use read-only credentials and keep private configs out of version control.
+  Notion             {"type":"notion","options":{"databaseId":"<database-id>"}}
+  DingTalk AI Table  {"type":"dingtalk-aitable","options":{"baseId":"<base-id>","sheetId":"<sheet-id>","operatorId":"<union-id>"}}
+  BigQuery           {"type":"bigquery","options":{"projectId":"<project-id>","dataset":"<dataset>"}}
+  BigQuery uses Application Default Credentials. Set maxBytesBilled to cap each query.
+  For Tencent Docs SmartSheet, Langfuse, Snowflake, SQL Server, seekdb and other sources,
+  see https://ava.antv.vision/documentation/data/sources/
 
 Environment:
+  DINGTALK_ACCESS_TOKEN  DingTalk internal app token. Optional ID defaults come from
+                         DINGTALK_BASE_ID, DINGTALK_SHEET_ID and DINGTALK_UNION_ID.
+  THINGSPEAK_*       Set options.readApiKeyEnv to the variable name for a private channel.
+  NOTION_TOKEN       Notion integration token for notion sources.
   OPENAI_API_KEY     Required for text sources and subsequent AI commands.
   OPENAI_MODEL       Model name (default: gpt-4o-mini).
   OPENAI_BASE_URL    Optional API base URL.
   GH_TOKEN           GitHub token for github sources; GITHUB_TOKEN is read next.
+  GITLAB_TOKEN       GitLab access token; attached automatically only to HTTPS gitlab.com targets.
+  HF_TOKEN           Hugging Face token for HTTPS huggingface.co targets; HUGGINGFACE_HUB_TOKEN is read next.
+  FIGMA_TOKEN        Figma access token for figma sources.
   AVA_FEISHU_APP_ID      Feishu app credentials for feishu-bitable sources.
   AVA_FEISHU_APP_SECRET
   Model settings are fixed when the dataset is loaded.
@@ -177,87 +270,4 @@ Requires Node.js 22.13+.
 Sessions expire after 30 idle minutes; dispose releases them immediately.
 Python requires python3 and pandas; local Python execution is not sandboxed.
 JavaScript accepts inline csv/json/text configs. Use ava schema to inspect the query language.
-
-Examples:
-  ava source sales.csv
-  ava source sales.csv customers.json costs.xlsx
-  ava source sales.csv --engine python
-  ava source @source.json
-  echo '{ "type": "json", "options": { "data": [{ "sales": 10 }] } }' | ava source -
-  ava source "https://my.feishu.cn/base/<appToken>?table=<tableId>"
-  ava source "https://my.feishu.cn/base/<appToken>"
-  ava source "https://my.feishu.cn/wiki/<nodeToken>?table=<tableId>"
-  ava source @feishu.json
-  ava source @sqlserver.json
-  ava source @snowflake.json
-  ava source @langfuse.json
-  ava source https://github.com/antvis/AVA
-
-SQL Server:
-  Pass a "sqlserver" config via @file or stdin; its engine is selected automatically.
-  Required options: host, database, user, password. Use a read-only SQL login.
-  TLS certificate verification is enabled by default. Queries use T-SQL.
-
-feishu.json:
-{
-  "type": "feishu-bitable",
-  "options": {
-    "url": "https://my.feishu.cn/base/<appToken>?table=<tableId>",
-    "viewId": "<view-id>",
-    "appId": "<app-id>",
-    "appSecret": "<app-secret>"
-  }
-}
-    Provide url or appToken; with both, they must name the same base.
-    Use one credential: appId with appSecret, or accessToken.
-    Keep secrets out of version control and logs.
-
-Tencent Docs SmartSheet (Node.js / DuckDB):
-  tencent-source.json:
-    { "type": "tencent-smartsheet", "options": { "fileId": "<file-id>", "sheetId": "<sheet-id>", "clientId": "<client-id>", "openId": "<open-id>", "accessToken": "<access-token>" } }
-  Pass all three OpenAPI credentials explicitly in options; environment variables are not resolved. fileId must be a native API ID.
-  Reads records into data, or <sourceName>.data when loading multiple sources.
-  _record_id preserves source identity.
-  Explicit IDs are required; document sharing URLs are not auto-detected.
-
-snowflake.json:
-{
-  "type": "snowflake",
-  "options": {
-    "account": "<orgname>-<account_name>",
-    "username": "<user>",
-    "authenticator": "SNOWFLAKE_JWT",
-    "privateKeyPath": "<path-to-rsa_key.p8>",
-    "warehouse": "<warehouse>",
-    "role": "<read-only-role>",
-    "database": "<database>",
-    "schema": "<schema>"
-  }
-}
-
-GitHub (Node.js / DuckDB):
-  A github.com repository link, or its /issues or /pulls page, is detected automatically;
-  owner/name works with --type github. The default tables are
-  ${githubTableSchema.options.join(', ')}.
-  Public repositories need no token, but unauthenticated requests share 60 per hour per IP.
-  Choose tables via @file or stdin. Example github.json for comparing releases and stars
-    { "type": "github", "options": { "repository": "antvis/AVA", "tables": ["releases", "star_history"] } }
-  since keeps every open issue or pull request and closed ones updated since then (UTC).
-  It also filters releases by publication time and starts star_history on the corresponding UTC date.
-  repository contains current totals. A private repository token needs Contents read access for releases.
-  maxRecords caps distinct selected issues and pull requests (default 10000).
-  Use ava schema to see which tables loaded. If every selected endpoint fails, the load fails.
-  Response bodies are capped at 16 MiB each and 64 MiB per load.
-
-Langfuse (Node.js / DuckDB):
-  Pass a private @langfuse.json file or use stdin (ava source -).
-  Set options.baseUrl to the project's Cloud origin (EU, US or Japan),
-  options.projectId to its ID and options.secretKey to a Viewer key.
-  Keep the file out of version control.
-  Reads the generations table for the past seven days. With multiple sources,
-  use <sourceName>.generations. Optional ISO timestamps fromStartTime (inclusive)
-  and toStartTime (exclusive) must include a time zone.
-  Use only when all reported usageDetails.total values in the window count tokens.
-  AVA copies them to total_tokens without detecting or converting units.
-  A load exceeding maxRecords (default 10000) fails without returning partial data.
 `;

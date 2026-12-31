@@ -2,7 +2,8 @@
 name: ava
 description: >-
   Use the AVA CLI for read-only queries and analysis of CSV, Excel, JSON, Parquet, SQLite,
-  remote databases, GitHub, Feishu Base and Tencent Docs Smart Sheets. Use this skill for
+  databases including BigQuery, Feishu Base, Tencent Docs Smart Sheets, DingTalk AI Table,
+  Notion, Figma, GitHub, GitLab, Hugging Face Hub, Langfuse Cloud and ThingSpeak. Use this skill for
   SQL queries, metric definitions, exploratory data analysis, change attribution, anomaly
   diagnosis, association analysis, subgroup discovery, behavioral analysis, opportunity
   assessment, GPT-Vis charts, analytical reports and evidence verification.
@@ -32,7 +33,7 @@ Read the relevant guides at each stage. Use material already supplied in full. R
 
 ## Collect and assess evidence
 
-Reuse a valid session or [set up Node.js ≥22.13 and the AVA CLI](references/setup.md). For [Windows commands](references/setup.md#powershell-7-on-windows) or [session recovery](references/setup.md#session-recovery), follow the setup guide. Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Connect all [sources](references/sources.md) required for joins in the same session.
+Reuse a valid session or [set up Node.js ≥22.13 and the AVA CLI](references/setup.md). For [Windows commands](references/setup.md#powershell-7-on-windows) or [session recovery](references/setup.md#session-recovery), follow the setup guide. Set `AVA_SKILL` to the directory containing this file and run commands from the task directory. Choose a [source](references/sources.md) from the file, link or saved connection the user provides. Ask only for missing access or scope. Keep secrets out of chat. Connect compatible DuckDB sources together for joins. Use a separate session for each remote engine such as BigQuery and check the query budget before profiling.
 
 ```sh
 S="$AVA_SKILL/scripts"

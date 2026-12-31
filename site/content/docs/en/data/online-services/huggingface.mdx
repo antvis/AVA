@@ -1,0 +1,15 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> Rank this organization’s ten most downloaded models and include likes. Show datasets separately.
+
+## Connect your data
+
+Give your agent a user or organization profile link or try this public profile. Set `HF_TOKEN` or `HUGGINGFACE_HUB_TOKEN` for private repositories. These environment variables apply only to HTTPS huggingface.co.
+
+```sh
+ava source https://huggingface.co/inclusionAI
+```
+
+## Reading the result
+
+AVA reads repository details, tags, downloads and likes. Model weights and dataset contents stay on the Hub. Download counts come from the platform and can include repeat downloads.

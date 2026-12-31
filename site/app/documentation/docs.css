@@ -883,6 +883,7 @@
   background: var(--docs-tint);
 }
 .docs-source-group img {
+  height: 28px;
   flex: none;
   object-fit: contain;
 }

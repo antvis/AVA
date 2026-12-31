@@ -1,0 +1,17 @@
+Ask your agent with the [AVA Skill](/documentation/agent-skill/)
+
+> Calculate the unpaid balance on each order. Show the total by region and the five largest outstanding balances.
+
+## Connect your data
+
+Give your internal app `Notable.Base.Read.All` in the [DingTalk console](https://open-dev.dingtalk.com/). Publish it and set `DINGTALK_ACCESS_TOKEN` to its short-lived token. Fill in the base ID, sheet ID and Union ID of a member who can view the sheet.
+
+Save this as `dingtalk-aitable.json` and run `ava source @dingtalk-aitable.json`.
+
+```json
+{"type": "dingtalk-aitable", "options": {"baseId": "BASE_ID", "sheetId": "SHEET_ID", "operatorId": "UNION_ID"}}
+```
+
+## Reading the result
+
+Each connection reads one sheet. Check the currency and order ID. For orders paid in installments, total the payments first so you count the invoice amount only once.
