@@ -78,153 +78,37 @@ Use bars to compare direction and magnitude when at least two pairs involve the 
 
 ```gpt-vis
 {
-  "type": "table",
+  "type": "heatmap",
   "title": "Item count and page views have the strongest correlation (r = 0.79)",
+  "subtitle": "Cell text shows Pearson r / number of complete pairs.",
   "data": [
-    {
-      "Variable": "Average order value",
-      "Average order value": "—",
-      "Item count": "+0.70 / 250",
-      "List price per item": "+0.58 / 250",
-      "Discount rate": "-0.16 / 236",
-      "Page views": "+0.54 / 242"
-    },
-    {
-      "Variable": "Item count",
-      "Average order value": "+0.70 / 250",
-      "Item count": "—",
-      "List price per item": "-0.06 / 250",
-      "Discount rate": "0.00 / 236",
-      "Page views": "+0.79 / 242"
-    },
-    {
-      "Variable": "List price per item",
-      "Average order value": "+0.58 / 250",
-      "Item count": "-0.06 / 250",
-      "List price per item": "—",
-      "Discount rate": "-0.02 / 236",
-      "Page views": "-0.04 / 242"
-    },
-    {
-      "Variable": "Discount rate",
-      "Average order value": "-0.16 / 236",
-      "Item count": "0.00 / 236",
-      "List price per item": "-0.02 / 236",
-      "Discount rate": "—",
-      "Page views": "0.00 / 228"
-    },
-    {
-      "Variable": "Page views",
-      "Average order value": "+0.54 / 242",
-      "Item count": "+0.79 / 242",
-      "List price per item": "-0.04 / 242",
-      "Discount rate": "0.00 / 228",
-      "Page views": "—"
-    }
-  ],
-  "subtitle": "Each cell shows Pearson’s r and the number of complete pairs. On the −1 to +1 scale, blue indicates positive correlations and pink indicates negative correlations. Darker colors indicate stronger associations.",
-  "annotations": [
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Average order value"}, "column": "Item count"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Average order value"}, "column": "List price per item"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Average order value"}, "column": "Discount rate"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Average order value"}, "column": "Page views"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Item count"}, "column": "Average order value"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.42, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Item count"}, "column": "List price per item"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Item count"}, "column": "Discount rate"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Item count"}, "column": "Page views"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "List price per item"}, "column": "Average order value"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.35, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "List price per item"}, "column": "Item count"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.04, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "List price per item"}, "column": "Discount rate"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "List price per item"}, "column": "Page views"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Discount rate"}, "column": "Average order value"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.1, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Discount rate"}, "column": "Item count"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Discount rate"}, "column": "List price per item"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.01, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Discount rate"}, "column": "Page views"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Page views"}, "column": "Average order value"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.32, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Page views"}, "column": "Item count"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0.47, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Page views"}, "column": "List price per item"},
-      "style": {"fill": "#b82b70", "fillOpacity": 0.02, "dimOpacity": 1, "lineWidth": 0}
-    },
-    {
-      "type": "highlight",
-      "data": {"row": {"Variable": "Page views"}, "column": "Discount rate"},
-      "style": {"fill": "#225ba7", "fillOpacity": 0, "dimOpacity": 1, "lineWidth": 0}
-    }
+    {"row": "Average order value", "column": "Average order value", "value": null},
+    {"row": "Average order value", "column": "Item count", "value": 0.7, "label": "+0.70 / 250"},
+    {"row": "Average order value", "column": "List price per item", "value": 0.58, "label": "+0.58 / 250"},
+    {"row": "Average order value", "column": "Discount rate", "value": -0.16, "label": "-0.16 / 236"},
+    {"row": "Average order value", "column": "Page views", "value": 0.54, "label": "+0.54 / 242"},
+    {"row": "Item count", "column": "Average order value", "value": 0.7, "label": "+0.70 / 250"},
+    {"row": "Item count", "column": "Item count", "value": null},
+    {"row": "Item count", "column": "List price per item", "value": -0.06, "label": "-0.06 / 250"},
+    {"row": "Item count", "column": "Discount rate", "value": 0, "label": "0.00 / 236"},
+    {"row": "Item count", "column": "Page views", "value": 0.79, "label": "+0.79 / 242"},
+    {"row": "List price per item", "column": "Average order value", "value": 0.58, "label": "+0.58 / 250"},
+    {"row": "List price per item", "column": "Item count", "value": -0.06, "label": "-0.06 / 250"},
+    {"row": "List price per item", "column": "List price per item", "value": null},
+    {"row": "List price per item", "column": "Discount rate", "value": -0.02, "label": "-0.02 / 236"},
+    {"row": "List price per item", "column": "Page views", "value": -0.04, "label": "-0.04 / 242"},
+    {"row": "Discount rate", "column": "Average order value", "value": -0.16, "label": "-0.16 / 236"},
+    {"row": "Discount rate", "column": "Item count", "value": 0, "label": "0.00 / 236"},
+    {"row": "Discount rate", "column": "List price per item", "value": -0.02, "label": "-0.02 / 236"},
+    {"row": "Discount rate", "column": "Discount rate", "value": null},
+    {"row": "Discount rate", "column": "Page views", "value": 0, "label": "0.00 / 228"},
+    {"row": "Page views", "column": "Average order value", "value": 0.54, "label": "+0.54 / 242"},
+    {"row": "Page views", "column": "Item count", "value": 0.79, "label": "+0.79 / 242"},
+    {"row": "Page views", "column": "List price per item", "value": -0.04, "label": "-0.04 / 242"},
+    {"row": "Page views", "column": "Discount rate", "value": 0, "label": "0.00 / 228"},
+    {"row": "Page views", "column": "Page views", "value": null}
   ]
 }
 ```
-Mirror the matrix using the same row and column order. Show `pearson_r` and `paired_n` in each cell. Use `highlight` with distinct hues by sign and a shared −1 to +1 scale. Distinguish the diagonal, undefined values and true zeros. Emphasize target pairs and their exclusion counts.
+
+Bind `feature_x` to `row` and `feature_y` to `column` with the same feature order on both axes. Use unrounded, verified `pearson_r` in [-1, 1] as `value`, and format it with `paired_n` for `label`. If mirroring a symmetric matrix, emit each off-diagonal result once per direction without changing the coefficient or support. Use `null` for hidden diagonals or undefined coefficients; keep true zeros as `0`. List insufficient support, constant series and pairwise exclusions separately.

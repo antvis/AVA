@@ -95,19 +95,41 @@ If a product moves in opposite directions across channels, apply [multidimension
 
 ```gpt-vis
 {
-  "type": "bar",
-  "data": [
-    {"category": "Region · East China", "value": -18.48, "group": "Decline"},
-    {"category": "Region · North China", "value": -7.38, "group": "Decline"},
-    {"category": "Region · West China", "value": 10.91, "group": "Increase"},
-    {"category": "Region · South China", "value": 11.07, "group": "Increase"},
-    {"category": "East China › Online store", "value": -14.81, "group": "Decline"},
-    {"category": "East China › Partners", "value": -2.94, "group": "Decline"},
-    {"category": "East China › Company stores", "value": -0.73, "group": "Decline"}
-  ],
-  "axisYTitle": "Change in sales (CNY 10,000)",
+  "type": "concat",
+  "shareScales": ["value"],
   "style": {"palette": ["#b82b70", "#225ba7"]},
-  "annotations": [{"type": "highlight", "data": [{"category": "Region · East China"}, {"category": "East China › Online store"}]}]
+  "charts": [
+    {
+      "type": "bar",
+      "data": [
+        {"category": "East China", "value": -18.48, "group": "Decline"},
+        {"category": "North China", "value": -7.38, "group": "Decline"},
+        {"category": "West China", "value": 10.91, "group": "Increase"},
+        {"category": "South China", "value": 11.07, "group": "Increase"}
+      ],
+      "axisYTitle": "Change in sales (CNY 10,000)",
+      "label": {"format": "+.2f"},
+      "annotations": [{"type": "highlight", "data": {"category": "East China"}}],
+      "title": "Region"
+    },
+    {
+      "type": "bar",
+      "data": [
+        {"category": "Online store", "value": -14.81, "group": "Decline"},
+        {"category": "Partners", "value": -2.94, "group": "Decline"},
+        {"category": "Company stores", "value": -0.73, "group": "Decline"}
+      ],
+      "axisYTitle": "Change in sales (CNY 10,000)",
+      "label": {"format": "+.2f"},
+      "annotations": [{"type": "highlight", "data": {"category": "Online store"}}],
+      "title": "East China by channel"
+    }
+  ]
 }
 ```
-Plot `delta` as diverging bars. Include the dimension or parent path in category labels, encode sign by color and use `highlight` for a verified branch. The parent and its immediate children represent the same amount at different levels. Interpret them separately and retain the remaining branches and their sample sizes.
+
+Use one `bar` per verified scope in drill-down order, with the parent path in the child title. Map each dimension label to `category` and signed `delta` divided by 10,000 to `value` here. Use the same currency, period, unit and orientation throughout. `shareScales: ["value"]` aligns the amount axes, not the categories. Highlight the selected branch within each panel.
+
+Set `group` by the sign of `delta`. Both panels start with declines, so they share one [palette](../../visualization.md#default-chart-style). If a panel starts with increases, override its palette to put the increase color first.
+
+Reconcile each complete child sum to its parent separately; never sum across levels. Keep support and missing branches in the evidence table. Do not replace an unknown change with zero or present a partial breakdown as complete.

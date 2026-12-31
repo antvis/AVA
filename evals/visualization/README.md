@@ -4,7 +4,7 @@
 
 ## 题集与计分
 
-`cases.json` 中每个 ID 对应一个判断目标。39 道核心题覆盖 AVA 的 27 种输出类型及无需出图的情形。6 道扩展题补充空间聚集、排期冲突、估计不确定性、开高低收、重叠点密度和队列留存。分组成绩与总体成绩使用同一批结果。
+`cases.json` 中每个 ID 对应一个判断目标。42 道核心题覆盖 AVA 的 30 种输出类型及无需出图的情形。6 道扩展题补充空间聚集、排期冲突、估计不确定性、开高低收、重叠点密度和队列留存。分组成绩与总体成绩使用同一批结果。
 
 优先在现有目标内增加数据复杂度。新目标需给出合成数据、自然问题、可接受的输出和可复核的事实。图形可以替换，例如密度任务可用频次热力图、气泡图或汇总表。能否保留重复次数和密集区位置需结合截图与配置复核。期望类型、评分说明与参考配置均不发送给模型。
 
@@ -43,7 +43,7 @@ AVA_EVAL_CONCURRENCY=5 node evals/visualization/compare.mjs "$WORK/run" \
 
 ```bash
 mkdir "$WORK/bundles"
-for VERSION in 1.4.1 1.6.0; do
+for VERSION in 1.4.1 1.6.0 1.6.2; do
   curl -fsSL "https://cdn.jsdmirror.com/npm/@antv/gpt-vis@${VERSION}/dist/umd/index.min.js" \
     -o "$WORK/bundles/$VERSION.js"
 done

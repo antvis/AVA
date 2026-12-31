@@ -163,14 +163,12 @@ When all slopes are estimable in comparable units, use bars to compare the direc
   "axisYTitle": "Order volume index (Nov 1 = 100)",
   "annotations": [
     {"type": "thresholdY", "threshold": 100, "label": "Baseline = 100"},
-    {"type": "last", "data": {"group": "Overall"}, "label": "Overall 129.0", "style": {"dimOpacity": 1}},
-    {"type": "last", "data": {"group": "East China"}, "label": "East China 75.2", "style": {"dimOpacity": 1}},
-    {"type": "last", "data": {"group": "South China"}, "label": "South China 192.0", "style": {"dimOpacity": 1}},
-    {"type": "last", "data": {"group": "North China"}, "label": "North China 144.5", "style": {"dimOpacity": 1}}
+    {"type": "last", "style": {"dimOpacity": 1}}
   ]
 }
 ```
-Use daily observations from the slope estimation window. Map dates to `time` and series to `group`. Rebase all series to 100 on the same date. Use `thresholdY` to mark the baseline and `last` to label the selected series’ `endpoint_index`. Show actual levels and units alongside. Select series using `comparison_status`, slope, and business impact. For incomplete series, plot available raw observations separately, preserving gaps.
+
+Use one detail row per day and series from the slope estimation window. Map `day` to `time`, `series` to `group` and `level_index` to `value` (common base 100, not percent growth). Sort by time within each series: `last` labels the last finite observation in input order per group, not the maximum date. Use `data.group` to label only one group. Check that displayed endpoints match `endpoint_index` at the shared end date; show incomplete series separately as raw observations, preserving gaps. Keep actual levels and units alongside. Select series using `comparison_status`, slope, and business impact.
 
 ## Common-base index
 

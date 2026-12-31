@@ -167,7 +167,14 @@ After a sustained change, use [trend divergence](trend-divergence.md) to identif
     {"type": "rangeX", "range": ["11/16", "11/30"], "label": "Sustained rise · 15 days"},
     {"type": "point", "data": {"time": "11/19", "group": "Latest 7-day mean"}, "label": "Persistence threshold met"}
   ],
-  "style": {"palette": ["#A7B3C5", "#225BA7", "#84652F"]}
+  "style": {"series": {"Prior 7-day mean": {"line": {"type": "dashed"}}}}
 }
 ```
-Map `day` to `time`. Plot daily values, `recent_mean`, and `prior_mean`. Use a light color for the raw series and emphasize the recent mean. In plain JSON, omit series-specific dash styles that require JavaScript callbacks. Use `run_id`, `run_start`, and observation dates to mark observed runs with `rangeX`. Mark the first supported `sustained_flag` on the recent mean and note if the threshold was already met at the display boundary. Break each series at gaps. Preserve unknown means and valid daily values in the table. State window lengths and support criteria in the caption.
+
+Map `day` to `time` in chronological order. Give every row a stable `group` for `value`, `recent_mean`, or `prior_mean`. Use the same comparison date for both means, not the prior window's original end date. Use one time format and calendar across series, including the year when dates could repeat. Compare only complete equal-length windows with matching units and the same metric definition.
+
+Emphasize the recent mean with a solid line. Use a dashed line only for the prior mean. Match the `style.series` key exactly to its `group`, including the window length and language.
+
+Missing days or incomplete windows are unknown, not zero. Do not connect across gaps by dropping rows. Plot separate contiguous intervals or use a table when the renderer cannot show breaks. Preserve unknown means and valid daily values in the table.
+
+Use `run_id`, `run_start`, and observation dates to mark observed runs with `rangeX`. Mark the first supported `sustained_flag` on the recent mean and note if the threshold was already met at the display boundary. State window lengths and support criteria in the caption.

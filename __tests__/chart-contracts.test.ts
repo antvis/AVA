@@ -13,18 +13,21 @@ import type { ChartSpec } from '../src/types';
 
 describe('native chart contracts', () => {
   it('keeps the advisor aligned with the contract and renders native chart objects', async () => {
-    expect(z.toJSONSchema(vizInputSchema, { io: 'input' }).oneOf).toHaveLength(27);
+    expect(z.toJSONSchema(vizInputSchema, { io: 'input' }).oneOf).toHaveLength(30);
     const chartTypes = vizInputSchema.options.map((schema) => schema.shape.chartType.value);
     expect(Object.keys(fixtures).sort()).toEqual(chartTypes.filter((type) => type !== 'summary').sort());
     expect(chartDefinitions.map((chart) => chart.type).sort()).toEqual(chartTypes.sort());
     const ava = new AVA({ llm: { model: 'unused' } });
     for (const [chartType, config] of Object.entries(fixtures)) {
-      const spec = vizInputSchema.parse({ chartType, config: { ...config, customOption: true } });
+      const panel = chartType === 'concat' || chartType === 'facet';
+      const extended = { chartType, config: { ...config, customOption: true } };
+      if (panel) expect(vizInputSchema.safeParse(extended).success).toBe(false);
+      const spec = vizInputSchema.parse(panel ? { chartType, config } : extended);
       expect(spec.config.type).toBe(chartType);
-      expect(spec.config.customOption).toBe(true);
+      if (!panel) expect(spec.config).toMatchObject({ customOption: true });
       const html = await ava.viz(spec);
-      expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.0/dist/umd/index.min.js');
-      expect(html).toContain('integrity="sha256-VJjY9z8m+Bg3i2YNZdCCA+fu27sUwU5txYvxiUB1Z/E=" crossorigin="anonymous"');
+      expect(html).toContain('https://cdn.jsdmirror.com/npm/@antv/gpt-vis@1.6.2/dist/umd/index.min.js');
+      expect(html).toContain('integrity="sha256-C2AbuEB9xBLVt8LZiOs3AoagqYTPBw4GAUpMaZ4134w=" crossorigin="anonymous"');
       expect(runInNewContext(`(${html.match(/const visConfig = (.+);/)![1]})`, {}, { timeout: 1000 }).type).toBe(
         chartType
       );
@@ -34,7 +37,7 @@ describe('native chart contracts', () => {
   it('keeps implicit-intent eval expectations aligned with public contracts', async () => {
     const ava = new AVA({ llm: { model: 'unused' } });
     const keys = new Set(cases.map(({ id }) => id));
-    expect(cases.filter(({ extension }) => !extension)).toHaveLength(39);
+    expect(cases.filter(({ extension }) => !extension)).toHaveLength(42);
     expect(cases.filter(({ extension }) => extension)).toHaveLength(6);
     expect(new Set(cases.map(({ goal }) => goal)).size).toBe(cases.length);
     expect(keys.size).toBe(cases.length);
@@ -151,6 +154,48 @@ describe('native chart contracts', () => {
   });
 
   it.each([
+    { chartType: 'bullet', config: { data: [{ category: 'A', measures: [] }] } },
+    { chartType: 'bullet', config: { data: [{ category: 'A', measures: [1], targets: ['2'] }] } },
+    { chartType: 'bullet', config: { ...fixtures.bullet, annotations: [{ type: 'lineY' }] } },
+    { chartType: 'histogram', config: { data: [1], bin: { mode: 'fixedWidth', width: 0 } } },
+    { chartType: 'histogram', config: { data: [1], binNumber: 3, bin: { mode: 'targetCount', count: 2 } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [1, 1] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [2, 1] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [Infinity] } } },
+    { chartType: 'histogram', config: { data: [1], binColor: { thresholds: [1] }, style: { palette: ['red'] } } },
+    { chartType: 'histogram', config: { data: [1], annotations: [{ type: 'thresholdX', threshold: '1' }] } },
+    {
+      chartType: 'scatter',
+      config: {
+        data: [
+          { x: 1, y: 2 },
+          { x: 1, y: 'A' },
+        ],
+      },
+    },
+    { chartType: 'scatter', config: { ...fixtures.scatter, annotations: [{ type: 'sideColumns', columns: [] }] } },
+    { chartType: 'facet', config: { ...fixtures.facet, by: 'unknown' } },
+    { chartType: 'facet', config: { ...fixtures.facet, data: [{ x: 1, y: 'A', layer: 'East' }] } },
+    { chartType: 'facet', config: { ...fixtures.facet, chart: { type: 'scatter', data: [] } } },
+    { chartType: 'concat', config: { ...fixtures.concat, shareScales: ['x'] } },
+    { chartType: 'concat', config: { ...fixtures.concat, charts: [{ type: 'pie', ...fixtures.pie }] } },
+    { chartType: 'concat', config: { charts: [{ type: 'line', ...fixtures.bar }] } },
+    { chartType: 'concat', config: { charts: [{ type: 'bar', group: true, ...fixtures.bar }] } },
+    {
+      chartType: 'concat',
+      config: {
+        charts: [
+          {
+            type: 'line',
+            data: [
+              { time: '1', value: 2 },
+              { time: 2, value: 3 },
+            ],
+          },
+        ],
+      },
+    },
     { chartType: 'column', config: { data: [{ month: 'Jan', revenue: 10 }] } },
     { chartType: 'column', config: { data: [{ category: 'Jan', value: '10' }] } },
     { chartType: 'column', config: { data: [{ category: 1, value: 10 }] } },

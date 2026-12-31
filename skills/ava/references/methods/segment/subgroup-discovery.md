@@ -84,76 +84,35 @@ Plot only candidates meeting both sample size thresholds. Identify each candidat
 ## Chart design
 
 ```gpt-vis
-[
-  {
-    "type": "bar",
-    "data": [
-      {"category": "East China × App", "value": 19.4},
-      {"category": "East China × App", "value": 24.3},
-      {"category": "North China × Web", "value": -16.1},
-      {"category": "North China × Web", "value": -19.3},
-      {"category": "App", "value": 8.7},
-      {"category": "App", "value": 11.6},
-      {"category": "Inactive users", "value": -17.3},
-      {"category": "Inactive users", "value": -17.3}
-    ],
-    "axisYTitle": "Conversion rate gap vs. other users (pp)",
-    "label": false,
-    "style": {"mark": {"interval": {"fillOpacity": 0, "pointerEvents": "none"}}},
-    "annotations": [
-      {"type": "thresholdY", "threshold": 0, "label": "No difference"},
-      {
-        "type": "path",
-        "data": [{"category": "East China × App", "value": 19.4}, {"category": "East China × App", "value": 24.3}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "path",
-        "data": [{"category": "North China × Web", "value": -16.1}, {"category": "North China × Web", "value": -19.3}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "path",
-        "data": [{"category": "App", "value": 8.7}, {"category": "App", "value": 11.6}],
-        "style": {"stroke": "#6a7586"}
-      },
-      {
-        "type": "point",
-        "data": [
-          {"category": "East China × App", "value": 19.4},
-          {"category": "North China × Web", "value": -16.1},
-          {"category": "App", "value": 8.7},
-          {"category": "Inactive users", "value": -17.3}
-        ],
-        "pulse": false,
-        "style": {"fill": "#225ba7", "stroke": "#225ba7"}
-      },
-      {
-        "type": "point",
-        "data": [
-          {"category": "East China × App", "value": 24.3},
-          {"category": "North China × Web", "value": -19.3},
-          {"category": "App", "value": 11.6},
-          {"category": "Inactive users", "value": -17.3}
-        ],
-        "pulse": false,
-        "style": {"fill": "#b82b70", "stroke": "#b82b70"}
-      }
-    ],
-    "title": "App users in East China have the largest conversion advantage in both samples",
-    "subtitle": "Blue marks discovery and pink marks independent validation"
-  },
-  {
-    "type": "table",
-    "title": "All four subgroups met the minimum sample size in both samples",
-    "subtitle": "Cells show conversion rate gap (pp) and sample size. The minimum is 120 people.",
-    "data": [
-      {"Subgroup": "East China × App", "Discovery gap / n": "19.4 / 390", "Validation gap / n": "24.3 / 290"},
-      {"Subgroup": "North China × Web", "Discovery gap / n": "-16.1 / 338", "Validation gap / n": "-19.3 / 252"},
-      {"Subgroup": "App", "Discovery gap / n": "8.7 / 910", "Validation gap / n": "11.6 / 725"},
-      {"Subgroup": "Inactive users", "Discovery gap / n": "-17.3 / 300", "Validation gap / n": "-17.3 / 213"}
-    ]
-  }
-]
+{
+  "type": "scatter",
+  "title": "App users in East China have the largest conversion advantage in both samples",
+  "axisXTitle": "Conversion rate gap vs. other users (pp)",
+  "label": {"format": "+.1f"},
+  "data": [
+    {"y": "East China × App", "x": 19.4, "group": "Discovery", "firstN": 390, "secondN": 290},
+    {"y": "East China × App", "x": 24.3, "group": "Validation"},
+    {"y": "North China × Web", "x": -16.1, "group": "Discovery", "firstN": 338, "secondN": 252},
+    {"y": "North China × Web", "x": -19.3, "group": "Validation"},
+    {"y": "App", "x": 8.7, "group": "Discovery", "firstN": 910, "secondN": 725},
+    {"y": "App", "x": 11.6, "group": "Validation"},
+    {"y": "Inactive users", "x": -17.3, "group": "Discovery", "firstN": 300, "secondN": 213},
+    {"y": "Inactive users", "x": -17.3, "group": "Validation"}
+  ],
+  "annotations": [
+    {"type": "thresholdX", "threshold": 0, "label": "No difference"},
+    {"type": "dumbbell"},
+    {
+      "type": "sideColumns",
+      "columns": [
+        {"field": "firstN", "title": "Discovery n", "align": "right"},
+        {"field": "secondN", "title": "Validation n", "align": "right"}
+      ]
+    }
+  ]
+}
 ```
-Set the categorical scale with transparent bars and mark zero with `thresholdY`. Plot `rate_gap × 100` for supported discovery and validation samples and connect complete pairs with `path`. Show both sample sizes and gaps. If independent validation is missing, plot only the exploratory estimate.
+
+Run the same frozen predicates on discovery and independent validation samples. Match by `predicate_type`, `key1` and `key2`. Use the subgroup name as `y`, sample as `group` and `rate_gap × 100` as numeric `x` in pp. Mark zero with `thresholdX`. Require sufficient subgroup and complement support in each sample; use each sample’s `support_n` for the side columns. If validation is absent, show only a supported exploratory estimate.
+
+Format signed gaps with `label.format`. Use `dumbbell` only for complete pairs of distinct groups per category, including ties. Supply the two sample counts once per category on one row. Retain unsupported and unmatched results in the table.

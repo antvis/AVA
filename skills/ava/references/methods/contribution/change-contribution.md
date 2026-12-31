@@ -94,10 +94,11 @@ Require two nonempty, disjoint windows. Inspect `supported` and `complete` first
     {"category": "Baseline", "value": 442.63},
     {"category": "East China", "value": -18.48},
     {"category": "South China", "value": 11.07},
-    {"category": "West China", "value": 10.92},
+    {"category": "West China", "value": 10.91},
     {"category": "North China", "value": -7.38},
     {"category": "Current", "isTotal": true}
   ]
 }
 ```
-Start the waterfall at `baseline_total` and plot each mutually exclusive segment’s signed `delta`. Retain changes that offset the leading contributors. For dense charts, group the tail into “Other gains” and “Other losses” and disclose the number of segments in each. Set `isTotal: true` on the last row and omit `value`. Verify the endpoint against `current_total` and the sum of steps against `net_change`. Use differences for bar heights and show contribution shares in the evidence table.
+
+Start the waterfall at `baseline_total` and plot each mutually exclusive segment’s signed `delta`. Scale all CNY amounts by the same divisor (10,000 here). Pass numbers without sign prefixes; positive steps receive a plus sign automatically. Retain changes that offset the leading contributors. For dense charts, group the tail into “Other gains” and “Other losses” and disclose the number of segments in each. Set `isTotal: true` on the last row and omit `value`. Verify the endpoint against `current_total` and the sum of steps against `net_change`. Use differences for bar heights and show contribution shares in the evidence table.

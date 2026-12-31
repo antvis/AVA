@@ -10,6 +10,7 @@ Separate the business impact of isolated daily shocks from that of sustained epi
 
 - `anomaly_daily(day DATE, value DOUBLE, baseline DOUBLE, screening_flag BOOLEAN)` contains one row per business date. Document the upstream screening method and retain dates with missing observations.
 - Set `minimum_run` to a positive value. End the run at a missing period, an unknown value, an absent baseline, an unflagged day or a change in direction. Document coverage gaps separately.
+- A reference band is optional. It requires upstream lower and upper limits with the same grain and units as the actual series; the episode SQL does not estimate these limits.
 
 ## Method
 
@@ -80,84 +81,54 @@ Use diverging bars to compare cumulative gaps across episodes. Tabulate the dura
   "type": "line",
   "data": [
     {"time": "11/08", "value": 990, "group": "Actual orders"},
-    {"time": "11/08", "value": 1061, "group": "Historical upper bound"},
     {"time": "11/08", "value": 1001, "group": "Historical mean"},
-    {"time": "11/08", "value": 941, "group": "Historical lower bound"},
     {"time": "11/09", "value": 908, "group": "Actual orders"},
-    {"time": "11/09", "value": 1039, "group": "Historical upper bound"},
     {"time": "11/09", "value": 979, "group": "Historical mean"},
-    {"time": "11/09", "value": 919, "group": "Historical lower bound"},
     {"time": "11/10", "value": 977, "group": "Actual orders"},
-    {"time": "11/10", "value": 1017, "group": "Historical upper bound"},
     {"time": "11/10", "value": 959, "group": "Historical mean"},
-    {"time": "11/10", "value": 901, "group": "Historical lower bound"},
     {"time": "11/11", "value": 954, "group": "Actual orders"},
-    {"time": "11/11", "value": 1018, "group": "Historical upper bound"},
     {"time": "11/11", "value": 964, "group": "Historical mean"},
-    {"time": "11/11", "value": 910, "group": "Historical lower bound"},
     {"time": "11/12", "value": 1018, "group": "Actual orders"},
-    {"time": "11/12", "value": 1049, "group": "Historical upper bound"},
     {"time": "11/12", "value": 989, "group": "Historical mean"},
-    {"time": "11/12", "value": 929, "group": "Historical lower bound"},
     {"time": "11/13", "value": 1002, "group": "Actual orders"},
-    {"time": "11/13", "value": 1100, "group": "Historical upper bound"},
     {"time": "11/13", "value": 1027, "group": "Historical mean"},
-    {"time": "11/13", "value": 954, "group": "Historical lower bound"},
     {"time": "11/14", "value": 1017, "group": "Actual orders"},
-    {"time": "11/14", "value": 1080, "group": "Historical upper bound"},
     {"time": "11/14", "value": 1009, "group": "Historical mean"},
-    {"time": "11/14", "value": 938, "group": "Historical lower bound"},
     {"time": "11/15", "value": 989, "group": "Actual orders"},
-    {"time": "11/15", "value": 1066, "group": "Historical upper bound"},
     {"time": "11/15", "value": 1001, "group": "Historical mean"},
-    {"time": "11/15", "value": 936, "group": "Historical lower bound"},
     {"time": "11/16", "value": 871, "group": "Actual orders"},
-    {"time": "11/16", "value": 1041, "group": "Historical upper bound"},
     {"time": "11/16", "value": 979, "group": "Historical mean"},
-    {"time": "11/16", "value": 917, "group": "Historical lower bound"},
     {"time": "11/17", "value": 837, "group": "Actual orders"},
-    {"time": "11/17", "value": 1017, "group": "Historical upper bound"},
     {"time": "11/17", "value": 959, "group": "Historical mean"},
-    {"time": "11/17", "value": 901, "group": "Historical lower bound"},
     {"time": "11/18", "value": 855, "group": "Actual orders"},
-    {"time": "11/18", "value": 1021, "group": "Historical upper bound"},
     {"time": "11/18", "value": 964, "group": "Historical mean"},
-    {"time": "11/18", "value": 907, "group": "Historical lower bound"},
     {"time": "11/19", "value": 859, "group": "Actual orders"},
-    {"time": "11/19", "value": 1052, "group": "Historical upper bound"},
     {"time": "11/19", "value": 989, "group": "Historical mean"},
-    {"time": "11/19", "value": 926, "group": "Historical lower bound"},
     {"time": "11/20", "value": 877, "group": "Actual orders"},
-    {"time": "11/20", "value": 1097, "group": "Historical upper bound"},
-    {"time": "11/20", "value": 1027, "group": "Historical mean"},
-    {"time": "11/20", "value": 957, "group": "Historical lower bound"}
+    {"time": "11/20", "value": 1027, "group": "Historical mean"}
   ],
   "axisYTitle": "Order volume (orders)",
+  "style": {"series": {"Historical mean": {"line": {"type": "dashed"}}}},
   "annotations": [
-    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "5 consecutive days below baseline"},
     {
-      "type": "point",
-      "data": {"time": "11/09", "value": 908},
-      "label": "Single day below baseline",
-      "pulse": false,
-      "style": {"fill": "#b82b70", "stroke": "#b82b70"}
-    },
-    {
-      "type": "point",
-      "data": [
-        {"time": "11/16", "value": 871},
-        {"time": "11/17", "value": 837},
-        {"time": "11/18", "value": 855},
-        {"time": "11/19", "value": 859},
-        {"time": "11/20", "value": 877}
+      "type": "rangeOutside",
+      "data": {"group": "Actual orders"},
+      "range": [
+        ["11/08", 941, 1061], ["11/09", 919, 1039], ["11/10", 901, 1017], ["11/11", 910, 1018],
+        ["11/12", 929, 1049], ["11/13", 954, 1100], ["11/14", 938, 1080], ["11/15", 936, 1066],
+        ["11/16", 917, 1041], ["11/17", 901, 1017], ["11/18", 907, 1021], ["11/19", 926, 1052],
+        ["11/20", 957, 1097]
       ],
-      "pulse": false,
-      "style": {"fill": "#b82b70", "stroke": "#b82b70"}
-    }
+      "label": ""
+    },
+    {"type": "rangeX", "range": ["11/16", "11/20"], "label": "5 consecutive days below the lower bound"}
   ]
 }
 ```
-Plot `value` and `baseline` over the same period. Include upper and lower bounds only when the source supplies daily limits. Shade `start_day` through `end_day` with `rangeX`, label the direction and `flagged_days`, and place `point` on a visible observation. Break each line independently for missing values. Verify the expected calendar even when no run qualifies. Report `total_gap` or `mean_daily_gap` with units.
+
+Use daily detail, not episode totals. Map `day` to chronological `time` and plot `value` and `baseline` in distinct groups with the same units. The detail query does not return limits. Join verified upstream bounds by day, one `[time, lower_bound, upper_bound]` tuple per matched actual, with finite ordered limits and the same time value and type. Select only the actual group with `data.group`.
+
+Use `rangeOutside` for strict departures. When the screening rule differs, use `range` for the band and mark verified flags explicitly. `screening_flag` decides episode membership. Split at gaps instead of connecting across missing observations or limits. Without supplied limits, omit the band. Use verified `start_day`, `end_day` and `flagged_days` for `rangeX`, and report `total_gap` or `mean_daily_gap` in business units.
 
 ## Daily view
 

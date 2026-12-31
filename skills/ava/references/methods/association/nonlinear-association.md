@@ -166,10 +166,9 @@ If the turning point persists in the same range across bin widths, [stratify the
         {"x": 33, "y": 157.6},
         {"x": 39, "y": 155.9}
       ],
-      "label": "Median sales by bin",
-      "style": {"stroke": "#b82b70"}
+      "label": "Median sales by bin"
     },
-    {"type": "rangeX", "range": [24, 42], "label": "High discounts (≥ 24%)"}
+    {"type": "rangeX", "range": [24, 42], "highlight": true, "label": "High discounts (≥ 24%)"}
   ]
 }
 ```

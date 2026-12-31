@@ -3,6 +3,20 @@ import type { ChartType } from '../../src/types';
 
 /** Shared runtime and compile-time examples checked against the installed renderer. */
 export const charts: { [T in Exclude<ChartType, 'summary'>]: Omit<Extract<GPTVisConfig, { type?: T }>, 'type'> } = {
+  bullet: { data: [{ category: 'East', measures: [28], targets: [36] }] },
+  concat: {
+    shareScales: ['value'],
+    charts: [
+      { type: 'bar', data: [{ category: 'East', value: -2 }] },
+      { type: 'bar', data: [{ category: 'Online', value: -2 }] },
+    ],
+  },
+  facet: {
+    by: 'layer',
+    includeOverall: true,
+    chart: { type: 'scatter' },
+    data: [{ x: 1, y: 2, layer: 'East' }],
+  },
   column: {
     data: [
       { category: 'Jan', value: 10 },
